@@ -22,7 +22,7 @@
         <div class="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Point du trajet">
             @for ($i = 0; $i < $nbPoints; $i++)
                 @php $p = $trajet->etapes[$i] ?? null; @endphp
-                <label wire:key="point-{{ $i }}" class="cursor-pointer rounded-xl border-2 p-3 has-focus-visible:ring-2 has-focus-visible:ring-qp-400" x-bind:class="point === {{ $i }} ? 'border-qp-700 bg-qp-50' : 'border-gray-200'">
+                <label wire:key="point-{{ $i }}" class="cursor-pointer rounded-xl border-2 p-3 has-focus-visible:ring-2 has-focus-visible:ring-qp-400" x-bind:class="point === {{ $i }} ? 'border-marque-700 bg-qp-50' : 'border-gray-200'">
                     <input type="radio" name="point" value="{{ $i }}" x-model.number="point" class="sr-only">
                     <span class="block font-bold">Point {{ $i + 1 }}</span>
                     <span class="block text-sm break-words text-gray-500">{{ $p && $p['nom'] !== '' ? $p['nom'] : 'À ajouter' }}</span>

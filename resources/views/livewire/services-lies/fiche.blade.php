@@ -23,7 +23,7 @@
         </div>
     @endif
 
-    <header class="mt-4 overflow-hidden rounded-2xl bg-qp-800 text-white shadow-sm">
+    <header class="mt-4 overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
         <div class="flex flex-wrap items-start justify-between gap-4 p-6">
             <div>
                 <p class="text-sm uppercase tracking-widest text-white/70"><i class="bi {{ $conf['icone'] }}"></i> {{ $conf['titre'] }} · N° {{ $s->numero ?? $s->id }}</p>
@@ -44,7 +44,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 bg-red-600 px-6 py-2 text-sm font-semibold">
                 <span><i class="bi bi-x-octagon me-1"></i> Réservation annulée{{ $s->annule_par ? ' par '.$s->annule_par : '' }}{{ $s->motif_annulation ? ' : '.$s->motif_annulation : '' }}</span>
                 @if (auth()->user()->peutVoir('annulation'))
-                    <a href="{{ route('annulations.feuille', $s) }}" target="_blank" class="rounded-lg bg-white/90 px-3 py-1 text-red-700 hover:bg-white"><i class="bi bi-printer"></i> Feuille d'annulation</a>
+                    <a href="{{ route('annulations.feuille', $s) }}" target="_blank" class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-printer"></i> Feuille d'annulation</a>
                 @endif
             </div>
         @endif
@@ -108,7 +108,7 @@
                     <li><a href="{{ route('services.recu', $s) }}" target="_blank" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-receipt"></i> Reçu de paiement</a></li>
                 </ul>
                 @if ($this->peutAnnuler())
-                    <button type="button" wire:click="ouvrirAnnulation" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
+                    <button type="button" wire:click="ouvrirAnnulation" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-surface px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
                         <i class="bi bi-x-octagon"></i> Annuler la réservation
                     </button>
                 @endif
@@ -121,7 +121,7 @@
     </div>
 
     @if ($edition)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-3xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-edition">
                 @if ($edition === 'details')
                     <h2 id="titre-edition" class="text-lg font-bold text-qp-900">Modifier la réservation</h2>

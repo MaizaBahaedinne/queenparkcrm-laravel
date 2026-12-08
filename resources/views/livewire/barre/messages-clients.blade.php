@@ -1,12 +1,12 @@
 <div wire:poll.30s.visible class="relative" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false">
     <button type="button" x-on:click="ouvert = !ouvert" x-bind:aria-expanded="ouvert"
-        class="relative flex size-10 items-center justify-center rounded-full border border-qp-100 bg-white text-qp-700 shadow-sm transition hover:bg-qp-50"
+        class="qp-bouton-icone relative size-10 text-slate-500"
         aria-label="Messages des clients{{ $nonLus ? ' : '.$nonLus.' non lus' : '' }}" title="Messages des clients">
         <i class="bi {{ $nonLus ? 'bi-chat-dots-fill' : 'bi-chat-dots' }} text-lg"></i>
         @if ($nonLus)<span class="absolute -right-1 -top-1 min-w-5 rounded-full border-2 border-white bg-amber-400 px-1 text-center text-xs font-bold text-qp-900">{{ $nonLus > 99 ? '99+' : $nonLus }}</span>@endif
     </button>
 
-    <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 max-h-[75vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-white p-2 text-sm shadow-xl">
+    <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 max-h-[75vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">
         <div class="flex items-center justify-between px-2 pb-1">
             <p class="font-bold text-qp-900"><i class="bi bi-chat-dots-fill"></i> Messages des clients</p>
             <a href="{{ route('messages') }}" wire:navigate class="text-xs font-semibold text-qp-700 hover:underline">Tout voir</a>

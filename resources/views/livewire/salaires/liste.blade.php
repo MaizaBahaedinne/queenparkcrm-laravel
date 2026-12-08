@@ -10,10 +10,10 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-wallet-fill text-qp-600"></i> Salaires</h1>
+            <h1 class="qp-titre"><i class="bi bi-wallet-fill text-qp-600"></i> Salaires</h1>
             <p class="text-sm text-gray-500">Salaire fixe du personnel mensuel, avances données pendant le mois et reste à payer.</p>
         </div>
-        <p class="rounded-full border border-qp-100 bg-white px-4 py-2 text-sm font-semibold text-qp-800 shadow-sm">
+        <p class="rounded-full border border-qp-100 bg-surface px-4 py-2 text-sm font-semibold text-qp-800 shadow-sm">
             <i class="bi bi-calendar-range me-1"></i> Cycle en cours : du <span class="text-gray-900">{{ $c['du']->format('d/m/Y') }}</span> au <span class="text-gray-900">{{ $c['au']->format('d/m/Y') }}</span>
         </p>
     </div>
@@ -99,7 +99,7 @@
     @endif
 
     @if ($action && ($e = $employes->firstWhere('id', $employeId)))
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-16" x-data x-on:keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-16" x-data x-on:keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-sm p-6" role="dialog" aria-modal="true" aria-labelledby="titre-avance">
                 <h2 id="titre-avance" class="text-lg font-bold text-qp-900">
                     @if ($action === 'ajouter')<i class="bi bi-cash-coin"></i> Donner une avance @else<i class="bi bi-pencil-square"></i> Corriger l'avance @endif

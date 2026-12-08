@@ -9,7 +9,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900">Prospects</h1>
+            <h1 class="qp-titre">Prospects</h1>
             <p class="text-sm text-gray-500">Personnes intéressées : on les suit jusqu'à la pré-réservation (devis), puis au contrat.</p>
         </div>
         <button type="button" wire:click="nouveau" class="qp-bouton"><i class="bi bi-person-plus"></i> Nouveau prospect</button>
@@ -20,9 +20,9 @@
         @foreach ($filtres as $cle => [$label, $icone])
             <button type="button" wire:click="$set('filtre', '{{ $cle }}')" role="tab" aria-selected="{{ $filtre === $cle ? 'true' : 'false' }}" @class([
                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition',
-                'border-qp-800 bg-qp-800 text-white' => $filtre === $cle,
+                'border-marque-800 bg-marque-800 text-white' => $filtre === $cle,
                 'border-red-300 bg-red-50 text-red-700 hover:bg-red-100' => $filtre !== $cle && $cle === 'a_relancer' && ($c['a_relancer'] ?? 0) > 0,
-                'border-gray-200 bg-white text-gray-700 hover:bg-gray-50' => $filtre !== $cle && ! ($cle === 'a_relancer' && ($c['a_relancer'] ?? 0) > 0),
+                'border-gray-200 bg-surface text-gray-700 hover:bg-gray-50' => $filtre !== $cle && ! ($cle === 'a_relancer' && ($c['a_relancer'] ?? 0) > 0),
             ])>
                 <i class="bi {{ $icone }}"></i> {{ $label }}
                 <span class="rounded-full bg-black/10 px-1.5 text-xs tabular-nums">{{ $c[$cle] ?? 0 }}</span>

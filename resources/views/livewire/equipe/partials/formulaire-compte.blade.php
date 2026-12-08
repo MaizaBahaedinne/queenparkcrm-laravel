@@ -59,7 +59,7 @@
                             @foreach ($mods as $cle => [$label, $icone])
                                 @php $coche = $tout || in_array($cle, $pages, true); $sensible = $cle === 'utilisateur'; @endphp
                                 <label wire:key="page-{{ $cle }}" class="{{ $tout ? 'cursor-not-allowed opacity-60' : 'cursor-pointer' }} rounded-full border px-3 py-1 text-xs font-medium transition has-focus-visible:ring-2 has-focus-visible:ring-qp-300
-                                    {{ $coche ? ($sensible ? 'border-red-600 bg-red-600 text-white' : 'border-qp-800 bg-qp-800 text-white') : 'border-gray-300 bg-white text-gray-700 hover:border-qp-400' }}">
+                                    {{ $coche ? ($sensible ? 'border-red-600 bg-red-600 text-white' : 'border-marque-800 bg-marque-800 text-white') : 'border-gray-300 bg-surface text-gray-700 hover:border-qp-400' }}">
                                     <input type="checkbox" wire:model.live="pages" value="{{ $cle }}" @disabled($tout) class="sr-only"> <i class="bi {{ $icone }}"></i> {{ $label }}
                                 </label>
                             @endforeach

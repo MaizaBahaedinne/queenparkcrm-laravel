@@ -14,6 +14,49 @@
         </x-qp.stat.tuile>
     </div>
 
+    {{-- 📈 Graphiques : les mêmes chiffres que le tableau « Contrats par compte » --}}
+    @if ($d['comptes'])
+        @php
+            $palette = ['#8b5cf6', '#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#14b8a6', '#d946ef', '#64748b'];
+            $comptes = collect($d['comptes']);
+            $gComptes = ['type' => 'bar', 'horizontal' => true, 'empile' => true, 'labels' => $comptes->keys()->map(fn ($k) => (string) $k)->all(), 'series' => [
+                ['label' => 'Contrats', 'data' => $comptes->map(fn ($c) => $c['nb'] - $c['annules'])->values()->all(), 'couleur' => '#8b5cf6', 'pile' => 'c'],
+                ['label' => 'Annulés', 'data' => $comptes->map(fn ($c) => $c['annules'])->values()->all(), 'couleur' => '#f43f5e', 'pile' => 'c'],
+            ], 'pied' => $comptes->map(fn ($c) => 'Total : '.$c['nb'].' · 1ère avance : '.Format::montant($c['avance']))->values()->all()];
+            // Les plus grosses parts, le reste regroupé dans « Autres » pour que l'anneau reste lisible
+            $parts = function ($valeurs, $nb = 6) {
+                $v = collect($valeurs)->filter(fn ($x) => $x > 0)->sortDesc();
+                $tete = $v->take($nb);
+                if ($v->count() > $nb) {
+                    $tete['Autres'] = $v->slice($nb)->sum();
+                }
+
+                return $tete;
+            };
+            $avances = $parts($comptes->map(fn ($c) => round((float) $c['avance'], 3)));
+            $gAvances = ['type' => 'doughnut', 'argent' => true, 'labels' => $avances->keys()->map(fn ($k) => (string) $k)->all(),
+                'series' => [['data' => $avances->values()->all(), 'couleurs' => array_slice($palette, 0, $avances->count())]],
+                'centre' => ['valeur' => Format::montant($t['avance']), 'libelle' => '1ères avances']];
+            $salles = [];
+            foreach ($d['comptes'] as $c) {
+                foreach ($c['salles'] as $salle => $s) {
+                    $salles[$salle] = ($salles[$salle] ?? 0) + $s['nb'];
+                }
+            }
+            $salles = $parts($salles);
+            $gSalles = ['type' => 'doughnut', 'labels' => $salles->keys()->map(fn ($k) => (string) $k)->all(),
+                'series' => [['data' => $salles->values()->all(), 'couleurs' => array_slice($palette, 0, $salles->count())]],
+                'centre' => ['valeur' => (string) $t['nb'], 'libelle' => 'contrats']];
+        @endphp
+        <div class="grid gap-6 xl:grid-cols-3">
+            <x-qp.graphique id="comptes" :spec="$gComptes" titre="Contrats par compte" icone="bi-person-badge-fill" class="xl:col-span-3" :hauteur="max(220, $comptes->count() * 38 + 60)" />
+            @if ($avances->isNotEmpty())
+                <x-qp.graphique id="avances" :spec="$gAvances" titre="1ères avances par compte" icone="bi-cash-coin" teinte="bg-emerald-50 text-emerald-700" class="xl:col-span-2" />
+            @endif
+            <x-qp.graphique id="salles" :spec="$gSalles" titre="Contrats par salle" icone="bi-houses-fill" teinte="bg-sky-50 text-sky-700" />
+        </div>
+    @endif
+
     <section class="qp-carte overflow-hidden" aria-labelledby="titre-comptes">
         <h2 id="titre-comptes" class="border-b border-gray-100 px-5 py-4 font-semibold text-qp-900"><i class="bi bi-person-badge-fill text-qp-600"></i> Contrats par compte <span class="text-sm font-normal text-gray-500">(fêtes en {{ $periode }})</span></h2>
         @if (! $d['comptes'])
@@ -29,7 +72,7 @@
                             <tr class="border-t border-gray-200 bg-qp-50/60 font-semibold">
                                 <td class="px-3 py-2.5 ps-5"><i class="bi {{ isset($d['horsPersonne'][$nom]) ? 'bi-question-circle' : 'bi-person-fill' }} text-qp-600"></i> {{ $nom }}
                                     @if (! isset($d['horsPersonne'][$nom]) && ! isset($d['avecCompte'][$nom]))
-                                        <span class="ms-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs font-normal text-gray-500" title="Personne de l'ancienne application, sans compte ici">sans compte</span>
+                                        <span class="ms-1 rounded-full border border-gray-200 bg-surface px-2 py-0.5 text-xs font-normal text-gray-500" title="Personne de l'ancienne application, sans compte ici">sans compte</span>
                                     @endif
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-base">{{ $c['nb'] }}</td>
@@ -54,7 +97,7 @@
     <section id="liste-annulations" class="qp-carte overflow-hidden" aria-labelledby="titre-annulations">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-red-100 bg-red-50 px-5 py-4">
             <h2 id="titre-annulations" class="font-semibold text-red-800"><i class="bi bi-x-octagon"></i> Annulations (fêtes en {{ $periode }})</h2>
-            <span class="rounded-full bg-white px-3 py-1 text-sm font-semibold text-red-700">{{ $nbAnnul }} annulation{{ $nbAnnul > 1 ? 's' : '' }} · {{ Format::montant($t['avance_annules']) }}</span>
+            <span class="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-red-700">{{ $nbAnnul }} annulation{{ $nbAnnul > 1 ? 's' : '' }} · {{ Format::montant($t['avance_annules']) }}</span>
         </div>
         @if (! $d['annulations'])
             <p class="px-5 py-8 text-center text-gray-500">Aucune annulation sur cette période.</p>

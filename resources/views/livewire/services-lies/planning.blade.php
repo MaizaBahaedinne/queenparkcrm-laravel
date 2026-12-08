@@ -6,7 +6,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi {{ $conf['icone'] }} text-qp-600"></i> Planning · {{ $conf['titre'] }}</h1>
+            <h1 class="qp-titre"><i class="bi {{ $conf['icone'] }} text-qp-600"></i> Planning · {{ $conf['titre'] }}</h1>
             <p class="text-sm text-gray-500">
                 @if ($partenaire) Vos dates réservées. @else Cliquez sur un jour pour réserver, sur une réservation pour l'ouvrir. @endif
             </p>
@@ -16,10 +16,10 @@
         @endcan
     </div>
 
-    <div class="mb-4 inline-flex rounded-lg border border-qp-200 bg-white p-1" role="tablist">
+    <div class="mb-4 inline-flex rounded-lg border border-qp-200 bg-surface p-1" role="tablist">
         @foreach (['calendrier' => ['Calendrier', 'bi-calendar3'], 'avenir' => ['À venir', 'bi-list-ul'], 'passe' => ['Passés', 'bi-clock-history']] as $cle => [$label, $icone])
             <button type="button" wire:click="$set('vue', '{{ $cle }}')" role="tab" aria-selected="{{ $vue === $cle ? 'true' : 'false' }}"
-                    @class(['rounded-md px-4 py-1.5 text-sm font-semibold transition', 'bg-qp-800 text-white' => $vue === $cle, 'text-qp-800 hover:bg-qp-50' => $vue !== $cle])>
+                    @class(['rounded-md px-4 py-1.5 text-sm font-semibold transition', 'bg-marque-800 text-white' => $vue === $cle, 'text-qp-800 hover:bg-qp-50' => $vue !== $cle])>
                 <i class="bi {{ $icone }} me-1.5"></i>{{ $label }}
             </button>
         @endforeach
@@ -48,7 +48,7 @@
                 @endphp
                 <{{ $partenaire ? 'div' : 'a' }} @unless ($partenaire) href="{{ route('services.fiche', $r) }}" wire:navigate @endunless wire:key="s{{ $r->id }}"
                    @class(['flex items-center gap-4 border-b border-gray-100 px-5 py-3 transition last:border-0', 'hover:bg-qp-50/60' => ! $partenaire, 'opacity-75' => $vue === 'passe'])>
-                    <div class="w-14 shrink-0 rounded-lg py-1.5 text-center text-white {{ $vue === 'passe' ? 'bg-slate-500' : 'bg-qp-800' }}">
+                    <div class="w-14 shrink-0 rounded-lg py-1.5 text-center text-white {{ $vue === 'passe' ? 'bg-slate-500' : 'bg-marque-800' }}">
                         <p class="text-lg font-bold leading-none">{{ $r->date_reservation->format('d') }}</p>
                         <p class="text-[11px] uppercase">{{ $r->date_reservation->locale('fr')->translatedFormat('M y') }}</p>
                     </div>

@@ -29,11 +29,11 @@
         <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800" role="alert"><i class="bi bi-x-octagon me-1"></i> Ce contrat est annulé. Pour toute question, envoyez-nous un message.</div>
     @endif
 
-    <section class="overflow-hidden rounded-2xl bg-qp-800 text-white shadow-sm">
+    <section class="overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
         <div class="p-6 sm:p-8">
-            <p class="text-sm uppercase tracking-widest text-qp-200">{{ $c->type_evenement ?: 'Votre événement' }}</p>
+            <p class="text-sm uppercase tracking-widest text-marque-200">{{ $c->type_evenement ?: 'Votre événement' }}</p>
             <h1 class="mt-1 text-3xl font-bold">{{ $c->noms_maries ?: $c->nom_complet }}</h1>
-            <div class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-qp-100">
+            <div class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-marque-100">
                 <span><i class="bi bi-calendar-heart me-1.5"></i>{{ ucfirst(Format::date($c->date_reservation)) }}</span>
                 <span><i class="bi bi-clock me-1.5"></i>{{ Format::heure($c->heure_debut) }} – {{ Format::heure($c->heure_fin) }}</span>
                 @if ($c->salle)<span><i class="bi bi-building me-1.5"></i>{{ $c->salle->nom }}</span>@endif
@@ -44,12 +44,12 @@
                         tic() { const s = Math.max(0, Math.floor((this.fin - Date.now()) / 1000)); this.reste = [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60]; } }"
                     x-init="tic(); setInterval(() => tic(), 1000)" class="mt-6 flex max-w-md gap-2 text-center" role="timer" aria-label="Temps restant avant la fête">
                     @foreach (['Jours', 'Heures', 'Min', 'Sec'] as $i => $u)
-                        <div class="flex-1 rounded-xl bg-white/10 px-1 py-2"><b class="block text-2xl tabular-nums" x-text="String(reste[{{ $i }}]).padStart({{ $i ? 2 : 1 }}, '0')"></b><span class="text-xs text-qp-200">{{ $u }}</span></div>
+                        <div class="flex-1 rounded-xl bg-white/10 px-1 py-2"><b class="block text-2xl tabular-nums" x-text="String(reste[{{ $i }}]).padStart({{ $i ? 2 : 1 }}, '0')"></b><span class="text-xs text-marque-200">{{ $u }}</span></div>
                     @endforeach
                 </div>
             @endif
             @if (EspaceClientService::jourJOuvert($c))
-                <a href="{{ route('client.soiree') }}" wire:navigate class="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-bold text-qp-800 shadow-sm hover:bg-qp-50">
+                <a href="{{ route('client.soiree') }}" wire:navigate class="mt-6 inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-2.5 font-bold text-qp-800 shadow-sm hover:bg-qp-50">
                     <i class="bi bi-stars"></i> Votre soirée : équipe, entrées, avis</a>
             @endif
         </div>
@@ -131,10 +131,10 @@
                 @endphp
                 @if ($j !== $jour)
                     @php $jour = $j; @endphp
-                    <div class="my-3 text-center"><span class="rounded-full bg-white px-3 py-0.5 text-xs text-gray-500 shadow-sm">{{ $j }}</span></div>
+                    <div class="my-3 text-center"><span class="rounded-full bg-surface px-3 py-0.5 text-xs text-gray-500 shadow-sm">{{ $j }}</span></div>
                 @endif
                 <div wire:key="msg-{{ $m->id }}" class="my-1.5 flex {{ $nous ? 'justify-start' : 'justify-end' }}">
-                    <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm {{ $nous ? 'rounded-tl-sm bg-white' : 'rounded-tr-sm bg-qp-100' }}">
+                    <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm {{ $nous ? 'rounded-tl-sm bg-surface' : 'rounded-tr-sm bg-qp-100' }}">
                         @if ($nous)<p class="mb-0.5 text-xs font-bold text-qp-700">Queen Park</p>@elseif ($m->auteur_nom)<p class="mb-0.5 text-xs font-bold text-qp-700">Votre demande, notée par Queen Park</p>@endif
                         @if (trim((string) $m->message) !== '')<p class="break-words whitespace-pre-wrap">{{ $m->message }}</p>@endif
                         @if ($m->fichiers->isNotEmpty())
@@ -146,7 +146,7 @@
                                     @elseif ($f->apercu)
                                         <a href="{{ $url }}" target="_blank"><img src="{{ $url }}?apercu=1" alt="Photo envoyée" loading="lazy" class="h-32 w-44 rounded-lg object-cover"></a>
                                     @else
-                                        <a href="{{ $url }}" target="_blank" class="flex h-32 w-44 items-center justify-center rounded-lg bg-white text-3xl text-qp-400"><i class="bi bi-image"></i></a>
+                                        <a href="{{ $url }}" target="_blank" class="flex h-32 w-44 items-center justify-center rounded-lg bg-surface text-3xl text-qp-400"><i class="bi bi-image"></i></a>
                                     @endif
                                 @endforeach
                             </div>
@@ -156,7 +156,7 @@
                 </div>
                 @if ($m->reponse)
                     <div wire:key="rep-{{ $m->id }}" class="my-1.5 flex justify-start">
-                        <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2 text-sm shadow-sm">
+                        <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-surface px-3.5 py-2 text-sm shadow-sm">
                             <p class="mb-0.5 text-xs font-bold text-qp-700">Queen Park</p>
                             <p class="break-words whitespace-pre-wrap">{{ $m->reponse }}</p>
                             <p class="mt-1 text-right text-[11px] text-gray-500">{{ $m->date_reponse?->format('d/m H:i') }}</p>
@@ -175,11 +175,11 @@
             <template x-if="fichiers.length">
                 <ul class="flex flex-wrap gap-2">
                     <template x-for="(f, i) in fichiers" :key="i">
-                        <li class="relative w-28 rounded-lg border border-gray-200 bg-white p-1 text-xs">
+                        <li class="relative w-28 rounded-lg border border-gray-200 bg-surface p-1 text-xs">
                             <img x-show="f.apercu" :src="f.apercu" alt="" class="h-20 w-full rounded object-cover">
                             <div x-show="!f.apercu" class="flex h-20 items-center justify-center rounded bg-qp-50 text-2xl text-qp-400"><i class="bi" :class="f.video ? 'bi-film' : 'bi-image'"></i></div>
                             <p class="mt-1 truncate" x-text="f.nom"></p>
-                            <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100"><div class="h-full bg-qp-700 transition-all" :style="`width: ${f.progression}%`"></div></div>
+                            <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100"><div class="h-full bg-marque-700 transition-all" :style="`width: ${f.progression}%`"></div></div>
                             <p x-show="f.erreur" class="mt-1 text-red-700" x-text="f.erreur"></p>
                             <button type="button" x-show="!envoi" x-on:click="retirer(i)" class="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-gray-800 text-white" :aria-label="`Retirer ${f.nom}`"><i class="bi bi-x"></i></button>
                         </li>

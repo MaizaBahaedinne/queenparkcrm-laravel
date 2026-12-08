@@ -7,7 +7,7 @@
     @endif
 
     <div class="mt-2 mb-6">
-        <h1 class="text-2xl font-bold text-qp-900">Nouvelle réservation limousine</h1>
+        <h1 class="qp-titre">Nouvelle réservation limousine</h1>
         <p class="text-sm text-gray-500"><i class="bi bi-car-front-fill"></i> {{ config('queenpark.limousine.voiture') }} · au moins {{ config('queenpark.limousine.ecart_minutes') / 60 }} heures entre deux courses le même jour.</p>
     </div>
 

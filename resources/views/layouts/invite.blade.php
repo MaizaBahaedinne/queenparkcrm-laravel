@@ -6,12 +6,13 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    @include('layouts.partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen bg-white text-gray-800 antialiased">
+<body class="min-h-screen bg-surface text-gray-800 antialiased">
     <div class="grid min-h-screen lg:grid-cols-2">
-        <div class="relative hidden overflow-hidden bg-qp-800 lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <div class="relative hidden overflow-hidden bg-marque-800 lg:flex lg:flex-col lg:justify-between lg:p-12">
             <div class="absolute -right-24 -top-24 size-96 rounded-full bg-white/5"></div>
             <div class="absolute -bottom-32 -left-16 size-[28rem] rounded-full bg-white/5"></div>
             <div class="relative flex items-center gap-3 text-white">
@@ -20,7 +21,7 @@
             </div>
             <div class="relative text-white">
                 <p class="text-3xl font-semibold leading-snug">Salles, contrats, services<br>et équipe, au même endroit.</p>
-                <p class="mt-3 text-qp-200">Espace réservé au personnel de Queen Park.</p>
+                <p class="mt-3 text-marque-200">Espace réservé au personnel de Queen Park.</p>
             </div>
         </div>
         <div class="flex items-center justify-center p-6 sm:p-12">

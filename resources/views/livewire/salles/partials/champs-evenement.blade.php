@@ -22,8 +22,8 @@
             <legend class="qp-label">Options</legend>
             <div class="flex flex-wrap gap-3">
                 @foreach (config('queenpark.options_salle') as $i => $o)
-                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm has-checked:border-qp-600 has-checked:bg-qp-50">
-                        <input type="checkbox" wire:model="options" value="{{ $o }}" class="size-4 accent-qp-800"> {{ $o }}
+                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm has-checked:border-marque-600 has-checked:bg-qp-50">
+                        <input type="checkbox" wire:model="options" value="{{ $o }}" class="size-4 accent-marque-800"> {{ $o }}
                     </label>
                 @endforeach
             </div>

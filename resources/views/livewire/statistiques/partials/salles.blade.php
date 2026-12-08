@@ -21,6 +21,50 @@
         <x-qp.stat.tuile titre="Résultat" icone="bi-trophy" :valeur="Format::montant($t['resultat'])" sous="prix total − masrouf − salaires" :couleur="$t['resultat'] >= 0 ? 'text-emerald-800' : 'text-red-700'" :bord="$t['resultat'] >= 0 ? 'border-emerald-800' : 'border-red-700'" />
     </div>
 
+    {{-- 📈 Graphiques : les mêmes chiffres que les tableaux plus bas, en image --}}
+    @php
+        $court = ['', 'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+        $uneAnnee = fn ($l) => $l->pluck('a')->unique()->count() <= 1;
+        $etiquette = fn ($l) => $l->map(fn ($r) => $court[$r['m']].($uneAnnee($l) ? '' : ' '.substr((string) $r['a'], 2)))->values()->all();
+        $col = fn ($l, $k) => $l->pluck($k)->map(fn ($v) => round((float) $v, 3))->values()->all();
+        $gMois = ['type' => 'bar', 'argent' => true, 'empile' => true, 'labels' => $etiquette($d['parMois']), 'series' => [
+            ['label' => 'Payé', 'data' => $col($d['parMois'], 'paye'), 'couleur' => '#10b981', 'pile' => 'prix'],
+            ['label' => 'Reste', 'data' => $col($d['parMois'], 'reste'), 'couleur' => '#f59e0b', 'pile' => 'prix'],
+            ['label' => 'Prix − masrouf', 'data' => $col($d['parMois'], 'net'), 'couleur' => '#14b8a6', 'type' => 'line'],
+            ['label' => 'Salaires', 'data' => $col($d['parMois'], 'salaires'), 'couleur' => '#a855f7', 'type' => 'line', 'pointille' => true],
+        ], 'pied' => $d['parMois']->map(fn ($r) => $r['nb'].' contrat'.($r['nb'] > 1 ? 's' : ''))->values()->all()];
+        $gPaye = ['type' => 'doughnut', 'argent' => true, 'labels' => ['Payé', 'Reste à payer'],
+            'series' => [['data' => [round($t['paye'], 3), round($t['reste'], 3)], 'couleurs' => ['#10b981', '#f59e0b']]],
+            'centre' => ['valeur' => $pct($t['paye'], $t['prix']).' %', 'libelle' => 'payé']];
+        $gRecu = ['type' => 'bar', 'argent' => true, 'empile' => true, 'labels' => $etiquette($d['recu']), 'series' => [
+            ['label' => 'Reçu', 'data' => $col($d['recu'], 'recu'), 'couleur' => '#10b981', 'pile' => 'r'],
+            ['label' => 'Dont contrats annulés', 'data' => $col($d['recu'], 'recu_annul'), 'couleur' => '#f43f5e', 'pile' => 'r'],
+        ], 'pied' => $d['recu']->map(fn ($r) => $r['nb'].' paiement'.($r['nb'] > 1 ? 's' : ''))->values()->all()];
+        // Le prix total se partage entre masrouf, salaires et résultat (s'il y a un bénéfice) ; sinon, les types de soirées.
+        $gPart = $t['resultat'] >= 0 && $t['prix'] > 0
+            ? ['titre' => 'Où va le prix total', 'icone' => 'bi-pie-chart-fill', 'spec' => ['type' => 'doughnut', 'argent' => true, 'labels' => ['Masrouf serveurs', 'Salaires', 'Résultat'],
+                'series' => [['data' => [round($t['masrouf'], 3), round($t['salaires'], 3), round($t['resultat'], 3)], 'couleurs' => ['#8b5cf6', '#d946ef', '#14b8a6']]],
+                'centre' => ['valeur' => Format::montant($t['prix']), 'libelle' => 'prix total']]]
+            : ['titre' => 'Types de soirées', 'icone' => 'bi-pie-chart-fill', 'spec' => ['type' => 'doughnut', 'labels' => ['Avec cuisine', 'Sans cuisine', 'Journée'],
+                'series' => [['data' => [$t['nb_cuisine'], $t['nb_sans_cuisine'], $t['nb_journee']], 'couleurs' => ['#8b5cf6', '#0ea5e9', '#f59e0b']]],
+                'centre' => ['valeur' => (string) $t['nb'], 'libelle' => 'contrats']]];
+    @endphp
+    @if ($t['nb'] > 0 || $d['recu']->isNotEmpty())
+        @php $sansRecu = $d['recu']->isEmpty(); @endphp
+        <div class="grid gap-6 xl:grid-cols-6">
+            @if ($d['parMois']->isNotEmpty())
+                <x-qp.graphique id="mois" :spec="$gMois" titre="Évolution par mois" icone="bi-bar-chart-fill" :class="$sansRecu ? 'xl:col-span-6' : 'xl:col-span-4'" hauteur="h-80" />
+                <x-qp.graphique id="paye" :spec="$gPaye" titre="Payé / reste à payer" icone="bi-cash-coin" teinte="bg-emerald-50 text-emerald-700" :class="$sansRecu ? 'xl:col-span-3' : 'xl:col-span-2'" hauteur="h-80" />
+            @endif
+            @if (! $sansRecu)
+                <x-qp.graphique id="recu" :spec="$gRecu" titre="Argent reçu par mois" icone="bi-wallet2" teinte="bg-emerald-50 text-emerald-700" class="xl:col-span-4" />
+            @endif
+            @if ($t['nb'] > 0)
+                <x-qp.graphique id="part" :spec="$gPart['spec']" :titre="$gPart['titre']" :icone="$gPart['icone']" teinte="bg-violet-50 text-violet-700" :class="$sansRecu ? 'xl:col-span-3' : 'xl:col-span-2'" :hauteur="$sansRecu ? 'h-80' : 'h-72'" />
+            @endif
+        </div>
+    @endif
+
     <div class="grid gap-6 xl:grid-cols-2">
         <x-qp.section titre="Détail masrouf serveurs" icone="bi-cash">
             <table class="w-full text-sm">
@@ -111,6 +155,19 @@
     </div>
 
     <x-qp.section titre="Par année (toutes les années)" icone="bi-calendar-range" class="overflow-x-auto">
+        @if ($d['parAnnee']->count() > 1)
+            @php
+                $ans = $d['parAnnee']->sortBy('a')->values();
+                $gAns = ['type' => 'bar', 'argent' => true, 'labels' => $ans->pluck('a')->map(fn ($a) => (string) $a)->all(), 'series' => [
+                    ['label' => 'Prix total', 'data' => $col($ans, 'prix'), 'couleur' => '#8b5cf6'],
+                    ['label' => 'Payé', 'data' => $col($ans, 'paye'), 'couleur' => '#10b981'],
+                    ['label' => 'Résultat', 'data' => $col($ans, 'resultat'), 'couleur' => '#14b8a6', 'type' => 'line'],
+                ], 'pied' => $ans->map(fn ($r) => $r['nb'].' contrat'.($r['nb'] > 1 ? 's' : ''))->all()];
+            @endphp
+            <div class="mb-5" wire:key="graphique-annees-{{ md5(json_encode($gAns)) }}">
+                <div x-data="graphiqueStats(@js($gAns))" class="relative h-72"><canvas x-ref="toile" role="img" aria-label="Par année"></canvas></div>
+            </div>
+        @endif
         <table class="w-full text-sm whitespace-nowrap">
             <thead><tr class="border-b border-gray-200 text-left">
                 <th class="{{ $th }}">Année</th><th class="{{ $th }} text-center">Contrats</th><th class="{{ $th }} text-right">Prix total</th><th class="{{ $th }} text-right">Payé</th><th class="{{ $th }} text-right">Reste</th><th class="{{ $th }} text-center">% payé</th>
@@ -152,7 +209,7 @@
             <span class="text-sm text-gray-500">Choisir les années :</span>
             @foreach ($d['anneesSalles'] as $a)
                 <button type="button" wire:click="basculerComparaison({{ $a }})" aria-pressed="{{ in_array($a, $comparer, true) ? 'true' : 'false' }}"
-                    class="rounded-full border-2 px-3.5 py-1 text-sm font-semibold transition {{ in_array($a, $comparer, true) ? 'border-qp-800 bg-qp-800 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-qp-400' }}">
+                    class="rounded-full border-2 px-3.5 py-1 text-sm font-semibold transition {{ in_array($a, $comparer, true) ? 'border-marque-800 bg-marque-800 text-white' : 'border-gray-300 bg-surface text-gray-700 hover:border-qp-400' }}">
                     @if (in_array($a, $comparer, true))<i class="bi bi-check-lg"></i>@endif {{ $a }}</button>
             @endforeach
         </div>
@@ -173,6 +230,18 @@
                     @endforeach
                 </tbody>
             </table>
+
+            @php
+                $palette = ['#8b5cf6', '#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#14b8a6', '#d946ef', '#64748b'];
+                $gComp = ['type' => 'line', 'argent' => true, 'labels' => array_slice($court, 1), 'series' => collect($comparer)->values()->map(fn ($a, $i) => [
+                    'label' => (string) $a, 'couleur' => $palette[$i % count($palette)], 'remplir' => count($comparer) === 1,
+                    'data' => collect(range(1, 12))->map(fn ($mo) => round((float) ($d['comparaison']['mois'][$mo][$a]['prix'] ?? 0), 3))->all(),
+                ])->all()];
+            @endphp
+            <p class="mt-5 mb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Prix total par mois, année par année</p>
+            <div wire:key="graphique-comparaison-{{ md5(json_encode($gComp)) }}">
+                <div x-data="graphiqueStats(@js($gComp))" class="relative h-72"><canvas x-ref="toile" role="img" aria-label="Comparaison des années"></canvas></div>
+            </div>
 
             <p class="mt-5 mb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Prix total par mois (nombre de contrats entre parenthèses)</p>
             <table class="w-full text-sm whitespace-nowrap">

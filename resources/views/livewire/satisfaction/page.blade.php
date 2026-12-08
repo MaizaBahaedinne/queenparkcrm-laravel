@@ -8,7 +8,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-star-fill text-qp-600"></i> Évaluation & satisfaction</h1>
+            <h1 class="qp-titre"><i class="bi bi-star-fill text-qp-600"></i> Évaluation & satisfaction</h1>
             <p class="text-sm text-gray-500">Ce que les clients pensent de chaque salle et du service, et les photos montrées sur l'écran diaporama.</p>
         </div>
         <div class="flex flex-wrap gap-3">
@@ -26,10 +26,10 @@
         <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900" role="alert"><i class="bi bi-exclamation-triangle me-1"></i> {{ session('erreur') }}</div>
     @endif
 
-    <div class="mb-5"><div class="inline-flex flex-wrap rounded-xl border border-qp-100 bg-white p-1 shadow-sm" role="tablist" aria-label="Vue">
+    <div class="mb-5"><div class="inline-flex flex-wrap rounded-xl border border-qp-100 bg-surface p-1 shadow-sm" role="tablist" aria-label="Vue">
         @foreach (Page::ONGLETS as $cle => $libelle)
             <button type="button" wire:click="choisirOnglet('{{ $cle }}')" role="tab" aria-selected="{{ $onglet === $cle ? 'true' : 'false' }}"
-                class="rounded-lg px-5 py-2 text-sm font-semibold transition {{ $onglet === $cle ? 'bg-qp-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}">
+                class="rounded-lg px-5 py-2 text-sm font-semibold transition {{ $onglet === $cle ? 'bg-marque-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}">
                 <i class="bi {{ ['salles' => 'bi-bar-chart-line', 'evaluations' => 'bi-tv', 'avis' => 'bi-hearts'][$cle] }}"></i> {{ $libelle }}
             </button>
         @endforeach
@@ -95,7 +95,7 @@
                         @foreach ($evaluations as $e)
                             <tr wire:key="eval-{{ $e->id }}" class="align-top hover:bg-gray-50">
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    <span class="rounded-full bg-qp-800 px-2.5 py-0.5 text-xs font-semibold text-white">{{ $e->salle ?? 'Salle inconnue' }}</span>
+                                    <span class="rounded-full bg-marque-800 px-2.5 py-0.5 text-xs font-semibold text-white">{{ $e->salle ?? 'Salle inconnue' }}</span>
                                     <p class="mt-1 text-xs text-gray-500"><i class="bi bi-calendar-event"></i> {{ \Illuminate\Support\Carbon::parse($e->date_reservation)->format('d/m/Y') }}</p>
                                 </td>
                                 <td class="px-4 py-3">
@@ -124,7 +124,7 @@
                                             @if ($e->afficher_diaporama)
                                                 <button type="button" wire:click="diaporama({{ $e->id }}, false)" class="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700" aria-pressed="true" title="Cliquer pour retirer de l'écran"><i class="bi bi-tv-fill"></i> Montrée</button>
                                             @else
-                                                <button type="button" wire:click="diaporama({{ $e->id }}, true)" class="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 hover:border-qp-400 hover:text-qp-800" aria-pressed="false" title="Cliquer pour montrer sur l'écran"><i class="bi bi-eye-slash"></i> Cachée</button>
+                                                <button type="button" wire:click="diaporama({{ $e->id }}, true)" class="rounded-full border border-gray-300 bg-surface px-3 py-1.5 text-xs font-semibold text-gray-600 hover:border-qp-400 hover:text-qp-800" aria-pressed="false" title="Cliquer pour montrer sur l'écran"><i class="bi bi-eye-slash"></i> Cachée</button>
                                             @endif
                                         </div>
                                     @else

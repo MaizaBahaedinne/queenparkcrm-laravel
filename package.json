@@ -17,6 +17,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@fontsource/poppins": "^5.3.1",
         "@fullcalendar/core": "^6.1.22",
         "@fullcalendar/daygrid": "^6.1.22",
         "@fullcalendar/interaction": "^6.1.22",

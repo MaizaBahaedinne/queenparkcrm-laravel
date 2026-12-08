@@ -10,7 +10,7 @@
         <p class="rounded-lg bg-emerald-50 px-4 py-3 font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
     @endif
 
-    <header class="qp-carte border-l-4 border-qp-700 p-6 text-center">
+    <header class="qp-carte border-l-4 border-marque-700 p-6 text-center">
         <h1 class="text-2xl font-bold text-gray-900"><i class="bi bi-hearts text-red-500"></i> {{ $r->noms_maries ?: trim($r->prenom_client.' '.$r->nom_client) }}</h1>
         <p class="mt-2 text-gray-600">
             <i class="bi bi-calendar-event text-qp-700"></i> <b>{{ ucfirst(Format::date($r->date_reservation)) }}</b>
@@ -39,7 +39,7 @@
             <button type="button" wire:click="ouvrir('decharge')" class="rounded-2xl bg-emerald-600 p-5 font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-700">
                 <i class="bi bi-file-earmark-check-fill block text-3xl"></i> Évaluation<br><span class="text-sm font-normal">remplie · voir</span></button>
         @else
-            <button type="button" wire:click="ouvrir('evaluation')" class="rounded-2xl border-2 border-emerald-600 bg-white p-5 font-bold text-emerald-800 shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-50">
+            <button type="button" wire:click="ouvrir('evaluation')" class="rounded-2xl border-2 border-emerald-600 bg-surface p-5 font-bold text-emerald-800 shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-50">
                 <i class="bi bi-ui-checks block text-3xl"></i> Évaluation<br><span class="text-sm font-normal">évaluation & décharge</span></button>
         @endif
     </div>
@@ -67,7 +67,7 @@
     @endif
 
     @if ($fenetre)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-10" x-data x-on:keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data x-on:keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-3xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
                 @if (session('succes'))
                     <p class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>

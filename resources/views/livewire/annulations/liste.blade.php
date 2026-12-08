@@ -9,7 +9,7 @@
 @endphp
 <div>
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-qp-900">Annulations</h1>
+        <h1 class="qp-titre">Annulations</h1>
         <p class="text-sm text-gray-500">Contrats et services annulés. Les arrhes ne sont pas remboursées : la feuille d'annulation est à faire signer au client.</p>
     </div>
 
@@ -17,8 +17,8 @@
         @foreach ($onglets as $cle => [$label, $icone])
             <button type="button" wire:click="filtrer('{{ $cle }}')" role="tab" aria-selected="{{ $type === $cle ? 'true' : 'false' }}"
                     @class(['inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold transition',
-                        'border-qp-800 bg-qp-800 text-white' => $type === $cle,
-                        'border-qp-200 bg-white text-qp-800 hover:bg-qp-50' => $type !== $cle])>
+                        'border-marque-800 bg-marque-800 text-white' => $type === $cle,
+                        'border-qp-200 bg-surface text-qp-800 hover:bg-qp-50' => $type !== $cle])>
                 <i class="bi {{ $icone }}"></i> {{ $label }}
                 <span @class(['rounded-full px-2 text-xs tabular-nums', 'bg-white/20' => $type === $cle, 'bg-qp-50' => $type !== $cle])>{{ $chiffres[$cle] }}</span>
             </button>
@@ -88,7 +88,7 @@
                     @empty
                         <tr>
                             <td colspan="7" class="px-5 py-12 text-center text-gray-500">
-                                <i class="bi {{ $recherche !== '' ? 'bi-search' : 'bi-check-circle' }} mb-2 block text-3xl text-qp-300"></i>
+                                <i class="bi {{ $recherche !== '' ? 'bi-search' : 'bi-check-circle' }} mb-2 block text-3xl text-marque-300"></i>
                                 {{ $recherche !== '' ? 'Aucun résultat pour « '.$recherche.' ».' : 'Aucune annulation.' }}
                             </td>
                         </tr>

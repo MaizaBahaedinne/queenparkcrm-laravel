@@ -11,7 +11,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-whatsapp text-emerald-600"></i> Messages WhatsApp</h1>
+            <h1 class="qp-titre"><i class="bi bi-whatsapp text-emerald-600"></i> Messages WhatsApp</h1>
             <p class="text-sm text-gray-500">Les messages sont préparés tout seuls (contrats, paiements, rappels, prestataires…). Un clic ouvre WhatsApp avec le texte prêt.</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -37,10 +37,10 @@
         <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900" role="alert"><i class="bi bi-exclamation-triangle me-1"></i> {{ session('erreur') }}</div>
     @endif
 
-    <div class="mb-5 flex flex-wrap gap-1 rounded-xl border border-qp-100 bg-white p-1 shadow-sm" role="tablist" aria-label="Messages WhatsApp">
+    <div class="mb-5 flex flex-wrap gap-1 rounded-xl border border-qp-100 bg-surface p-1 shadow-sm" role="tablist" aria-label="Messages WhatsApp">
         @foreach (Page::ONGLETS as $cle => [$libelle, $icone])
             <button type="button" wire:click="choisirOnglet('{{ $cle }}')" role="tab" aria-selected="{{ $onglet === $cle ? 'true' : 'false' }}"
-                class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $onglet === $cle ? 'bg-qp-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}">
+                class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $onglet === $cle ? 'bg-marque-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}">
                 <i class="bi {{ $icone }}"></i> {{ $libelle }}
                 @if (! empty($badge[$cle]))<span class="ms-1 rounded-full px-1.5 text-xs {{ $cle === 'invalides' ? 'bg-gray-500' : 'bg-red-600' }} text-white">{{ $badge[$cle] }}</span>@endif
             </button>

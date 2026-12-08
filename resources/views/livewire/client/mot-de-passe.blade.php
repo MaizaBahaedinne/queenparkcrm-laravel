@@ -1,5 +1,5 @@
 <div class="qp-carte mx-auto max-w-md p-8">
-    <h1 class="text-2xl font-bold text-qp-900">{{ $premiere_fois ? 'Choisissez votre mot de passe' : 'Changer le mot de passe' }}</h1>
+    <h1 class="qp-titre">{{ $premiere_fois ? 'Choisissez votre mot de passe' : 'Changer le mot de passe' }}</h1>
     @if ($premiere_fois)
         <p class="mt-2 rounded-lg bg-qp-50 p-3 text-sm text-qp-800">
             <i class="bi bi-info-circle me-1"></i> Pour votre sécurité, remplacez le mot de passe provisoire reçu par message.

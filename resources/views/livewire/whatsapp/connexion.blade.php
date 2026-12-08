@@ -1,7 +1,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-plug text-emerald-600"></i> Connexion WhatsApp</h1>
+            <h1 class="qp-titre"><i class="bi bi-plug text-emerald-600"></i> Connexion WhatsApp</h1>
             <p class="text-sm text-gray-500">L'API WhatsApp de Meta : les messages partent tout seuls, sans clic.</p>
         </div>
         <a href="{{ route('whatsapp') }}" wire:navigate class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Messages WhatsApp</a>

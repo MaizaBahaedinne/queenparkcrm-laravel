@@ -1,6 +1,6 @@
 {{-- Fenêtre « Nouveau prospect / Modifier le prospect » (trait FormulaireProspect) --}}
 @if ($formulaireOuvert)
-    <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-10" x-on:keydown.escape.window="$wire.fermerFormulaire()">
+    <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-on:keydown.escape.window="$wire.fermerFormulaire()">
         <div class="qp-carte w-full max-w-2xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-prospect">
             <h2 id="titre-prospect" class="text-lg font-bold text-qp-900"><i class="bi bi-person-plus"></i> {{ $titre }}</h2>
             <form wire:submit="enregistrer" class="mt-4 space-y-5">

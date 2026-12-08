@@ -1,23 +1,23 @@
 @php $avatar = $u->urlAvatar(); @endphp
 <div class="relative" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false">
     <button type="button" x-on:click="ouvert = !ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu"
-        class="flex items-center gap-2 rounded-full border border-qp-100 bg-white py-1 pe-3 ps-1 shadow-sm transition hover:bg-qp-50">
+        class="flex items-center gap-2 rounded-full py-1 pe-3 ps-1 transition hover:bg-qp-100/70">
         @if ($avatar)
             <img src="{{ $avatar }}" alt="" class="size-8 rounded-full object-cover">
         @else
-            <span class="flex size-8 items-center justify-center rounded-full bg-qp-800 text-xs font-bold text-white">{{ $u->initiales }}</span>
+            <span class="flex size-8 items-center justify-center rounded-full bg-marque-800 text-xs font-bold text-white">{{ $u->initiales }}</span>
         @endif
         <span class="hidden max-w-40 truncate text-sm font-semibold text-gray-800 capitalize sm:inline">{{ $u->nom }}</span>
         <i class="bi bi-chevron-down hidden text-xs text-gray-500 sm:inline"></i>
         <span class="sr-only">Menu du compte</span>
     </button>
 
-    <div x-cloak x-show="ouvert" x-transition.origin.top.right role="menu" class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-72 rounded-xl border border-qp-100 bg-white p-2 text-sm shadow-xl">
+    <div x-cloak x-show="ouvert" x-transition.origin.top.right role="menu" class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-72 rounded-xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">
         <div class="flex items-center gap-3 border-b border-gray-100 px-2 pb-3 pt-1">
             @if ($avatar)
                 <img src="{{ $avatar }}" alt="" class="size-12 rounded-full object-cover">
             @else
-                <span class="flex size-12 items-center justify-center rounded-full bg-qp-800 font-bold text-white">{{ $u->initiales }}</span>
+                <span class="flex size-12 items-center justify-center rounded-full bg-marque-800 font-bold text-white">{{ $u->initiales }}</span>
             @endif
             <div class="min-w-0">
                 <p class="truncate font-bold capitalize">{{ $u->nom }}</p>
@@ -40,7 +40,7 @@
     @endif
 
     @if ($fenetre)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-md p-6 text-left" role="dialog" aria-modal="true" aria-labelledby="titre-profil">
                 @if ($fenetre === 'profil')
                     <h2 id="titre-profil" class="text-lg font-bold text-qp-900"><i class="bi bi-person-gear"></i> Mon profil</h2>
@@ -51,7 +51,7 @@
                             @elseif ($avatar)
                                 <img src="{{ $avatar }}" alt="Photo actuelle" class="size-20 rounded-full border-4 border-qp-100 object-cover">
                             @else
-                                <span class="flex size-20 items-center justify-center rounded-full bg-qp-800 text-2xl font-bold text-white">{{ $u->initiales }}</span>
+                                <span class="flex size-20 items-center justify-center rounded-full bg-marque-800 text-2xl font-bold text-white">{{ $u->initiales }}</span>
                             @endif
                             <div class="space-y-1">
                                 <label class="qp-bouton-clair cursor-pointer py-1.5 text-sm"><i class="bi bi-camera"></i> Choisir une photo

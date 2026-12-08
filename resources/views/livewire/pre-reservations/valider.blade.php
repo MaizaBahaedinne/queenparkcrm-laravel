@@ -44,7 +44,7 @@
                     @endif
                 </span>
                 <span class="flex flex-wrap gap-2">
-                    <button type="button" wire:click="ouvrirDateLimite" class="rounded-lg bg-white/70 px-3 py-1 hover:bg-white"><i class="bi bi-calendar-event"></i> Changer la date limite</button>
+                    <button type="button" wire:click="ouvrirDateLimite" class="rounded-lg bg-surface/70 px-3 py-1 hover:bg-surface"><i class="bi bi-calendar-event"></i> Changer la date limite</button>
                     <button type="button" wire:click="ouvrirAnnulation" class="rounded-lg bg-red-700 px-3 py-1 text-white hover:bg-red-800"><i class="bi bi-x-octagon"></i> Annuler la pré-réservation</button>
                 </span>
             </div>
@@ -59,7 +59,7 @@
 
     @if (! $ouverte)
         <div class="qp-carte mt-6 p-8 text-center">
-            <i class="bi bi-lock text-4xl text-qp-300"></i>
+            <i class="bi bi-lock text-4xl text-marque-300"></i>
             <p class="mt-3 font-semibold text-qp-900">Cette pré-réservation est clôturée : elle ne peut plus être validée.</p>
             <p class="mt-1 text-sm text-gray-500">Si le client revient, créez un nouveau contrat (la salle doit être encore libre).</p>
             <div class="mt-5 flex flex-wrap justify-center gap-3">
@@ -138,7 +138,7 @@
 
     {{-- Fenêtres : date limite, annulation --}}
     @if ($fenetre)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-16" x-data @keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-16" x-data @keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-md p-6" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
                 @if ($fenetre === 'date_limite')
                     <h2 id="titre-fenetre" class="text-lg font-bold text-qp-900">Changer la date limite</h2>

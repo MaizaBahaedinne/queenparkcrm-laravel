@@ -3,9 +3,9 @@
     <a href="{{ route('salles') }}" wire:navigate class="text-sm text-qp-700 hover:underline"><i class="bi bi-arrow-left"></i> Planning des salles</a>
 
     <div class="mt-2 mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold text-qp-900">{{ $pre ? 'Nouvelle pré-réservation' : 'Nouveau contrat de salle' }}</h1>
-        <div class="inline-flex rounded-lg border border-qp-200 bg-white p-1 text-sm">
-            <a href="{{ route('salles.nouveau', ['type' => 'contrat', 'date' => $date_reservation ?: null, 'prospect' => $idProspect]) }}" wire:navigate @class(['rounded-md px-3 py-1.5 font-semibold', 'bg-qp-800 text-white' => ! $pre, 'text-qp-800' => $pre])>Contrat</a>
+        <h1 class="qp-titre">{{ $pre ? 'Nouvelle pré-réservation' : 'Nouveau contrat de salle' }}</h1>
+        <div class="inline-flex rounded-lg border border-qp-200 bg-surface p-1 text-sm">
+            <a href="{{ route('salles.nouveau', ['type' => 'contrat', 'date' => $date_reservation ?: null, 'prospect' => $idProspect]) }}" wire:navigate @class(['rounded-md px-3 py-1.5 font-semibold', 'bg-marque-800 text-white' => ! $pre, 'text-qp-800' => $pre])>Contrat</a>
             <a href="{{ route('salles.nouveau', ['type' => 'pre_contrat', 'date' => $date_reservation ?: null, 'prospect' => $idProspect]) }}" wire:navigate @class(['rounded-md px-3 py-1.5 font-semibold', 'bg-slate-800 text-white' => $pre, 'text-slate-700' => ! $pre])>Pré-réservation</a>
         </div>
     </div>

@@ -12,7 +12,7 @@
 
     <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900">{{ $p->nomComplet() }}</h1>
+            <h1 class="qp-titre">{{ $p->nomComplet() }}</h1>
             <p class="text-sm text-gray-500">Ajouté le {{ $p->created_at?->format('d/m/Y') }}@if ($p->cree_par) par {{ $p->cree_par }}@endif</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -33,9 +33,9 @@
                 @php $fait = $cle !== 'perdu' && $p->statut !== 'perdu' && $rang !== false && array_search($cle, $etapes, true) <= $rang; @endphp
                 <button type="button" wire:click="statut('{{ $cle }}')" @disabled($p->statut === $cle) @class([
                     'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition',
-                    $st['classes'].' border-transparent ring-2 ring-offset-1 ring-qp-600' => $p->statut === $cle,
+                    $st['classes'].' border-transparent ring-2 ring-offset-1 ring-marque-600' => $p->statut === $cle,
                     $st['classes'].' border-transparent opacity-80 hover:opacity-100' => $p->statut !== $cle && $fait,
-                    'border-gray-200 bg-white text-gray-500 hover:bg-gray-50' => $p->statut !== $cle && ! $fait,
+                    'border-gray-200 bg-surface text-gray-500 hover:bg-gray-50' => $p->statut !== $cle && ! $fait,
                 ])>
                     <i class="bi {{ $st['icone'] }}"></i> {{ $st['label'] }}
                 </button>
@@ -108,7 +108,7 @@
                     <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Type d'échange">
                         @foreach (['appel', 'whatsapp', 'visite', 'note'] as $t)
                             <label @class(['inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold',
-                                'border-qp-800 bg-qp-800 text-white' => $typeEchange === $t, 'border-gray-200 bg-white text-gray-700' => $typeEchange !== $t])>
+                                'border-marque-800 bg-marque-800 text-white' => $typeEchange === $t, 'border-gray-200 bg-surface text-gray-700' => $typeEchange !== $t])>
                                 <input type="radio" wire:model.live="typeEchange" value="{{ $t }}" class="sr-only"><i class="bi {{ $typesEchange[$t]['icone'] }}"></i> {{ $typesEchange[$t]['label'] }}
                             </label>
                         @endforeach
@@ -133,7 +133,7 @@
                 @forelse ($echanges as $e)
                     @php $te = $typesEchange[$e->type] ?? $typesEchange['note']; @endphp
                     <li wire:key="e-{{ $e->id }}" class="relative">
-                        <span class="absolute -left-[31px] flex size-6 items-center justify-center rounded-full bg-white text-xs text-qp-700 ring-2 ring-qp-100"><i class="bi {{ $te['icone'] }}"></i></span>
+                        <span class="absolute -left-[31px] flex size-6 items-center justify-center rounded-full bg-surface text-xs text-qp-700 ring-2 ring-qp-100"><i class="bi {{ $te['icone'] }}"></i></span>
                         <p class="text-xs text-gray-500"><b class="text-gray-700">{{ $te['label'] }}</b> · {{ $e->created_at?->format('d/m/Y H:i') }}@if ($e->par) · {{ $e->par }}@endif</p>
                         <p @class(['mt-0.5 whitespace-pre-line text-sm', 'text-gray-500 italic' => $e->type === 'statut', 'text-gray-800' => $e->type !== 'statut'])>{{ $e->texte }}</p>
                     </li>
@@ -146,7 +146,7 @@
 
     {{-- Perdu : raison --}}
     @if ($perteOuverte)
-        <div class="fixed inset-0 z-50 flex items-start justify-center bg-qp-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.set('perteOuverte', false)">
+        <div class="fixed inset-0 z-50 flex items-start justify-center bg-marque-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.set('perteOuverte', false)">
             <form wire:submit="confirmerPerte" class="qp-carte w-full max-w-md p-6" role="dialog" aria-modal="true" aria-labelledby="titre-perte">
                 <h2 id="titre-perte" class="text-lg font-bold text-qp-900"><i class="bi bi-x-circle"></i> Prospect perdu</h2>
                 <label for="motif" class="qp-label mt-4">Pourquoi ?</label>

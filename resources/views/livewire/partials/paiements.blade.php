@@ -6,7 +6,7 @@
     <div><p class="text-sm text-gray-500">Reste</p><p class="text-xl font-bold tabular-nums {{ (float) $r->reste > 0 ? 'text-amber-700' : 'text-emerald-700' }}">{{ Format::montant($r->reste) }}</p></div>
 </div>
 <div class="mt-4 h-2 overflow-hidden rounded-full bg-qp-100" role="progressbar" aria-valuenow="{{ $pourcentage }}" aria-valuemin="0" aria-valuemax="100" aria-label="Part encaissée">
-    <div class="h-full rounded-full bg-qp-700" style="width: {{ $pourcentage }}%"></div>
+    <div class="h-full rounded-full bg-marque-700" style="width: {{ $pourcentage }}%"></div>
 </div>
 
 @if ($this->peutEncaisser())

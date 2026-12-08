@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 @import 'bootstrap-icons/font/bootstrap-icons.css';
+@import '@fontsource/poppins/latin-300.css';
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-700.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -10,9 +15,11 @@
 /*
  * Charte Queen Park : violet #4b1f5c et blanc.
  * `qp-800` est la couleur de la marque ; les autres nuances en sont dérivées.
+ * Thème « tableau de bord » : police Poppins, fond gris-lilas très clair, cartes blanches à ombre douce,
+ * menu en deux parties (barre d'icônes violette + panneau blanc), animations courtes et discrètes.
  */
 @theme {
-    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
     --color-qp-50: #f8f4fa;
     --color-qp-100: #efe6f3;
@@ -25,34 +32,309 @@
     --color-qp-800: #4b1f5c;
     --color-qp-900: #3d184b;
     --color-qp-950: #260d30;
+
+    /* Violet de la marque, fixe : fonds, bordures, boutons (il ne change pas en mode sombre) */
+    --color-marque-50: #f8f4fa;
+    --color-marque-100: #efe6f3;
+    --color-marque-200: #dfcce7;
+    --color-marque-300: #c6a6d4;
+    --color-marque-400: #a679ba;
+    --color-marque-500: #87529d;
+    --color-marque-600: #6d3b82;
+    --color-marque-700: #5b2e6d;
+    --color-marque-800: #4b1f5c;
+    --color-marque-900: #3d184b;
+    --color-marque-950: #260d30;
+
+    /* Fond de page, fond des cartes et ombre douce */
+    --color-surface: #ffffff;
+    --color-fond: #f6f4f9;
+    --color-trait: #ebe6f0;
+    --shadow-douce: 0 3px 10px 0 rgb(48 46 56 / 0.06);
+    --shadow-douce-forte: 0 10px 24px -6px rgb(75 31 92 / 0.18);
+
+    --animate-apparition: qp-apparition 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Mode sombre : classe « dark » sur <html> (choix Clair / Sombre / Système, voir resources/js/theme.js) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+    body {
+        @apply bg-fond text-sm text-slate-600;
+        text-rendering: optimizeLegibility;
+    }
 }
 
 @layer components {
     .qp-carte {
-        @apply rounded-2xl border border-qp-100 bg-white shadow-sm;
+        @apply rounded-xl bg-surface shadow-douce;
+    }
+
+    /* Carte qui se soulève au survol (tuiles, cartes cliquables) */
+    .qp-carte-vivante {
+        @apply transition duration-300 hover:-translate-y-0.5 hover:shadow-douce-forte;
+    }
+
+    .qp-titre {
+        @apply text-xl font-semibold tracking-tight text-slate-800 sm:text-2xl;
     }
 
     .qp-champ {
-        @apply block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 shadow-sm
-            placeholder:text-gray-400 focus:border-qp-600 focus:ring-2 focus:ring-qp-200 focus:outline-none;
+        @apply block w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm tracking-wide text-slate-800
+            transition duration-200 placeholder:font-light placeholder:text-slate-400 hover:border-slate-400
+            focus:border-marque-600 focus:ring-2 focus:ring-qp-200/70 focus:outline-none;
     }
 
     .qp-label {
-        @apply mb-1.5 block text-sm font-medium text-gray-700;
+        @apply mb-1.5 block text-sm font-medium text-slate-600;
     }
 
     .qp-bouton {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-qp-800 px-4 py-2.5 text-sm font-semibold text-white
-            shadow-sm transition hover:bg-qp-900 focus:ring-2 focus:ring-qp-300 focus:outline-none disabled:opacity-60;
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marque-800 px-5 py-2 text-sm font-medium tracking-wide text-white
+            shadow-sm transition duration-200 hover:bg-marque-700 hover:shadow-lg hover:shadow-marque-800/25 focus:ring-2 focus:ring-qp-300
+            focus:outline-none active:scale-[.98] disabled:pointer-events-none disabled:opacity-60;
     }
 
     .qp-bouton-clair {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-qp-200 bg-white px-4 py-2.5 text-sm
-            font-semibold text-qp-800 transition hover:bg-qp-50;
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-surface px-5 py-2 text-sm font-medium
+            tracking-wide text-slate-700 transition duration-200 hover:border-qp-300 hover:bg-qp-50 hover:text-qp-800 active:scale-[.98];
+    }
+
+    /* Bouton rond avec seulement une icône (barre du haut, actions) */
+    .qp-bouton-icone {
+        @apply inline-flex size-9 items-center justify-center rounded-full text-slate-500 transition duration-200
+            hover:bg-qp-100/70 hover:text-qp-800 focus:bg-qp-100 focus:outline-none;
+    }
+
+    /* Étiquette teintée (statuts, compteurs) */
+    .qp-badge {
+        @apply inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs leading-none font-medium tracking-wide;
+    }
+
+    /* Icône dans un carré arrondi teinté (tuiles du tableau de bord) */
+    .qp-pastille {
+        @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-xl;
     }
 
     .qp-erreur {
         @apply mt-1.5 text-sm text-red-600;
+    }
+}
+
+/* ── Mode sombre ───────────────────────────────────────────────────────────────
+ * Plutôt que d'ajouter « dark: » partout, les couleurs de base changent de valeur :
+ *  - gris / ardoise : échelle inversée (le texte foncé devient clair, les fonds clairs deviennent sombres) ;
+ *  - violet qp : les teintes claires (fonds) deviennent sombres, les foncées (textes) deviennent claires ;
+ *    les fonds violets pleins utilisent « marque », qui ne change pas ;
+ *  - couleurs (vert, rouge, ambre…) : fonds pâles → voile transparent, textes foncés → plus clairs.
+ * Seulement à l'écran : on imprime toujours en clair.
+ */
+@media screen {
+    .dark {
+        color-scheme: dark;
+        --color-surface: #221c2e;
+        --color-fond: #17121f;
+        --color-trait: #2e2739;
+        --shadow-douce: 0 3px 12px 0 rgb(0 0 0 / 0.35);
+        --shadow-douce-forte: 0 12px 28px -6px rgb(0 0 0 / 0.55);
+
+        --color-gray-50: #1d1828; --color-slate-50: #1d1828;
+        --color-gray-100: #272033; --color-slate-100: #272033;
+        --color-gray-200: #332b43; --color-slate-200: #332b43;
+        --color-gray-300: #453c59; --color-slate-300: #453c59;
+        --color-gray-400: #726a89; --color-slate-400: #726a89;
+        --color-gray-500: #938ca8; --color-slate-500: #938ca8;
+        --color-gray-600: #aca6bf; --color-slate-600: #aca6bf;
+        --color-gray-700: #c7c2d5; --color-slate-700: #c7c2d5;
+        --color-gray-800: #dfdbe9; --color-slate-800: #dfdbe9;
+        --color-gray-900: #efedf4; --color-slate-900: #efedf4;
+        --color-gray-950: #f8f7fb; --color-slate-950: #f8f7fb;
+
+        --color-qp-50: #2b2038;
+        --color-qp-100: #36284a;
+        --color-qp-200: #4b3664;
+        --color-qp-300: #6c4f8a;
+        --color-qp-400: #b48fc8;
+        --color-qp-500: #c3a2d5;
+        --color-qp-600: #cfb2df;
+        --color-qp-700: #dac2e7;
+        --color-qp-800: #e3d0ee;
+        --color-qp-900: #ecdff4;
+        --color-qp-950: #f5eefa;
+
+        --color-red-50: color-mix(in oklab, var(--color-red-500) 12%, transparent);
+        --color-red-100: color-mix(in oklab, var(--color-red-500) 18%, transparent);
+        --color-red-200: color-mix(in oklab, var(--color-red-500) 32%, transparent);
+        --color-red-700: color-mix(in oklab, var(--color-red-500) 62%, white);
+        --color-red-800: color-mix(in oklab, var(--color-red-500) 50%, white);
+        --color-red-900: color-mix(in oklab, var(--color-red-500) 40%, white);
+        --color-orange-50: color-mix(in oklab, var(--color-orange-500) 12%, transparent);
+        --color-orange-100: color-mix(in oklab, var(--color-orange-500) 18%, transparent);
+        --color-orange-200: color-mix(in oklab, var(--color-orange-500) 32%, transparent);
+        --color-orange-700: color-mix(in oklab, var(--color-orange-500) 62%, white);
+        --color-orange-800: color-mix(in oklab, var(--color-orange-500) 50%, white);
+        --color-orange-900: color-mix(in oklab, var(--color-orange-500) 40%, white);
+        --color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, transparent);
+        --color-amber-100: color-mix(in oklab, var(--color-amber-500) 18%, transparent);
+        --color-amber-200: color-mix(in oklab, var(--color-amber-500) 32%, transparent);
+        --color-amber-700: color-mix(in oklab, var(--color-amber-500) 62%, white);
+        --color-amber-800: color-mix(in oklab, var(--color-amber-500) 50%, white);
+        --color-amber-900: color-mix(in oklab, var(--color-amber-500) 40%, white);
+        --color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 12%, transparent);
+        --color-yellow-100: color-mix(in oklab, var(--color-yellow-500) 18%, transparent);
+        --color-yellow-200: color-mix(in oklab, var(--color-yellow-500) 32%, transparent);
+        --color-yellow-700: color-mix(in oklab, var(--color-yellow-500) 62%, white);
+        --color-yellow-800: color-mix(in oklab, var(--color-yellow-500) 50%, white);
+        --color-yellow-900: color-mix(in oklab, var(--color-yellow-500) 40%, white);
+        --color-lime-50: color-mix(in oklab, var(--color-lime-500) 12%, transparent);
+        --color-lime-100: color-mix(in oklab, var(--color-lime-500) 18%, transparent);
+        --color-lime-200: color-mix(in oklab, var(--color-lime-500) 32%, transparent);
+        --color-lime-700: color-mix(in oklab, var(--color-lime-500) 62%, white);
+        --color-lime-800: color-mix(in oklab, var(--color-lime-500) 50%, white);
+        --color-lime-900: color-mix(in oklab, var(--color-lime-500) 40%, white);
+        --color-green-50: color-mix(in oklab, var(--color-green-500) 12%, transparent);
+        --color-green-100: color-mix(in oklab, var(--color-green-500) 18%, transparent);
+        --color-green-200: color-mix(in oklab, var(--color-green-500) 32%, transparent);
+        --color-green-700: color-mix(in oklab, var(--color-green-500) 62%, white);
+        --color-green-800: color-mix(in oklab, var(--color-green-500) 50%, white);
+        --color-green-900: color-mix(in oklab, var(--color-green-500) 40%, white);
+        --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 12%, transparent);
+        --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 18%, transparent);
+        --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 32%, transparent);
+        --color-emerald-700: color-mix(in oklab, var(--color-emerald-500) 62%, white);
+        --color-emerald-800: color-mix(in oklab, var(--color-emerald-500) 50%, white);
+        --color-emerald-900: color-mix(in oklab, var(--color-emerald-500) 40%, white);
+        --color-teal-50: color-mix(in oklab, var(--color-teal-500) 12%, transparent);
+        --color-teal-100: color-mix(in oklab, var(--color-teal-500) 18%, transparent);
+        --color-teal-200: color-mix(in oklab, var(--color-teal-500) 32%, transparent);
+        --color-teal-700: color-mix(in oklab, var(--color-teal-500) 62%, white);
+        --color-teal-800: color-mix(in oklab, var(--color-teal-500) 50%, white);
+        --color-teal-900: color-mix(in oklab, var(--color-teal-500) 40%, white);
+        --color-cyan-50: color-mix(in oklab, var(--color-cyan-500) 12%, transparent);
+        --color-cyan-100: color-mix(in oklab, var(--color-cyan-500) 18%, transparent);
+        --color-cyan-200: color-mix(in oklab, var(--color-cyan-500) 32%, transparent);
+        --color-cyan-700: color-mix(in oklab, var(--color-cyan-500) 62%, white);
+        --color-cyan-800: color-mix(in oklab, var(--color-cyan-500) 50%, white);
+        --color-cyan-900: color-mix(in oklab, var(--color-cyan-500) 40%, white);
+        --color-sky-50: color-mix(in oklab, var(--color-sky-500) 12%, transparent);
+        --color-sky-100: color-mix(in oklab, var(--color-sky-500) 18%, transparent);
+        --color-sky-200: color-mix(in oklab, var(--color-sky-500) 32%, transparent);
+        --color-sky-700: color-mix(in oklab, var(--color-sky-500) 62%, white);
+        --color-sky-800: color-mix(in oklab, var(--color-sky-500) 50%, white);
+        --color-sky-900: color-mix(in oklab, var(--color-sky-500) 40%, white);
+        --color-blue-50: color-mix(in oklab, var(--color-blue-500) 12%, transparent);
+        --color-blue-100: color-mix(in oklab, var(--color-blue-500) 18%, transparent);
+        --color-blue-200: color-mix(in oklab, var(--color-blue-500) 32%, transparent);
+        --color-blue-700: color-mix(in oklab, var(--color-blue-500) 62%, white);
+        --color-blue-800: color-mix(in oklab, var(--color-blue-500) 50%, white);
+        --color-blue-900: color-mix(in oklab, var(--color-blue-500) 40%, white);
+        --color-indigo-50: color-mix(in oklab, var(--color-indigo-500) 12%, transparent);
+        --color-indigo-100: color-mix(in oklab, var(--color-indigo-500) 18%, transparent);
+        --color-indigo-200: color-mix(in oklab, var(--color-indigo-500) 32%, transparent);
+        --color-indigo-700: color-mix(in oklab, var(--color-indigo-500) 62%, white);
+        --color-indigo-800: color-mix(in oklab, var(--color-indigo-500) 50%, white);
+        --color-indigo-900: color-mix(in oklab, var(--color-indigo-500) 40%, white);
+        --color-violet-50: color-mix(in oklab, var(--color-violet-500) 12%, transparent);
+        --color-violet-100: color-mix(in oklab, var(--color-violet-500) 18%, transparent);
+        --color-violet-200: color-mix(in oklab, var(--color-violet-500) 32%, transparent);
+        --color-violet-700: color-mix(in oklab, var(--color-violet-500) 62%, white);
+        --color-violet-800: color-mix(in oklab, var(--color-violet-500) 50%, white);
+        --color-violet-900: color-mix(in oklab, var(--color-violet-500) 40%, white);
+        --color-purple-50: color-mix(in oklab, var(--color-purple-500) 12%, transparent);
+        --color-purple-100: color-mix(in oklab, var(--color-purple-500) 18%, transparent);
+        --color-purple-200: color-mix(in oklab, var(--color-purple-500) 32%, transparent);
+        --color-purple-700: color-mix(in oklab, var(--color-purple-500) 62%, white);
+        --color-purple-800: color-mix(in oklab, var(--color-purple-500) 50%, white);
+        --color-purple-900: color-mix(in oklab, var(--color-purple-500) 40%, white);
+        --color-fuchsia-50: color-mix(in oklab, var(--color-fuchsia-500) 12%, transparent);
+        --color-fuchsia-100: color-mix(in oklab, var(--color-fuchsia-500) 18%, transparent);
+        --color-fuchsia-200: color-mix(in oklab, var(--color-fuchsia-500) 32%, transparent);
+        --color-fuchsia-700: color-mix(in oklab, var(--color-fuchsia-500) 62%, white);
+        --color-fuchsia-800: color-mix(in oklab, var(--color-fuchsia-500) 50%, white);
+        --color-fuchsia-900: color-mix(in oklab, var(--color-fuchsia-500) 40%, white);
+        --color-pink-50: color-mix(in oklab, var(--color-pink-500) 12%, transparent);
+        --color-pink-100: color-mix(in oklab, var(--color-pink-500) 18%, transparent);
+        --color-pink-200: color-mix(in oklab, var(--color-pink-500) 32%, transparent);
+        --color-pink-700: color-mix(in oklab, var(--color-pink-500) 62%, white);
+        --color-pink-800: color-mix(in oklab, var(--color-pink-500) 50%, white);
+        --color-pink-900: color-mix(in oklab, var(--color-pink-500) 40%, white);
+        --color-rose-50: color-mix(in oklab, var(--color-rose-500) 12%, transparent);
+        --color-rose-100: color-mix(in oklab, var(--color-rose-500) 18%, transparent);
+        --color-rose-200: color-mix(in oklab, var(--color-rose-500) 32%, transparent);
+        --color-rose-700: color-mix(in oklab, var(--color-rose-500) 62%, white);
+        --color-rose-800: color-mix(in oklab, var(--color-rose-500) 50%, white);
+        --color-rose-900: color-mix(in oklab, var(--color-rose-500) 40%, white);
+    }
+}
+
+/* ── Animations ─────────────────────────────────────────────────────────────── */
+@keyframes qp-apparition {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Une courbe qui se dessine (x-qp.courbe) */
+@keyframes qp-trace {
+    to { stroke-dashoffset: 0; }
+}
+
+/* Les cartes de la page apparaissent l'une après l'autre (à l'ouverture de la page ou d'une fenêtre) */
+main .qp-carte {
+    animation: var(--animate-apparition);
+}
+main :is(div, section) > .qp-carte:nth-child(2) { animation-delay: 50ms; }
+main :is(div, section) > .qp-carte:nth-child(3) { animation-delay: 100ms; }
+main :is(div, section) > .qp-carte:nth-child(4) { animation-delay: 150ms; }
+main :is(div, section) > .qp-carte:nth-child(5) { animation-delay: 200ms; }
+main :is(div, section) > .qp-carte:nth-child(n + 6) { animation-delay: 250ms; }
+
+/* Écran de chargement (première ouverture seulement) */
+.qp-prechargement {
+    @apply fixed inset-0 z-[100] flex items-center justify-center bg-surface transition-opacity duration-500;
+}
+.qp-prechargement.qp-fini {
+    @apply pointer-events-none opacity-0;
+}
+.qp-prechargement span {
+    @apply relative size-16;
+}
+.qp-prechargement span::before,
+.qp-prechargement span::after {
+    content: '';
+    @apply absolute inset-0 rounded-full bg-qp-400/40;
+    animation: qp-respire 2.4s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+.qp-prechargement span::after {
+    animation-delay: -1.2s;
+}
+@keyframes qp-respire {
+    0%, 100% { transform: scale(0); }
+    50% { transform: scale(1.1); }
+}
+
+/* Bouton « menu » : trois traits qui deviennent une croix */
+.qp-burger span {
+    @apply block h-0.5 rounded-full bg-current transition-all duration-300 ease-in-out;
+}
+.qp-burger span:nth-child(1) { width: 20px; }
+.qp-burger span:nth-child(2) { width: 14px; margin-top: 5px; }
+.qp-burger span:nth-child(3) { width: 20px; margin-top: 5px; }
+.qp-burger.ouvert span:nth-child(1) { width: 14px; transform: translateY(7px) rotate(-45deg); }
+.qp-burger.ouvert span:nth-child(2) { opacity: 0; }
+.qp-burger.ouvert span:nth-child(3) { width: 14px; transform: translateY(-7px) rotate(45deg); }
+
+/* Barre de défilement fine (menu, listes) */
+.qp-defilement {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-qp-200) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
     }
 }
 
@@ -63,13 +345,15 @@
 /* ── Calendrier (FullCalendar) aux couleurs Queen Park ─────────────────────── */
 .fc {
     --fc-border-color: var(--color-qp-100);
+    --fc-page-bg-color: var(--color-surface);
+    --fc-neutral-bg-color: var(--color-slate-50);
     --fc-today-bg-color: var(--color-qp-50);
-    --fc-button-bg-color: var(--color-qp-800);
-    --fc-button-border-color: var(--color-qp-800);
-    --fc-button-hover-bg-color: var(--color-qp-900);
-    --fc-button-hover-border-color: var(--color-qp-900);
-    --fc-button-active-bg-color: var(--color-qp-950);
-    --fc-button-active-border-color: var(--color-qp-950);
+    --fc-button-bg-color: var(--color-marque-800);
+    --fc-button-border-color: var(--color-marque-800);
+    --fc-button-hover-bg-color: var(--color-marque-900);
+    --fc-button-hover-border-color: var(--color-marque-900);
+    --fc-button-active-bg-color: var(--color-marque-950);
+    --fc-button-active-border-color: var(--color-marque-950);
     font-size: 0.875rem;
 }
 .fc .fc-toolbar-title {

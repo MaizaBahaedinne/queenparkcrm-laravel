@@ -9,7 +9,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-phone text-sky-600"></i> Messages téléphone (SMS)</h1>
+            <h1 class="qp-titre"><i class="bi bi-phone text-sky-600"></i> Messages téléphone (SMS)</h1>
             <p class="text-sm text-gray-500">
                 @if ($allume)
                     <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">Allumé</span> expéditeur « {{ $expediteur }} », les SMS partent tout seuls
@@ -44,10 +44,10 @@
         </div>
     @endunless
 
-    <div class="mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-qp-100 bg-white p-1 shadow-sm" role="tablist" aria-label="SMS">
+    <div class="mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-qp-100 bg-surface p-1 shadow-sm" role="tablist" aria-label="SMS">
         @foreach (Page::ONGLETS as $cle => [$libelle, $icone])
             <button type="button" wire:click="choisirOnglet('{{ $cle }}')" role="tab" aria-selected="{{ $onglet === $cle ? 'true' : 'false' }}"
-                class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $onglet === $cle ? 'bg-qp-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}">
+                class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $onglet === $cle ? 'bg-marque-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}">
                 <i class="bi {{ $icone }}"></i> {{ $libelle }}
                 @if (! empty($c[$cle]))<span class="ms-1 rounded-full px-1.5 text-xs {{ $cle === 'invalides' ? 'bg-gray-500' : 'bg-red-600' }} text-white">{{ $c[$cle] }}</span>@endif
             </button>

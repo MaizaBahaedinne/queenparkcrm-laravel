@@ -7,7 +7,7 @@
 @endphp
 <div x-data="recadrage">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-tags-fill text-qp-600"></i> Tarifs & artistes</h1>
+        <h1 class="qp-titre"><i class="bi bi-tags-fill text-qp-600"></i> Tarifs & artistes</h1>
         <p class="text-sm text-gray-500">Prix proposés dans les réservations, couleurs du planning, numéros WhatsApp et photos.</p>
     </div>
 
@@ -22,15 +22,33 @@
         </div>
     @endif
 
-    <div class="grid gap-6 xl:grid-cols-2">
+    {{-- Onglets --}}
+    @php $onglets = $listes + ['musicien' => ['titre' => 'Tarifs musiciens', 'icone' => 'bi-people-fill', 'couleur' => '#3b82f6']]; @endphp
+    <div class="qp-defilement mb-5 flex gap-1 overflow-x-auto rounded-xl bg-surface p-1.5 shadow-douce" role="tablist" aria-label="Catalogues">
+        @foreach ($onglets as $type => $o)
+            <button type="button" role="tab" id="onglet-{{ $type }}" aria-controls="liste-{{ $type }}" aria-selected="{{ $onglet === $type ? 'true' : 'false' }}"
+                wire:click="$set('onglet', '{{ $type }}')" @class([
+                    'flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition duration-200',
+                    'bg-marque-800 text-white shadow-lg shadow-marque-800/25' => $onglet === $type,
+                    'text-slate-500 hover:bg-slate-100 hover:text-slate-800' => $onglet !== $type,
+                ])>
+                <i class="bi {{ $o['icone'] }}" @if ($onglet !== $type) style="color: {{ $o['couleur'] }}" @endif></i>
+                {{ $o['titre'] }}
+                <span @class(['qp-badge tabular-nums', 'bg-white/20 text-white' => $onglet === $type, 'bg-slate-100 text-slate-500' => $onglet !== $type])>{{ $this->totaux[$type] }}</span>
+            </button>
+        @endforeach
+    </div>
+
+    <div wire:key="onglet-{{ $onglet }}">
         @foreach ($listes as $type => $l)
+            @continue($onglet !== $type)
             @php $elements = $this->elements[$type]; @endphp
-            <section class="qp-carte overflow-hidden" id="liste-{{ $type }}" aria-labelledby="titre-{{ $type }}">
-                <div class="flex items-center justify-between px-5 py-3 text-white" style="background: {{ $l['couleur'] }}">
-                    <h2 id="titre-{{ $type }}" class="font-bold"><i class="bi {{ $l['icone'] }}"></i> {{ $l['titre'] }}</h2>
-                    <span class="rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-bold">{{ $this->totaux[$type] }}</span>
+            <section class="qp-carte overflow-hidden" id="liste-{{ $type }}" role="tabpanel" aria-labelledby="onglet-{{ $type }}">
+                <div class="flex items-center gap-3 px-5 pb-2 pt-4">
+                    <span class="qp-pastille size-9 text-base" style="background: color-mix(in oklab, {{ $l['couleur'] }} 14%, transparent); color: {{ $l['couleur'] }}"><i class="bi {{ $l['icone'] }}"></i></span>
+                    <h2 id="titre-{{ $type }}" class="text-[15px] font-medium text-slate-700">{{ $l['titre'] }}</h2>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-gray-50 px-4 py-3">
+                <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 px-5 py-3">
                     <div class="relative min-w-40 flex-1">
                         <i class="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"></i>
                         <input type="search" wire:model.live.debounce.250ms="recherche.{{ $type }}" class="qp-champ py-1.5 ps-9" placeholder="Chercher un nom…" aria-label="Chercher dans {{ $l['titre'] }}">
@@ -87,12 +105,13 @@
         @endforeach
 
         {{-- Tarifs par nombre de musiciens --}}
-        <section class="qp-carte overflow-hidden" id="liste-musicien" aria-labelledby="titre-musicien">
-            <div class="flex items-center justify-between bg-blue-500 px-5 py-3 text-white">
-                <h2 id="titre-musicien" class="font-bold"><i class="bi bi-people-fill"></i> Tarifs par nombre de musiciens</h2>
-                <span class="rounded-full bg-white/25 px-2.5 py-0.5 text-xs font-bold">{{ $this->totaux['musicien'] }}</span>
+        @if ($onglet === 'musicien')
+        <section class="qp-carte overflow-hidden" id="liste-musicien" role="tabpanel" aria-labelledby="onglet-musicien">
+            <div class="flex items-center gap-3 px-5 pb-2 pt-4">
+                <span class="qp-pastille size-9 bg-blue-50 text-base text-blue-500"><i class="bi bi-people-fill"></i></span>
+                <h2 id="titre-musicien" class="text-[15px] font-medium text-slate-700">Tarifs par nombre de musiciens</h2>
             </div>
-            <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-gray-50 px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 px-5 py-3">
                 <div class="relative min-w-40 flex-1">
                     <i class="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"></i>
                     <input type="search" wire:model.live.debounce.250ms="recherche.musicien" class="qp-champ py-1.5 ps-9" placeholder="Chercher un nombre…" aria-label="Chercher un tarif">
@@ -119,6 +138,7 @@
                 </tbody>
             </table>
         </section>
+        @endif
     </div>
 
     {{-- Formulaire : ajouter / modifier --}}
@@ -127,7 +147,7 @@
             $l = $listes[$liste] ?? null;
             $actuel = $elementId && $l && $avecPhoto($liste) ? \App\Services\Tarifs\CatalogueService::modele($liste)::find($elementId) : null;
         @endphp
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-16" x-on:keydown.escape.window="if (!ouvert) $wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-16" x-on:keydown.escape.window="if (!ouvert) $wire.fermer()">
             <div class="qp-carte w-full max-w-xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-formulaire">
                 <h2 id="titre-formulaire" class="text-lg font-bold text-qp-900">
                     @if ($liste === 'musicien')
@@ -173,7 +193,7 @@
                             </div>
                             <div>
                                 <label for="f-couleur" class="qp-label">Couleur</label>
-                                <input wire:model="couleur" id="f-couleur" type="color" class="h-[2.875rem] w-full cursor-pointer rounded-lg border border-gray-300 bg-white p-1" title="Couleur du planning">
+                                <input wire:model="couleur" id="f-couleur" type="color" class="h-[2.875rem] w-full cursor-pointer rounded-lg border border-gray-300 bg-surface p-1" title="Couleur du planning">
                                 @error('couleur') <p class="qp-erreur">{{ $message }}</p> @enderror
                             </div>
                         </div>
@@ -210,17 +230,17 @@
 
     {{-- Outil de recadrage : glisser la photo, zoomer pour que le visage remplisse le rond --}}
     <div wire:ignore>
-        <div x-show="ouvert" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center bg-qp-950/60 p-4" x-on:keydown.escape.window.stop="annuler()">
+        <div x-show="ouvert" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center bg-marque-950/60 p-4" x-on:keydown.escape.window.stop="annuler()">
             <div class="qp-carte w-full max-w-sm p-5 text-center" role="dialog" aria-modal="true" aria-labelledby="titre-recadrage">
                 <h2 id="titre-recadrage" class="font-bold text-qp-900"><i class="bi bi-bullseye text-amber-500"></i> Centrer le visage</h2>
-                <div x-ref="zone" class="relative mx-auto mt-4 size-[300px] cursor-grab touch-none overflow-hidden rounded-xl bg-qp-950 select-none"
+                <div x-ref="zone" class="relative mx-auto mt-4 size-[300px] cursor-grab touch-none overflow-hidden rounded-xl bg-marque-950 select-none"
                     x-on:pointerdown="saisir($event)" x-on:pointermove="glisser($event)" x-on:pointerup="lacher()" x-on:wheel.prevent="molette($event)">
                     <img x-ref="image" alt="" draggable="false" class="absolute top-0 left-0 max-w-none origin-top-left">
                     <div class="pointer-events-none absolute inset-0 rounded-full border-2 border-white shadow-[0_0_0_999px_rgba(38,13,48,.55)]"></div>
                 </div>
                 <div class="mt-4 flex items-center gap-2 px-2 text-gray-500">
                     <i class="bi bi-zoom-out"></i>
-                    <input type="range" min="1" max="6" step="0.01" :value="zoom" x-on:input="zoomer(parseFloat($event.target.value))" class="w-full accent-qp-800" aria-label="Zoom">
+                    <input type="range" min="1" max="6" step="0.01" :value="zoom" x-on:input="zoomer(parseFloat($event.target.value))" class="w-full accent-marque-800" aria-label="Zoom">
                     <i class="bi bi-zoom-in"></i>
                 </div>
                 <p class="mt-1 text-xs text-gray-500">Glissez la photo, zoomez sur le visage (molette ou curseur).</p>

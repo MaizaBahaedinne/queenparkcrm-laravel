@@ -7,28 +7,30 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    @include('layouts.partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
 <body class="min-h-screen bg-qp-50/40 text-gray-800 antialiased">
     {{-- Espace des serveurs : pas de menu, seulement leurs soirées --}}
-    <header class="bg-qp-800 text-white print:hidden">
+    <header class="bg-marque-800 text-white print:hidden">
         <div class="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <a href="{{ route('serveur.accueil') }}" wire:navigate class="flex flex-1 items-center gap-3">
                 <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-10 w-auto">
                 <span>
                     <span class="block font-bold tracking-wide">Queen Park</span>
-                    <span class="block text-xs text-qp-200">Espace serveur · {{ $utilisateur->nom }}</span>
+                    <span class="block text-xs text-marque-200">Espace serveur · {{ $utilisateur->nom }}</span>
                 </span>
             </a>
             @if ($premierePage = \App\Support\Modules::premier($utilisateur))
-                <a href="{{ \App\Support\Modules::url($premierePage) }}" wire:navigate class="rounded-lg px-3 py-2 text-sm text-qp-100 hover:bg-white/10">
+                <a href="{{ \App\Support\Modules::url($premierePage) }}" wire:navigate class="rounded-lg px-3 py-2 text-sm text-marque-100 hover:bg-white/10">
                     <i class="bi bi-grid me-1.5"></i> Autres pages
                 </a>
             @endif
+            @include('layouts.partials.choix-theme', ['classeBouton' => 'inline-flex size-10 items-center justify-center rounded-lg text-lg text-marque-100 transition hover:bg-white/10'])
             <form method="POST" action="{{ route('deconnexion') }}">
                 @csrf
-                <button type="submit" class="rounded-lg px-3 py-2 text-sm text-qp-100 hover:bg-white/10">
+                <button type="submit" class="rounded-lg px-3 py-2 text-sm text-marque-100 hover:bg-white/10">
                     <i class="bi bi-power me-1.5"></i> Déconnexion
                 </button>
             </form>

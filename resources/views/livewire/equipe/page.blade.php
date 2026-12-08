@@ -10,7 +10,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-people-fill text-qp-600"></i> Équipe & accès</h1>
+            <h1 class="qp-titre"><i class="bi bi-people-fill text-qp-600"></i> Équipe & accès</h1>
             <p class="text-sm text-gray-500">Le personnel de Queen Park et les comptes pour se connecter à l'application.</p>
         </div>
         <div class="flex flex-wrap gap-3">
@@ -28,12 +28,12 @@
     @endif
 
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div class="inline-flex rounded-xl border border-qp-100 bg-white p-1 shadow-sm" role="tablist" aria-label="Vue">
+        <div class="inline-flex rounded-xl border border-qp-100 bg-surface p-1 shadow-sm" role="tablist" aria-label="Vue">
             @if ($this->peutPersonnel())
-                <button type="button" wire:click="choisirVue('personnel')" role="tab" aria-selected="{{ $vue === 'personnel' ? 'true' : 'false' }}" class="rounded-lg px-5 py-2 text-sm font-semibold transition {{ $vue === 'personnel' ? 'bg-qp-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}"><i class="bi bi-person-vcard"></i> Personnel & serveurs</button>
+                <button type="button" wire:click="choisirVue('personnel')" role="tab" aria-selected="{{ $vue === 'personnel' ? 'true' : 'false' }}" class="rounded-lg px-5 py-2 text-sm font-semibold transition {{ $vue === 'personnel' ? 'bg-marque-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}"><i class="bi bi-person-vcard"></i> Personnel & serveurs</button>
             @endif
             @if ($this->peutComptes())
-                <button type="button" wire:click="choisirVue('acces')" role="tab" aria-selected="{{ $vue === 'acces' ? 'true' : 'false' }}" class="rounded-lg px-5 py-2 text-sm font-semibold transition {{ $vue === 'acces' ? 'bg-qp-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}"><i class="bi bi-shield-lock"></i> Comptes & accès</button>
+                <button type="button" wire:click="choisirVue('acces')" role="tab" aria-selected="{{ $vue === 'acces' ? 'true' : 'false' }}" class="rounded-lg px-5 py-2 text-sm font-semibold transition {{ $vue === 'acces' ? 'bg-marque-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}"><i class="bi bi-shield-lock"></i> Comptes & accès</button>
             @endif
         </div>
         @if ($vue === 'personnel')
@@ -49,7 +49,7 @@
         <div class="mb-4 flex flex-wrap gap-2">
             @foreach (['serveurs' => ['Serveurs par jour', 'bi-clock-history'], 'personnel' => ['Salariés par mois', 'bi-calendar-check']] as $cle => [$libelle, $icone])
                 <button type="button" wire:click="choisirOnglet('{{ $cle }}')" aria-pressed="{{ $onglet === $cle ? 'true' : 'false' }}"
-                    class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $onglet === $cle ? 'border-qp-800 bg-qp-800 text-white' : 'border-qp-200 bg-white text-qp-800 hover:bg-qp-50' }}">
+                    class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $onglet === $cle ? 'border-marque-800 bg-marque-800 text-white' : 'border-qp-200 bg-surface text-qp-800 hover:bg-qp-50' }}">
                     <i class="bi {{ $icone }}"></i> {{ $libelle }} <span class="ms-1 rounded-full px-2 text-xs {{ $onglet === $cle ? 'bg-white/20' : 'bg-qp-50' }}">{{ ($listes[$cle] ?? collect())->count() }}</span></button>
             @endforeach
         </div>
@@ -79,7 +79,7 @@
                                 <span class="rounded-full border border-gray-200 px-2.5 py-0.5 text-gray-600">Occasionnel</span>
                             @endif
                             @if ($e->type_employe === 'personnel')
-                                <span class="rounded-full bg-qp-800 px-2.5 py-0.5 text-white">{{ \App\Support\Format::montant($e->salaire) }}</span>
+                                <span class="rounded-full bg-marque-800 px-2.5 py-0.5 text-white">{{ \App\Support\Format::montant($e->salaire) }}</span>
                             @endif
                         </div>
                         <p class="mt-2 text-xs break-all text-gray-500">
@@ -101,13 +101,13 @@
         <div class="mb-4 flex flex-wrap gap-2">
             @foreach ($types as $cle => $t)
                 <button type="button" wire:click="choisirOnglet('{{ $cle }}')" aria-pressed="{{ $onglet === $cle ? 'true' : 'false' }}"
-                    class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $onglet === $cle ? 'border-qp-800 bg-qp-800 text-white' : 'border-qp-200 bg-white text-qp-800 hover:bg-qp-50' }}">
+                    class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $onglet === $cle ? 'border-marque-800 bg-marque-800 text-white' : 'border-qp-200 bg-surface text-qp-800 hover:bg-qp-50' }}">
                     <i class="bi {{ $t['icone'] }}" @if ($onglet !== $cle) style="color: {{ $t['couleur'] }}" @endif></i> {{ $t['label'] }}
                     <span class="ms-1 rounded-full px-2 text-xs {{ $onglet === $cle ? 'bg-white/20' : 'bg-qp-50' }}">{{ ($comptes[$cle] ?? collect())->count() }}</span></button>
             @endforeach
         </div>
         @if ($onglet === 'serveur' && $this->peutPersonnel())
-            <p class="mb-3 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600"><i class="bi bi-info-circle"></i> Les serveurs et les salariés s'ajoutent plutôt dans
+            <p class="mb-3 rounded-lg border border-gray-200 bg-surface px-4 py-2 text-sm text-gray-600"><i class="bi bi-info-circle"></i> Les serveurs et les salariés s'ajoutent plutôt dans
                 <button type="button" wire:click="choisirVue('personnel')" class="font-semibold text-qp-700 underline">Personnel & serveurs</button> (photo, salaire, chef d'équipe).</p>
         @endif
         <section class="qp-carte overflow-hidden">
@@ -169,7 +169,7 @@
 
     {{-- ───────────── Formulaires ───────────── --}}
     @if ($formulaire)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-10" x-data x-on:keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data x-on:keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-2xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-formulaire">
                 @if ($formulaire === 'employe')
                     @include('livewire.equipe.partials.formulaire-employe')

@@ -4,10 +4,13 @@
 import { appareilPhoto } from './appareil-photo';
 import { calendrier } from './calendrier';
 import { carte } from './carte';
+import { compteur } from './compteur';
 import { envoiFichiers } from './envoi-fichiers';
 import { graphiqueContrats } from './graphique-contrats';
+import { graphiqueStats } from './graphique-stats';
 import { positionLimousine } from './position-limousine';
 import { recadrage } from './recadrage';
+import { choixTheme } from './theme';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('appareilPhoto', appareilPhoto);
@@ -15,6 +18,9 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('carte', carte);
     window.Alpine.data('envoiFichiers', envoiFichiers);
     window.Alpine.data('graphiqueContrats', graphiqueContrats);
+    window.Alpine.data('graphiqueStats', graphiqueStats);
     window.Alpine.data('positionLimousine', positionLimousine);
     window.Alpine.data('recadrage', recadrage);
+    window.Alpine.directive('compteur', compteur);
+    window.Alpine.data('choixTheme', choixTheme);
 });

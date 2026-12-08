@@ -22,7 +22,7 @@
     @endif
 
     {{-- En-tête --}}
-    <header class="mt-4 overflow-hidden rounded-2xl text-white shadow-sm {{ $c->estPreContrat() ? 'bg-slate-800' : 'bg-qp-800' }}">
+    <header class="mt-4 overflow-hidden rounded-2xl text-white shadow-sm {{ $c->estPreContrat() ? 'bg-slate-800' : 'bg-marque-800' }}">
         <div class="flex flex-wrap items-start justify-between gap-4 p-6">
             <div>
                 <p class="text-sm uppercase tracking-widest text-white/70">
@@ -48,10 +48,10 @@
                 @unless ($c->estPreContrat())
                     <span class="flex flex-wrap gap-2">
                         @if (auth()->user()->peutVoir('annulation'))
-                            <a href="{{ route('annulations.feuille', $c) }}" target="_blank" class="rounded-lg bg-white/90 px-3 py-1 text-red-700 hover:bg-white"><i class="bi bi-printer"></i> Feuille d'annulation</a>
+                            <a href="{{ route('annulations.feuille', $c) }}" target="_blank" class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-printer"></i> Feuille d'annulation</a>
                         @endif
                         @if ($this->peutReprogrammer())
-                            <a href="{{ route('annulations.reprogrammer', $c) }}" wire:navigate class="rounded-lg bg-white/90 px-3 py-1 text-red-700 hover:bg-white"><i class="bi bi-arrow-repeat"></i> Reprogrammer</a>
+                            <a href="{{ route('annulations.reprogrammer', $c) }}" wire:navigate class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-arrow-repeat"></i> Reprogrammer</a>
                         @endif
                     </span>
                 @endunless
@@ -68,7 +68,7 @@
                 @if ($c->delaiDepasse())
                     <span>Délai dépassé</span>
                 @elseif (auth()->user()->peutVoirUne(['pre_reservation', 'salle']) && ! auth()->user()->estPartenaire())
-                    <a href="{{ route('pre-reservations.valider', $c) }}" wire:navigate class="rounded-lg bg-white/70 px-3 py-1 hover:bg-white"><i class="bi bi-check2-circle"></i> Valider en contrat · date limite · annuler</a>
+                    <a href="{{ route('pre-reservations.valider', $c) }}" wire:navigate class="rounded-lg bg-surface/70 px-3 py-1 hover:bg-surface"><i class="bi bi-check2-circle"></i> Valider en contrat · date limite · annuler</a>
                 @endif
             </p>
         @endif
@@ -84,7 +84,7 @@
                     <div><p class="text-sm text-gray-500">Reste</p><p class="text-xl font-bold tabular-nums {{ (float) $c->reste > 0 ? 'text-amber-700' : 'text-emerald-700' }}">{{ Format::montant($c->reste) }}</p></div>
                 </div>
                 <div class="mt-4 h-2 overflow-hidden rounded-full bg-qp-100" role="progressbar" aria-valuenow="{{ $pourcentage }}" aria-valuemin="0" aria-valuemax="100" aria-label="Part encaissée">
-                    <div class="h-full rounded-full bg-qp-700" style="width: {{ $pourcentage }}%"></div>
+                    <div class="h-full rounded-full bg-marque-700" style="width: {{ $pourcentage }}%"></div>
                 </div>
 
                 @if ($this->peutEncaisser())
@@ -205,7 +205,7 @@
                         Le contrat de location s'imprime à partir de {{ number_format($avanceMin, 0, ',', ' ') }} TND d'avance.</p>
                 @endif
                 @if ($this->peutAnnuler())
-                    <button type="button" wire:click="ouvrirAnnulation" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
+                    <button type="button" wire:click="ouvrirAnnulation" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-surface px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
                         <i class="bi bi-x-octagon"></i> Annuler le contrat
                     </button>
                 @endif
@@ -235,7 +235,7 @@
 
     {{-- Fenêtres de modification --}}
     @if ($edition)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-2xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-edition">
                 @if ($edition === 'client')
                     <h2 id="titre-edition" class="text-lg font-bold text-qp-900">Modifier le client</h2>
@@ -378,8 +378,8 @@
                             <legend class="qp-label">Options</legend>
                             <div class="flex flex-wrap gap-3">
                                 @foreach (collect(config('queenpark.options_salle'))->merge($evenement['options'] ?? [])->unique() as $o)
-                                    <label class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm has-checked:border-qp-600 has-checked:bg-qp-50">
-                                        <input type="checkbox" wire:model="evenement.options" value="{{ $o }}" class="size-4 accent-qp-800"> {{ $o }}
+                                    <label class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm has-checked:border-marque-600 has-checked:bg-qp-50">
+                                        <input type="checkbox" wire:model="evenement.options" value="{{ $o }}" class="size-4 accent-marque-800"> {{ $o }}
                                     </label>
                                 @endforeach
                             </div>

@@ -1,11 +1,11 @@
 <div>
     <div class="mb-8 lg:hidden">
-        <span class="inline-flex rounded-xl bg-qp-800 p-2.5">
+        <span class="inline-flex rounded-xl bg-marque-800 p-2.5">
             <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-10 w-auto">
         </span>
     </div>
 
-    <h1 class="text-2xl font-bold text-qp-900">Connexion</h1>
+    <h1 class="qp-titre">Connexion</h1>
     <p class="mt-1 text-sm text-gray-500">Entrez votre e-mail et votre mot de passe.</p>
 
     <form wire:submit="connecter" class="mt-8 space-y-5">

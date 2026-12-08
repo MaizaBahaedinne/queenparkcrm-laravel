@@ -2,7 +2,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900">Planning des salles</h1>
+            <h1 class="qp-titre">Planning des salles</h1>
             <p class="text-sm text-gray-500">Cliquez sur un jour pour créer un contrat, sur un événement pour l'ouvrir.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -24,10 +24,10 @@
     </div>
 
     {{-- Choix de la vue --}}
-    <div class="mb-4 inline-flex rounded-lg border border-qp-200 bg-white p-1" role="tablist">
+    <div class="mb-4 inline-flex rounded-lg border border-qp-200 bg-surface p-1" role="tablist">
         @foreach (['calendrier' => ['Calendrier', 'bi-calendar3'], 'liste' => ['À venir (liste)', 'bi-list-ul']] as $cle => [$label, $icone])
             <button type="button" wire:click="$set('vue', '{{ $cle }}')" role="tab" aria-selected="{{ $vue === $cle ? 'true' : 'false' }}"
-                    @class(['rounded-md px-4 py-1.5 text-sm font-semibold transition', 'bg-qp-800 text-white' => $vue === $cle, 'text-qp-800 hover:bg-qp-50' => $vue !== $cle])>
+                    @class(['rounded-md px-4 py-1.5 text-sm font-semibold transition', 'bg-marque-800 text-white' => $vue === $cle, 'text-qp-800 hover:bg-qp-50' => $vue !== $cle])>
                 <i class="bi {{ $icone }} me-1.5"></i>{{ $label }}
             </button>
         @endforeach
@@ -69,7 +69,7 @@
                 @php $c = CouleursSalles::pour($r->salle?->nom); @endphp
                 <a href="{{ route('contrats.fiche', $r) }}" wire:navigate wire:key="r{{ $r->id }}"
                    class="flex items-center gap-4 border-b border-gray-100 px-5 py-3 transition last:border-0 hover:bg-qp-50/60">
-                    <div class="w-14 shrink-0 rounded-lg py-1.5 text-center {{ $r->estPreContrat() ? 'bg-slate-800 text-white' : 'bg-qp-800 text-white' }}">
+                    <div class="w-14 shrink-0 rounded-lg py-1.5 text-center {{ $r->estPreContrat() ? 'bg-slate-800 text-white' : 'bg-marque-800 text-white' }}">
                         <p class="text-lg font-bold leading-none">{{ $r->date_reservation->format('d') }}</p>
                         <p class="text-[11px] uppercase">{{ $r->date_reservation->locale('fr')->translatedFormat('M') }}</p>
                     </div>
@@ -105,12 +105,12 @@
 
     {{-- Fenêtre « contrat ou pré-contrat » après un clic sur un jour --}}
     @if ($dateChoisie)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-qp-950/50 p-4" wire:key="choix" x-data @keydown.escape.window="$wire.set('dateChoisie', null)">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-marque-950/50 p-4" wire:key="choix" x-data @keydown.escape.window="$wire.set('dateChoisie', null)">
             <div class="qp-carte w-full max-w-md p-6" role="dialog" aria-modal="true" aria-labelledby="titre-choix">
                 <h2 id="titre-choix" class="text-lg font-bold text-qp-900">Nouvelle réservation</h2>
                 <p class="mt-1 text-sm text-gray-500">{{ ucfirst(Format::date(\Illuminate\Support\Carbon::parse($dateChoisie))) }}</p>
                 <div class="mt-5 grid gap-3 sm:grid-cols-2">
-                    <a href="{{ route('salles.nouveau', ['date' => $dateChoisie, 'type' => 'contrat']) }}" wire:navigate class="rounded-xl border-2 border-qp-200 p-4 text-center transition hover:border-qp-700 hover:bg-qp-50">
+                    <a href="{{ route('salles.nouveau', ['date' => $dateChoisie, 'type' => 'contrat']) }}" wire:navigate class="rounded-xl border-2 border-qp-200 p-4 text-center transition hover:border-marque-700 hover:bg-qp-50">
                         <i class="bi bi-file-earmark-check text-2xl text-qp-700"></i>
                         <p class="mt-1 font-semibold text-qp-900">Contrat</p>
                         <p class="text-xs text-gray-500">Avec avance et identité</p>

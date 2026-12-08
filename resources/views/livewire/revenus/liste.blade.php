@@ -6,7 +6,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-cash-stack text-qp-600"></i> Historique des revenus</h1>
+            <h1 class="qp-titre"><i class="bi bi-cash-stack text-qp-600"></i> Historique des revenus</h1>
             <p class="text-sm text-gray-500">Tous les paiements encaissés, du plus récent au plus ancien.</p>
         </div>
         <div class="qp-carte px-5 py-3 text-right">
@@ -18,7 +18,7 @@
     <div class="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Service">
         @foreach (Liste::FILTRES as $cle => [$libelle])
             <button type="button" wire:click="filtrer('{{ $cle }}')" role="tab" aria-selected="{{ $filtre === $cle ? 'true' : 'false' }}"
-                class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $filtre === $cle ? 'border-qp-800 bg-qp-800 text-white' : 'border-qp-200 bg-white text-qp-800 hover:bg-qp-50' }}">{{ $libelle }}</button>
+                class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $filtre === $cle ? 'border-marque-800 bg-marque-800 text-white' : 'border-qp-200 bg-surface text-qp-800 hover:bg-qp-50' }}">{{ $libelle }}</button>
         @endforeach
     </div>
 
@@ -67,7 +67,7 @@
                             <td class="px-4 py-3 text-center"><span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-gray-700">{{ ucfirst(explode('@', (string) $p->recu_par)[0]) ?: '—' }}</span></td>
                             <td class="px-4 py-3 text-center">
                                 @if ($p->est_avance)
-                                    <span class="rounded-full bg-qp-800 px-2.5 py-1 text-xs font-semibold text-white"><i class="bi bi-star-fill text-amber-300"></i> Avance</span>
+                                    <span class="rounded-full bg-marque-800 px-2.5 py-1 text-xs font-semibold text-white"><i class="bi bi-star-fill text-amber-300"></i> Avance</span>
                                 @else
                                     <span class="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-800">Partie</span>
                                 @endif

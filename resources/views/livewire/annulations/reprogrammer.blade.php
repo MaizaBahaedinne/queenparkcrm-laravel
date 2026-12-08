@@ -7,7 +7,7 @@
     <a href="{{ route('contrats.fiche', $c) }}" wire:navigate class="text-sm text-qp-700 hover:underline"><i class="bi bi-arrow-left"></i> Contrat n° {{ $c->numero ?? $c->id }}</a>
 
     <div class="mt-2 mb-6">
-        <h1 class="text-2xl font-bold text-qp-900">Reprogrammer le contrat n° {{ $c->numero ?? $c->id }}</h1>
+        <h1 class="qp-titre">Reprogrammer le contrat n° {{ $c->numero ?? $c->id }}</h1>
         <p class="text-sm text-gray-500">Le contrat annulé est réactivé sur une nouvelle date. Le client, les paiements et l'historique sont conservés.</p>
     </div>
 
@@ -70,8 +70,8 @@
                         <legend class="qp-label">Options</legend>
                         <div class="flex flex-wrap gap-3">
                             @foreach (config('queenpark.options_salle') as $o)
-                                <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm has-checked:border-qp-600 has-checked:bg-qp-50">
-                                    <input type="checkbox" wire:model="options" value="{{ $o }}" class="size-4 accent-qp-800"> {{ $o }}
+                                <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm has-checked:border-marque-600 has-checked:bg-qp-50">
+                                    <input type="checkbox" wire:model="options" value="{{ $o }}" class="size-4 accent-marque-800"> {{ $o }}
                                 </label>
                             @endforeach
                         </div>

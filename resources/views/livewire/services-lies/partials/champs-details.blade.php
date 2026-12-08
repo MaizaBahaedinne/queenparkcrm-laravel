@@ -56,16 +56,16 @@
             <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 @php $connus = $this->catalogueChanteurs->map(fn ($c) => $nomMin($c->nom))->all(); @endphp
                 @foreach ($this->catalogueChanteurs as $c)
-                    <label class="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm has-checked:border-qp-600 has-checked:bg-qp-50" wire:key="{{ $p }}ch{{ $c->id }}">
-                        <input type="checkbox" wire:model.live="chanteurs" value="{{ $c->nom }}" class="size-4 accent-qp-800">
+                    <label class="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm has-checked:border-marque-600 has-checked:bg-qp-50" wire:key="{{ $p }}ch{{ $c->id }}">
+                        <input type="checkbox" wire:model.live="chanteurs" value="{{ $c->nom }}" class="size-4 accent-marque-800">
                         <span class="flex-1">{{ $c->nom }}</span>
                         <span class="text-xs text-gray-500">{{ \App\Support\Format::montant($c->prix) }}</span>
                     </label>
                 @endforeach
                 @foreach ($chanteurs as $ancien)
                     @unless (in_array($nomMin($ancien), $connus, true))
-                        <label class="flex items-center gap-2 rounded-lg border border-qp-600 bg-qp-50 px-3 py-2 text-sm">
-                            <input type="checkbox" wire:model.live="chanteurs" value="{{ $ancien }}" class="size-4 accent-qp-800"> {{ $ancien }} <span class="text-xs text-gray-500">(choix de cette fête)</span>
+                        <label class="flex items-center gap-2 rounded-lg border border-marque-600 bg-qp-50 px-3 py-2 text-sm">
+                            <input type="checkbox" wire:model.live="chanteurs" value="{{ $ancien }}" class="size-4 accent-marque-800"> {{ $ancien }} <span class="text-xs text-gray-500">(choix de cette fête)</span>
                         </label>
                     @endunless
                 @endforeach

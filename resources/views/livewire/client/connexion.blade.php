@@ -1,5 +1,5 @@
 <div class="qp-carte mx-auto max-w-md p-8">
-    <h1 class="text-2xl font-bold text-qp-900">Bienvenue</h1>
+    <h1 class="qp-titre">Bienvenue</h1>
     <p class="mt-1 text-sm text-gray-500">Connectez-vous avec l'identifiant reçu de Queen Park.</p>
 
     <form wire:submit="connecter" class="mt-7 space-y-5">

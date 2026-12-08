@@ -12,14 +12,14 @@
         'emerald' => ['fond' => 'bg-emerald-50', 'texte' => 'text-emerald-700', 'anneau' => 'ring-emerald-500'],
         'slate' => ['fond' => 'bg-slate-100', 'texte' => 'text-slate-700', 'anneau' => 'ring-slate-500'],
         'red' => ['fond' => 'bg-red-50', 'texte' => 'text-red-700', 'anneau' => 'ring-red-500'],
-        'qp' => ['fond' => 'bg-qp-50', 'texte' => 'text-qp-800', 'anneau' => 'ring-qp-600'],
+        'qp' => ['fond' => 'bg-qp-50', 'texte' => 'text-qp-800', 'anneau' => 'ring-marque-600'],
     ];
     $liste = $this->preReservations;
 @endphp
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900">Pré-réservations</h1>
+            <h1 class="qp-titre">Pré-réservations</h1>
             <p class="text-sm text-gray-500">Salles bloquées en attendant l'avance. Passé la date limite, la salle est libérée.</p>
         </div>
         @can('gerer')
@@ -130,7 +130,7 @@
                     @empty
                         <tr>
                             <td colspan="7" class="px-5 py-12 text-center text-gray-500">
-                                <i class="bi bi-search mb-2 block text-3xl text-qp-300"></i>
+                                <i class="bi bi-search mb-2 block text-3xl text-marque-300"></i>
                                 {{ $recherche !== '' ? 'Aucun résultat pour « '.$recherche.' ».' : 'Aucune pré-réservation dans cette catégorie.' }}
                             </td>
                         </tr>

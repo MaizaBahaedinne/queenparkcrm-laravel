@@ -7,7 +7,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-chat-heart text-qp-600"></i> Messages clients</h1>
+            <h1 class="qp-titre"><i class="bi bi-chat-heart text-qp-600"></i> Messages clients</h1>
             <p class="text-sm text-gray-500">Les discussions avec les mariés depuis leur espace client. {{ $nonLus ? $nonLus.' message'.($nonLus > 1 ? 's' : '').' non lu'.($nonLus > 1 ? 's' : '').'.' : 'Tout est lu.' }}</p>
         </div>
     </div>
@@ -21,7 +21,7 @@
             <h2 id="titre-jour" class="mb-2 text-sm font-bold {{ $aFaire->isNotEmpty() ? 'text-red-800' : 'text-emerald-800' }}"><i class="bi bi-pin-angle-fill"></i> Demandes importantes — événements d'aujourd'hui</h2>
             <ul class="space-y-2">
                 @foreach ($aFaire as $d)
-                    <li wire:key="jour-{{ $d->id }}" class="flex flex-wrap items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-sm">
+                    <li wire:key="jour-{{ $d->id }}" class="flex flex-wrap items-center gap-3 rounded-xl bg-surface px-3 py-2 shadow-sm">
                         <a href="{{ route('messages.discussion', $d->id_reservation) }}" wire:navigate class="min-w-0 flex-1 hover:underline">
                             <b class="text-gray-900">{{ $nom($d) }}</b> <span class="text-xs text-gray-500">{{ $d->salle ?: (LienReservation::TYPES[$d->type_service] ?? '') }} · {{ substr((string) $d->heure_debut, 0, 5) }}</span>
                             <span class="block text-sm text-gray-700">{{ $d->note_rappel ?: (\Illuminate\Support\Str::limit(trim($d->message), 90) ?: 'Photo / vidéo') }}</span>
@@ -37,10 +37,10 @@
     @endif
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <div class="inline-flex rounded-xl border border-qp-100 bg-white p-1 shadow-sm" role="tablist" aria-label="Discussions">
+        <div class="inline-flex rounded-xl border border-qp-100 bg-surface p-1 shadow-sm" role="tablist" aria-label="Discussions">
             @foreach ([false => 'À traiter', true => 'Toutes les discussions'] as $valeur => $libelle)
                 <button type="button" wire:click="voir({{ $valeur ? 'true' : 'false' }})" role="tab" aria-selected="{{ $tous === (bool) $valeur ? 'true' : 'false' }}"
-                    class="rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tous === (bool) $valeur ? 'bg-qp-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}">{{ $libelle }}</button>
+                    class="rounded-lg px-4 py-2 text-sm font-semibold transition {{ $tous === (bool) $valeur ? 'bg-marque-800 text-white' : 'text-qp-800 hover:bg-qp-50' }}">{{ $libelle }}</button>
             @endforeach
         </div>
         <div class="relative min-w-64 flex-1 sm:max-w-sm">

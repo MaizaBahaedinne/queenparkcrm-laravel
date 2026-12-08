@@ -14,7 +14,7 @@
         <ol class="space-y-2">
             @foreach ($etapes as $i => $e)
                 <li class="flex items-start gap-2" wire:key="{{ $p }}etape{{ $i }}">
-                    <span class="mt-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-qp-800 text-xs font-bold text-white">{{ $i + 1 }}</span>
+                    <span class="mt-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-marque-800 text-xs font-bold text-white">{{ $i + 1 }}</span>
                     <div class="min-w-0 flex-1">
                         <label for="{{ $p }}etape{{ $i }}" class="sr-only">Adresse {{ $i + 1 }}</label>
                         <div class="flex gap-2">

@@ -2,7 +2,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-envelope-fill text-qp-700"></i> E-mails</h1>
+            <h1 class="qp-titre"><i class="bi bi-envelope-fill text-qp-700"></i> E-mails</h1>
             <p class="text-sm text-gray-500">
                 @if ($pret)
                     Envoyés depuis <b>{{ $expediteur }}</b>
@@ -53,7 +53,7 @@
                     <input id="m-cherche" wire:model.live.debounce.300ms="recherche" type="search" class="qp-champ" placeholder="Nom, téléphone ou e-mail…">
                     @php $r = $this->resultats; @endphp
                     @if (mb_strlen(trim($recherche)) >= 2)
-                        <div class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-gray-200 bg-white text-sm shadow-lg">
+                        <div class="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-gray-200 bg-surface text-sm shadow-lg">
                             @foreach ($r['contrats'] as $c)
                                 <button type="button" wire:click="choisirContrat({{ $c->id }})" class="block w-full px-3 py-2 text-left hover:bg-qp-50">
                                     <i class="bi bi-file-earmark-text text-qp-700"></i> <b>{{ $c->nom_complet }}</b> <span class="text-gray-500">· contrat du {{ $c->date_reservation?->format('d/m/Y') }}</span><br>

@@ -1,13 +1,13 @@
 @php $nom = fn ($d) => $d->noms_maries ?: trim($d->prenom_client.' '.$d->nom_client); @endphp
 <div wire:poll.60s.visible class="relative" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false">
     <button type="button" x-on:click="ouvert = !ouvert" x-bind:aria-expanded="ouvert"
-        class="relative flex size-10 items-center justify-center rounded-full shadow-sm transition {{ $aFaire->isNotEmpty() ? 'animate-pulse bg-red-600 text-white hover:bg-red-700' : 'border border-qp-100 bg-white text-qp-700 hover:bg-qp-50' }}"
+        class="relative flex size-10 items-center justify-center rounded-full transition {{ $aFaire->isNotEmpty() ? 'animate-pulse bg-red-600 shadow-sm text-white hover:bg-red-700' : 'text-slate-500 hover:bg-qp-100/70 hover:text-qp-800' }}"
         aria-label="Demandes importantes d'aujourd'hui{{ $aFaire->isNotEmpty() ? ' : '.$aFaire->count() : '' }}" title="Demandes importantes d'aujourd'hui">
         <i class="bi bi-pin-angle-fill text-lg"></i>
         @if ($aFaire->isNotEmpty())<span class="absolute -right-1 -top-1 rounded-full border-2 border-white bg-gray-900 px-1.5 text-xs font-bold text-white">{{ $aFaire->count() }}</span>@endif
     </button>
 
-    <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 max-h-[70vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-white p-2 text-sm shadow-xl">
+    <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 max-h-[70vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">
         <p class="px-2 pb-2 font-bold text-red-700"><i class="bi bi-pin-angle-fill"></i> Demandes importantes — aujourd'hui</p>
         @forelse ($aFaire as $d)
             <div wire:key="alerte-{{ $d->id }}" class="flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-qp-50">

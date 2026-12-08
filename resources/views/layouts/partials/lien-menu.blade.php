@@ -1,28 +1,25 @@
-{{-- Une ligne du menu latéral : lien, ou « bientôt » (module pas encore développé). --}}
+{{-- Une ligne du panneau de menu : lien, ou « bientôt » (module pas encore développé). --}}
 @php
     use App\Support\Modules;
     $actif = Modules::actif($cle);
-    $classes = $sousMenu ? 'px-3 py-2' : 'px-3 py-2.5';
 @endphp
 @if (Modules::bientot($cle))
-    <span class="flex cursor-default items-center gap-3 rounded-lg {{ $classes }} text-sm font-medium text-qp-200/60" title="En cours de développement">
+    <span class="flex cursor-default items-center gap-3 rounded-lg px-3 py-2 text-slate-400" title="En cours de développement">
         <i class="bi {{ $module['icone'] }} text-base"></i>
         <span class="flex-1">{{ $module['label'] }}</span>
-        <span class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">bientôt</span>
+        <span class="qp-badge bg-slate-100 text-[10px] uppercase text-slate-500">bientôt</span>
     </span>
 @else
     <a href="{{ Modules::url($cle) }}" wire:navigate @class([
-        'flex items-center gap-3 rounded-lg text-sm font-medium transition', $classes,
-        'bg-white text-qp-800 shadow-sm' => $actif,
-        'text-qp-100 hover:bg-white/10 hover:text-white' => ! $actif,
+        'group flex items-center gap-3 rounded-lg px-3 py-2 tracking-wide transition duration-200',
+        'bg-qp-50 font-medium text-qp-800' => $actif,
+        'text-slate-600 hover:translate-x-0.5 hover:bg-slate-50 hover:text-qp-800' => ! $actif,
     ]) @if ($actif) aria-current="page" @endif>
-        <i class="bi {{ $module['icone'] }} text-base"></i>
+        <i @class(['bi text-base transition', $module['icone'], 'text-qp-700' => $actif, 'text-slate-400 group-hover:text-qp-700' => ! $actif])></i>
         <span class="flex-1">{{ $module['label'] }}</span>
         @if ($cle === 'messages' && ($nbMessages = \App\Services\Messages\MessagesClientsService::nombreNonLus()))
-            <span class="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-qp-900" title="Messages non lus">{{ $nbMessages }}</span>
+            <span class="qp-badge bg-amber-100 font-semibold text-amber-800" title="Messages non lus">{{ $nbMessages }}</span>
         @endif
-        @unless ($module['route'])
-            <span class="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide {{ $actif ? 'text-qp-700 bg-qp-100' : 'text-qp-100' }}" title="Pas encore migré">bientôt</span>
-        @endunless
+        @if ($actif)<span class="size-1.5 rounded-full bg-marque-700"></span>@endif
     </a>
 @endif

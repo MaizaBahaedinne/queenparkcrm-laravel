@@ -2,7 +2,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-key text-sky-600"></i> Connexion SMS</h1>
+            <h1 class="qp-titre"><i class="bi bi-key text-sky-600"></i> Connexion SMS</h1>
             <p class="text-sm text-gray-500">Le pack SMS « Queen Park » : les mêmes messages que WhatsApp, envoyés par SMS.</p>
         </div>
         <a href="{{ route('sms') }}" wire:navigate class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Messages SMS</a>

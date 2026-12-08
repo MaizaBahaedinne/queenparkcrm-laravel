@@ -69,8 +69,8 @@
                     <legend class="qp-label">Catégorie</legend>
                     <div class="grid grid-cols-2 gap-2">
                         @foreach ($categories as $cle => [$label, $ar, $icone])
-                            <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-gray-200 p-2.5 text-sm has-checked:border-qp-600 has-checked:bg-qp-50">
-                                <input type="radio" wire:model="categorie" value="{{ $cle }}" class="mt-0.5 accent-qp-800">
+                            <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-gray-200 p-2.5 text-sm has-checked:border-marque-600 has-checked:bg-qp-50">
+                                <input type="radio" wire:model="categorie" value="{{ $cle }}" class="mt-0.5 accent-marque-800">
                                 <span><i class="bi {{ $icone }}"></i> {{ $label }}<span class="block text-xs text-gray-500" dir="rtl">{{ $ar }}</span></span>
                             </label>
                         @endforeach

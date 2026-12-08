@@ -32,7 +32,9 @@ class CataloguesTest extends TestCase
     public function test_acces_reserve_a_la_permission_tarifs(): void
     {
         $this->actingAs(Utilisateur::factory()->avecPermissions('salle')->create())->get(route('tarifs'))->assertForbidden();
-        $this->actingAs($this->gerant)->get(route('tarifs'))->assertOk()->assertSee('Tarifs par nombre de musiciens');
+        $this->actingAs($this->gerant)->get(route('tarifs'))->assertOk()->assertSee(['Artistes & prestations', 'Packs photographe', 'Chanteurs (troupe)', 'Tarifs musiciens'])
+            ->assertDontSee('Tarifs par nombre de musiciens'); // un onglet à la fois
+        $this->actingAs($this->gerant)->get(route('tarifs', ['onglet' => 'musicien']))->assertOk()->assertSee('Tarifs par nombre de musiciens');
     }
 
     public function test_ajouter_un_artiste_avec_whatsapp_et_couleur(): void

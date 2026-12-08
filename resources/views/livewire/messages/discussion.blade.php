@@ -10,7 +10,7 @@
         <a href="{{ LienReservation::fiche($r->type_service, $r->id) }}" wire:navigate class="qp-bouton-clair"><i class="bi bi-file-earmark-text"></i> Voir le contrat</a>
     </div>
 
-    <header class="mb-4 rounded-2xl bg-qp-800 px-6 py-5 text-white shadow-sm">
+    <header class="mb-4 rounded-2xl bg-marque-800 px-6 py-5 text-white shadow-sm">
         <p class="text-sm tracking-widest text-white/70 uppercase">{{ LienReservation::numero($r->type_service, $r->numero, $r->id) }}{{ $r->salle ? ' · '.$r->salle->nom : '' }}</p>
         <h1 class="mt-1 text-2xl font-bold"><i class="bi bi-chat-heart"></i> {{ $nomClient }}</h1>
         <p class="mt-1 text-sm text-white/80"><i class="bi bi-calendar-heart"></i> {{ $r->date_reservation?->format('d/m/Y') }}
@@ -27,7 +27,7 @@
     @if ($nonLus)
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
             <span><i class="bi bi-envelope-exclamation"></i> {{ $nonLus }} message{{ $nonLus > 1 ? 's' : '' }} du client à traiter. Répondre les marque comme traités.</span>
-            <button type="button" wire:click="traiter" class="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-semibold hover:bg-amber-100"><i class="bi bi-check2-all"></i> Pas besoin de répondre</button>
+            <button type="button" wire:click="traiter" class="rounded-lg border border-amber-300 bg-surface px-3 py-1 text-xs font-semibold hover:bg-amber-100"><i class="bi bi-check2-all"></i> Pas besoin de répondre</button>
         </div>
     @endif
 
@@ -39,10 +39,10 @@
             @endphp
             @if ($j !== $jour)
                 @php $jour = $j; @endphp
-                <div class="my-3 text-center"><span class="rounded-full bg-white px-3 py-0.5 text-xs text-gray-500 shadow-sm">{{ $j }}</span></div>
+                <div class="my-3 text-center"><span class="rounded-full bg-surface px-3 py-0.5 text-xs text-gray-500 shadow-sm">{{ $j }}</span></div>
             @endif
             <div wire:key="msg-{{ $m->id }}" class="my-1.5 flex {{ $nous ? 'justify-end' : 'justify-start' }}">
-                <div class="max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm {{ $nous ? 'rounded-tr-sm bg-qp-100 text-gray-900' : 'rounded-tl-sm bg-white text-gray-900' }} {{ $m->important ? 'ring-2 '.($m->date_regle ? 'ring-emerald-500' : 'ring-red-500') : '' }}">
+                <div class="max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm {{ $nous ? 'rounded-tr-sm bg-qp-100 text-gray-900' : 'rounded-tl-sm bg-surface text-gray-900' }} {{ $m->important ? 'ring-2 '.($m->date_regle ? 'ring-emerald-500' : 'ring-red-500') : '' }}">
                     @if ($nous)
                         <p class="mb-0.5 text-xs font-bold text-qp-700">Queen Park{{ $m->auteur_nom ? ' · '.$m->auteur_nom : '' }}</p>
                     @elseif ($m->auteur_nom)
@@ -84,10 +84,10 @@
                                 <button type="button" wire:click="regler({{ $m->id }})" class="rounded-full bg-emerald-600 px-2 py-0.5 font-semibold text-white hover:bg-emerald-700"><i class="bi bi-check-lg"></i> C'est bon</button>
                             @endif
                             @if ($m->important)
-                                <button type="button" wire:click="important({{ $m->id }}, false, null)" class="rounded-full border border-red-300 bg-white px-2 py-0.5 font-semibold text-red-700 hover:bg-red-50" title="Retirer « important »"><i class="bi bi-pin-angle-fill"></i> Retirer</button>
+                                <button type="button" wire:click="important({{ $m->id }}, false, null)" class="rounded-full border border-red-300 bg-surface px-2 py-0.5 font-semibold text-red-700 hover:bg-red-50" title="Retirer « important »"><i class="bi bi-pin-angle-fill"></i> Retirer</button>
                             @else
                                 <span x-data="{ ouvert: false, note: '' }" class="inline-flex items-center gap-1">
-                                    <button type="button" x-show="!ouvert" x-on:click="ouvert = true; $nextTick(() => $refs.note.focus())" class="rounded-full border border-red-300 bg-white px-2 py-0.5 font-semibold text-red-700 hover:bg-red-50" title="Rappel le jour de l'événement"><i class="bi bi-pin-angle"></i> Important</button>
+                                    <button type="button" x-show="!ouvert" x-on:click="ouvert = true; $nextTick(() => $refs.note.focus())" class="rounded-full border border-red-300 bg-surface px-2 py-0.5 font-semibold text-red-700 hover:bg-red-50" title="Rappel le jour de l'événement"><i class="bi bi-pin-angle"></i> Important</button>
                                     <span x-show="ouvert" x-cloak class="inline-flex items-center gap-1">
                                         <input x-ref="note" x-model="note" maxlength="255" placeholder="Note pour le jour J (facultatif)" aria-label="Note pour le jour de l'événement" class="w-48 rounded border border-gray-300 px-1.5 py-0.5 text-xs" x-on:keydown.enter.prevent="$wire.important({{ $m->id }}, true, note); ouvert = false" x-on:keydown.escape="ouvert = false">
                                         <button type="button" x-on:click="$wire.important({{ $m->id }}, true, note); ouvert = false" class="rounded-full bg-red-600 px-2 py-0.5 font-semibold text-white">OK</button>
@@ -116,7 +116,7 @@
     <form wire:submit="envoyer" class="qp-carte mt-4 p-4">
         <div class="mb-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Type de message">
             @foreach (['ecrire' => ['Écrire au client', 'bi-send', 'Il le verra dans son espace client.'], 'demande' => ['Noter une demande du client', 'bi-journal-text', "Demande dite au bureau ou au téléphone : rappelée le jour de l'événement."]] as $cle => [$libelle, $icone, $aide])
-                <label class="cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition has-focus-visible:ring-2 has-focus-visible:ring-qp-300 {{ $mode === $cle ? 'border-qp-800 bg-qp-800 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-qp-400' }}" title="{{ $aide }}">
+                <label class="cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition has-focus-visible:ring-2 has-focus-visible:ring-qp-300 {{ $mode === $cle ? 'border-marque-800 bg-marque-800 text-white' : 'border-gray-300 bg-surface text-gray-700 hover:border-qp-400' }}" title="{{ $aide }}">
                     <input type="radio" wire:model.live="mode" value="{{ $cle }}" class="sr-only"> <i class="bi {{ $icone }}"></i> {{ $libelle }}
                 </label>
             @endforeach

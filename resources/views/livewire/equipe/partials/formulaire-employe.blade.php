@@ -2,7 +2,7 @@
     $fiche = $editionId ? \App\Models\Serveur::find($editionId) : null;
     $compteFiche = $fiche?->id_utilisateur ? \App\Models\Utilisateur::find($fiche->id_utilisateur) : null;
     $etape = 'mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase';
-    $choix = fn ($actif) => 'flex-1 cursor-pointer rounded-xl border p-3 text-sm transition '.($actif ? 'border-qp-700 bg-qp-50 ring-1 ring-qp-700' : 'border-gray-300 bg-white hover:border-qp-300');
+    $choix = fn ($actif) => 'flex-1 cursor-pointer rounded-xl border p-3 text-sm transition '.($actif ? 'border-marque-700 bg-qp-50 ring-1 ring-marque-700' : 'border-gray-300 bg-surface hover:border-qp-300');
 @endphp
 <h2 id="titre-formulaire" class="text-lg font-bold text-qp-900">{{ $fiche ? 'Modifier : '.$fiche->nom : 'Nouvel employé' }}</h2>
 <form wire:submit="enregistrerEmploye" class="mt-5 space-y-6" autocomplete="off">

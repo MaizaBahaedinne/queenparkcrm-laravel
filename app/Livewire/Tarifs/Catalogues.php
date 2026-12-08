@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -30,6 +31,10 @@ class Catalogues extends Component
         'pack' => ['titre' => 'Packs photographe', 'icone' => 'bi-camera-fill', 'couleur' => '#64748b', 'exemple' => 'Ex. Pack VIP 2 caméras', 'prix' => 'Prix'],
         'chanteur' => ['titre' => 'Chanteurs (troupe)', 'icone' => 'bi-mic-fill', 'couleur' => '#ec4899', 'exemple' => 'Ex. Adel Tlili', 'prix' => 'Supplément'],
     ];
+
+    /** Onglet affiché : artiste, pack, chanteur ou musicien. */
+    #[Url(except: 'artiste')]
+    public string $onglet = 'artiste';
 
     /** @var array<string, string> recherche par liste */
     public array $recherche = ['artiste' => '', 'pack' => '', 'chanteur' => '', 'musicien' => ''];
@@ -62,6 +67,7 @@ class Catalogues extends Component
     public function mount(): void
     {
         $this->authorize('artiste');
+        $this->onglet = in_array($this->onglet, [...array_keys(self::LISTES), 'musicien'], true) ? $this->onglet : 'artiste';
     }
 
     /** @return array<string, Collection> */
@@ -94,6 +100,7 @@ class Catalogues extends Component
     public function ajouter(string $liste): void
     {
         abort_unless($liste === 'musicien' || isset(self::LISTES[$liste]), 404);
+        $this->onglet = $liste; // la liste modifiée reste affichée
         $this->ouvrir($liste, null);
         $this->couleur = self::LISTES[$liste]['couleur'] ?? '';
     }
@@ -101,6 +108,7 @@ class Catalogues extends Component
     public function modifier(string $liste, int $id): void
     {
         abort_unless($liste === 'musicien' || isset(self::LISTES[$liste]), 404);
+        $this->onglet = $liste; // la liste modifiée reste affichée
         $this->ouvrir($liste, $id);
         if ($liste === 'musicien') {
             $t = TarifMusiciens::findOrFail($id);

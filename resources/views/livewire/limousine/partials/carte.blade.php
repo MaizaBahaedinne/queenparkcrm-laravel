@@ -1,6 +1,6 @@
 {{-- Fenêtre « choisir sur la carte » (Leaflet + recherche OpenStreetMap). Ouverte par l'événement ouvrir-carte. --}}
 <div wire:ignore x-data="carte({ centre: [36.7057, 10.2701] })" x-on:ouvrir-carte.window="ouvrir($event.detail)" x-on:keydown.escape.window="fermer()">
-    <div x-show="ouvert" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center bg-qp-950/50 p-4">
+    <div x-show="ouvert" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center bg-marque-950/50 p-4">
         <div class="qp-carte flex max-h-[95vh] w-full max-w-4xl flex-col overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="titre-carte">
             <div class="flex items-center justify-between border-b border-qp-100 px-5 py-3">
                 <h2 id="titre-carte" class="font-semibold text-qp-900"><i class="bi bi-geo-alt text-qp-600"></i> Choisir le lieu sur la carte</h2>

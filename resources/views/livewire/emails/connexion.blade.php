@@ -1,7 +1,7 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-qp-900"><i class="bi bi-envelope-at-fill text-qp-700"></i> Connexion e-mail</h1>
+            <h1 class="qp-titre"><i class="bi bi-envelope-at-fill text-qp-700"></i> Connexion e-mail</h1>
             <p class="text-sm text-gray-500">La boîte mail du domaine qui envoie les e-mails écrits depuis la page « E-mails ».</p>
         </div>
         <a href="{{ route('emails') }}" wire:navigate class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> E-mails</a>

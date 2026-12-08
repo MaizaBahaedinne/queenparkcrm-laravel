@@ -13,7 +13,7 @@
     };
 @endphp
 <div class="space-y-6">
-    <header class="rounded-2xl bg-qp-800 px-5 py-6 text-center text-white">
+    <header class="rounded-2xl bg-marque-800 px-5 py-6 text-center text-white">
         <h1 class="text-2xl font-bold">Bienvenue, {{ ucfirst(auth()->user()->nom) }} 👋</h1>
         <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
             @switch($profil)
@@ -61,7 +61,7 @@
                     $equipe = $r->equipeServeurs;
                     $options = collect($r->optionsSalle());
                 @endphp
-                <article wire:key="soiree-{{ $r->id }}" class="qp-carte flex flex-col overflow-hidden border-l-4 sm:flex-row {{ $aujourdhui ? 'border-emerald-600 bg-emerald-50/40' : 'border-qp-700' }}">
+                <article wire:key="soiree-{{ $r->id }}" class="qp-carte flex flex-col overflow-hidden border-l-4 sm:flex-row {{ $aujourdhui ? 'border-emerald-600 bg-emerald-50/40' : 'border-marque-700' }}">
                     <div class="flex flex-1 gap-4 p-4">
                         <div class="w-20 shrink-0 border-e border-dashed border-gray-200 pe-3 text-center">
                             @if ($aujourdhui)<span class="mb-1 block rounded bg-emerald-600 px-1 text-[10px] font-bold text-white">Aujourd'hui</span>@endif
@@ -80,7 +80,7 @@
                             @if ($options->isNotEmpty())
                                 <p class="mt-2 flex flex-wrap gap-1">
                                     @foreach ($options as $o)
-                                        <span class="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs">{{ $o }}</span>
+                                        <span class="rounded-full border border-gray-200 bg-surface px-2 py-0.5 text-xs">{{ $o }}</span>
                                     @endforeach
                                 </p>
                             @endif
@@ -125,7 +125,7 @@
     </section>
 
     @if ($equipePour)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-10" x-data x-on:keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data x-on:keydown.escape.window="$wire.fermer()">
             <form wire:submit="enregistrerEquipe" class="qp-carte w-full max-w-3xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-equipe">
                 <h2 id="titre-equipe" class="text-lg font-bold text-qp-900"><i class="bi bi-people-fill"></i> Choisir l'équipe</h2>
                 <div class="mt-4 grid max-h-[60vh] grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 md:grid-cols-4">

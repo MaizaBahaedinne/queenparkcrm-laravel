@@ -22,7 +22,7 @@
     @endif
 
     {{-- En-tête --}}
-    <header class="mt-4 overflow-hidden rounded-2xl bg-qp-800 text-white shadow-sm">
+    <header class="mt-4 overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
         <div class="flex flex-wrap items-start justify-between gap-4 p-6">
             <div>
                 <p class="text-sm uppercase tracking-widest text-white/70">Limousine · N° {{ $l->numero ?? $l->id }}</p>
@@ -44,7 +44,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 bg-red-600 px-6 py-2 text-sm font-semibold">
                 <span><i class="bi bi-x-octagon me-1"></i> Réservation annulée{{ $l->annule_par ? ' par '.$l->annule_par : '' }}{{ $l->motif_annulation ? ' : '.$l->motif_annulation : '' }}</span>
                 @if (auth()->user()->peutVoir('annulation'))
-                    <a href="{{ route('annulations.feuille', $l) }}" target="_blank" class="rounded-lg bg-white/90 px-3 py-1 text-red-700 hover:bg-white"><i class="bi bi-printer"></i> Feuille d'annulation</a>
+                    <a href="{{ route('annulations.feuille', $l) }}" target="_blank" class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-printer"></i> Feuille d'annulation</a>
                 @endif
             </div>
         @endif
@@ -57,7 +57,7 @@
                 <ol class="relative space-y-4 border-l-2 border-qp-200 pl-6">
                     @forelse ($t->etapes as $i => $e)
                         <li class="relative">
-                            <span class="absolute -left-[33px] inline-flex size-6 items-center justify-center rounded-full bg-qp-800 text-xs font-bold text-white">{{ $i + 1 }}</span>
+                            <span class="absolute -left-[33px] inline-flex size-6 items-center justify-center rounded-full bg-marque-800 text-xs font-bold text-white">{{ $i + 1 }}</span>
                             <p class="font-medium text-gray-900">{{ $e['nom'] }}</p>
                             @if ($lien = TrajetLimousine::lien($e['coords']))
                                 <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
@@ -127,7 +127,7 @@
                     @endif
                 </ul>
                 @if ($this->peutAnnuler())
-                    <button type="button" wire:click="ouvrirAnnulation" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
+                    <button type="button" wire:click="ouvrirAnnulation" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-surface px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">
                         <i class="bi bi-x-octagon"></i> Annuler la limousine
                     </button>
                 @endif
@@ -142,7 +142,7 @@
 
     {{-- Fenêtres --}}
     @if ($edition)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-3xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-edition">
                 @if ($edition === 'trajet')
                     <h2 id="titre-edition" class="text-lg font-bold text-qp-900">Modifier la réservation</h2>

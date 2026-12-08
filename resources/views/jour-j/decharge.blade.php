@@ -24,7 +24,7 @@
         <button type="button" onclick="window.print()" class="qp-bouton"><i class="bi bi-printer"></i> Imprimer</button>
     </div>
     <main class="feuille">
-        <header class="mb-6 flex items-center justify-between border-b-2 border-qp-800 pb-3">
+        <header class="mb-6 flex items-center justify-between border-b-2 border-marque-800 pb-3">
             <div>
                 <p class="text-xl font-bold text-qp-900">QUEEN PARK</p>
                 <p class="text-xs text-gray-500">Évaluation & Décharge de Responsabilité</p>
