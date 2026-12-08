@@ -120,14 +120,14 @@
                         <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500"><tr><th class="px-5 py-3">Compte</th><th class="px-4 py-3">Pages autorisées</th><th class="px-5 py-3"></th></tr></thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($liste as $u)
-                                @php $protege = $u->estSuperAdmin(); $perms = array_values(array_intersect(Permissions::cles(), Permissions::analyser($u->autorisations))); @endphp
+                                @php $protege = ! ComptesService::peutGerer($moi, $u); $perms = array_values(array_intersect(Permissions::cles(), Permissions::analyser($u->autorisations))); @endphp
                                 <tr wire:key="compte-{{ $u->id }}">
                                     <td class="px-5 py-3">
                                         <div class="flex items-center gap-3">
                                             <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full font-bold text-white" style="background: {{ $t['couleur'] }}" aria-hidden="true">{{ mb_strtoupper(mb_substr($u->nom, 0, 1)) }}</span>
                                             <div>
                                                 <p class="font-semibold text-gray-900">{{ $u->nom }}
-                                                    @if ($protege)<span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">Direction</span>@endif
+                                                    @if ($u->estSuperAdmin())<span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">Super admin</span>@endif
                                                     @if ($u->is($moi))<span class="ms-1 rounded-full bg-gray-500 px-2 py-0.5 text-xs text-white">Vous</span>@endif
                                                 </p>
                                                 <p class="text-xs text-gray-500">{{ $u->email }}</p>
@@ -135,7 +135,9 @@
                                         </div>
                                     </td>
                                     <td class="px-4 py-3">
-                                        @if ($protege || $u->autorisations === 'all')
+                                        @if ($u->estLectureSeule())
+                                            <span class="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-700"><i class="bi bi-eye"></i> Toutes les pages, en lecture seule</span>
+                                        @elseif ($u->estSuperAdmin() || $u->autorisations === 'all')
                                             <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Toutes les pages</span>
                                         @elseif ($t['propre_espace'])
                                             <span class="text-xs font-semibold text-emerald-700"><i class="bi bi-phone"></i> Son propre écran</span>
@@ -149,7 +151,7 @@
                                     </td>
                                     <td class="px-5 py-3 text-right whitespace-nowrap">
                                         @if ($protege)
-                                            <span class="text-xs font-semibold text-gray-500"><i class="bi bi-lock-fill text-red-600"></i> Protégé</span>
+                                            <span class="text-xs font-semibold text-gray-500" title="Seul un super admin peut gérer ce compte"><i class="bi bi-lock-fill text-red-600"></i> Protégé</span>
                                         @else
                                             <button type="button" wire:click="modifierCompte({{ $u->id }})" class="qp-bouton-clair px-3 py-1.5 text-xs"><i class="bi bi-pencil-square"></i> Modifier</button>
                                             @unless ($u->is($moi))

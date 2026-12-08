@@ -32,7 +32,9 @@ class Liste extends Component
     public function mount(PreReservationService $service): void
     {
         abort_unless(auth()->user()->peutVoir('pre_reservation'), 403);
-        $service->expirer();
+        if (! auth()->user()->estLectureSeule()) {
+            $service->expirer();
+        }
         if (! in_array($this->etat, self::ETATS, true)) {
             $this->etat = 'en_cours';
         }

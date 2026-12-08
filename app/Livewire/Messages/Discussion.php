@@ -31,7 +31,9 @@ class Discussion extends Component
     {
         $this->authorize('messages');
         $this->reservationId = $reservation->id;
-        $service->marquerVus($reservation, $this->moi());
+        if (! Auth::user()->estLectureSeule()) {
+            $service->marquerVus($reservation, $this->moi());
+        }
     }
 
     private function moi(): string

@@ -56,7 +56,9 @@ class Valider extends Component
         if (! $reservation->estPreContrat()) {
             return $this->redirectRoute('contrats.fiche', $reservation, navigate: true);
         }
-        $service->expirer();
+        if (! auth()->user()->estLectureSeule()) {
+            $service->expirer();
+        }
         $this->remplir($reservation->refresh());
     }
 

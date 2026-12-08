@@ -11,7 +11,7 @@
     <div>
         <label for="f-role" class="{{ $etape }} block">1. Type de compte</label>
         <select wire:model.live="role" id="f-role" @disabled($soi) class="qp-champ font-semibold sm:max-w-sm">
-            @foreach ($types as $cle => $t)<option value="{{ $cle }}">{{ $t['label'] }}</option>@endforeach
+            @foreach ($soi ? $types : ComptesService::typesPour(auth()->user()) as $cle => $t)<option value="{{ $cle }}">{{ $t['label'] }}</option>@endforeach
         </select>
         @if ($soi)<p class="mt-1 text-xs text-gray-500">Vous ne pouvez pas changer le type de votre propre compte.</p>@endif
         @error('role') <p class="qp-erreur">{{ $message }}</p> @enderror
@@ -43,7 +43,11 @@
 
     <fieldset>
         <legend class="{{ $etape }}">3. Pages autorisées</legend>
-        @if ($types[$role]['propre_espace'])
+        @if (! empty($types[$role]['lecture_seule']))
+            <p class="rounded-lg border border-dashed border-teal-500 bg-teal-50 px-3 py-2.5 text-sm text-teal-800"><i class="bi bi-eye-fill"></i> Ce compte voit toutes les pages (sauf Comptes & accès) mais ne peut rien modifier.</p>
+        @elseif (! empty($types[$role]['toutes_pages']))
+            <p class="rounded-lg border border-dashed border-red-400 bg-red-50 px-3 py-2.5 text-sm text-red-800"><i class="bi bi-shield-fill-check"></i> Ce compte a accès à tout, y compris la gestion des super admins.</p>
+        @elseif ($types[$role]['propre_espace'])
             <p class="rounded-lg border border-dashed border-emerald-500 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800"><i class="bi bi-info-circle-fill"></i> Ce type de compte a son propre écran. Pas besoin de choisir des pages.</p>
         @else
             <div class="space-y-3">

@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\Hash;
 /**
  * Comptes de connexion du personnel (ancien utilisateurs.php) : créer, modifier, supprimer.
  * Règles reprises de l'ancienne application :
- *  - le compte de la direction (super_admin) est protégé : ni modifié, ni supprimé ici, et ce rôle ne se donne pas ici ;
+ *  - un compte super admin ne se crée, ne se modifie et ne se supprime que par un super admin
+ *    (Administration le voit avec un cadenas) ;
+ *  - Directeur : voit toutes les pages, ne modifie rien (pas de pages à cocher) ;
  *  - on ne change pas le type de son propre compte et on ne s'enlève pas « Comptes & accès » (sinon on se bloque) ;
  *  - on ne supprime ni son propre compte, ni le seul compte ;
  *  - un compte « serveur » est relié à sa fiche dans le personnel (créée si besoin) ;
@@ -28,15 +30,34 @@ class ComptesService
         return config('queenpark.types_comptes');
     }
 
+    /** Les types que ce compte peut donner : « Super admin » seulement par un super admin. */
+    public static function typesPour(Utilisateur $moi): array
+    {
+        return array_filter(self::types(), fn (array $t) => empty($t['reserve_super_admin']) || $moi->estSuperAdmin());
+    }
+
     public static function roleValide(?string $role): string
     {
         return array_key_exists((string) $role, self::types()) ? (string) $role : 'admin';
     }
 
-    /** Pages connues seulement, rien pour un compte qui a son propre écran. */
+    /** Ce compte peut-il être modifié ou supprimé par moi ? (un super admin : seulement par un super admin) */
+    public static function peutGerer(Utilisateur $moi, Utilisateur $compte): bool
+    {
+        return ! $compte->estSuperAdmin() || $moi->estSuperAdmin();
+    }
+
+    private function verifierType(string $role, Utilisateur $moi): void
+    {
+        if (! array_key_exists($role, self::typesPour($moi))) {
+            throw new RegleMetier('Seul un super admin peut donner ce type de compte.', 'role');
+        }
+    }
+
+    /** Pages connues seulement, rien pour un compte qui a son propre écran ou qui voit toutes les pages. */
     public static function autorisations(string $role, array $pages): string
     {
-        if (self::types()[$role]['propre_espace']) {
+        if (self::types()[$role]['propre_espace'] || ! empty(self::types()[$role]['toutes_pages'])) {
             return '';
         }
 
@@ -49,9 +70,10 @@ class ComptesService
     }
 
     /** @param array{nom: string, email: string, mot_de_passe: string, role: string, pages: list<string>} $d */
-    public function creer(array $d): Utilisateur
+    public function creer(array $d, Utilisateur $moi): Utilisateur
     {
         $role = self::roleValide($d['role']);
+        $this->verifierType($role, $moi);
         if ($this->emailPris($d['email'])) {
             throw new RegleMetier("L'e-mail « {$d['email']} » est déjà utilisé par un autre compte.", 'email');
         }
@@ -73,14 +95,16 @@ class ComptesService
     /** @param array{nom: string, email: string, mot_de_passe: ?string, role: string, pages: list<string>} $d */
     public function modifier(Utilisateur $u, array $d, Utilisateur $moi): Utilisateur
     {
-        if ($u->estSuperAdmin()) {
-            throw new RegleMetier('Ce compte est protégé, il ne peut pas être modifié.');
+        if (! self::peutGerer($moi, $u)) {
+            throw new RegleMetier('Ce compte est protégé : seul un super admin peut le modifier.');
         }
         $role = self::roleValide($d['role']);
         $pages = $d['pages'];
         if ($u->is($moi)) {
             $role = $u->role; // pas de changement de type sur son propre compte
             $pages[] = 'utilisateur'; // « Comptes & accès » reste, pour ne pas se bloquer
+        } else {
+            $this->verifierType($role, $moi);
         }
         if ($this->emailPris($d['email'], $u->id)) {
             throw new RegleMetier("L'e-mail « {$d['email']} » est déjà utilisé par un autre compte.", 'email');
@@ -111,7 +135,7 @@ class ComptesService
 
     public function supprimer(Utilisateur $u, Utilisateur $moi): void
     {
-        if ($u->estSuperAdmin() || $u->is($moi)) {
+        if (! self::peutGerer($moi, $u) || $u->is($moi)) {
             throw new RegleMetier('Ce compte ne peut pas être supprimé.');
         }
         if (Utilisateur::count() <= 1) {

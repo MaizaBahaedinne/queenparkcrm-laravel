@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // Pages de gestion interdites aux comptes partenaires (lecture seule de leur planning).
-        Gate::define('gerer', fn ($user) => $user instanceof Utilisateur && ! $user->estPartenaire() && ! $user->estServeur());
+        Gate::define('gerer', fn ($user) => $user instanceof Utilisateur && ! $user->estPartenaire() && ! $user->estServeur() && ! $user->estLectureSeule());
 
         // Connexions WhatsApp (Meta) et SMS : la clé permet d'envoyer au nom de Queen Park (et coûte des SMS du pack).
         Gate::define('connexions', fn ($user) => $user instanceof Utilisateur && in_array($user->role, ['admin', 'super_admin'], true));

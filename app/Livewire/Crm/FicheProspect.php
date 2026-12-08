@@ -34,7 +34,9 @@ class FicheProspect extends Component
     public function mount(Prospect $prospect, ProspectsService $service): void
     {
         $this->authorize('crm');
-        $service->suivreReservations();
+        if (! auth()->user()->estLectureSeule()) {
+            $service->suivreReservations();
+        }
         $this->prospect = $prospect->fresh();
         $this->relance = today()->addDays((int) config('queenpark.crm.jours_relance'))->toDateString();
     }

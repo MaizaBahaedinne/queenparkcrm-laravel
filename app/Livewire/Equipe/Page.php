@@ -214,7 +214,7 @@ class Page extends Component
         abort_unless($this->peutComptes(), 403);
         $this->fermer();
         $this->formulaire = 'compte';
-        $this->role = array_key_exists($this->onglet, ComptesService::types()) ? $this->onglet : 'admin';
+        $this->role = array_key_exists($this->onglet, ComptesService::typesPour($this->moi())) ? $this->onglet : 'admin';
         $this->pages = ComptesService::types()[$this->role]['defaut'];
     }
 
@@ -222,7 +222,7 @@ class Page extends Component
     {
         abort_unless($this->peutComptes(), 403);
         $u = Utilisateur::findOrFail($id);
-        abort_if($u->estSuperAdmin(), 403);
+        abort_unless(ComptesService::peutGerer($this->moi(), $u), 403);
         $this->fermer();
         $this->formulaire = 'compte';
         $this->editionId = $u->id;
@@ -236,6 +236,9 @@ class Page extends Component
     public function updatedRole(): void
     {
         $this->role = ComptesService::roleValide($this->role);
+        if (! array_key_exists($this->role, ComptesService::typesPour($this->moi()))) {
+            $this->role = 'admin';
+        }
         $this->pages = ComptesService::types()[$this->role]['defaut'];
     }
 
@@ -247,14 +250,14 @@ class Page extends Component
             'nom' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'mot_de_passe' => [$ajout ? 'required' : 'nullable', 'string', 'min:'.ComptesService::MOT_DE_PASSE_MIN, 'max:255'],
-            'role' => ['required', Rule::in(array_keys(ComptesService::types()))],
+            'role' => ['required', Rule::in(array_keys($ajout || ! Utilisateur::find($this->editionId)?->is($this->moi()) ? ComptesService::typesPour($this->moi()) : ComptesService::types()))],
             'pages' => ['array'],
             'pages.*' => [Rule::in(Permissions::cles())],
         ], [], ['mot_de_passe' => 'mot de passe', 'role' => 'type de compte', 'email' => 'e-mail']);
 
         try {
             if ($ajout) {
-                $u = $comptes->creer($d);
+                $u = $comptes->creer($d, $this->moi());
                 $message = "Le compte « {$u->nom} » est créé.".($u->estServeur() ? " Il est aussi ajouté à l'équipe des serveurs." : '');
             } else {
                 $u = $comptes->modifier(Utilisateur::findOrFail($this->editionId), $d, $this->moi());

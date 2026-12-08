@@ -69,6 +69,9 @@
                 <i class="bi bi-list text-2xl"></i>
             </button>
             <span class="min-w-0 flex-1 truncate font-bold text-qp-800">{{ $title ?? 'Queen Park' }}</span>
+            @if (auth()->user()?->estLectureSeule())
+                <span class="hidden shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 ring-1 ring-teal-200 sm:inline" title="Ce compte peut tout consulter mais ne peut rien modifier"><i class="bi bi-eye-fill"></i> Lecture seule</span>
+            @endif
             @if (\App\Livewire\AlerteJourJ::visible($utilisateur))
                 <livewire:alerte-jour-j :key="'alerte'" />
             @endif

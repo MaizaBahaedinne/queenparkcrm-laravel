@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Middleware\ExigerNouveauMotDePasse;
+use App\Http\Middleware\LectureSeule;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,11 +26,19 @@ return Application::configure(basePath: dirname(__DIR__))
             ? route('client.accueil')
             : route('accueil'));
 
+        // Directeur : la base refuse les écritures pendant ses requêtes
+        $middleware->web(append: [LectureSeule::class]);
+
         $middleware->alias([
             'client.mot-de-passe' => ExigerNouveauMotDePasse::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Écriture tentée par un compte en lecture seule
+        $exceptions->map(fn (QueryException $e) => ($e->errorInfo[1] ?? null) === LectureSeule::ERREUR_MYSQL
+            ? new AccessDeniedHttpException('Compte en lecture seule : vous pouvez consulter, pas modifier.', $e)
+            : $e);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

@@ -30,7 +30,9 @@ class Prospects extends Component
     public function mount(ProspectsService $service): void
     {
         $this->authorize('crm');
-        $service->suivreReservations();
+        if (! auth()->user()->estLectureSeule()) {
+            $service->suivreReservations();
+        }
     }
 
     public function updatedFiltre(): void
