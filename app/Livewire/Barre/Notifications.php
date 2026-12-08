@@ -12,7 +12,7 @@ class Notifications extends Component
 {
     public static function visible(?Utilisateur $u): bool
     {
-        return $u !== null && ! $u->estServeur() && ! $u->estPartenaire() && $u->peutVoirUne(['salle', 'revenu', 'pre_reservation', 'whatsapp']);
+        return $u !== null && ! $u->estServeur() && ! $u->estPartenaire() && $u->peutVoirUne(['salle', 'revenu', 'pre_reservation', 'whatsapp', 'crm']);
     }
 
     public function render(CentreNotifications $centre)

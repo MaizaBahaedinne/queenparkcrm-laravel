@@ -2,6 +2,7 @@
 
 namespace App\Services\Personnel;
 
+use App\Models\Prospect;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Support\Format;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
  * 🔔 Notifications de la barre du haut, selon les pages autorisées du compte :
  *  - impayés : contrats pas soldés dont la fête est dans les 30 jours (ancienne cloche « Impayés ») — salle ou revenus ;
  *  - pré-réservations dont la date limite arrive (aujourd'hui → 3 jours) — pré-réservations ;
+ *  - prospects à relancer (aujourd'hui ou en retard) — CRM ;
  *  - messages WhatsApp prêts à envoyer — WhatsApp.
  */
 class CentreNotifications
@@ -70,6 +72,20 @@ class CentreNotifications
                         'urgent' => $limite->isToday(),
                     ];
                 })->all(),
+            ];
+        }
+
+        if ($u->peutVoir('crm')) {
+            $relances = Prospect::aRelancer()->orderBy('date_relance')->get();
+            $groupes[] = [
+                'cle' => 'relances', 'titre' => 'Prospects à relancer', 'icone' => 'bi-alarm', 'couleur' => 'text-purple-600',
+                'lien' => route('crm.prospects', ['filtre' => 'a_relancer']), 'total' => $relances->count(),
+                'elements' => $relances->take(8)->map(fn (Prospect $p) => [
+                    'titre' => $p->nomComplet(),
+                    'detail' => $p->telephone.' · '.($p->date_relance->isToday() ? "relance aujourd'hui" : 'en retard depuis le '.$p->date_relance->format('d/m')),
+                    'lien' => route('crm.prospects.fiche', $p),
+                    'urgent' => $p->date_relance->lt(today()),
+                ])->all(),
             ];
         }
 

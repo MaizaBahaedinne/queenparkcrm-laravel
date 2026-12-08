@@ -15,6 +15,7 @@ use App\Http\Controllers\ServicesLies\EvenementsController as EvenementsServices
 use App\Http\Controllers\ServicesLies\ImpressionController as ImpressionServices;
 use App\Livewire\Annulations;
 use App\Livewire\Client;
+use App\Livewire\Crm;
 use App\Livewire\Equipe;
 use App\Livewire\Limousine;
 use App\Livewire\Messages;
@@ -62,6 +63,11 @@ Route::middleware('auth:web')->group(function () {
     Route::get('/contrats/{reservation}/decharge', [DechargeController::class, 'equipe'])->whereNumber('reservation')->middleware('can:salle')->name('contrats.decharge');
 
     // Pré-réservations : liste, puis validation en contrat / date limite / annulation
+    // 🎯 CRM : prospects
+    Route::middleware('can:crm')->group(function () {
+        Route::livewire('/crm/prospects', Crm\Prospects::class)->name('crm.prospects');
+        Route::livewire('/crm/prospects/{prospect}', Crm\FicheProspect::class)->whereNumber('prospect')->name('crm.prospects.fiche');
+    });
     Route::livewire('/pre-reservations', PreReservations\Liste::class)->middleware('can:pre_reservation')->name('pre-reservations');
     Route::livewire('/pre-reservations/{reservation}', PreReservations\Valider::class)->whereNumber('reservation')->name('pre-reservations.valider');
 

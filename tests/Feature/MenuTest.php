@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Prospect;
 use App\Models\Utilisateur;
 use App\Support\Modules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +18,7 @@ class MenuTest extends TestCase
         $groupes = array_column(Modules::menu($admin), 'label');
         $this->assertSame([null, 'CRM', 'Réservation', 'Finance', 'Statistique', 'Communication', 'Ressources humaines', 'Administration'], $groupes);
         $this->actingAs($admin)->get(route('salles'))->assertOk()
-            ->assertSee('Pré-réservations (devis)')->assertSee('Prospects')->assertSee('bientôt')
+            ->assertSee('Pré-réservations (devis)')->assertSee(route('crm.prospects'), false)
             ->assertSee(route('equipe', ['vue' => 'acces']), false)->assertSee(route('sms'), false);
 
         // Un compte « salle + revenus » : seulement Réservation et Finance, sans Administration
@@ -32,10 +33,21 @@ class MenuTest extends TestCase
         $this->assertTrue(Modules::accessible($u->forceFill(['permissions' => 'utilisateur']), 'comptes'));
     }
 
-    public function test_l_accueil_saute_les_pages_pas_encore_developpees(): void
+    public function test_l_accueil_ouvre_la_premiere_page_du_compte(): void
     {
         $u = Utilisateur::factory()->avecPermissions(['crm', 'pre_reservation'])->create();
-        $this->assertSame('pre_reservations', Modules::premier($u));
-        $this->actingAs($u)->get(route('accueil'))->assertRedirect(route('pre-reservations'));
+        $this->assertSame('prospects', Modules::premier($u));
+        $this->actingAs($u)->get(route('accueil'))->assertRedirect(route('crm.prospects'));
+    }
+
+    public function test_le_lien_actif_suit_les_pages_filles(): void
+    {
+        $admin = Utilisateur::factory()->superAdmin()->create();
+        $p = Prospect::create(['nom' => 'Trabelsi', 'telephone' => '22123456', 'statut' => 'nouveau']);
+        $actif = fn (string $html) => preg_match_all('#<a href="([^"]+)"[^>]*aria-current="page"#', $html, $m) ? $m[1] : [];
+
+        $this->assertSame([route('crm.prospects')], $actif($this->actingAs($admin)->get(route('crm.prospects.fiche', $p))->getContent()));
+        $this->assertSame([route('whatsapp.connexion')], $actif($this->actingAs($admin)->get(route('whatsapp.connexion'))->getContent()));
+        $this->assertSame([route('equipe', ['vue' => 'acces'])], $actif($this->actingAs($admin)->get(route('equipe', ['vue' => 'acces']))->getContent()));
     }
 }

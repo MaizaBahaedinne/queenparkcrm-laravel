@@ -5,10 +5,17 @@
     <div class="mt-2 mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-bold text-qp-900">{{ $pre ? 'Nouvelle pré-réservation' : 'Nouveau contrat de salle' }}</h1>
         <div class="inline-flex rounded-lg border border-qp-200 bg-white p-1 text-sm">
-            <a href="{{ route('salles.nouveau', ['type' => 'contrat', 'date' => $date_reservation ?: null]) }}" wire:navigate @class(['rounded-md px-3 py-1.5 font-semibold', 'bg-qp-800 text-white' => ! $pre, 'text-qp-800' => $pre])>Contrat</a>
-            <a href="{{ route('salles.nouveau', ['type' => 'pre_contrat', 'date' => $date_reservation ?: null]) }}" wire:navigate @class(['rounded-md px-3 py-1.5 font-semibold', 'bg-slate-800 text-white' => $pre, 'text-slate-700' => ! $pre])>Pré-réservation</a>
+            <a href="{{ route('salles.nouveau', ['type' => 'contrat', 'date' => $date_reservation ?: null, 'prospect' => $idProspect]) }}" wire:navigate @class(['rounded-md px-3 py-1.5 font-semibold', 'bg-qp-800 text-white' => ! $pre, 'text-qp-800' => $pre])>Contrat</a>
+            <a href="{{ route('salles.nouveau', ['type' => 'pre_contrat', 'date' => $date_reservation ?: null, 'prospect' => $idProspect]) }}" wire:navigate @class(['rounded-md px-3 py-1.5 font-semibold', 'bg-slate-800 text-white' => $pre, 'text-slate-700' => ! $pre])>Pré-réservation</a>
         </div>
     </div>
+
+    @if ($this->prospect)
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-900">
+            <span><i class="bi bi-bullseye"></i> Devis pour le prospect <b>{{ $this->prospect->nomComplet() }}</b> : ses informations sont déjà remplies.@if ($this->prospect->salle) Salle souhaitée : <b>{{ $this->prospect->salle->nom }}</b>.@endif</span>
+            <a href="{{ route('crm.prospects.fiche', $this->prospect) }}" wire:navigate class="font-semibold underline">Voir le prospect</a>
+        </div>
+    @endif
 
     {{-- ÉTAPE 1 : date, horaire, salle --}}
     <x-qp.section titre="1. Date, horaire et salle" icone="bi-calendar-check">

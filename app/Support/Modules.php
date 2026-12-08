@@ -101,7 +101,7 @@ final class Modules
         if (request()->route('module') === $cle) {
             return true;
         }
-        if (! $module['route'] || ! request()->routeIs($module['route'])) {
+        if (! $module['route'] || ! self::routeDuModule($module['route'])) {
             return false;
         }
         foreach ($module['parametres'] ?? [] as $nom => $valeur) {
@@ -116,6 +116,21 @@ final class Modules
         }
 
         return true;
+    }
+
+    /**
+     * La page en cours appartient à cette route : la route elle-même, ou une page « fille » (crm.prospects.fiche,
+     * salles.nouveau…) si aucun autre module n'a exactement cette route (whatsapp.connexion a son propre lien).
+     */
+    private static function routeDuModule(string $route): bool
+    {
+        if (request()->routeIs($route)) {
+            return true;
+        }
+        $courante = request()->route()?->getName();
+
+        return $courante !== null && request()->routeIs($route.'.*')
+            && ! in_array($courante, array_column(self::tous(), 'route'), true);
     }
 
     private static function autreModuleMemeRoute(string $cle): bool

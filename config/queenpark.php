@@ -151,12 +151,33 @@ return [
         'tiktok' => 'https://www.tiktok.com/@queenparktunisie?lang=fr',
     ],
 
+    // 🎯 CRM : statuts d'un prospect (dans l'ordre du parcours) et types d'échanges
+    'crm' => [
+        'statuts' => [
+            'nouveau' => ['label' => 'Nouveau', 'icone' => 'bi-stars', 'classes' => 'bg-sky-100 text-sky-800'],
+            'contacte' => ['label' => 'Contacté', 'icone' => 'bi-telephone', 'classes' => 'bg-indigo-100 text-indigo-800'],
+            'visite' => ['label' => 'Visite prévue', 'icone' => 'bi-geo-alt', 'classes' => 'bg-amber-100 text-amber-800'],
+            'devis' => ['label' => 'Devis envoyé', 'icone' => 'bi-file-earmark-text', 'classes' => 'bg-purple-100 text-purple-800'],
+            'gagne' => ['label' => 'Gagné', 'icone' => 'bi-trophy', 'classes' => 'bg-emerald-100 text-emerald-800'],
+            'perdu' => ['label' => 'Perdu', 'icone' => 'bi-x-circle', 'classes' => 'bg-gray-200 text-gray-700'],
+        ],
+        'echanges' => [
+            'appel' => ['label' => 'Appel', 'icone' => 'bi-telephone-fill'],
+            'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp'],
+            'visite' => ['label' => 'Visite', 'icone' => 'bi-geo-alt-fill'],
+            'note' => ['label' => 'Note', 'icone' => 'bi-journal-text'],
+            'statut' => ['label' => 'Statut', 'icone' => 'bi-arrow-right-circle'],
+        ],
+        'motifs_perte' => ['Prix trop élevé', 'Date déjà prise', 'A choisi une autre salle', 'Projet annulé ou reporté', 'Ne répond plus', 'Autre'],
+        'jours_relance' => 2, // relance proposée par défaut après un échange
+    ],
+
     // Menu du personnel : un lien par page. « route » null = pas encore développé (« bientôt »).
     // « parametres » : paramètres de l'adresse ; « roles » : réservé à ces types de compte.
     'modules' => [
         'dashboard' => ['label' => 'Tableau de bord', 'icone' => 'bi-grid-1x2-fill', 'permission' => 'dashboard', 'route' => 'tableau-de-bord', 'ancien' => 'index.php?page=dashboard'],
         // CRM
-        'prospects' => ['label' => 'Prospects', 'icone' => 'bi-person-plus-fill', 'permission' => 'crm', 'route' => null, 'ancien' => null],
+        'prospects' => ['label' => 'Prospects', 'icone' => 'bi-person-plus-fill', 'permission' => 'crm', 'route' => 'crm.prospects', 'ancien' => null],
         'pre_reservations' => ['label' => 'Pré-réservations (devis)', 'icone' => 'bi-hourglass-split', 'permission' => 'pre_reservation', 'route' => 'pre-reservations', 'ancien' => 'index.php?page=pre_reservations'],
         // Réservation
         'salles' => ['label' => 'Salles', 'icone' => 'bi-building', 'permission' => 'salle', 'route' => 'salles', 'ancien' => 'index.php?page=salles'],

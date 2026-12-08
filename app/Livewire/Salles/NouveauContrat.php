@@ -5,7 +5,9 @@ namespace App\Livewire\Salles;
 use App\Exceptions\RegleMetier;
 use App\Exceptions\SalleOccupee;
 use App\Livewire\Salles\Concerns\ChampsContratSalle;
+use App\Models\Prospect;
 use App\Models\Salle;
+use App\Services\Crm\ProspectsService;
 use App\Services\Salles\ContratSalleService;
 use App\Services\Salles\Disponibilite;
 use Illuminate\Validation\ValidationException;
@@ -41,12 +43,44 @@ class NouveauContrat extends Component
 
     public string $date_limite = '';
 
+    /** Pré-réservation (devis) faite pour ce prospect du CRM : formulaire prérempli, prospect relié ensuite. */
+    #[Url(as: 'prospect', except: null)]
+    public ?int $idProspect = null;
+
     public function mount(): void
     {
         $this->authorize('gerer');
         $this->typeContrat = $this->typeContrat === 'pre_contrat' ? 'pre_contrat' : 'contrat';
         if ($this->date_reservation && ($this->date_reservation < today()->toDateString() || ! strtotime($this->date_reservation))) {
             $this->date_reservation = '';
+        }
+        $this->remplirDepuisProspect();
+    }
+
+    #[Computed]
+    public function prospect(): ?Prospect
+    {
+        return $this->idProspect && $this->utilisateur()->can('crm') ? Prospect::find($this->idProspect) : null;
+    }
+
+    private function remplirDepuisProspect(): void
+    {
+        $p = $this->prospect;
+        if (! $p) {
+            $this->idProspect = null;
+
+            return;
+        }
+        $this->nom_client = (string) $p->nom;
+        $this->prenom_client = (string) $p->prenom;
+        $this->wilaya = (string) $p->wilaya;
+        $this->source_client = (string) $p->source;
+        $this->type_evenement = (string) $p->type_evenement;
+        $this->nombre_invites = $p->nombre_invites;
+        $this->telephones[1]['numero'] = (string) $p->telephone;
+        $this->telephones[2]['numero'] = (string) $p->telephone2;
+        if ($p->budget !== null) {
+            $this->prix_total = (string) (float) $p->budget;
         }
     }
 
@@ -133,6 +167,9 @@ class NouveauContrat extends Component
             return null;
         }
 
+        if ($this->prospect) {
+            app(ProspectsService::class)->lierReservation($this->prospect, $contrat, $this->utilisateur());
+        }
         session()->flash('succes', $this->estPreContrat() ? 'Pré-réservation enregistrée.' : 'Contrat enregistré.');
 
         return $this->redirectRoute('contrats.fiche', $contrat, navigate: true);
