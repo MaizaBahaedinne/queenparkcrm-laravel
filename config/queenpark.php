@@ -104,12 +104,14 @@ return [
     // Types de compte / métiers : la même liste pour « Comptes & accès » (type de compte) et « Personnel »
     // (il fait quoi ?). propre_espace : le compte a son propre écran, sans pages à cocher.
     // defaut : pages cochées toutes seules quand on choisit ce type.
-    // Types de compte. « toutes_pages » : pas de pages à cocher ; « reserve_super_admin » : seul un super admin
-    // crée, modifie ou supprime ces comptes ; « lecture_seule » : voit tout, ne peut rien modifier.
+    // Types de compte. « defaut » : pages cochées à la création (« toutes_sauf_comptes » = toutes sauf Comptes & accès).
+    // « toutes_pages » : voit tout, les cases sont ignorées ; « reserve_super_admin » : seul un super admin crée,
+    // modifie ou supprime ces comptes ; « lecture_seule » : ne peut rien modifier (aucun type pour l'instant) ; « propre_espace » : a son écran,
+    // les pages cochées s'y ajoutent.
     'types_comptes' => [
         'super_admin' => ['label' => 'Super admin', 'icone' => 'bi-shield-fill-check', 'couleur' => '#b91c1c', 'defaut' => [], 'propre_espace' => false, 'toutes_pages' => true, 'reserve_super_admin' => true],
         'admin' => ['label' => 'Administration', 'icone' => 'bi-person-workspace', 'couleur' => '#4b1f5c', 'defaut' => ['dashboard', 'salle'], 'propre_espace' => false],
-        'directeur' => ['label' => 'Directeur', 'icone' => 'bi-eye-fill', 'couleur' => '#0f766e', 'defaut' => [], 'propre_espace' => false, 'toutes_pages' => true, 'lecture_seule' => true],
+        'directeur' => ['label' => 'Directeur', 'icone' => 'bi-briefcase-fill', 'couleur' => '#0f766e', 'defaut' => 'toutes_sauf_comptes', 'propre_espace' => false],
         'serveur' => ['label' => 'Serveur', 'icone' => 'bi-person-badge', 'couleur' => '#198754', 'defaut' => [], 'propre_espace' => true],
         'femme_menage' => ['label' => 'Femme de ménage', 'icone' => 'bi-stars', 'couleur' => '#0891b2', 'defaut' => [], 'propre_espace' => true],
         'securite' => ['label' => 'Sécurité', 'icone' => 'bi-shield-check', 'couleur' => '#495057', 'defaut' => [], 'propre_espace' => true],

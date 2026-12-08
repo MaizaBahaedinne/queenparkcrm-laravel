@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Hash;
  * Règles reprises de l'ancienne application :
  *  - un compte super admin ne se crée, ne se modifie et ne se supprime que par un super admin
  *    (Administration le voit avec un cadenas) ;
- *  - Directeur : voit toutes les pages, ne modifie rien (pas de pages à cocher) ;
+ *  - Directeur : pages cochées, toutes sauf Comptes & accès par défaut ;
+ *  - serveur, femme de ménage, sécurité : leur écran, plus les pages cochées ;
  *  - on ne change pas le type de son propre compte et on ne s'enlève pas « Comptes & accès » (sinon on se bloque) ;
  *  - on ne supprime ni son propre compte, ni le seul compte ;
  *  - un compte « serveur » est relié à sa fiche dans le personnel (créée si besoin) ;
@@ -54,10 +55,18 @@ class ComptesService
         }
     }
 
-    /** Pages connues seulement, rien pour un compte qui a son propre écran ou qui voit toutes les pages. */
+    /** Pages cochées par défaut pour un type de compte. */
+    public static function pagesParDefaut(string $role): array
+    {
+        $defaut = self::types()[self::roleValide($role)]['defaut'];
+
+        return $defaut === 'toutes_sauf_comptes' ? array_values(array_diff(Permissions::cles(), ['utilisateur'])) : $defaut;
+    }
+
+    /** Pages connues seulement ; rien pour un super admin (il voit tout, les cases sont ignorées). */
     public static function autorisations(string $role, array $pages): string
     {
-        if (self::types()[$role]['propre_espace'] || ! empty(self::types()[$role]['toutes_pages'])) {
+        if (! empty(self::types()[$role]['toutes_pages'])) {
             return '';
         }
 

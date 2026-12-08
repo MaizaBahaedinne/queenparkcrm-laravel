@@ -34,6 +34,11 @@
         </div>
 
         <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menu principal">
+            @if ($utilisateur?->estServeur())
+                <a href="{{ route('serveur.accueil') }}" wire:navigate class="flex items-center gap-3 rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500">
+                    <i class="bi bi-person-badge text-base"></i> Mon espace serveur
+                </a>
+            @endif
             @foreach ($menu as $groupe)
                 @if ($groupe['label'] === null)
                     @foreach ($groupe['modules'] as $cle => $module)

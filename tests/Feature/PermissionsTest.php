@@ -67,12 +67,17 @@ class PermissionsTest extends TestCase
 
     public function test_un_serveur_va_vers_son_espace_et_n_ouvre_pas_les_modules(): void
     {
-        $s = Utilisateur::factory()->serveur()->create(['autorisations' => 'salle,dashboard']);
+        $s = Utilisateur::factory()->serveur()->create(['autorisations' => null, 'permissions' => 'all']);
 
-        $this->assertSame([], $s->listePermissions());
+        $this->assertSame([], $s->listePermissions()); // l'ancienne colonne permissions est ignorée pour un serveur
         $this->actingAs($s)->get('/')->assertRedirect(route('serveur.accueil'));
         $this->actingAs($s)->get('/module/salles')->assertForbidden();
         $this->actingAs($s)->get('/module/espace_partenaire')->assertForbidden();
+
+        // Les pages cochées s'ajoutent à son écran
+        $s->update(['autorisations' => 'salle,dashboard']);
+        $this->assertSame(['salle', 'dashboard'], $s->fresh()->listePermissions());
+        $this->actingAs($s->fresh())->get('/')->assertRedirect(route('serveur.accueil'));
     }
 
     public function test_un_compte_sans_permission_voit_aucun_acces(): void

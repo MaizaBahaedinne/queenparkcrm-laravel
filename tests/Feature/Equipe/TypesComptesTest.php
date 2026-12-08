@@ -7,11 +7,12 @@ use App\Livewire\Equipe\Page;
 use App\Models\Utilisateur;
 use App\Services\Equipe\ComptesService;
 use App\Support\Modules;
+use App\Support\Permissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** Types de compte : Super admin (géré seulement par un super admin), Administration, Directeur (lecture seule), autres. */
+/** Types de compte : Super admin (géré seulement par un super admin), Administration, Directeur (toutes les pages sauf les comptes), autres. */
 class TypesComptesTest extends TestCase
 {
     use RefreshDatabase;
@@ -85,16 +86,42 @@ class TypesComptesTest extends TestCase
         Livewire::actingAs($admin)->test(Page::class, ['vue' => 'acces'])->call('nouveauCompte')
             ->fill($this->donnees('directeur', 'directeur@queenpark.tn'))->call('enregistrerCompte')->assertHasNoErrors();
         $d = Utilisateur::where('email', 'directeur@queenpark.tn')->sole();
-        $this->assertSame(['directeur', ''], [$d->role, (string) $d->autorisations]);
-        $this->assertTrue($d->estLectureSeule());
+        $this->assertSame('directeur', $d->role);
+        $this->assertSame(array_values(array_diff(Permissions::cles(), ['utilisateur'])), Permissions::analyser($d->autorisations)); // toutes sauf Comptes & accès
+        $this->assertFalse($d->estLectureSeule());
 
         foreach (Modules::visibles($d) as $cle => $module) {
             $this->actingAs($d)->get(Modules::url($cle))->assertOk();
         }
         $this->assertArrayNotHasKey('comptes', Modules::visibles($d));
-        $this->assertFalse($d->can('gerer'));
-        $this->actingAs($d)->get(route('salles'))->assertSee('Lecture seule');
-        $this->actingAs($d)->get(route('salles.nouveau'))->assertForbidden();
-        $this->actingAs($d)->get(route('equipe', ['vue' => 'acces']))->assertOk()->assertDontSee('Nouveau compte');
+        $this->assertTrue($d->can('gerer')); // il modifie comme les autres comptes
+        $this->actingAs($d)->get(route('salles'))->assertDontSee('Lecture seule');
+        $this->actingAs($d)->get(route('salles.nouveau'))->assertOk();
+        $this->actingAs($d)->get(route('equipe', ['vue' => 'acces']))->assertOk()->assertDontSee('Nouveau compte'); // pas Comptes & accès
+
+        // Ses pages se décochent comme pour les autres comptes
+        Livewire::actingAs($admin)->test(Page::class, ['vue' => 'acces'])->call('modifierCompte', $d->id)
+            ->set('pages', ['dashboard', 'statistiques'])->call('enregistrerCompte')->assertHasNoErrors();
+        $d->refresh();
+        $this->actingAs($d)->get(route('statistiques'))->assertOk();
+        $this->actingAs($d)->get(route('crm.prospects'))->assertForbidden();
+    }
+
+    public function test_les_pages_cochees_s_ajoutent_a_l_ecran_du_serveur(): void
+    {
+        $admin = $this->admin();
+        Livewire::actingAs($admin)->test(Page::class, ['vue' => 'acces'])->call('nouveauCompte')
+            ->fill($this->donnees('serveur', 'chef@queenpark.tn'))->set('pages', ['salle'])->call('enregistrerCompte')->assertHasNoErrors();
+        $s = Utilisateur::where('email', 'chef@queenpark.tn')->sole();
+
+        $this->actingAs($s)->get(route('accueil'))->assertRedirect(route('serveur.accueil'));
+        $this->actingAs($s)->get(route('serveur.accueil'))->assertOk()->assertSee('Autres pages');
+        $this->actingAs($s)->get(route('salles'))->assertOk()->assertSee('Mon espace serveur');
+        $this->actingAs($s)->get(route('salles.nouveau'))->assertForbidden(); // voir, pas créer de contrat
+        $this->actingAs($s)->get(route('revenus'))->assertForbidden();
+
+        // Super admin : les cases sont ignorées
+        $chef = Utilisateur::factory()->superAdmin()->create(['autorisations' => 'salle']);
+        $this->assertTrue($chef->peutVoir('revenu'));
     }
 }

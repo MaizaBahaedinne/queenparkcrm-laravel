@@ -21,6 +21,11 @@
                     <span class="block text-xs text-qp-200">Espace serveur · {{ $utilisateur->nom }}</span>
                 </span>
             </a>
+            @if ($premierePage = \App\Support\Modules::premier($utilisateur))
+                <a href="{{ \App\Support\Modules::url($premierePage) }}" wire:navigate class="rounded-lg px-3 py-2 text-sm text-qp-100 hover:bg-white/10">
+                    <i class="bi bi-grid me-1.5"></i> Autres pages
+                </a>
+            @endif
             <form method="POST" action="{{ route('deconnexion') }}">
                 @csrf
                 <button type="submit" class="rounded-lg px-3 py-2 text-sm text-qp-100 hover:bg-white/10">

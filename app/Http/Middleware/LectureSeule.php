@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * 👁️ Compte en lecture seule (Directeur) : pendant sa requête, la base refuse toute écriture
+ * 👁️ Compte en lecture seule (type marqué « lecture_seule ») : pendant sa requête, la base refuse toute écriture
  * (SET SESSION TRANSACTION READ ONLY). Une écriture tentée devient « 403 : lecture seule » (bootstrap/app.php).
  * Restent permis : se déconnecter, et son propre profil (nom, photo, mot de passe) dans la barre du haut.
  */

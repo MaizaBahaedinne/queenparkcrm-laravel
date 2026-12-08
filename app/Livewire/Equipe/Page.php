@@ -215,7 +215,7 @@ class Page extends Component
         $this->fermer();
         $this->formulaire = 'compte';
         $this->role = array_key_exists($this->onglet, ComptesService::typesPour($this->moi())) ? $this->onglet : 'admin';
-        $this->pages = ComptesService::types()[$this->role]['defaut'];
+        $this->pages = ComptesService::pagesParDefaut($this->role);
     }
 
     public function modifierCompte(int $id): void
@@ -239,7 +239,7 @@ class Page extends Component
         if (! array_key_exists($this->role, ComptesService::typesPour($this->moi()))) {
             $this->role = 'admin';
         }
-        $this->pages = ComptesService::types()[$this->role]['defaut'];
+        $this->pages = ComptesService::pagesParDefaut($this->role);
     }
 
     public function enregistrerCompte(ComptesService $comptes): void

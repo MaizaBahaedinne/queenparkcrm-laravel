@@ -56,7 +56,7 @@ class Utilisateur extends Model implements AuthenticatableContract, Authorizable
         return $this->role === 'serveur';
     }
 
-    /** Directeur : voit toutes les pages, ne peut rien modifier (middleware LectureSeule). */
+    /** Type de compte marqué « lecture_seule » : voit ses pages, ne peut rien modifier (middleware LectureSeule). */
     public function estLectureSeule(): bool
     {
         return (bool) config("queenpark.types_comptes.{$this->role}.lecture_seule", false);
@@ -64,7 +64,9 @@ class Utilisateur extends Model implements AuthenticatableContract, Authorizable
 
     /**
      * Liste des permissions du compte, en minuscules.
-     * super_admin → ['all'] ; directeur → toutes les pages sauf « Comptes & accès » ; serveur → [] (il a son propre écran).
+     * super_admin → ['all'] (les cases sont ignorées) ; les autres → les pages cochées.
+     * Compte avec son propre écran (serveur…) : seulement les pages cochées dans la nouvelle application
+     * (colonne autorisations), en plus de son écran.
      *
      * @return list<string>
      */
@@ -73,11 +75,8 @@ class Utilisateur extends Model implements AuthenticatableContract, Authorizable
         if ($this->estSuperAdmin()) {
             return [Permissions::TOUT];
         }
-        if ($this->estLectureSeule()) {
-            return array_values(array_diff(Permissions::cles(), ['utilisateur']));
-        }
-        if ($this->estServeur()) {
-            return [];
+        if (config("queenpark.types_comptes.{$this->role}.propre_espace")) {
+            return array_values(array_diff(Permissions::analyser($this->autorisations), [Permissions::TOUT, 'tout']));
         }
 
         return Permissions::analyser($this->autorisations.','.$this->permissions);

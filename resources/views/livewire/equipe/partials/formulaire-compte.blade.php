@@ -43,31 +43,31 @@
 
     <fieldset>
         <legend class="{{ $etape }}">3. Pages autorisées</legend>
-        @if (! empty($types[$role]['lecture_seule']))
-            <p class="rounded-lg border border-dashed border-teal-500 bg-teal-50 px-3 py-2.5 text-sm text-teal-800"><i class="bi bi-eye-fill"></i> Ce compte voit toutes les pages (sauf Comptes & accès) mais ne peut rien modifier.</p>
-        @elseif (! empty($types[$role]['toutes_pages']))
-            <p class="rounded-lg border border-dashed border-red-400 bg-red-50 px-3 py-2.5 text-sm text-red-800"><i class="bi bi-shield-fill-check"></i> Ce compte a accès à tout, y compris la gestion des super admins.</p>
+        @php $tout = ! empty($types[$role]['toutes_pages']); @endphp
+        @if ($tout)
+            <p class="mb-3 rounded-lg border border-dashed border-red-400 bg-red-50 px-3 py-2.5 text-sm text-red-800"><i class="bi bi-shield-fill-check"></i> Un super admin voit toujours toutes les pages : les cases ne changent rien pour lui.</p>
+        @elseif (! empty($types[$role]['lecture_seule']))
+            <p class="mb-3 rounded-lg border border-dashed border-teal-500 bg-teal-50 px-3 py-2.5 text-sm text-teal-800"><i class="bi bi-eye-fill"></i> Ce compte voit les pages cochées mais ne peut rien y modifier.</p>
         @elseif ($types[$role]['propre_espace'])
-            <p class="rounded-lg border border-dashed border-emerald-500 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800"><i class="bi bi-info-circle-fill"></i> Ce type de compte a son propre écran. Pas besoin de choisir des pages.</p>
-        @else
+            <p class="mb-3 rounded-lg border border-dashed border-emerald-500 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800"><i class="bi bi-info-circle-fill"></i> Ce compte a son propre écran. Les pages cochées s'ajoutent à son écran.</p>
+        @endif
             <div class="space-y-3">
                 @foreach (Permissions::GROUPES as $groupe => $mods)
                     <div>
                         <p class="mb-1 text-xs font-semibold text-gray-500">{{ $groupe }}</p>
                         <div class="flex flex-wrap gap-1.5">
                             @foreach ($mods as $cle => [$label, $icone])
-                                @php $coche = in_array($cle, $pages, true); $sensible = $cle === 'utilisateur'; @endphp
-                                <label wire:key="page-{{ $cle }}" class="cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition has-focus-visible:ring-2 has-focus-visible:ring-qp-300
+                                @php $coche = $tout || in_array($cle, $pages, true); $sensible = $cle === 'utilisateur'; @endphp
+                                <label wire:key="page-{{ $cle }}" class="{{ $tout ? 'cursor-not-allowed opacity-60' : 'cursor-pointer' }} rounded-full border px-3 py-1 text-xs font-medium transition has-focus-visible:ring-2 has-focus-visible:ring-qp-300
                                     {{ $coche ? ($sensible ? 'border-red-600 bg-red-600 text-white' : 'border-qp-800 bg-qp-800 text-white') : 'border-gray-300 bg-white text-gray-700 hover:border-qp-400' }}">
-                                    <input type="checkbox" wire:model.live="pages" value="{{ $cle }}" class="sr-only"> <i class="bi {{ $icone }}"></i> {{ $label }}
+                                    <input type="checkbox" wire:model.live="pages" value="{{ $cle }}" @disabled($tout) class="sr-only"> <i class="bi {{ $icone }}"></i> {{ $label }}
                                 </label>
                             @endforeach
                         </div>
                     </div>
                 @endforeach
             </div>
-            @if ($soi)<p class="mt-2 text-xs text-gray-500">« Comptes & accès » reste sur votre compte, pour ne pas vous bloquer.</p>@endif
-        @endif
+            @if ($soi && ! $tout)<p class="mt-2 text-xs text-gray-500">« Comptes & accès » reste sur votre compte, pour ne pas vous bloquer.</p>@endif
     </fieldset>
 
     <div class="flex justify-end gap-3 border-t border-gray-100 pt-4">

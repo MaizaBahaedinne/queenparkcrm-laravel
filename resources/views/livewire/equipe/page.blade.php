@@ -135,17 +135,15 @@
                                         </div>
                                     </td>
                                     <td class="px-4 py-3">
-                                        @if ($u->estLectureSeule())
-                                            <span class="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-700"><i class="bi bi-eye"></i> Toutes les pages, en lecture seule</span>
-                                        @elseif ($u->estSuperAdmin() || $u->autorisations === 'all')
+                                        @if ($u->estSuperAdmin() || $u->autorisations === 'all')
                                             <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Toutes les pages</span>
-                                        @elseif ($t['propre_espace'])
-                                            <span class="text-xs font-semibold text-emerald-700"><i class="bi bi-phone"></i> Son propre écran</span>
-                                        @elseif (! $perms)
-                                            <span class="text-xs text-gray-400">Aucune page</span>
                                         @else
-                                            <div class="flex flex-wrap gap-1">
+                                            <div class="flex flex-wrap items-center gap-1">
+                                                @if ($u->estLectureSeule())<span class="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-700"><i class="bi bi-eye"></i> Lecture seule</span>@endif
+                                                @if ($t['propre_espace'])<span class="text-xs font-semibold text-emerald-700"><i class="bi bi-phone"></i> Son propre écran</span>@endif
                                                 @foreach ($perms as $p)<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $p === 'utilisateur' ? 'bg-red-50 text-red-700' : 'bg-qp-50 text-qp-800' }}">{{ $libelles[$p] }}</span>@endforeach
+                                                @if (! $perms && ! $t['propre_espace'])<span class="text-xs text-gray-400">Aucune page</span>@endif
+                                                @if (! $perms && $t['propre_espace'])<span class="text-xs text-gray-400">+ aucune page</span>@endif
                                             </div>
                                         @endif
                                     </td>
