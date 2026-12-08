@@ -21,6 +21,7 @@
         "@fullcalendar/daygrid": "^6.1.22",
         "@fullcalendar/interaction": "^6.1.22",
         "bootstrap-icons": "^1.13.2",
+        "chart.js": "^4.6.3",
         "leaflet": "^1.9.4"
     }
 }
