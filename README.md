@@ -80,7 +80,8 @@ C:\php8.5\php.exe artisan test
 | Jour J sur la fiche d'un contrat de salle : équipe des serveurs, entrées, évaluation & décharge de fin de soirée avec la photo (imprimable), avis du couple, compte de l'espace client (créer, nouveau mot de passe, désactiver) ; alerte 📌 des demandes importantes du jour en haut de toutes les pages | Fait |
 | Espace des serveurs (`/serveur`) : soirées à venir selon le profil (chef d'équipe 30 jours, personnel mensuel 7 jours sans ouvrir, serveur : ses soirées), choix de l'équipe et demandes importantes 📌 pour le chef, entrées puis sorties (le consommé est calculé, tout se ferme ensuite), évaluation & décharge une seule fois avec photo | Fait |
 | Barre du haut des pages de l'équipe : 📌 demandes du jour J, 🔔 notifications (impayés à 30 jours, pré-réservations à date limite proche, WhatsApp à envoyer), 💬 messages des clients non lus, avatar et menu du compte (mon profil : nom et photo dans `public/uploads/avatars` ; mot de passe ; déconnexion) | Fait |
-| Modules du menu | Tous migrés. Reste dans l'ancienne application : l'impression du contrat de location (contrat_location.php) |
+| Contrat de location à imprimer (`/contrats/{id}/contrat-location`, A4 paysage en 2 parties), depuis la fiche du contrat dès 1 000 TND d'avance (`queenpark.salles.avance_min_contrat`) | Fait |
+| Modules du menu | Tous migrés : plus aucune page ni aucun lien ne renvoie vers l'ancienne application |
 
 Les pré-réservations dont la date limite est passée sont clôturées par la commande
 `queenpark:expirer-pre-reservations`, planifiée chaque nuit à 00h05 : il faut lancer

@@ -20,7 +20,8 @@
     @vite(['resources/css/app.css'])
     <style>
         :root { --or: #b08d3c; --or-clair: #e9dcb8; --or-fond: #fbf8f1; --encre: #1c1c1e; --gris: #6b6b70; }
-        body { margin: 0; background: #e7e4dd; font-family: 'Montserrat', 'Segoe UI', sans-serif; color: var(--encre); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        html { line-height: normal; }
+        body { margin: 0; line-height: normal; background: #e7e4dd; font-family: 'Montserrat', 'Segoe UI', sans-serif; color: var(--encre); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .barre { max-width: 297mm; margin: 14px auto 0; padding: 0 4px; }
 
         /* ── Feuille A4 paysage ── */
@@ -30,6 +31,7 @@
         .coin.hg { top: -2px; left: -2px; border-right: 0; border-bottom: 0; } .coin.hd { top: -2px; right: -2px; border-left: 0; border-bottom: 0; }
         .coin.bg { bottom: -2px; left: -2px; border-right: 0; border-top: 0; } .coin.bd { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
         .partie { display: flex; flex-direction: column; min-height: 0; position: relative; z-index: 1; }
+        .partie > * { flex-shrink: 0; }
         /* 👑 filigrane Queen Park, au centre exact de la feuille, derrière le texte */
         .filigrane { position: absolute; left: 50%; top: 50%; height: 140mm; width: auto; max-width: none; transform: translate(-50%, -50%); opacity: .24; z-index: 0; pointer-events: none; }
         .partie.g { padding-right: 7mm; border-right: 1px dashed var(--or); }
