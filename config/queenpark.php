@@ -1,0 +1,174 @@
+<?php
+
+/*
+| Réglages Queen Park.
+|
+| `modules` : le menu du personnel, dans l'ordre de l'ancienne application.
+|   - permission : clé (ou liste de clés, une seule suffit) qui ouvre le module
+|   - route      : route Laravel du module, ou null tant qu'il n'est pas encore migré
+|   - ancien     : page équivalente dans l'ancienne application (lien affiché pendant la migration)
+*/
+return [
+
+    // Adresse de l'ancienne application, utilisée pendant la migration (lien « ouvrir dans l'ancienne version »).
+    'ancienne_app_url' => env('QP_ANCIENNE_APP_URL', 'http://localhost/queenparkcrm/queenparkcrm'),
+
+    'devise' => 'TND',
+
+    /*
+    | Règles des contrats de salle (reprises de l'ancienne application, QA R19 : plus de valeurs dans le code).
+    */
+    'salles' => [
+        'invites_max' => 500,
+        'avance_min_contrat' => 1000,        // le contrat de location s'imprime à partir de cette avance (TND)
+        'jours_delai_paiement' => 30,        // un contrat non soldé à J-30 est signalé dans le calendrier
+        'secondes_doublon_paiement' => 60,   // même paiement renvoyé dans ce délai = refusé (QA R04)
+        'secondes_doublon_contrat' => 120,   // même contrat renvoyé par la même personne = on ouvre celui déjà créé
+        'secondes_verrou' => 15,             // attente max du verrou « une salle + une date » (partagé avec l'ancienne application)
+
+        // Couleurs du calendrier, choisies par un mot du nom de la salle (premier trouvé).
+        'couleurs' => [
+            ['mots' => ['ellila', 'lella', 'ersi'], 'lettre' => 'E', 'fond' => '#fce7f3', 'bord' => '#ec4899', 'texte' => '#831843'],
+            ['mots' => ['farhet', 'amor'], 'lettre' => 'F', 'fond' => '#fef3c7', 'bord' => '#f59e0b', 'texte' => '#78350f'],
+            ['mots' => ['soltana', 'sultana'], 'lettre' => 'S', 'fond' => '#dcfce7', 'bord' => '#22c55e', 'texte' => '#14532d'],
+        ],
+        'couleur_defaut' => ['fond' => '#e0f2fe', 'bord' => '#0ea5e9', 'texte' => '#0c4a6e'],
+    ],
+
+    'types_evenement' => ['Mariage', 'Outiya', 'Henna', 'Fiançailles', 'Réception', 'Événement'],
+
+    'options_salle' => ['Cuisine', 'Table Contrat de Mariage', 'Hommes / Femmes séparés'],
+
+    'sources_client' => [
+        'Réseaux sociaux',
+        "Par des amis ou connaissance de l'équipe",
+        "Lors d'un événement",
+        'Passager',
+        "Quelqu'un nous a recommandé",
+    ],
+
+    'wilayas' => [
+        'Ariana', 'Béja', 'Ben Arous', 'Bizerte', 'Gabès', 'Gafsa', 'Jendouba', 'Kairouan', 'Kasserine', 'Kébili',
+        'Le Kef', 'Mahdia', 'La Manouba', 'Médenine', 'Monastir', 'Nabeul', 'Sfax', 'Sidi Bouzid', 'Siliana',
+        'Sousse', 'Tataouine', 'Tozeur', 'Tunis', 'Zaghouan',
+    ],
+
+    // Recherche d'un client par numéro d'identité (QA R05) : limitée et notée dans `cin_recherches`.
+    'cin' => ['max_recherches' => 30, 'fenetre_secondes' => 600],
+
+    // Motifs d'annulation (FR — AR), comme l'ancienne application. « Autre » = texte libre.
+    'motifs_annulation' => [
+        'salle' => [
+            'Changement de date — تغيير التاريخ',
+            "Report de l'événement — تأجيل الحفل",
+            'Problème financier — مشكل مادي',
+            'Décès dans la famille — وفاة في العائلة',
+            'Problème de santé — مشكل صحي',
+            'Rupture des fiançailles — فسخ الخطوبة',
+            "Choix d'une autre salle — اختيار قاعة أخرى",
+            "Voyage à l'étranger — سفر للخارج",
+            'Non-paiement dans les délais — عدم الخلاص في الآجال',
+            'Erreur de réservation — خطأ في الحجز',
+        ],
+        'troupe' => [
+            'Annulation du contrat de la salle — إلغاء عقد القاعة',
+            'Changement de date — تغيير التاريخ',
+            "Report de l'événement — تأجيل الحفل",
+            "Choix d'une autre troupe — اختيار فرقة أخرى",
+            'Changement de formule (musiciens) — تغيير عدد العازفين',
+            'Troupe indisponible à cette date — الفرقة غير متوفرة في هذا التاريخ',
+            'Problème financier — مشكل مادي',
+            'Décès dans la famille — وفاة في العائلة',
+            'Problème de santé — مشكل صحي',
+            'Rupture des fiançailles — فسخ الخطوبة',
+            'Non-paiement dans les délais — عدم الخلاص في الآجال',
+            'Erreur de réservation — خطأ في الحجز',
+        ],
+    ],
+
+    'limousine' => [
+        'voiture' => 'Porsche Cayenne Limousine',
+        // Une seule voiture : deux courses le même jour doivent être espacées d'au moins 2 heures.
+        'ecart_minutes' => 120,
+        'secondes_verrou' => 15,
+        // Lien de Queen Park : arrivée quand la fête est dans une de nos salles.
+        'lien_queen_park' => 'https://www.google.com/maps/place/Queen+Park+Tunisie/@36.7057573,10.2694948,19z/data=!3m1!4b1!4m6!3m5!1s0x12fd49df504cd76f:0xd6efaaa4983278ad!8m2!3d36.7057562!4d10.2701385!16s%2Fg%2F11g22zxrmc',
+        'categories_depenses' => [
+            'Essence' => ['Essence', 'وقود / بنزين', 'bi-fuel-pump'],
+            'Chauffeur' => ['Chauffeur', 'أجرة السائق', 'bi-person-badge'],
+            'Voiture' => ['Voiture (lavage, entretien, huile)', 'غسيل / صيانة / زيت', 'bi-tools'],
+            'Autre' => ['Autre', 'مصاريف أخرى', 'bi-box'],
+        ],
+    ],
+
+    // Types de compte / métiers : la même liste pour « Comptes & accès » (type de compte) et « Personnel »
+    // (il fait quoi ?). propre_espace : le compte a son propre écran, sans pages à cocher.
+    // defaut : pages cochées toutes seules quand on choisit ce type.
+    'types_comptes' => [
+        'admin' => ['label' => 'Administration', 'icone' => 'bi-person-workspace', 'couleur' => '#4b1f5c', 'defaut' => ['dashboard', 'salle'], 'propre_espace' => false],
+        'serveur' => ['label' => 'Serveur', 'icone' => 'bi-person-badge', 'couleur' => '#198754', 'defaut' => [], 'propre_espace' => true],
+        'femme_menage' => ['label' => 'Femme de ménage', 'icone' => 'bi-stars', 'couleur' => '#0891b2', 'defaut' => [], 'propre_espace' => true],
+        'securite' => ['label' => 'Sécurité', 'icone' => 'bi-shield-check', 'couleur' => '#495057', 'defaut' => [], 'propre_espace' => true],
+        'troupe' => ['label' => 'Troupe', 'icone' => 'bi-music-note-beamed', 'couleur' => '#dc3545', 'defaut' => ['troupe'], 'propre_espace' => false],
+        'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'couleur' => '#6c757d', 'defaut' => ['photographe'], 'propre_espace' => false],
+        'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'couleur' => '#fd7e14', 'defaut' => ['prestation'], 'propre_espace' => false],
+        'limousine' => ['label' => 'Voiture', 'icone' => 'bi-car-front-fill', 'couleur' => '#6610f2', 'defaut' => ['limousine', 'caisse_limousine'], 'propre_espace' => false],
+    ],
+
+    // Masrouf serveurs (total payé à l'équipe de serveurs) par événement de salle, en TND (statistiques) :
+    // journée (début à partir de 12h et fin avant 20h) en priorité, sinon soirée avec ou sans cuisine.
+    'masrouf' => ['cuisine' => 450, 'sans_cuisine' => 325, 'journee' => 235],
+
+    // Services liés « simples » : troupe, artiste (prestation), photographe. Même fonctionnement :
+    // client externe ou contrat de salle, détails dans options_choisies (JSON), paiements, annulation.
+    'services_lies' => [
+        'troupe' => [
+            'label' => 'Troupe', 'titre' => 'Troupe musicale', 'icone' => 'bi-music-note-beamed', 'nom_troupe' => 'Troupe Lahmedi',
+            'heures' => 'debut_fin', 'plusieurs_par_contrat' => false, 'couleur' => ['fond' => '#fdf2f8', 'bord' => '#ec4899', 'texte' => '#831843'],
+            'musiciens_min' => 6, 'musiciens_max' => 12,
+        ],
+        'prestation' => [
+            'label' => 'Artiste', 'titre' => 'Prestation d\'artiste', 'icone' => 'bi-mic-fill',
+            'heures' => 'debut', 'plusieurs_par_contrat' => true, 'couleur' => ['fond' => '#fef3c7', 'bord' => '#f59e0b', 'texte' => '#78350f'],
+        ],
+        'photographe' => [
+            'label' => 'Photographe', 'titre' => 'Photographe', 'icone' => 'bi-camera-fill',
+            'heures' => 'aucune', 'plusieurs_par_contrat' => true, 'couleur' => ['fond' => '#e2e8f0', 'bord' => '#64748b', 'texte' => '#1e293b'],
+        ],
+    ],
+
+    // En-tête des documents imprimés (feuille d'annulation…)
+    'societe' => [
+        'nom' => 'Ste Queen Park',
+        'adresse' => 'MC34 Route Mornag, Boujardga, Ben Arous 2090',
+        'telephones' => ['+216 54 419 959', '+216 79 352 153'],
+        'email' => 'info.queenpark@gmail.com',
+        'ville_signature' => 'Mornag',
+        // Carte « Contactez Queen Park » de l'espace client
+        'whatsapp' => '21654419959',
+        'facebook' => 'https://www.facebook.com/QueenParkTunisie',
+        'instagram' => 'https://www.instagram.com/queenparktunisie/',
+        'tiktok' => 'https://www.tiktok.com/@queenparktunisie?lang=fr',
+    ],
+
+    'modules' => [
+        'dashboard' => ['label' => 'Tableau de bord', 'icone' => 'bi-grid-1x2-fill', 'permission' => 'dashboard', 'route' => 'tableau-de-bord', 'ancien' => 'index.php?page=dashboard'],
+        'salles' => ['label' => 'Salles', 'icone' => 'bi-building', 'permission' => 'salle', 'route' => 'salles', 'ancien' => 'index.php?page=salles'],
+        'limousine' => ['label' => 'Limousine', 'icone' => 'bi-car-front-fill', 'permission' => 'limousine', 'route' => 'limousine', 'ancien' => 'index.php?page=limousine'],
+        'caisse_limousine' => ['label' => 'Caisse limousine', 'icone' => 'bi-wallet2', 'permission' => 'caisse_limousine', 'route' => 'limousine.caisse', 'ancien' => 'index.php?page=caisse_limousine'],
+        'troupe' => ['label' => 'Troupe', 'icone' => 'bi-music-note-beamed', 'permission' => 'troupe', 'route' => 'troupe', 'ancien' => 'index.php?page=troupe'],
+        'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'permission' => 'prestation', 'route' => 'prestation', 'ancien' => 'index.php?page=prestation'],
+        'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'permission' => 'photographe', 'route' => 'photographe', 'ancien' => 'index.php?page=photographe'],
+        'annulations' => ['label' => 'Annulations', 'icone' => 'bi-x-octagon', 'permission' => 'annulation', 'route' => 'annulations', 'ancien' => 'index.php?page=annulations'],
+        'pre_reservations' => ['label' => 'Pré-réservations', 'icone' => 'bi-hourglass-split', 'permission' => 'pre_reservation', 'route' => 'pre-reservations', 'ancien' => 'index.php?page=pre_reservations'],
+        'revenus' => ['label' => 'Revenus', 'icone' => 'bi-cash-stack', 'permission' => 'revenu', 'route' => 'revenus', 'ancien' => 'index.php?page=revenus'],
+        'statistiques' => ['label' => 'Statistiques', 'icone' => 'bi-bar-chart-fill', 'permission' => 'statistiques', 'route' => 'statistiques', 'ancien' => 'statistiques_services.php'],
+        'messages' => ['label' => 'Messages clients', 'icone' => 'bi-chat-heart', 'permission' => 'messages', 'route' => 'messages', 'ancien' => 'messages_clients.php'],
+        'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp', 'permission' => 'whatsapp', 'route' => 'whatsapp', 'ancien' => 'whatsapp.php'],
+        'artistes' => ['label' => 'Tarifs & artistes', 'icone' => 'bi-tags-fill', 'permission' => 'artiste', 'route' => 'tarifs', 'ancien' => 'index.php?page=artistes'],
+        'satisfaction' => ['label' => 'Satisfaction', 'icone' => 'bi-star-fill', 'permission' => 'satisfaction', 'route' => 'satisfaction', 'ancien' => 'index.php?page=satisfaction'],
+        'comptabilite' => ['label' => 'Salaires', 'icone' => 'bi-wallet-fill', 'permission' => 'comptabilite', 'route' => 'salaires', 'ancien' => 'index.php?page=comptabilite'],
+        'equipe' => ['label' => 'Équipe & accès', 'icone' => 'bi-people-fill', 'permission' => ['service', 'utilisateur'], 'route' => 'equipe', 'ancien' => 'index.php?page=equipe'],
+    ],
+
+];

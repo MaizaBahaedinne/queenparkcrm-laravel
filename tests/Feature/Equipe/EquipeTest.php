@@ -1,0 +1,129 @@
+<?php
+
+namespace Tests\Feature\Equipe;
+
+use App\Livewire\Equipe\Page;
+use App\Models\Reservation;
+use App\Models\Serveur;
+use App\Models\Utilisateur;
+use App\Support\MotDePasse;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class EquipeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Utilisateur $gerant;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('serveurs');
+        $this->gerant = Utilisateur::factory()->avecPermissions(['service', 'utilisateur', 'dashboard'])->create(['nom' => 'Sonia', 'role' => 'admin']);
+    }
+
+    public function test_acces_aux_deux_vues(): void
+    {
+        $this->actingAs(Utilisateur::factory()->avecPermissions('salle')->create())->get(route('equipe'))->assertForbidden();
+
+        $personnel = Utilisateur::factory()->avecPermissions('service')->create();
+        $this->actingAs($personnel)->get(route('equipe', ['vue' => 'acces']))->assertOk()->assertSee('Nouvel employé')->assertDontSee('Comptes & accès');
+
+        // « Comptes & accès » : permission utilisateur ET compte de l'administration (comme avant)
+        $troupe = Utilisateur::factory()->avecPermissions(['utilisateur', 'service'])->create(['role' => 'troupe']);
+        $this->actingAs($troupe)->get(route('equipe', ['vue' => 'acces']))->assertOk()->assertDontSee('Nouveau compte');
+        $this->actingAs($this->gerant)->get(route('equipe', ['vue' => 'acces']))->assertOk()->assertSee('Nouveau compte');
+    }
+
+    public function test_ajouter_un_salarie_avec_son_compte_et_sa_photo(): void
+    {
+        Utilisateur::factory()->create(['email' => 'mohamedali@queenpark.tn']);
+
+        Livewire::actingAs($this->gerant)->test(Page::class)
+            ->call('nouvelEmploye')->set('type_employe', 'personnel')->set('nom', 'Mohamed Ali')
+            ->set('mot_de_passe', 'abc')->call('enregistrerEmploye')->assertHasErrors(['poste', 'salaire', 'mot_de_passe'])
+            ->set('poste', 'securite')->set('salaire', '1200')->set('type_acces', 'permanent')->set('mot_de_passe', 'secret12')
+            ->set('photo', UploadedFile::fake()->image('moi.png', 200, 200))
+            ->call('enregistrerEmploye')->assertHasNoErrors()->assertSet('onglet', 'personnel')
+            ->assertSee('mohamedali2@queenpark.tn');
+
+        $e = Serveur::where('nom', 'Mohamed Ali')->sole();
+        $this->assertSame(['personnel', 'permanent', 'securite', '1200.000'], [$e->type_employe, $e->type_acces, $e->poste, (string) $e->salaire]);
+        Storage::disk('serveurs')->assertExists($e->photo);
+        $compte = Utilisateur::find($e->id_utilisateur);
+        $this->assertSame(['serveur', 'mohamedali2@queenpark.tn'], [$compte->role, $compte->email]);
+        $this->assertTrue(MotDePasse::verifier('secret12', $compte->mot_de_passe));
+    }
+
+    public function test_modifier_puis_supprimer_un_serveur(): void
+    {
+        $compte = Utilisateur::factory()->serveur()->create(['nom' => 'Ali']);
+        $e = Serveur::create(['nom' => 'Ali', 'type_employe' => 'serveur', 'id_utilisateur' => $compte->id, 'poste' => 'serveur']);
+
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)
+            ->call('modifierEmploye', $e->id)->assertSet('nom', 'Ali')->assertSet('salaire', '')
+            ->set('nom', 'Ali Ben Salah')->set('mot_de_passe', 'nouveau1')->call('enregistrerEmploye')->assertHasNoErrors();
+        $this->assertSame('Ali Ben Salah', $compte->fresh()->nom);
+        $this->assertTrue(MotDePasse::verifier('nouveau1', $compte->fresh()->mot_de_passe));
+        $this->assertSame('serveur', $e->fresh()->poste); // « il fait quoi » gardé
+
+        $t->call('supprimerEmploye', $e->id);
+        $this->assertModelMissing($e);
+        $this->assertModelMissing($compte);
+    }
+
+    public function test_creer_un_compte_avec_ses_pages(): void
+    {
+        $t = Livewire::actingAs($this->gerant)->test(Page::class, [])->call('choisirVue', 'acces')
+            ->call('nouveauCompte')->assertSet('role', 'admin')->assertSet('pages', ['dashboard', 'salle'])
+            ->set('role', 'limousine')->assertSet('pages', ['limousine', 'caisse_limousine'])
+            ->set('role', 'admin')->set('pages', ['salle', 'revenu', 'inconnue'])
+            ->set('nom', 'Karim')->set('email', 'SONIA@x.tn')->set('mot_de_passe', 'secret12')
+            ->call('enregistrerCompte')->assertHasErrors('pages.2');
+        Utilisateur::factory()->create(['email' => 'pris@x.tn']);
+        $t->set('pages', ['salle', 'revenu'])->set('email', 'PRIS@x.tn')->call('enregistrerCompte')->assertHasErrors('email')
+            ->set('email', 'karim@x.tn')->call('enregistrerCompte')->assertHasNoErrors()->assertSee('Le compte « Karim » est créé.');
+
+        $k = Utilisateur::where('email', 'karim@x.tn')->sole();
+        $this->assertSame(['admin', 'salle,revenu'], [$k->role, $k->autorisations]);
+
+        // Compte serveur : propre écran, relié au personnel
+        $t->call('nouveauCompte')->set('role', 'serveur')->set('nom', 'Nadia')->set('email', 'nadia@x.tn')->set('mot_de_passe', 'secret12')
+            ->call('enregistrerCompte')->assertHasNoErrors();
+        $n = Utilisateur::where('email', 'nadia@x.tn')->sole();
+        $this->assertSame('', (string) $n->autorisations);
+        $this->assertTrue(Serveur::where('id_utilisateur', $n->id)->exists());
+    }
+
+    public function test_regles_de_protection_et_renommage(): void
+    {
+        $direction = Utilisateur::factory()->superAdmin()->create();
+        $karim = Utilisateur::factory()->create(['nom' => 'Karim', 'role' => 'admin']);
+        $r = Reservation::factory()->create(['ajoute_par' => 'Karim']);
+        DB::table('paiements')->insert(['id_reservation' => $r->id, 'montant' => 100, 'recu_par' => 'Karim', 'type_service' => 'Salle']);
+
+        Livewire::actingAs($this->gerant)->test(Page::class)->call('choisirVue', 'acces')->call('modifierCompte', $direction->id)->assertForbidden();
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)->call('choisirVue', 'acces');
+        $t->call('supprimerCompte', $direction->id)->assertSee('Ce compte ne peut pas être supprimé.');
+
+        // Soi-même : pas de changement de type, « Comptes & accès » reste, pas de suppression
+        $t->call('modifierCompte', $this->gerant->id)->set('role', 'troupe')->set('pages', ['dashboard'])->call('enregistrerCompte')->assertHasNoErrors();
+        $this->assertSame(['admin', 'dashboard,utilisateur'], [$this->gerant->fresh()->role, $this->gerant->fresh()->autorisations]);
+        $t->call('supprimerCompte', $this->gerant->id);
+        $this->assertModelExists($this->gerant);
+
+        // Renommer : contrats et paiements suivent
+        $t->call('modifierCompte', $karim->id)->set('nom', 'Karim Zid')->call('enregistrerCompte')->assertHasNoErrors();
+        $this->assertSame('Karim Zid', $r->fresh()->ajoute_par);
+        $this->assertSame('Karim Zid', DB::table('paiements')->value('recu_par'));
+        $this->assertTrue(MotDePasse::verifier('secret-123', $karim->fresh()->mot_de_passe)); // mot de passe vide : gardé
+
+        $t->call('supprimerCompte', $karim->id);
+        $this->assertModelMissing($karim);
+    }
+}

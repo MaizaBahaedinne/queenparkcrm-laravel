@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Livewire\Serveur;
+
+use App\Exceptions\RegleMetier;
+use App\Models\Reservation;
+use App\Models\Utilisateur;
+use App\Services\EspaceServeur\EspaceServeurService;
+use App\Services\JourJ\JourJService;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+/**
+ * Une soirée vue par un serveur (ancien voir_reservation.php) :
+ *  1. Entrées : ce que le couple apporte, modifiables jusqu'au compte de fin de soirée ;
+ *  2. Sorties : le reste de chaque entrée (le consommé est calculé) — ensuite tout est fermé pour le serveur ;
+ *  3. Évaluation & décharge avec le couple (une seule fois ; l'administration peut la corriger sur la fiche du contrat).
+ */
+#[Layout('layouts.serveur')]
+class Soiree extends Component
+{
+    use WithFileUploads;
+
+    #[Locked]
+    public int $reservationId;
+
+    /** entrees · sorties · evaluation · decharge */
+    public ?string $fenetre = null;
+
+    /** @var list<array{id: ?int, quantite: string, nature: string, moment: string}> */
+    public array $lignes = [];
+
+    /** [id entrée => reste] */
+    public array $restes = [];
+
+    public int $noteSalle = 5;
+
+    public int $noteService = 5;
+
+    public string $receptionnaire = '';
+
+    public string $remarque = '';
+
+    public $photo = null;
+
+    public function mount(Reservation $reservation, EspaceServeurService $espace): void
+    {
+        abort_unless($espace->peutOuvrir($espace->fiche($this->moi()), $reservation), 403);
+        $this->reservationId = $reservation->id;
+    }
+
+    private function moi(): Utilisateur
+    {
+        return Auth::user();
+    }
+
+    #[Computed]
+    public function soiree(): Reservation
+    {
+        $r = Reservation::with('salle')->findOrFail($this->reservationId);
+        $espace = app(EspaceServeurService::class);
+        abort_unless($espace->peutOuvrir($espace->fiche($this->moi()), $r), 403);
+
+        return $r;
+    }
+
+    private function exigerOuvert(JourJService $jourJ): void
+    {
+        abort_if(JourJService::clotureFaite($jourJ->entrees($this->soiree)), 403);
+    }
+
+    public function ouvrir(string $fenetre, JourJService $jourJ): void
+    {
+        $this->resetValidation();
+        $this->reset('photo');
+        $r = $this->soiree;
+        $entrees = $jourJ->entrees($r);
+        $evaluation = $jourJ->evaluation($r);
+        match ($fenetre) {
+            'entrees' => $this->exigerOuvert($jourJ),
+            'sorties' => abort_if(JourJService::clotureFaite($entrees) || $entrees->isEmpty(), 403),
+            'evaluation' => abort_if($evaluation !== null, 403),
+            'decharge' => abort_if($evaluation === null, 404),
+            default => abort(404),
+        };
+        if ($fenetre === 'entrees') {
+            $this->lignes = $entrees->map(fn ($e) => ['id' => $e->id, 'quantite' => (string) $e->quantite, 'nature' => (string) $e->nature, 'moment' => (string) $e->moment])
+                ->push(['id' => null, 'quantite' => '', 'nature' => '', 'moment' => ''])->all();
+        } elseif ($fenetre === 'sorties') {
+            $this->restes = $entrees->mapWithKeys(fn ($e) => [$e->id => ''])->all();
+        } elseif ($fenetre === 'evaluation') {
+            $this->noteSalle = $this->noteService = 5;
+            $this->receptionnaire = trim($r->prenom_client.' '.$r->nom_client);
+            $this->remarque = '';
+        }
+        $this->fenetre = $fenetre;
+    }
+
+    public function fermer(): void
+    {
+        $this->fenetre = null;
+        $this->resetValidation();
+    }
+
+    public function ajouterLigne(): void
+    {
+        $this->lignes[] = ['id' => null, 'quantite' => '', 'nature' => '', 'moment' => ''];
+    }
+
+    public function retirerLigne(int $i): void
+    {
+        unset($this->lignes[$i]);
+        $this->lignes = array_values($this->lignes);
+    }
+
+    public function enregistrerEntrees(JourJService $jourJ): void
+    {
+        $this->exigerOuvert($jourJ);
+        $this->validate(['lignes.*.quantite' => ['nullable', 'string', 'max:50'], 'lignes.*.nature' => ['nullable', 'string', 'max:255'], 'lignes.*.moment' => ['nullable', 'string', 'max:50']],
+            attributes: ['lignes.*.quantite' => 'quantité', 'lignes.*.nature' => 'nature', 'lignes.*.moment' => 'moment']);
+        foreach ($this->lignes as $i => $l) {
+            if ((trim($l['quantite']) === '') !== (trim($l['nature']) === '')) {
+                $this->addError("lignes.$i.".(trim($l['quantite']) === '' ? 'quantite' : 'nature'), 'Mettez la quantité et la nature.');
+
+                return;
+            }
+        }
+        $jourJ->enregistrerEntrees($this->soiree, $this->lignes, $this->moi());
+        session()->now('succes', 'Entrées enregistrées.');
+        $this->fermer();
+    }
+
+    public function enregistrerSorties(JourJService $jourJ): void
+    {
+        $this->exigerOuvert($jourJ);
+        try {
+            $jourJ->enregistrerSorties($this->soiree, $this->restes, $this->moi());
+        } catch (RegleMetier $e) {
+            $this->addError($e->champ ?? 'restes', $e->getMessage());
+
+            return;
+        }
+        session()->now('succes', 'Sorties enregistrées. Les entrées sont maintenant fermées.');
+        $this->fermer();
+    }
+
+    public function enregistrerEvaluation(JourJService $jourJ): void
+    {
+        abort_if($jourJ->evaluation($this->soiree) !== null, 403);
+        $this->validate([
+            'noteSalle' => ['required', 'integer', 'between:1,5'], 'noteService' => ['required', 'integer', 'between:1,5'],
+            'receptionnaire' => ['required', 'string', 'max:255'], 'remarque' => ['nullable', 'string', 'max:'.JourJService::LONGUEUR_REMARQUE],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ], attributes: ['receptionnaire' => 'nom du réceptionnaire', 'photo' => 'photo']);
+        try {
+            $jourJ->evaluer($this->soiree, ['note_salle' => $this->noteSalle, 'note_service' => $this->noteService, 'nom_receptionnaire' => $this->receptionnaire, 'remarque' => $this->remarque],
+                [], $this->photo, $this->moi());
+        } catch (RegleMetier $e) {
+            $this->addError(['note_salle' => 'noteSalle', 'note_service' => 'noteService', 'nom_receptionnaire' => 'receptionnaire'][$e->champ] ?? $e->champ, $e->getMessage());
+
+            return;
+        }
+        session()->now('succes', 'Évaluation & décharge enregistrées.');
+        $this->reset('photo');
+        $this->fenetre = 'decharge';
+    }
+
+    public function render(JourJService $jourJ)
+    {
+        $r = $this->soiree;
+        $entrees = $jourJ->entrees($r);
+
+        return view('livewire.serveur.soiree', [
+            'entrees' => $entrees,
+            'cloture' => JourJService::clotureFaite($entrees),
+            'evaluation' => $jourJ->evaluation($r),
+            'equipe' => $jourJ->equipe($r),
+        ])->title($r->noms_maries ?: 'Soirée');
+    }
+}

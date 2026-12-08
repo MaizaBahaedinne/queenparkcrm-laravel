@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Services\JourJ;
+
+use App\Exceptions\RegleMetier;
+use App\Models\Reservation;
+use App\Models\Satisfaction;
+use App\Models\Utilisateur;
+use App\Services\Historique;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * Le jour de l'événement d'un contrat de salle (ancien voir_contrat.php, fenêtres Équipe, Entrées, Évaluation) :
+ *  - l'équipe des serveurs affectés (reservation_serveurs) ;
+ *  - les entrées : ce que le couple apporte (quantité, nature, moment), puis consommé / retourné en fin de soirée ;
+ *  - l'évaluation & décharge (reservation_satisfaction) : notes, réceptionnaire, photo, remarque.
+ * Le couple retrouve tout cela dans son espace client, page « Votre soirée ».
+ */
+class JourJService
+{
+    public const LONGUEUR_REMARQUE = 2000;
+
+    public function __construct(private Historique $historique) {}
+
+    /** Serveurs affectés au contrat, par nom. */
+    public function equipe(Reservation $r): Collection
+    {
+        return DB::table('reservation_serveurs as rs')->join('serveurs as s', 's.id', '=', 'rs.id_serveur')
+            ->where('rs.id_reservation', $r->id)->orderBy('s.nom')->get(['s.id', 's.nom', 's.photo', 's.poste']);
+    }
+
+    /** @param list<int> $ids */
+    public function affecter(Reservation $r, array $ids, Utilisateur $par): bool
+    {
+        $ids = DB::table('serveurs')->whereIn('id', array_map('intval', $ids))->orderBy('id')->pluck('id')->all();
+        $avant = DB::table('reservation_serveurs')->where('id_reservation', $r->id)->orderBy('id_serveur')->pluck('id_serveur')->map(fn ($v) => (int) $v)->all();
+        if ($avant === $ids) {
+            return false;
+        }
+        DB::transaction(function () use ($r, $ids, $par) {
+            DB::table('reservation_serveurs')->where('id_reservation', $r->id)->delete();
+            DB::table('reservation_serveurs')->insert(array_map(fn ($id) => ['id_reservation' => $r->id, 'id_serveur' => $id], $ids));
+            $noms = DB::table('serveurs')->whereIn('id', $ids)->orderBy('nom')->pluck('nom')->all();
+            $this->historique->noter($r, $par, "Mise à jour de l'équipe des serveurs affectés.", [], $noms ? [implode(', ', $noms)] : ['Aucun serveur']);
+        });
+
+        return true;
+    }
+
+    public function entrees(Reservation $r): Collection
+    {
+        return DB::table('reservation_entrees')->where('id_reservation', $r->id)->orderBy('id')->get();
+    }
+
+    /**
+     * Enregistre la liste des entrées. Les lignes existantes gardent qui les a ajoutées et quand ;
+     * une ligne sans quantité ni nature est retirée.
+     *
+     * @param  list<array{id?: int|string|null, quantite?: ?string, nature?: ?string, moment?: ?string}>  $lignes
+     */
+    public function enregistrerEntrees(Reservation $r, array $lignes, Utilisateur $par): void
+    {
+        DB::transaction(function () use ($r, $lignes, $par) {
+            $gardees = [];
+            foreach ($lignes as $l) {
+                $qte = mb_substr(trim((string) ($l['quantite'] ?? '')), 0, 50);
+                $nature = mb_substr(trim((string) ($l['nature'] ?? '')), 0, 255);
+                $moment = mb_substr(trim((string) ($l['moment'] ?? '')), 0, 50);
+                if ($qte === '' || $nature === '') {
+                    continue;
+                }
+                $existante = DB::table('reservation_entrees')->where('id', (int) ($l['id'] ?? 0))->where('id_reservation', $r->id);
+                if ($existante->exists()) {
+                    $existante->update(['quantite' => $qte, 'nature' => $nature, 'moment' => $moment]);
+                    $gardees[] = (int) $l['id'];
+
+                    continue;
+                }
+                $gardees[] = DB::table('reservation_entrees')->insertGetId(['id_reservation' => $r->id, 'quantite' => $qte, 'nature' => $nature, 'moment' => $moment,
+                    'ajoute_par' => mb_substr($par->nom ?: $par->email, 0, 100), 'date_ajout' => now()]);
+            }
+            DB::table('reservation_entrees')->where('id_reservation', $r->id)->whereNotIn('id', $gardees ?: [0])->delete();
+            $this->historique->noter($r, $par, 'Modification de la liste des entrées.');
+        });
+    }
+
+    /** Le compte de fin de soirée est fait dès qu'une entrée a son reste (les serveurs ne modifient plus les entrées). */
+    public static function clotureFaite(Collection $entrees): bool
+    {
+        return $entrees->contains(fn ($e) => $e->quantite_restante !== null && $e->quantite_restante !== '');
+    }
+
+    /** Nombre au début d'une quantité (« 40 bouteilles » → 40), ou null. */
+    public static function nombre(?string $quantite): ?float
+    {
+        return preg_match('/\d+(?:[.,]\d+)?/', (string) $quantite, $m) ? (float) str_replace(',', '.', $m[0]) : null;
+    }
+
+    /**
+     * Sorties de fin de soirée (ancien voir_reservation.php) : le serveur donne ce qui reste de chaque entrée,
+     * le consommé est calculé (entrée − reste, jamais négatif). Toutes les entrées doivent avoir leur reste.
+     *
+     * @param  array<int|string, ?string>  $restes  par id d'entrée
+     */
+    public function enregistrerSorties(Reservation $r, array $restes, Utilisateur $par): void
+    {
+        $entrees = $this->entrees($r);
+        if ($entrees->isEmpty()) {
+            throw new RegleMetier("Ajoutez d'abord les entrées.");
+        }
+        $valeurs = [];
+        foreach ($entrees as $e) {
+            $reste = str_replace(',', '.', trim((string) ($restes[$e->id] ?? '')));
+            if ($reste === '' || ! is_numeric($reste) || (float) $reste < 0) {
+                throw new RegleMetier('Donnez le reste de chaque entrée (0 si tout est consommé).', "restes.{$e->id}");
+            }
+            $entree = self::nombre($e->quantite);
+            $reste = (float) $reste;
+            if ($entree !== null && $reste > $entree) {
+                throw new RegleMetier("Le reste ne peut pas dépasser la quantité entrée ({$e->quantite}).", "restes.{$e->id}");
+            }
+            $valeurs[$e->id] = ['quantite_restante' => self::texteNombre($reste), 'quantite_consommee' => $entree === null ? '' : self::texteNombre(max(0, $entree - $reste))];
+        }
+        DB::transaction(function () use ($r, $valeurs, $par) {
+            foreach ($valeurs as $id => $v) {
+                DB::table('reservation_entrees')->where('id', $id)->where('id_reservation', $r->id)->update($v);
+            }
+            $this->historique->noter($r, $par, 'Sorties de fin de soirée enregistrées (reste et consommé de chaque entrée).');
+        });
+    }
+
+    private static function texteNombre(float $n): string
+    {
+        return rtrim(rtrim(number_format($n, 2, '.', ''), '0'), '.');
+    }
+
+    public function evaluation(Reservation $r): ?Satisfaction
+    {
+        return Satisfaction::where('id_reservation', $r->id)->latest('id')->first();
+    }
+
+    /**
+     * Évaluation & décharge de fin de soirée (une par contrat ; la refaire la remplace).
+     *
+     * @param  array{note_salle: int, note_service: int, nom_receptionnaire: string, remarque?: ?string}  $donnees
+     * @param  array<int|string, array{consommee?: ?string, retournee?: ?string}>  $bilan  par id d'entrée
+     */
+    public function evaluer(Reservation $r, array $donnees, array $bilan, ?UploadedFile $photo, Utilisateur $par): Satisfaction
+    {
+        foreach (['note_salle', 'note_service'] as $n) {
+            if ((int) $donnees[$n] < 1 || (int) $donnees[$n] > 5) {
+                throw new RegleMetier('Choisissez une note de 1 à 5.', $n);
+            }
+        }
+        $nom = trim($donnees['nom_receptionnaire']);
+        if ($nom === '') {
+            throw new RegleMetier('Le nom du réceptionnaire est obligatoire.', 'nom_receptionnaire');
+        }
+
+        $chemin = null;
+        if ($photo) {
+            $ext = match ($photo->getMimeType()) {
+                'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif', default => null,
+            };
+            if (! $ext || ! @getimagesize($photo->getRealPath())) {
+                throw new RegleMetier('La photo doit être une vraie image (JPG, PNG, WEBP).', 'photo');
+            }
+            $fichier = Str::random(32).'.'.$ext;
+            Storage::disk('satisfaction')->putFileAs('', $photo, $fichier);
+            $chemin = 'uploads/satisfaction/'.$fichier;
+        }
+
+        return DB::transaction(function () use ($r, $donnees, $bilan, $nom, $chemin, $par) {
+            $ancienne = $this->evaluation($r);
+            $e = Satisfaction::updateOrCreate(['id_reservation' => $r->id], [
+                'nom_prenom_client' => $r->noms_maries ?: ($r->nom_client ?: 'Inconnu'),
+                'nom_receptionnaire' => mb_substr($nom, 0, 255),
+                'note_salle' => (int) $donnees['note_salle'], 'note_service' => (int) $donnees['note_service'],
+                'remarque' => mb_substr(trim((string) ($donnees['remarque'] ?? '')), 0, self::LONGUEUR_REMARQUE),
+                'photo_client' => $chemin ?? $ancienne?->photo_client,
+                'ajoute_par' => mb_substr($par->nom ?: $par->email, 0, 100), 'date_ajout' => now(),
+            ]);
+            foreach ($bilan as $id => $b) {
+                DB::table('reservation_entrees')->where('id', (int) $id)->where('id_reservation', $r->id)->update([
+                    'quantite_consommee' => mb_substr(trim((string) ($b['consommee'] ?? '')), 0, 50),
+                    'quantite_restante' => mb_substr(trim((string) ($b['retournee'] ?? '')), 0, 50),
+                ]);
+            }
+            $this->historique->noter($r, $par, 'Évaluation & décharge de fin de soirée '.($ancienne ? 'modifiée' : 'remplie').'.', [],
+                ["Salle : {$e->note_salle}/5 · Service : {$e->note_service}/5", "Réceptionnaire : {$e->nom_receptionnaire}"]);
+
+            return $e;
+        });
+    }
+}

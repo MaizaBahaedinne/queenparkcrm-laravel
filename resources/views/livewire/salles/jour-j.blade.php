@@ -1,0 +1,210 @@
+@php
+    $c = $this->contrat;
+    $peutModifier = $this->peutModifier();
+    $compte = $c->compteClient;
+@endphp
+<div>
+    <x-qp.section titre="Jour J" icone="bi-stars">
+        @if (session('succes') && ! $fenetre)
+            <p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
+        @endif
+        <ul class="space-y-3 text-sm">
+            <li>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-gray-700"><i class="bi bi-people-fill text-qp-600"></i> Équipe des serveurs</span>
+                    @if ($peutModifier)<button type="button" wire:click="ouvrir('equipe')" class="text-xs font-semibold text-qp-700 hover:underline">Choisir</button>@endif
+                </div>
+                <p class="mt-0.5 text-gray-600">{{ $equipe->isEmpty() ? 'Pas encore choisie.' : $equipe->pluck('nom')->map(fn ($n) => ucfirst($n))->join(', ') }}</p>
+            </li>
+            <li>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-gray-700"><i class="bi bi-box-seam text-qp-600"></i> Entrées <span class="font-normal text-gray-500">({{ $entrees->count() }})</span></span>
+                    @if ($peutModifier)<button type="button" wire:click="ouvrir('entrees')" class="text-xs font-semibold text-qp-700 hover:underline">Modifier</button>@endif
+                </div>
+                @if ($entrees->isNotEmpty())
+                    <p class="mt-0.5 text-gray-600">{{ $entrees->map(fn ($e) => $e->quantite.' '.$e->nature)->join(' · ') }}</p>
+                @endif
+            </li>
+            <li>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-gray-700"><i class="bi bi-file-earmark-check text-qp-600"></i> Évaluation & décharge</span>
+                    @if ($peutModifier)<button type="button" wire:click="ouvrir('evaluation')" class="text-xs font-semibold text-qp-700 hover:underline">{{ $evaluation ? 'Modifier' : 'Remplir' }}</button>@endif
+                </div>
+                @if ($evaluation)
+                    <button type="button" wire:click="ouvrir('decharge')" class="mt-1 flex w-full items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-left text-emerald-900 hover:bg-emerald-100">
+                        <span><i class="bi bi-check-circle-fill"></i> Remplie · salle <x-qp.etoiles :note="$evaluation->note_salle" class="text-sm" /> service <x-qp.etoiles :note="$evaluation->note_service" class="text-sm" /></span>
+                        <span class="text-xs font-semibold">Voir / imprimer</span>
+                    </button>
+                @else
+                    <p class="mt-0.5 text-gray-500">À remplir avec le couple à la fin de la soirée.</p>
+                @endif
+            </li>
+            @if ($avis)
+                <li>
+                    <span class="font-semibold text-gray-700"><i class="bi bi-chat-heart text-qp-600"></i> Avis du couple</span>
+                    <p class="mt-0.5 text-gray-600">Salle <x-qp.etoiles :note="$avis->note_salle" class="text-sm" /> · Service <x-qp.etoiles :note="$avis->note_service" class="text-sm" /></p>
+                    @if ($avis->reclamation)<p class="mt-1 rounded bg-red-50 px-2 py-1 text-red-800"><i class="bi bi-exclamation-triangle"></i> {{ $avis->reclamation }}</p>@endif
+                </li>
+            @endif
+            <li>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-gray-700"><i class="bi bi-person-heart text-qp-600"></i> Espace client</span>
+                    @if ($peutModifier)<button type="button" wire:click="ouvrir('compte')" class="text-xs font-semibold text-qp-700 hover:underline">Gérer</button>@endif
+                </div>
+                <p class="mt-0.5 text-gray-600">
+                    @if (! $compte) Pas encore de compte.
+                    @else Identifiant <b>{{ $compte->identifiant }}</b> · {{ $compte->actif ? ($compte->derniere_connexion ? 'dernière connexion '.$compte->derniere_connexion->format('d/m/Y H:i') : 'jamais connecté') : 'désactivé' }}
+                    @endif
+                </p>
+            </li>
+        </ul>
+    </x-qp.section>
+
+    @if ($fenetre)
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-qp-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">
+            <div class="qp-carte w-full max-w-3xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-jour-j">
+                @if (session('succes'))
+                    <p class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
+                @endif
+
+                @if ($fenetre === 'equipe')
+                    <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Équipe des serveurs</h2>
+                    <form wire:submit="enregistrerEquipe" class="mt-4">
+                        <div class="grid max-h-96 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                            @forelse ($tousServeurs as $s)
+                                <label wire:key="srv-{{ $s->id }}" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-qp-50">
+                                    <input type="checkbox" wire:model="serveurs" value="{{ $s->id }}" class="size-4 rounded border-gray-300 text-qp-700">
+                                    <span class="capitalize">{{ $s->nom }}</span>@if ($s->poste)<span class="text-xs text-gray-500">{{ $s->poste }}</span>@endif
+                                </label>
+                            @empty
+                                <p class="text-sm text-gray-500">Aucun serveur enregistré (page Équipe & accès).</p>
+                            @endforelse
+                        </div>
+                        <div class="mt-5 flex justify-end gap-2"><button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button><button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer</button></div>
+                    </form>
+
+                @elseif ($fenetre === 'entrees')
+                    <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Entrées <span class="text-sm font-normal text-gray-500">(ce que le couple apporte)</span></h2>
+                    <form wire:submit="enregistrerEntrees" class="mt-4 space-y-2">
+                        <div class="hidden grid-cols-[6rem_1fr_9rem_2rem] gap-2 text-xs font-semibold text-gray-600 sm:grid"><span>Quantité</span><span>Nature</span><span>Moment</span><span></span></div>
+                        @foreach ($lignes as $i => $l)
+                            <div wire:key="ligne-{{ $i }}" class="grid grid-cols-[6rem_1fr] gap-2 sm:grid-cols-[6rem_1fr_9rem_2rem]">
+                                <input wire:model="lignes.{{ $i }}.quantite" aria-label="Quantité" placeholder="Ex : 40" class="qp-champ">
+                                <input wire:model="lignes.{{ $i }}.nature" aria-label="Nature" placeholder="Ex : Gâteaux, jus, bouteilles d'eau…" class="qp-champ">
+                                <input wire:model="lignes.{{ $i }}.moment" aria-label="Moment" list="moments" placeholder="Ex : Dessert" class="qp-champ">
+                                <button type="button" wire:click="retirerLigne({{ $i }})" class="rounded-lg text-red-600 hover:bg-red-50" aria-label="Retirer la ligne"><i class="bi bi-x-lg"></i></button>
+                                @error("lignes.$i.quantite") <p class="qp-erreur col-span-full">{{ $message }}</p> @enderror
+                                @error("lignes.$i.nature") <p class="qp-erreur col-span-full">{{ $message }}</p> @enderror
+                            </div>
+                        @endforeach
+                        <datalist id="moments"><option value="Accueil"><option value="Entrée"><option value="Plat"><option value="Dessert"><option value="Fin de soirée"></datalist>
+                        <button type="button" wire:click="ajouterLigne" class="qp-bouton-clair py-1.5 text-sm"><i class="bi bi-plus-lg"></i> Ajouter une ligne</button>
+                        <div class="mt-5 flex justify-end gap-2"><button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button><button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer</button></div>
+                    </form>
+
+                @elseif ($fenetre === 'evaluation')
+                    <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Évaluation & décharge de fin de soirée</h2>
+                    <form wire:submit="enregistrerEvaluation" class="mt-4 space-y-5">
+                        @if ($entrees->isNotEmpty())
+                            <div>
+                                <p class="mb-2 text-sm font-semibold">Bilan des entrées (consommé / retourné au couple)</p>
+                                <div class="overflow-x-auto"><table class="w-full text-sm">
+                                    <thead><tr class="text-left text-xs text-gray-600"><th class="py-1">Nature</th><th class="py-1">Entrée</th><th class="py-1">Consommée</th><th class="py-1">Retournée</th></tr></thead>
+                                    <tbody>
+                                        @foreach ($entrees as $e)
+                                            <tr wire:key="bilan-{{ $e->id }}">
+                                                <td class="py-1 pe-2 font-semibold">{{ $e->nature }}</td><td class="py-1 pe-2">{{ $e->quantite }}</td>
+                                                <td class="py-1 pe-2"><input wire:model="bilan.{{ $e->id }}.consommee" aria-label="Consommée : {{ $e->nature }}" class="qp-champ py-1.5"></td>
+                                                <td class="py-1"><input wire:model="bilan.{{ $e->id }}.retournee" aria-label="Retournée : {{ $e->nature }}" class="qp-champ py-1.5"></td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table></div>
+                            </div>
+                        @endif
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            @foreach (['noteSalle' => 'Note de la salle', 'noteService' => 'Note du service'] as $champ => $libelle)
+                                <fieldset>
+                                    <legend class="qp-label">{{ $libelle }}</legend>
+                                    <div class="flex gap-1" x-data="{ note: $wire.entangle('{{ $champ }}') }">
+                                        @for ($n = 1; $n <= 5; $n++)
+                                            <label class="cursor-pointer text-3xl leading-none" :class="note >= {{ $n }} ? 'text-amber-400' : 'text-gray-300'">
+                                                <input type="radio" x-model.number="note" value="{{ $n }}" class="sr-only" aria-label="{{ $n }} sur 5">★
+                                            </label>
+                                        @endfor
+                                    </div>
+                                    @error($champ) <p class="qp-erreur">{{ $message }}</p> @enderror
+                                </fieldset>
+                            @endforeach
+                            <div>
+                                <label for="jj-recep" class="qp-label">Nom du réceptionnaire (le client qui récupère le reste)</label>
+                                <input id="jj-recep" wire:model="receptionnaire" class="qp-champ">
+                                @error('receptionnaire') <p class="qp-erreur">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="jj-photo" class="qp-label">Photo (facultatif)</label>
+                                <input id="jj-photo" type="file" wire:model="photo" accept="image/*" capture="environment" class="qp-champ py-1.5 text-sm">
+                                <p wire:loading wire:target="photo" class="mt-1 text-xs text-gray-500">Envoi de la photo…</p>
+                                @if ($evaluation?->photo_client && ! $photo)<p class="mt-1 text-xs text-gray-500">Une photo est déjà enregistrée ; une nouvelle la remplace.</p>@endif
+                                @error('photo') <p class="qp-erreur">{{ $message }}</p> @enderror
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="jj-remarque" class="qp-label">Remarques</label>
+                                <textarea id="jj-remarque" wire:model="remarque" rows="3" class="qp-champ"></textarea>
+                                @error('remarque') <p class="qp-erreur">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2"><button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button>
+                            <button type="submit" wire:loading.attr="disabled" class="qp-bouton"><i class="bi bi-check-lg"></i> Valider la décharge</button></div>
+                    </form>
+
+                @elseif ($fenetre === 'decharge' && $evaluation)
+                    <div class="mb-4 flex items-start justify-between gap-3">
+                        <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Évaluation & Décharge de Responsabilité</h2>
+                        <div class="flex gap-2">
+                            <a href="{{ route('contrats.decharge', $c) }}" target="_blank" class="qp-bouton-clair py-1.5 text-sm"><i class="bi bi-printer"></i> Imprimer</a>
+                            <button type="button" wire:click="fermer" class="qp-bouton-clair py-1.5 text-sm" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                    </div>
+                    @include('partials.decharge', ['contrat' => $c, 'evaluation' => $evaluation, 'entrees' => $entrees,
+                        'photoUrl' => $evaluation->photo_client ? route('satisfaction.photo', $evaluation) : null])
+
+                @elseif ($fenetre === 'compte')
+                    <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Espace client du couple</h2>
+                    <div class="mt-4 space-y-4 text-sm">
+                        @if ($acces)
+                            <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                                <p class="font-semibold text-emerald-900">Accès à donner au couple (affichés une seule fois) :</p>
+                                <p class="mt-2">Adresse : <b>{{ \App\Services\WhatsApp\AccesEspaceClient::url() }}</b></p>
+                                <p>Identifiant : <b class="font-mono">{{ $acces['identifiant'] }}</b> · Mot de passe : <b class="font-mono">{{ $acces['mdp'] }}</b></p>
+                                @if ($acces['web'])
+                                    <div class="mt-3 flex flex-wrap gap-2">
+                                        <a href="{{ $acces['web'] }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"><i class="bi bi-whatsapp"></i> Envoyer par WhatsApp Web</a>
+                                        <a href="{{ $acces['app'] }}" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 px-3 py-1.5 font-semibold text-emerald-700 hover:bg-emerald-100"><i class="bi bi-phone"></i> Application</a>
+                                    </div>
+                                @else
+                                    <p class="mt-2 text-amber-800">Pas de numéro WhatsApp valide sur le contrat : donnez les accès autrement.</p>
+                                @endif
+                            </div>
+                        @endif
+                        @if ($compte)
+                            <p>Identifiant : <b>{{ $compte->identifiant }}</b> · {{ $compte->actif ? 'actif' : 'désactivé' }}
+                                · {{ $compte->derniere_connexion ? 'dernière connexion le '.$compte->derniere_connexion->format('d/m/Y à H:i') : 'jamais connecté' }}</p>
+                        @else
+                            <p class="text-gray-600">Le couple n'a pas encore de compte. Il en reçoit un tout seul avec le message WhatsApp du nouveau contrat ; vous pouvez aussi le créer ici.</p>
+                        @endif
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" wire:click="donnerAcces" wire:confirm="{{ $compte ? 'Donner un nouveau mot de passe ? L\'ancien ne marchera plus.' : 'Créer le compte de l\'espace client ?' }}" class="qp-bouton">
+                                <i class="bi bi-key"></i> {{ $compte ? 'Nouveau mot de passe' : 'Créer le compte' }}</button>
+                            @if ($compte)
+                                <button type="button" wire:click="activerCompte({{ $compte->actif ? 'false' : 'true' }})" class="qp-bouton-clair {{ $compte->actif ? 'text-red-700' : '' }}">
+                                    <i class="bi {{ $compte->actif ? 'bi-lock' : 'bi-unlock' }}"></i> {{ $compte->actif ? 'Désactiver' : 'Réactiver' }}</button>
+                            @endif
+                            <button type="button" wire:click="fermer" class="qp-bouton-clair ms-auto">Fermer</button>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endif
+</div>

@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\Utilisateur;
+use App\Support\Permissions;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        //
+    }
+
+    public function boot(): void
+    {
+        // En développement : erreur si on lit une relation non chargée ou un attribut absent.
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        // 🔐 Une Gate par module : @can('salle'), ->can('salle'), Gate::authorize('salle')…
+        // Les permissions sont relues en base à chaque requête (un retrait s'applique tout de suite).
+        Gate::before(fn ($user) => $user instanceof Utilisateur && $user->estSuperAdmin() ? true : null);
+
+        foreach (Permissions::cles() as $cle) {
+            Gate::define($cle, fn ($user) => $user instanceof Utilisateur && $user->peutVoir($cle));
+        }
+
+        // Pages de gestion interdites aux comptes partenaires (lecture seule de leur planning).
+        Gate::define('gerer', fn ($user) => $user instanceof Utilisateur && ! $user->estPartenaire() && ! $user->estServeur());
+
+        // Connexions WhatsApp (Meta) et SMS : la clé permet d'envoyer au nom de Queen Park (et coûte des SMS du pack).
+        Gate::define('connexions', fn ($user) => $user instanceof Utilisateur && in_array($user->role, ['admin', 'super_admin'], true));
+    }
+}

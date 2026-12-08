@@ -1,0 +1,37 @@
+@php($utilisateur = auth()->user())
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
+    <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+</head>
+<body class="min-h-screen bg-qp-50/40 text-gray-800 antialiased">
+    {{-- Espace des serveurs : pas de menu, seulement leurs soirées --}}
+    <header class="bg-qp-800 text-white print:hidden">
+        <div class="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+            <a href="{{ route('serveur.accueil') }}" wire:navigate class="flex flex-1 items-center gap-3">
+                <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-10 w-auto">
+                <span>
+                    <span class="block font-bold tracking-wide">Queen Park</span>
+                    <span class="block text-xs text-qp-200">Espace serveur · {{ $utilisateur->nom }}</span>
+                </span>
+            </a>
+            <form method="POST" action="{{ route('deconnexion') }}">
+                @csrf
+                <button type="submit" class="rounded-lg px-3 py-2 text-sm text-qp-100 hover:bg-white/10">
+                    <i class="bi bi-power me-1.5"></i> Déconnexion
+                </button>
+            </form>
+        </div>
+    </header>
+    <main class="w-full p-4 sm:p-6 lg:p-8 print:p-0">
+        {{ $slot }}
+    </main>
+    @livewireScripts
+</body>
+</html>

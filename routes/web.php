@@ -1,0 +1,173 @@
+<?php
+
+use App\Http\Controllers\AccueilController;
+use App\Http\Controllers\Annulations\FeuilleController;
+use App\Http\Controllers\Client\FichiersController as FichiersClientController;
+use App\Http\Controllers\JourJ\DechargeController;
+use App\Http\Controllers\Limousine\EvenementsController as EvenementsLimousine;
+use App\Http\Controllers\Limousine\ImpressionController as ImpressionLimousine;
+use App\Http\Controllers\Messages\FichierController as FichierMessageController;
+use App\Http\Controllers\Salaires\RecuAvanceController;
+use App\Http\Controllers\Salles\ContratLocationController;
+use App\Http\Controllers\Salles\EvenementsController;
+use App\Http\Controllers\Satisfaction\PhotoController as PhotoSatisfaction;
+use App\Http\Controllers\ServicesLies\EvenementsController as EvenementsServices;
+use App\Http\Controllers\ServicesLies\ImpressionController as ImpressionServices;
+use App\Livewire\Annulations;
+use App\Livewire\Client;
+use App\Livewire\Equipe;
+use App\Livewire\Limousine;
+use App\Livewire\Messages;
+use App\Livewire\Personnel;
+use App\Livewire\PreReservations;
+use App\Livewire\Revenus;
+use App\Livewire\Salaires;
+use App\Livewire\Salles;
+use App\Livewire\Satisfaction;
+use App\Livewire\Serveur;
+use App\Livewire\ServicesLies;
+use App\Livewire\Sms;
+use App\Livewire\Statistiques;
+use App\Livewire\Tarifs;
+use App\Livewire\WhatsApp;
+use App\Services\ServicesLies\ServiceLieService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Espace du personnel
+|--------------------------------------------------------------------------
+*/
+Route::middleware('guest:web')->group(function () {
+    Route::livewire('/connexion', Personnel\Connexion::class)->name('connexion');
+});
+
+Route::middleware('auth:web')->group(function () {
+    Route::get('/', AccueilController::class)->name('accueil');
+
+    Route::livewire('/tableau-de-bord', Personnel\TableauDeBord::class)
+        ->middleware('can:dashboard')
+        ->name('tableau-de-bord');
+
+    // Salles : planning, nouveau contrat, fiche du contrat
+    Route::middleware('can:salle')->group(function () {
+        Route::livewire('/salles', Salles\Planning::class)->name('salles');
+        Route::get('/salles/evenements', EvenementsController::class)->name('salles.evenements');
+        Route::livewire('/salles/nouveau', Salles\NouveauContrat::class)->middleware('can:gerer')->name('salles.nouveau');
+    });
+    Route::livewire('/contrats/{reservation}', Salles\FicheContrat::class)->whereNumber('reservation')->name('contrats.fiche');
+    Route::get('/contrats/{reservation}/contrat-location', ContratLocationController::class)->whereNumber('reservation')->name('contrats.location');
+    Route::get('/contrats/{reservation}/decharge', [DechargeController::class, 'equipe'])->whereNumber('reservation')->middleware('can:salle')->name('contrats.decharge');
+
+    // Pré-réservations : liste, puis validation en contrat / date limite / annulation
+    Route::livewire('/pre-reservations', PreReservations\Liste::class)->middleware('can:pre_reservation')->name('pre-reservations');
+    Route::livewire('/pre-reservations/{reservation}', PreReservations\Valider::class)->whereNumber('reservation')->name('pre-reservations.valider');
+
+    // Annulations : liste, feuille à signer, reprogrammation d'un contrat annulé
+    Route::livewire('/annulations', Annulations\Liste::class)->middleware('can:annulation')->name('annulations');
+    Route::get('/annulations/{reservation}/feuille', FeuilleController::class)->whereNumber('reservation')->middleware('can:annulation')->name('annulations.feuille');
+    Route::livewire('/annulations/{reservation}/reprogrammer', Annulations\Reprogrammer::class)->whereNumber('reservation')->name('annulations.reprogrammer');
+
+    // Limousine : planning, nouvelle réservation (externe ou depuis un contrat), fiche, documents, caisse
+    Route::middleware('can:limousine')->group(function () {
+        Route::livewire('/limousine', Limousine\Planning::class)->name('limousine');
+        Route::get('/limousine/evenements', EvenementsLimousine::class)->name('limousine.evenements');
+    });
+    Route::livewire('/limousine/nouvelle', Limousine\Nouvelle::class)->middleware('can:gerer')->name('limousine.nouvelle');
+    Route::livewire('/limousine/caisse', Limousine\Caisse::class)->middleware('can:caisse_limousine')->name('limousine.caisse');
+    Route::livewire('/limousine/{reservation}', Limousine\Fiche::class)->whereNumber('reservation')->name('limousine.fiche');
+    Route::get('/limousine/{reservation}/contrat', [ImpressionLimousine::class, 'contrat'])->whereNumber('reservation')->name('limousine.contrat');
+    Route::get('/limousine/{reservation}/recu', [ImpressionLimousine::class, 'recu'])->whereNumber('reservation')->name('limousine.recu');
+
+    // Troupe, artiste (prestation), photographe : même fonctionnement, une route par service
+    foreach (ServiceLieService::TYPES as $type) {
+        Route::livewire("/$type", ServicesLies\Planning::class)->defaults('type', $type)->middleware("can:$type")->name($type);
+        Route::get("/$type/evenements", EvenementsServices::class)->defaults('type', $type)->middleware("can:$type")->name("$type.evenements");
+        Route::livewire("/$type/nouveau", ServicesLies\Nouveau::class)->defaults('type', $type)->middleware('can:gerer')->name("$type.nouveau");
+    }
+    Route::livewire('/services/{reservation}', ServicesLies\Fiche::class)->whereNumber('reservation')->name('services.fiche');
+    Route::get('/services/{reservation}/contrat', [ImpressionServices::class, 'contrat'])->whereNumber('reservation')->name('services.contrat');
+    Route::get('/services/{reservation}/recu', [ImpressionServices::class, 'recu'])->whereNumber('reservation')->name('services.recu');
+
+    // Tarifs & artistes : artistes, packs photo, chanteurs, tarifs des musiciens
+    Route::livewire('/tarifs', Tarifs\Catalogues::class)->middleware('can:artiste')->name('tarifs');
+
+    // Revenus (tous les paiements) et statistiques
+    Route::livewire('/revenus', Revenus\Liste::class)->middleware('can:revenu')->name('revenus');
+    Route::livewire('/statistiques', Statistiques\Tableau::class)->middleware('can:statistiques')->name('statistiques');
+
+    // Équipe & accès : personnel (permission « service ») et comptes de connexion (« utilisateur »)
+    Route::livewire('/equipe', Equipe\Page::class)->name('equipe');
+
+    // Salaires du personnel mensuel : avances du cycle (06 → 05) et reçu à signer
+    Route::livewire('/salaires', Salaires\Liste::class)->middleware('can:comptabilite')->name('salaires');
+    Route::get('/salaires/{serveur}/recu', RecuAvanceController::class)->whereNumber('serveur')->middleware('can:comptabilite')->name('salaires.recu');
+
+    // Satisfaction : notes par salle, évaluations de fin de soirée (photos de l'écran diaporama), avis des mariés
+    Route::livewire('/satisfaction', Satisfaction\Page::class)->middleware('can:satisfaction')->name('satisfaction');
+    Route::get('/satisfaction/{satisfaction}/photo', PhotoSatisfaction::class)->whereNumber('satisfaction')->name('satisfaction.photo');
+
+    // Messages clients : discussions depuis l'espace client, demandes importantes du jour J, photos et vidéos
+    Route::livewire('/messages', Messages\Liste::class)->middleware('can:messages')->name('messages');
+    Route::livewire('/messages/{reservation}', Messages\Discussion::class)->whereNumber('reservation')->middleware('can:messages')->name('messages.discussion');
+    Route::get('/messages/fichiers/{fichier}', FichierMessageController::class)->whereNumber('fichier')->middleware('can:messages')->name('messages.fichier');
+
+    // WhatsApp : messages préparés tout seuls (clients, prestataires, administration, fêtes), envoyés d'un clic
+    Route::livewire('/whatsapp', WhatsApp\Page::class)->middleware('can:whatsapp')->name('whatsapp');
+    Route::livewire('/whatsapp/connexion', WhatsApp\Connexion::class)->middleware('can:connexions')->name('whatsapp.connexion');
+    Route::livewire('/sms', Sms\Page::class)->middleware('can:whatsapp')->name('sms');
+    Route::livewire('/sms/connexion', Sms\Connexion::class)->middleware('can:connexions')->name('sms.connexion');
+
+    // Espace des serveurs (comptes « serveur ») : leurs soirées, entrées / sorties, évaluation & décharge
+    Route::prefix('serveur')->name('serveur.')->group(function () {
+        Route::livewire('/', Serveur\Accueil::class)->name('accueil');
+        Route::livewire('/soirees/{reservation}', Serveur\Soiree::class)->whereNumber('reservation')->name('soiree');
+        Route::get('/soirees/{reservation}/decharge', [DechargeController::class, 'serveur'])->whereNumber('reservation')->name('soiree.decharge');
+        Route::get('/soirees/{reservation}/photo', [DechargeController::class, 'photoServeur'])->whereNumber('reservation')->name('soiree.photo');
+    });
+
+    // Modules pas encore migrés : page d'attente avec un lien vers l'ancienne application.
+    Route::livewire('/module/{module}', Personnel\ModuleAMigrer::class)->name('module');
+
+    Route::view('/aucun-acces', 'personnel.aucun-acces')->name('aucun-acces');
+
+    Route::post('/deconnexion', function (Request $request) {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('connexion');
+    })->name('deconnexion');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Espace client
+|--------------------------------------------------------------------------
+*/
+Route::prefix('espace-client')->name('client.')->group(function () {
+    Route::middleware('guest:client')->group(function () {
+        Route::livewire('/connexion', Client\Connexion::class)->name('connexion');
+    });
+
+    Route::middleware(['auth:client', 'client.mot-de-passe'])->group(function () {
+        Route::livewire('/', Client\Accueil::class)->name('accueil');
+        Route::livewire('/mot-de-passe', Client\MotDePasse::class)->name('mot-de-passe');
+        Route::livewire('/soiree', Client\Soiree::class)->name('soiree');
+        Route::get('/soiree/decharge', [DechargeController::class, 'client'])->name('soiree.decharge');
+        Route::get('/soiree/photo', [DechargeController::class, 'photoClient'])->name('soiree.photo');
+        Route::livewire('/limousine/{limousine}', Client\Limousine::class)->whereNumber('limousine')->name('limousine');
+        Route::post('/televerser', [FichiersClientController::class, 'televerser'])->middleware('throttle:600,1')->name('televerser');
+        Route::get('/fichiers/{fichier}', [FichiersClientController::class, 'voir'])->whereNumber('fichier')->name('fichier');
+
+        Route::post('/deconnexion', function (Request $request) {
+            Auth::guard('client')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('client.connexion');
+        })->name('deconnexion');
+    });
+});

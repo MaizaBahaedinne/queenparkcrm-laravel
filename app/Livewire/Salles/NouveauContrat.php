@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Livewire\Salles;
+
+use App\Exceptions\RegleMetier;
+use App\Exceptions\SalleOccupee;
+use App\Livewire\Salles\Concerns\ChampsContratSalle;
+use App\Models\Salle;
+use App\Services\Salles\ContratSalleService;
+use App\Services\Salles\Disponibilite;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use RuntimeException;
+
+/**
+ * Nouveau contrat ou pré-contrat de salle (ancien ajouter_salles.php + traiter_salles.php).
+ *  Étape 1 : date et horaire → salles libres.  Étape 2 : événement, client, prix.
+ */
+class NouveauContrat extends Component
+{
+    use ChampsContratSalle;
+
+    #[Url(as: 'type')]
+    public string $typeContrat = 'contrat';
+
+    #[Url(as: 'date')]
+    public string $date_reservation = '';
+
+    public string $heure_debut = '';
+
+    public string $heure_fin = '';
+
+    #[Locked]
+    public int $etape = 1;
+
+    #[Locked]
+    public ?int $service_id = null;
+
+    public string $date_limite = '';
+
+    public function mount(): void
+    {
+        $this->authorize('gerer');
+        $this->typeContrat = $this->typeContrat === 'pre_contrat' ? 'pre_contrat' : 'contrat';
+        if ($this->date_reservation && ($this->date_reservation < today()->toDateString() || ! strtotime($this->date_reservation))) {
+            $this->date_reservation = '';
+        }
+    }
+
+    public function estPreContrat(): bool
+    {
+        return $this->typeContrat === 'pre_contrat';
+    }
+
+    // ── Étape 1 ─────────────────────────────────────────────────────────
+
+    public function chercher(): void
+    {
+        $this->validerHoraire();
+        $this->service_id = null;
+        $this->etape = 1;
+        unset($this->sallesLibres);
+        $this->dispatch('salles-cherchees');
+    }
+
+    #[Computed]
+    public function sallesLibres()
+    {
+        if (! $this->date_reservation || ! $this->heure_debut || ! $this->heure_fin || $this->getErrorBag()->hasAny(['date_reservation', 'heure_debut', 'heure_fin'])) {
+            return null;
+        }
+
+        return app(Disponibilite::class)->sallesLibres($this->date_reservation, $this->heure_debut, $this->heure_fin);
+    }
+
+    public function choisirSalle(int $id): void
+    {
+        $this->validerHoraire();
+        abort_unless($this->sallesLibres?->contains('id', $id), 422);
+        $this->service_id = $id;
+        $this->etape = 2;
+    }
+
+    public function changerHoraire(): void
+    {
+        $this->etape = 1;
+        $this->service_id = null;
+    }
+
+    #[Computed]
+    public function salle(): ?Salle
+    {
+        return $this->service_id ? Salle::find($this->service_id) : null;
+    }
+
+    // ── Enregistrement ──────────────────────────────────────────────────
+
+    public function enregistrer(ContratSalleService $service)
+    {
+        $this->authorize('gerer');
+        $this->validerHoraire();
+        abort_if($this->service_id === null, 422);
+
+        $regles = $this->reglesContrat();
+        if ($this->estPreContrat()) {
+            $regles['date_limite'] = ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:date_reservation'];
+        }
+        $donnees = $this->completerDonnees($this->validate($regles, [], $this->nomsChamps()));
+        if ($donnees === null) {
+            return null;
+        }
+
+        try {
+            $contrat = $service->creer($donnees + ['type_contrat' => $this->typeContrat, 'service_id' => $this->service_id], $this->utilisateur());
+        } catch (SalleOccupee $e) {
+            // Quelqu'un vient de prendre la salle : on revient au choix des salles.
+            $this->etape = 1;
+            $this->service_id = null;
+            unset($this->sallesLibres);
+            $this->addError('salle', $e->getMessage());
+
+            return null;
+        } catch (RegleMetier $e) {
+            $this->addError($e->champ, $e->getMessage());
+
+            return null;
+        } catch (RuntimeException $e) {
+            $this->addError('salle', $e->getMessage());
+
+            return null;
+        }
+
+        session()->flash('succes', $this->estPreContrat() ? 'Pré-réservation enregistrée.' : 'Contrat enregistré.');
+
+        return $this->redirectRoute('contrats.fiche', $contrat, navigate: true);
+    }
+
+    /** Date à venir, heure de début pas encore passée aujourd'hui, fin après le début. */
+    private function validerHoraire(): void
+    {
+        $this->validate([
+            'date_reservation' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'heure_debut' => ['required', 'date_format:H:i'],
+            'heure_fin' => ['required', 'date_format:H:i', 'after:heure_debut'],
+        ], [
+            'date_reservation.after_or_equal' => 'Choisissez la date du jour ou une date à venir.',
+            'heure_fin.after' => "L'heure de fin doit être après l'heure de début (un événement ne passe pas minuit).",
+        ], ['date_reservation' => 'date', 'heure_debut' => 'heure de début', 'heure_fin' => 'heure de fin']);
+
+        if ($this->date_reservation === today()->toDateString() && $this->heure_debut < now()->format('H:i')) {
+            throw ValidationException::withMessages(['heure_debut' => 'Cette heure est déjà passée (il est '.now()->format('H\hi').').']);
+        }
+    }
+
+    public function render()
+    {
+        return view('livewire.salles.nouveau-contrat')
+            ->title($this->estPreContrat() ? 'Nouvelle pré-réservation' : 'Nouveau contrat');
+    }
+}

@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Permissions;
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\Access\Authorizable;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Compte du personnel (table historique `utilisateurs`).
+ *
+ * Rôles : super_admin, admin, serveur, femme_menage, securite, et les comptes partenaires
+ * (troupe, photographe, prestation, limousine). Les pages ouvertes dépendent de `autorisations`
+ * (et de l'ancienne colonne `permissions`, toujours lue).
+ */
+class Utilisateur extends Model implements AuthenticatableContract, AuthorizableContract
+{
+    use Authenticatable, Authorizable;
+
+    protected $table = 'utilisateurs';
+
+    protected $hidden = ['mot_de_passe', 'webauthn_id'];
+
+    protected function casts(): array
+    {
+        return ['date_creation' => 'datetime'];
+    }
+
+    /** La table n'a pas de colonne remember_token : « Se souvenir de moi » est désactivé. */
+    public function getRememberTokenName(): string
+    {
+        return '';
+    }
+
+    public function getAuthPasswordName(): string
+    {
+        return 'mot_de_passe';
+    }
+
+    public function serveur(): HasOne
+    {
+        return $this->hasOne(Serveur::class, 'id_utilisateur');
+    }
+
+    public function estSuperAdmin(): bool
+    {
+        return $this->role === 'super_admin';
+    }
+
+    public function estServeur(): bool
+    {
+        return $this->role === 'serveur';
+    }
+
+    /**
+     * Liste des permissions du compte, en minuscules.
+     * super_admin → ['all'] ; serveur → [] (il a son propre écran).
+     *
+     * @return list<string>
+     */
+    public function listePermissions(): array
+    {
+        if ($this->estSuperAdmin()) {
+            return [Permissions::TOUT];
+        }
+        if ($this->estServeur()) {
+            return [];
+        }
+
+        return Permissions::analyser($this->autorisations.','.$this->permissions);
+    }
+
+    public function peutVoir(string $permission): bool
+    {
+        $mes = $this->listePermissions();
+
+        return in_array(Permissions::TOUT, $mes, true)
+            || in_array('tout', $mes, true)
+            || in_array(mb_strtolower($permission), $mes, true);
+    }
+
+    /** @param list<string> $permissions */
+    public function peutVoirUne(array $permissions): bool
+    {
+        foreach ($permissions as $p) {
+            if ($this->peutVoir($p)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Compte partenaire (troupe, photographe, limousine, prestation) : il voit seulement son planning.
+     * Règle de l'ancien `qp_est_partenaire()`, mais sur les permissions exactes (corrige QA R02 :
+     * `caisse_limousine` seul n'est plus pris pour un partenaire limousine).
+     */
+    public function estPartenaire(): bool
+    {
+        $mes = $this->listePermissions();
+        if ($mes === [] || in_array(Permissions::TOUT, $mes, true) || $this->estServeur()) {
+            return false;
+        }
+        if (in_array('salle', $mes, true) || in_array('dashboard', $mes, true)) {
+            return false;
+        }
+
+        return array_intersect(Permissions::SERVICES_PARTENAIRES, $mes) !== [];
+    }
+
+    /** Infos de l'employé lié : lien par id_utilisateur, puis par nom pour les anciens comptes. */
+    public function fichePersonnel(): ?Serveur
+    {
+        return $this->serveur ?? Serveur::where('nom', $this->nom)->first();
+    }
+
+    /**
+     * Nom court enregistré dans `reservations.ajoute_par` : la partie de l'e-mail avant @, avec une majuscule
+     * (ex. haythem@… → « Haythem »), comme l'ancienne application.
+     */
+    public function signature(): string
+    {
+        return ucfirst(explode('@', (string) $this->email)[0]);
+    }
+
+    /** Photo de profil (dossier uploads/avatars), ou null : on montre alors les initiales. */
+    public function urlAvatar(): ?string
+    {
+        $f = basename((string) $this->photo);
+
+        return $f !== '' && Storage::disk('avatars')->exists($f) ? asset('uploads/avatars/'.$f).'?v='.Storage::disk('avatars')->lastModified($f) : null;
+    }
+
+    /** Type du compte en clair (Administration, Serveur…). */
+    public function libelleRole(): string
+    {
+        return $this->estSuperAdmin() ? 'Super administrateur' : (config('queenpark.types_comptes.'.$this->role.'.label') ?? ucfirst((string) $this->role));
+    }
+
+    public function getInitialesAttribute(): string
+    {
+        $mots = preg_split('/\s+/', trim((string) $this->nom)) ?: [];
+
+        return mb_strtoupper(implode('', array_map(fn ($m) => mb_substr($m, 0, 1), array_slice($mots, 0, 2)))) ?: '?';
+    }
+}

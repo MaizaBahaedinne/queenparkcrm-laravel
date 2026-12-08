@@ -1,0 +1,305 @@
+<?php
+
+namespace App\Livewire\Equipe;
+
+use App\Exceptions\RegleMetier;
+use App\Models\Serveur;
+use App\Models\Utilisateur;
+use App\Services\Equipe\ComptesService;
+use App\Services\Equipe\PersonnelService;
+use App\Support\Permissions;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+/**
+ * Équipe & accès (ancien equipe.php) : deux vues sur une page.
+ *  - Personnel & serveurs (permission « service ») : fiches des employés et leur compte serveur ;
+ *  - Comptes & accès (permission « utilisateur », comptes admin) : comptes de connexion et pages autorisées.
+ */
+#[Title('Équipe & accès')]
+class Page extends Component
+{
+    use WithFileUploads;
+
+    #[Url]
+    public string $vue = '';
+
+    /** Personnel : serveurs | personnel. Comptes : un type de compte. */
+    #[Url(except: '')]
+    public string $onglet = '';
+
+    /** Formulaire ouvert : employe | compte, et la fiche / le compte modifié (null = ajout). */
+    #[Locked]
+    public ?string $formulaire = null;
+
+    #[Locked]
+    public ?int $editionId = null;
+
+    // Employé
+    public string $nom = '';
+
+    public string $poste = '';
+
+    public string $type_employe = 'serveur';
+
+    public string $type_acces = 'affecte';
+
+    public string $salaire = '';
+
+    public string $mot_de_passe = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $photo = null;
+
+    // Compte
+    public string $email = '';
+
+    public string $role = 'admin';
+
+    /** @var list<string> */
+    public array $pages = [];
+
+    public function mount(): void
+    {
+        abort_unless($this->peutPersonnel() || $this->peutComptes(), 403);
+        $this->choisirVue($this->vue);
+    }
+
+    private function moi(): Utilisateur
+    {
+        return Auth::user();
+    }
+
+    public function peutPersonnel(): bool
+    {
+        return $this->moi()->peutVoir('service');
+    }
+
+    /** Comme avant : permission « Comptes & accès » et un compte de l'administration. */
+    public function peutComptes(): bool
+    {
+        return $this->moi()->peutVoir('utilisateur') && in_array($this->moi()->role, ['admin', 'super_admin'], true);
+    }
+
+    public function choisirVue(string $vue): void
+    {
+        $vue = in_array($vue, ['personnel', 'acces'], true) ? $vue : ($this->peutPersonnel() ? 'personnel' : 'acces');
+        if ($vue === 'personnel' && ! $this->peutPersonnel()) {
+            $vue = 'acces';
+        }
+        if ($vue === 'acces' && ! $this->peutComptes()) {
+            $vue = 'personnel';
+        }
+        if ($vue !== $this->vue) {
+            $this->onglet = '';
+        }
+        $this->vue = $vue;
+        $valides = $vue === 'personnel' ? ['serveurs', 'personnel'] : array_keys(ComptesService::types());
+        $this->onglet = in_array($this->onglet, $valides, true) ? $this->onglet : $valides[0];
+        $this->fermer();
+    }
+
+    public function choisirOnglet(string $onglet): void
+    {
+        $valides = $this->vue === 'personnel' ? ['serveurs', 'personnel'] : array_keys(ComptesService::types());
+        $this->onglet = in_array($onglet, $valides, true) ? $onglet : $valides[0];
+    }
+
+    #[Computed]
+    public function chiffres(): array
+    {
+        return [
+            'serveurs' => Serveur::where(fn ($q) => $q->whereNull('type_employe')->orWhere('type_employe', '<>', 'personnel'))->count(),
+            'chefs' => Serveur::where('type_acces', 'permanent')->count(),
+            'salaries' => Serveur::where('type_employe', 'personnel')->count(),
+            'masse' => (float) Serveur::where('type_employe', 'personnel')->sum('salaire'),
+            'comptes' => Utilisateur::count(),
+        ];
+    }
+
+    #[Computed]
+    public function employes()
+    {
+        $emails = Utilisateur::pluck('email', 'id');
+
+        return Serveur::orderByRaw("type_acces = 'permanent' DESC")->orderBy('nom')->get()
+            ->each(fn ($e) => $e->setAttribute('email_compte', $e->id_utilisateur ? ($emails[$e->id_utilisateur] ?? null) : null))
+            ->groupBy(fn ($e) => $e->type_employe === 'personnel' ? 'personnel' : 'serveurs');
+    }
+
+    #[Computed]
+    public function comptes()
+    {
+        $types = ComptesService::types();
+
+        return Utilisateur::orderByRaw("role = 'super_admin' DESC")->orderBy('nom')->get()
+            ->groupBy(fn ($u) => array_key_exists((string) $u->role, $types) ? $u->role : 'admin');
+    }
+
+    // ───────────── Personnel ─────────────
+
+    public function nouvelEmploye(): void
+    {
+        abort_unless($this->peutPersonnel(), 403);
+        $this->fermer();
+        $this->formulaire = 'employe';
+        $this->type_employe = $this->onglet === 'personnel' ? 'personnel' : 'serveur';
+    }
+
+    public function modifierEmploye(int $id): void
+    {
+        abort_unless($this->peutPersonnel(), 403);
+        $e = Serveur::findOrFail($id);
+        $this->fermer();
+        $this->formulaire = 'employe';
+        $this->editionId = $e->id;
+        $this->nom = (string) $e->nom;
+        $this->poste = (string) $e->poste;
+        $this->type_employe = $e->type_employe === 'personnel' ? 'personnel' : 'serveur';
+        $this->type_acces = $e->type_acces === 'permanent' ? 'permanent' : 'affecte';
+        $this->salaire = $e->type_employe === 'personnel' ? (string) (float) $e->salaire : '';
+    }
+
+    public function enregistrerEmploye(PersonnelService $personnel): void
+    {
+        abort_unless($this->peutPersonnel() && $this->formulaire === 'employe', 403);
+        $ajout = $this->editionId === null;
+        $d = $this->validate([
+            'nom' => ['required', 'string', 'max:255'],
+            'poste' => [$ajout ? 'required' : 'nullable', Rule::in(array_keys(ComptesService::types()))],
+            'type_employe' => ['required', Rule::in(['serveur', 'personnel'])],
+            'type_acces' => ['required', Rule::in(['affecte', 'permanent'])],
+            'salaire' => [$this->type_employe === 'personnel' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:999999'],
+            'mot_de_passe' => [$ajout ? 'required' : 'nullable', 'string', 'min:'.ComptesService::MOT_DE_PASSE_MIN, 'max:255'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+        ], ['poste.required' => "Choisissez ce que fait l'employé (« Il fait quoi ? »).", 'photo.max' => 'Image trop volumineuse (5 Mo maximum).'],
+            ['poste' => 'il fait quoi', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès']);
+
+        try {
+            if ($ajout) {
+                [$e, $email] = $personnel->ajouter($d, $this->photo ?: null);
+                $message = "« {$e->nom} » est ajouté. Son compte pour se connecter : $email (avec le mot de passe choisi).";
+            } else {
+                $e = $personnel->modifier(Serveur::findOrFail($this->editionId), $d, $this->photo ?: null);
+                $message = "« {$e->nom} » est modifié.".($d['mot_de_passe'] ? ' Nouveau mot de passe enregistré.' : '');
+            }
+        } catch (RegleMetier $ex) {
+            $this->addError($ex->champ === 'general' ? 'nom' : $ex->champ, $ex->getMessage());
+
+            return;
+        }
+        $this->onglet = $e->type_employe === 'personnel' ? 'personnel' : 'serveurs';
+        $this->apres($message);
+    }
+
+    public function supprimerEmploye(int $id, PersonnelService $personnel): void
+    {
+        abort_unless($this->peutPersonnel(), 403);
+        $e = Serveur::findOrFail($id);
+        $personnel->supprimer($e, $this->moi());
+        $this->apres("« {$e->nom} » est supprimé, avec son compte.");
+    }
+
+    // ───────────── Comptes ─────────────
+
+    public function nouveauCompte(): void
+    {
+        abort_unless($this->peutComptes(), 403);
+        $this->fermer();
+        $this->formulaire = 'compte';
+        $this->role = array_key_exists($this->onglet, ComptesService::types()) ? $this->onglet : 'admin';
+        $this->pages = ComptesService::types()[$this->role]['defaut'];
+    }
+
+    public function modifierCompte(int $id): void
+    {
+        abort_unless($this->peutComptes(), 403);
+        $u = Utilisateur::findOrFail($id);
+        abort_if($u->estSuperAdmin(), 403);
+        $this->fermer();
+        $this->formulaire = 'compte';
+        $this->editionId = $u->id;
+        $this->nom = (string) $u->nom;
+        $this->email = (string) $u->email;
+        $this->role = ComptesService::roleValide($u->role);
+        $this->pages = array_values(array_intersect(Permissions::cles(), Permissions::analyser($u->autorisations)));
+    }
+
+    /** Nouveau type de compte : on coche les pages proposées pour ce type. */
+    public function updatedRole(): void
+    {
+        $this->role = ComptesService::roleValide($this->role);
+        $this->pages = ComptesService::types()[$this->role]['defaut'];
+    }
+
+    public function enregistrerCompte(ComptesService $comptes): void
+    {
+        abort_unless($this->peutComptes() && $this->formulaire === 'compte', 403);
+        $ajout = $this->editionId === null;
+        $d = $this->validate([
+            'nom' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'mot_de_passe' => [$ajout ? 'required' : 'nullable', 'string', 'min:'.ComptesService::MOT_DE_PASSE_MIN, 'max:255'],
+            'role' => ['required', Rule::in(array_keys(ComptesService::types()))],
+            'pages' => ['array'],
+            'pages.*' => [Rule::in(Permissions::cles())],
+        ], [], ['mot_de_passe' => 'mot de passe', 'role' => 'type de compte', 'email' => 'e-mail']);
+
+        try {
+            if ($ajout) {
+                $u = $comptes->creer($d);
+                $message = "Le compte « {$u->nom} » est créé.".($u->estServeur() ? " Il est aussi ajouté à l'équipe des serveurs." : '');
+            } else {
+                $u = $comptes->modifier(Utilisateur::findOrFail($this->editionId), $d, $this->moi());
+                $message = "Le compte « {$u->nom} » est modifié.".($d['mot_de_passe'] ? ' Nouveau mot de passe enregistré.' : '');
+            }
+        } catch (RegleMetier $ex) {
+            $this->addError($ex->champ === 'general' ? 'nom' : $ex->champ, $ex->getMessage());
+
+            return;
+        }
+        $this->onglet = ComptesService::roleValide($u->role);
+        $this->apres($message);
+    }
+
+    public function supprimerCompte(int $id, ComptesService $comptes): void
+    {
+        abort_unless($this->peutComptes(), 403);
+        $u = Utilisateur::findOrFail($id);
+        try {
+            $comptes->supprimer($u, $this->moi());
+        } catch (RegleMetier $ex) {
+            session()->flash('erreur', $ex->getMessage());
+
+            return;
+        }
+        $this->apres("Le compte « {$u->nom} » est supprimé.");
+    }
+
+    // ─────────────
+
+    public function fermer(): void
+    {
+        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'photo', 'email', 'role', 'pages');
+        $this->resetValidation();
+    }
+
+    private function apres(string $message): void
+    {
+        $this->fermer();
+        unset($this->employes, $this->comptes, $this->chiffres);
+        session()->flash('succes', $message);
+    }
+
+    public function render()
+    {
+        return view('livewire.equipe.page');
+    }
+}
