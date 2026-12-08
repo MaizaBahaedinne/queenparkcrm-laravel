@@ -29,19 +29,22 @@ final class Permissions
         'whatsapp' => 'WhatsApp',
         'messages' => 'Messages clients',
         'statistiques' => 'Statistiques',
+        'crm' => 'CRM / Prospects',
     ];
 
     /** Les pages à cocher dans « Comptes & accès », rangées par thème : clé => [libellé, icône]. */
     public const GROUPES = [
-        'Général' => ['dashboard' => ['Tableau de bord', 'bi-speedometer2'], 'statistiques' => ['Statistiques', 'bi-bar-chart-line']],
-        'Réservations' => [
+        'Général' => ['dashboard' => ['Tableau de bord', 'bi-speedometer2']],
+        'CRM' => ['crm' => ['Prospects', 'bi-person-plus'], 'pre_reservation' => ['Pré-réservations (devis)', 'bi-hourglass-split']],
+        'Réservation' => [
             'salle' => ['Salles', 'bi-building'], 'limousine' => ['Limousine', 'bi-car-front'], 'troupe' => ['Troupes', 'bi-music-note-beamed'],
-            'prestation' => ['Prestations', 'bi-mic'], 'photographe' => ['Photographes', 'bi-camera'],
-            'pre_reservation' => ['Pré-réservations', 'bi-hourglass-split'], 'annulation' => ['Annulations', 'bi-x-circle'],
+            'prestation' => ['Prestations', 'bi-mic'], 'photographe' => ['Photographes', 'bi-camera'], 'annulation' => ['Annulations', 'bi-x-circle'],
         ],
-        'Argent' => ['revenu' => ['Revenus', 'bi-graph-up-arrow'], 'comptabilite' => ['Salaires', 'bi-wallet2'], 'caisse_limousine' => ['Caisse limousine', 'bi-cash-coin']],
-        'Clients' => ['messages' => ['Messages clients', 'bi-chat-dots'], 'whatsapp' => ['WhatsApp', 'bi-whatsapp'], 'satisfaction' => ['Satisfaction', 'bi-star']],
-        'Réglages' => ['artiste' => ['Tarifs & artistes', 'bi-tags'], 'service' => ['Personnel', 'bi-person-vcard'], 'utilisateur' => ['Comptes & accès', 'bi-shield-lock']],
+        'Finance' => ['revenu' => ['Revenus', 'bi-graph-up-arrow'], 'caisse_limousine' => ['Caisse limousine', 'bi-cash-coin'], 'artiste' => ['Tarifs & artistes', 'bi-tags']],
+        'Statistique' => ['statistiques' => ['Statistiques', 'bi-bar-chart-line'], 'satisfaction' => ['Satisfaction', 'bi-star']],
+        'Communication' => ['messages' => ['Messages clients', 'bi-chat-dots'], 'whatsapp' => ['WhatsApp & SMS', 'bi-whatsapp']],
+        'Ressources humaines' => ['service' => ['Personnel', 'bi-person-vcard'], 'comptabilite' => ['Salaires', 'bi-wallet2']],
+        'Administration' => ['utilisateur' => ['Comptes & accès', 'bi-shield-lock']],
     ];
 
     public const SERVICES_PARTENAIRES = ['photographe', 'troupe', 'limousine', 'prestation'];

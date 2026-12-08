@@ -36,7 +36,7 @@ class AccueilController extends Controller
             return redirect()->route('module', 'espace_partenaire');
         }
 
-        $premier = array_key_first(Modules::visibles($utilisateur));
+        $premier = Modules::premier($utilisateur);
 
         return $premier
             ? redirect()->to(Modules::url($premier))

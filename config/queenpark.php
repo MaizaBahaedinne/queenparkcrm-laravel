@@ -151,24 +151,49 @@ return [
         'tiktok' => 'https://www.tiktok.com/@queenparktunisie?lang=fr',
     ],
 
+    // Menu du personnel : un lien par page. « route » null = pas encore développé (« bientôt »).
+    // « parametres » : paramètres de l'adresse ; « roles » : réservé à ces types de compte.
     'modules' => [
         'dashboard' => ['label' => 'Tableau de bord', 'icone' => 'bi-grid-1x2-fill', 'permission' => 'dashboard', 'route' => 'tableau-de-bord', 'ancien' => 'index.php?page=dashboard'],
+        // CRM
+        'prospects' => ['label' => 'Prospects', 'icone' => 'bi-person-plus-fill', 'permission' => 'crm', 'route' => null, 'ancien' => null],
+        'pre_reservations' => ['label' => 'Pré-réservations (devis)', 'icone' => 'bi-hourglass-split', 'permission' => 'pre_reservation', 'route' => 'pre-reservations', 'ancien' => 'index.php?page=pre_reservations'],
+        // Réservation
         'salles' => ['label' => 'Salles', 'icone' => 'bi-building', 'permission' => 'salle', 'route' => 'salles', 'ancien' => 'index.php?page=salles'],
         'limousine' => ['label' => 'Limousine', 'icone' => 'bi-car-front-fill', 'permission' => 'limousine', 'route' => 'limousine', 'ancien' => 'index.php?page=limousine'],
-        'caisse_limousine' => ['label' => 'Caisse limousine', 'icone' => 'bi-wallet2', 'permission' => 'caisse_limousine', 'route' => 'limousine.caisse', 'ancien' => 'index.php?page=caisse_limousine'],
         'troupe' => ['label' => 'Troupe', 'icone' => 'bi-music-note-beamed', 'permission' => 'troupe', 'route' => 'troupe', 'ancien' => 'index.php?page=troupe'],
         'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'permission' => 'prestation', 'route' => 'prestation', 'ancien' => 'index.php?page=prestation'],
         'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'permission' => 'photographe', 'route' => 'photographe', 'ancien' => 'index.php?page=photographe'],
         'annulations' => ['label' => 'Annulations', 'icone' => 'bi-x-octagon', 'permission' => 'annulation', 'route' => 'annulations', 'ancien' => 'index.php?page=annulations'],
-        'pre_reservations' => ['label' => 'Pré-réservations', 'icone' => 'bi-hourglass-split', 'permission' => 'pre_reservation', 'route' => 'pre-reservations', 'ancien' => 'index.php?page=pre_reservations'],
+        // Finance
         'revenus' => ['label' => 'Revenus', 'icone' => 'bi-cash-stack', 'permission' => 'revenu', 'route' => 'revenus', 'ancien' => 'index.php?page=revenus'],
-        'statistiques' => ['label' => 'Statistiques', 'icone' => 'bi-bar-chart-fill', 'permission' => 'statistiques', 'route' => 'statistiques', 'ancien' => 'statistiques_services.php'],
+        'caisse_limousine' => ['label' => 'Caisse limousine', 'icone' => 'bi-wallet2', 'permission' => 'caisse_limousine', 'route' => 'limousine.caisse', 'ancien' => 'index.php?page=caisse_limousine'],
+        'artistes' => ['label' => 'Tarifs & artistes', 'icone' => 'bi-tags-fill', 'permission' => 'artiste', 'route' => 'tarifs', 'ancien' => 'index.php?page=artistes'],
+        // Statistique
+        'statistiques' => ['label' => 'Statistiques des services', 'icone' => 'bi-bar-chart-fill', 'permission' => 'statistiques', 'route' => 'statistiques', 'ancien' => 'statistiques_services.php'],
+        'satisfaction' => ['label' => 'Satisfaction', 'icone' => 'bi-star-fill', 'permission' => 'satisfaction', 'route' => 'satisfaction', 'ancien' => 'index.php?page=satisfaction'],
+        // Communication
         'messages' => ['label' => 'Messages clients', 'icone' => 'bi-chat-heart', 'permission' => 'messages', 'route' => 'messages', 'ancien' => 'messages_clients.php'],
         'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp', 'permission' => 'whatsapp', 'route' => 'whatsapp', 'ancien' => 'whatsapp.php'],
-        'artistes' => ['label' => 'Tarifs & artistes', 'icone' => 'bi-tags-fill', 'permission' => 'artiste', 'route' => 'tarifs', 'ancien' => 'index.php?page=artistes'],
-        'satisfaction' => ['label' => 'Satisfaction', 'icone' => 'bi-star-fill', 'permission' => 'satisfaction', 'route' => 'satisfaction', 'ancien' => 'index.php?page=satisfaction'],
+        'sms' => ['label' => 'SMS', 'icone' => 'bi-chat-left-text-fill', 'permission' => 'whatsapp', 'route' => 'sms', 'ancien' => 'sms.php'],
+        // Ressources humaines
+        'equipe' => ['label' => 'Équipe', 'icone' => 'bi-people-fill', 'permission' => 'service', 'route' => 'equipe', 'parametres' => ['vue' => 'personnel'], 'ancien' => 'index.php?page=equipe'],
         'comptabilite' => ['label' => 'Salaires', 'icone' => 'bi-wallet-fill', 'permission' => 'comptabilite', 'route' => 'salaires', 'ancien' => 'index.php?page=comptabilite'],
-        'equipe' => ['label' => 'Équipe & accès', 'icone' => 'bi-people-fill', 'permission' => ['service', 'utilisateur'], 'route' => 'equipe', 'ancien' => 'index.php?page=equipe'],
+        // Administration
+        'comptes' => ['label' => 'Comptes & accès', 'icone' => 'bi-shield-lock-fill', 'permission' => 'utilisateur', 'roles' => ['admin', 'super_admin'], 'route' => 'equipe', 'parametres' => ['vue' => 'acces'], 'ancien' => 'index.php?page=utilisateurs'],
+        'connexion_whatsapp' => ['label' => 'Connexion WhatsApp', 'icone' => 'bi-qr-code', 'permission' => 'whatsapp', 'roles' => ['admin', 'super_admin'], 'route' => 'whatsapp.connexion', 'ancien' => 'whatsapp_connexion.php'],
+        'connexion_sms' => ['label' => 'Connexion SMS', 'icone' => 'bi-phone-vibrate', 'permission' => 'whatsapp', 'roles' => ['admin', 'super_admin'], 'route' => 'sms.connexion', 'ancien' => 'sms_connexion.php'],
+    ],
+
+    // Groupes du menu (sous-menus), dans l'ordre. Les modules hors groupe (tableau de bord) restent en haut.
+    'menu' => [
+        'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'pre_reservations']],
+        'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
+        'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
+        'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
+        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'whatsapp', 'sms']],
+        'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],
+        'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'connexion_whatsapp', 'connexion_sms']],
     ],
 
 ];

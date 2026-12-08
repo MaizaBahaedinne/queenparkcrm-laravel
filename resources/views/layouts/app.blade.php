@@ -1,7 +1,7 @@
 @php
     use App\Support\Modules;
     $utilisateur = auth()->user();
-    $menu = Modules::visibles($utilisateur);
+    $menu = Modules::menu($utilisateur);
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -33,26 +33,30 @@
             </a>
         </div>
 
-        <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Menu principal">
-            @foreach ($menu as $cle => $module)
-                @php
-                    $url = Modules::url($cle);
-                    $actif = ($module['route'] && request()->routeIs($module['route'])) || request()->route('module') === $cle;
-                @endphp
-                <a href="{{ $url }}" wire:navigate @class([
-                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
-                    'bg-white text-qp-800 shadow-sm' => $actif,
-                    'text-qp-100 hover:bg-white/10 hover:text-white' => ! $actif,
-                ]) @if ($actif) aria-current="page" @endif>
-                    <i class="bi {{ $module['icone'] }} text-base"></i>
-                    <span class="flex-1">{{ $module['label'] }}</span>
-                    @if ($cle === 'messages' && $module['route'] && ($nbMessages = \App\Services\Messages\MessagesClientsService::nombreNonLus()))
-                        <span class="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-qp-900" title="Messages non lus">{{ $nbMessages }}</span>
-                    @endif
-                    @unless ($module['route'])
-                        <span class="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide {{ $actif ? 'text-qp-700 bg-qp-100' : 'text-qp-100' }}" title="Pas encore migré">bientôt</span>
-                    @endunless
-                </a>
+        <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menu principal">
+            @foreach ($menu as $groupe)
+                @if ($groupe['label'] === null)
+                    @foreach ($groupe['modules'] as $cle => $module)
+                        @include('layouts.partials.lien-menu', ['cle' => $cle, 'module' => $module, 'sousMenu' => false])
+                    @endforeach
+                @else
+                    @php $groupeActif = collect(array_keys($groupe['modules']))->contains(fn ($c) => Modules::actif($c)); @endphp
+                    <div x-data="{ ouvert: $persist(false).as('qp-menu-{{ $groupe['cle'] }}') }" x-init="@js($groupeActif) && (ouvert = true)" wire:key="menu-{{ $groupe['cle'] }}">
+                        <button type="button" @click="ouvert = ! ouvert" :aria-expanded="ouvert" aria-controls="sous-menu-{{ $groupe['cle'] }}" @class([
+                            'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition hover:bg-white/10',
+                            'text-white' => $groupeActif, 'text-qp-100' => ! $groupeActif,
+                        ])>
+                            <i class="bi {{ $groupe['icone'] }} text-base"></i>
+                            <span class="flex-1">{{ $groupe['label'] }}</span>
+                            <i class="bi bi-chevron-down text-xs transition-transform" :class="ouvert && 'rotate-180'"></i>
+                        </button>
+                        <div id="sous-menu-{{ $groupe['cle'] }}" x-show="ouvert" x-collapse @if (! $groupeActif) x-cloak @endif class="mt-0.5 space-y-0.5 border-l border-white/15 ms-5 ps-2">
+                            @foreach ($groupe['modules'] as $cle => $module)
+                                @include('layouts.partials.lien-menu', ['cle' => $cle, 'module' => $module, 'sousMenu' => true])
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             @endforeach
         </nav>
 
