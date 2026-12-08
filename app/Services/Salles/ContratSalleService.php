@@ -164,6 +164,7 @@ class ContratSalleService
             'telephone2' => $d['telephone2'] ?? null,
             'telephone3' => $preContrat ? null : ($d['telephone3'] ?? null),
             'whatsapp' => $d['whatsapp'] ?? null,
+            'email' => filled($d['email'] ?? null) ? mb_strtolower(trim($d['email'])) : null,
             'prix_total' => $prix,
             'avance' => $avance,
             'reste' => max(0, round($prix - $avance, 3)),
@@ -255,7 +256,7 @@ class ContratSalleService
         $champs = [
             'nom_client' => 'Nom', 'prenom_client' => 'Prénom', 'cin' => 'CIN', 'date_delivrance' => 'Délivrée le',
             'telephone' => 'Téléphone 1', 'telephone2' => 'Téléphone 2', 'telephone3' => 'Téléphone 3',
-            'whatsapp' => 'WhatsApp', 'adresse' => 'Adresse', 'wilaya' => 'Wilaya',
+            'whatsapp' => 'WhatsApp', 'email' => 'E-mail', 'adresse' => 'Adresse', 'wilaya' => 'Wilaya',
         ];
         $ancien = $nouveau = [];
         foreach ($champs as $champ => $label) {

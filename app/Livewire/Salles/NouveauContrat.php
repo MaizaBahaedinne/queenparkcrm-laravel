@@ -74,6 +74,7 @@ class NouveauContrat extends Component
         $this->nom_client = (string) $p->nom;
         $this->prenom_client = (string) $p->prenom;
         $this->wilaya = (string) $p->wilaya;
+        $this->email = (string) $p->email;
         $this->source_client = (string) $p->source;
         $this->type_evenement = (string) $p->type_evenement;
         $this->nombre_invites = $p->nombre_invites;

@@ -53,6 +53,21 @@ class Connexion extends Component
         $this->categories = array_map(fn ($v) => (bool) $v, array_intersect_key($c['categories'], Sms::CATEGORIES));
     }
 
+    /** Remplit l'adresse et les options pour TunisieSMS ; il reste le code à coller, puis Enregistrer. */
+    public function tunisieSms(): void
+    {
+        $this->authorize('connexions');
+        $t = Sms::TUNISIESMS;
+        $this->url = $t['url'];
+        $this->methode = $t['methode'];
+        $this->corps = $t['corps'];
+        $this->entete = $t['entete'];
+        $this->formatTel = $t['format_tel'];
+        $this->succes = $t['succes'];
+        $this->resetValidation();
+        session()->now('succes', "Réglages TunisieSMS remplis. Collez le code (clé API) si besoin, vérifiez le nom d'expéditeur, puis Enregistrer.");
+    }
+
     public function enregistrer(): void
     {
         $this->authorize('connexions');

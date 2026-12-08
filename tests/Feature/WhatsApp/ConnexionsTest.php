@@ -72,6 +72,24 @@ class ConnexionsTest extends TestCase
         $this->assertSame('SECRET42', Sms::reglages()['cle']);
     }
 
+    public function test_tunisiesms_reglages_tout_prets_et_codes_de_reponse(): void
+    {
+        $ok = '<?xml version="1.0" encoding="UTF-8" ?><response><status><status_code>200</status_code><status_msg>ok</status_msg><message_id>77</message_id></status></response>';
+        $refus = '<?xml version="1.0" encoding="UTF-8" ?><response><status><status_code>442</status_code><status_msg>sender</status_msg></status></response>';
+        Http::fake(['app.tunisiesms.tn/*' => Http::sequence()->push($ok)->push($refus)]);
+
+        $t = Livewire::actingAs($this->admin)->test(ConnexionSms::class)
+            ->call('tunisieSms')->assertSet('url', Sms::TUNISIESMS['url'])->assertSet('methode', 'GET')
+            ->set('cle', 'Ab/c+d=')->set('expediteur', 'Queen park')->call('enregistrer')->assertHasNoErrors();
+
+        $t->set('telTest', '22 123 456')->call('tester')->assertSee('SMS de test envoyé à +21622123456');
+        Http::assertSent(fn (Request $q) => str_starts_with($q->url(), 'https://app.tunisiesms.tn/Api/Api.aspx?fct=sms&key=Ab%2Fc%2Bd%3D&mobile=21622123456&sms=Queen%20Park')
+            && str_ends_with($q->url(), '&sender=Queen%20park'));
+
+        // HTTP 200 mais code 442 : c'est un refus, expliqué en clair
+        $t->call('tester')->assertSee("Refusé par le fournisseur (code 442) : nom d'expéditeur non autorisé");
+    }
+
     public function test_page_sms_envoi_a_la_main_et_par_lot(): void
     {
         Http::fake(['sms.test/*' => Http::response('OK')]);

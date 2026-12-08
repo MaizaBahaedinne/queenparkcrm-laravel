@@ -54,6 +54,11 @@
                 <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                     <dt class="text-gray-500">Téléphone</dt>
                     <dd><a href="tel:{{ preg_replace('/[^\d+]/', '', $p->telephone) }}" class="font-semibold text-qp-800 hover:underline">{{ $p->telephone }}</a>@if ($p->telephone2)<br><a href="tel:{{ preg_replace('/[^\d+]/', '', $p->telephone2) }}" class="text-qp-800 hover:underline">{{ $p->telephone2 }}</a>@endif</dd>
+                    @if ($p->email)
+                        <dt class="text-gray-500">E-mail</dt>
+                        <dd class="break-all">{{ $p->email }}
+                            @can('email')<a href="{{ route('emails', ['prospect' => $p->id]) }}" wire:navigate class="ms-1 whitespace-nowrap font-semibold text-qp-700 hover:underline"><i class="bi bi-envelope"></i> Écrire</a>@endcan</dd>
+                    @endif
                     <dt class="text-gray-500">Source</dt><dd>{{ $p->source ?: '—' }}</dd>
                     <dt class="text-gray-500">Wilaya</dt><dd>{{ $p->wilaya ?: '—' }}</dd>
                     <dt class="text-gray-500">Événement</dt><dd>{{ $p->type_evenement ?: '—' }}</dd>

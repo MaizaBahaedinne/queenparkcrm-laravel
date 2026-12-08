@@ -25,6 +25,11 @@
                         <input id="p-tel2" wire:model="f.telephone2" type="tel" class="qp-champ">
                         @error('f.telephone2') <p class="qp-erreur">{{ $message }}</p> @enderror
                     </div>
+                    <div class="sm:col-span-2">
+                        <label for="p-email" class="qp-label">E-mail <span class="font-normal text-gray-400">(facultatif)</span></label>
+                        <input id="p-email" wire:model="f.email" type="email" class="qp-champ" maxlength="150" placeholder="nom@exemple.com" autocomplete="off">
+                        @error('f.email') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    </div>
                     <div>
                         <label for="p-source" class="qp-label">Source (d'où vient-il ?)</label>
                         <select id="p-source" wire:model="f.source" class="qp-champ">

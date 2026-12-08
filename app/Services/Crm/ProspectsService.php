@@ -89,6 +89,17 @@ class ProspectsService
         return $gagnes->count();
     }
 
+    /** Un e-mail envoyé depuis la page E-mails : noté dans les échanges ; un prospect « nouveau » passe à « contacté ». */
+    public function noterEmail(Prospect $p, string $sujet, Utilisateur $u): void
+    {
+        DB::transaction(function () use ($p, $sujet, $u) {
+            $this->noter($p, 'email', 'E-mail envoyé : « '.$sujet.' ».', $u);
+            if ($p->statut === 'nouveau') {
+                $this->changerStatut($p, 'contacte', null, $u);
+            }
+        });
+    }
+
     private function noter(Prospect $p, string $type, string $texte, Utilisateur $u): ProspectEchange
     {
         return ProspectEchange::create(['id_prospect' => $p->id, 'type' => $type, 'texte' => mb_substr($texte, 0, 2000), 'par' => $this->par($u)]);

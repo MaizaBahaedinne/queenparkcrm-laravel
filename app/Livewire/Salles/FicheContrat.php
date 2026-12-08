@@ -148,6 +148,7 @@ class FicheContrat extends Component
         $this->client = [
             'nom_client' => (string) $c->nom_client, 'prenom_client' => (string) $c->prenom_client, 'cin' => (string) $c->cin,
             'date_delivrance' => (string) $c->date_delivrance?->toDateString(), 'adresse' => (string) $c->adresse, 'wilaya' => (string) $c->wilaya,
+            'email' => (string) $c->email,
         ];
         foreach ([1 => 'telephone', 2 => 'telephone2', 3 => 'telephone3'] as $i => $champ) {
             [$numero, $nom] = Telephone::decouper($c->{$champ});
@@ -169,6 +170,7 @@ class FicheContrat extends Component
             'client.date_delivrance' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'client.adresse' => ['nullable', 'string', 'max:500'],
             'client.wilaya' => ['nullable', Rule::in(config('queenpark.wilayas'))],
+            'client.email' => ['nullable', 'email', 'max:150'],
             'telephones.1.numero' => ['required', 'string', 'max:20'],
             'telephones.1.nom' => ['nullable', 'string', 'max:40'],
             'telephones.2.numero' => ['nullable', 'string', 'max:20'],
@@ -176,7 +178,8 @@ class FicheContrat extends Component
             'telephones.3.numero' => ['nullable', 'string', 'max:20'],
             'telephones.3.nom' => ['nullable', 'string', 'max:40'],
             'whatsapp_pays' => ['required', Rule::in(array_column(config('pays'), 0))],
-        ], [], ['client.nom_client' => 'nom', 'client.prenom_client' => 'prénom', 'client.cin' => 'CIN', 'telephones.1.numero' => 'téléphone 1']);
+        ], [], ['client.nom_client' => 'nom', 'client.prenom_client' => 'prénom', 'client.cin' => 'CIN', 'client.email' => 'e-mail', 'telephones.1.numero' => 'téléphone 1']);
+        $d['client']['email'] = filled($d['client']['email'] ?? null) ? mb_strtolower(trim($d['client']['email'])) : null;
 
         try {
             $whatsapp = Telephone::whatsapp($this->whatsapp_numero, $this->whatsapp_pays);

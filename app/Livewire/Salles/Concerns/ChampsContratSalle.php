@@ -48,6 +48,8 @@ trait ChampsContratSalle
 
     public string $whatsapp_numero = '';
 
+    public string $email = '';
+
     // Prix
     public string $prix_total = '';
 
@@ -118,6 +120,7 @@ trait ChampsContratSalle
             'telephones.2.numero' => ['nullable', 'string', 'max:20'],
             'telephones.2.nom' => ['nullable', 'string', 'max:40'],
             'whatsapp_pays' => ['required', Rule::in(array_column(config('pays'), 0))],
+            'email' => ['nullable', 'email', 'max:150'],
             'prix_total' => ['required', 'numeric', 'min:0', 'max:9999999'],
         ];
 
@@ -146,7 +149,7 @@ trait ChampsContratSalle
             'nom_client' => 'nom', 'prenom_client' => 'prénom', 'cin' => 'CIN', 'date_delivrance' => 'date de délivrance',
             'telephones.1.numero' => 'téléphone 1', 'telephones.1.nom' => 'à qui (téléphone 1)', 'prix_total' => 'prix total',
             'avance' => 'avance', 'date_limite' => 'date limite', 'wilaya' => 'wilaya', 'adresse' => 'adresse',
-            'service_id' => 'salle', 'date_reservation' => 'date', 'heure_debut' => 'heure de début', 'heure_fin' => 'heure de fin',
+            'service_id' => 'salle', 'email' => 'e-mail', 'date_reservation' => 'date', 'heure_debut' => 'heure de début', 'heure_fin' => 'heure de fin',
         ];
     }
 

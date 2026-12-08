@@ -45,5 +45,6 @@
             <x-qp.telephone :index="3" label="Téléphone 3" exemple="Le père" />
         @endunless
         <x-qp.whatsapp />
+        <x-qp.email />
     </div>
 </x-qp.section>

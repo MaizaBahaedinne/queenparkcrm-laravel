@@ -16,6 +16,7 @@ use App\Http\Controllers\ServicesLies\ImpressionController as ImpressionServices
 use App\Livewire\Annulations;
 use App\Livewire\Client;
 use App\Livewire\Crm;
+use App\Livewire\Emails;
 use App\Livewire\Equipe;
 use App\Livewire\Limousine;
 use App\Livewire\Messages;
@@ -125,6 +126,8 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/whatsapp/connexion', WhatsApp\Connexion::class)->middleware('can:connexions')->name('whatsapp.connexion');
     Route::livewire('/sms', Sms\Page::class)->middleware('can:whatsapp')->name('sms');
     Route::livewire('/sms/connexion', Sms\Connexion::class)->middleware('can:connexions')->name('sms.connexion');
+    Route::livewire('/emails', Emails\Page::class)->middleware('can:email')->name('emails');
+    Route::livewire('/emails/connexion', Emails\Connexion::class)->middleware('can:connexions')->name('emails.connexion');
 
     // Espace des serveurs (comptes « serveur ») : leurs soirées, entrées / sorties, évaluation & décharge
     Route::prefix('serveur')->name('serveur.')->group(function () {

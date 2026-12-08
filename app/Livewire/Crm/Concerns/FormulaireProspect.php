@@ -26,6 +26,7 @@ trait FormulaireProspect
         $this->resetErrorBag();
         $this->f = [
             'nom' => $p->nom ?? '', 'prenom' => $p->prenom ?? '', 'telephone' => $p->telephone ?? '', 'telephone2' => $p->telephone2 ?? '',
+            'email' => $p->email ?? '',
             'source' => $p->source ?? '', 'wilaya' => $p->wilaya ?? '', 'type_evenement' => $p->type_evenement ?? '',
             'date_souhaitee' => $p?->date_souhaitee?->toDateString() ?? '', 'id_salle' => (string) ($p->id_salle ?? ''),
             'nombre_invites' => (string) ($p->nombre_invites ?? ''), 'budget' => $p?->budget !== null ? (string) (float) $p->budget : '',
@@ -47,6 +48,7 @@ trait FormulaireProspect
             'f.prenom' => ['nullable', 'string', 'max:100'],
             'f.telephone' => ['required', 'string', 'max:40', 'regex:/^\+?[\d\s.\-]{8,}$/'],
             'f.telephone2' => ['nullable', 'string', 'max:40', 'regex:/^\+?[\d\s.\-]{8,}$/'],
+            'f.email' => ['nullable', 'email', 'max:150'],
             'f.source' => ['nullable', 'string', 'max:100'],
             'f.wilaya' => ['nullable', Rule::in(config('queenpark.wilayas'))],
             'f.type_evenement' => ['nullable', 'string', 'max:50'],
@@ -60,10 +62,11 @@ trait FormulaireProspect
             'f.telephone.regex' => 'Numéro invalide (au moins 8 chiffres).',
             'f.telephone2.regex' => 'Numéro invalide (au moins 8 chiffres).',
         ], [
-            'f.nom' => 'nom', 'f.telephone' => 'téléphone', 'f.telephone2' => 'téléphone 2', 'f.date_souhaitee' => 'date souhaitée',
+            'f.nom' => 'nom', 'f.telephone' => 'téléphone', 'f.telephone2' => 'téléphone 2', 'f.email' => 'e-mail', 'f.date_souhaitee' => 'date souhaitée',
             'f.nombre_invites' => "nombre d'invités", 'f.budget' => 'budget', 'f.date_relance' => 'date de relance', 'f.id_salle' => 'salle',
         ])['f'];
         $donnees = array_map(fn ($x) => $x === '' ? null : $x, $v);
+        $donnees['email'] = $donnees['email'] ? mb_strtolower($donnees['email']) : null;
 
         $prospect = app(ProspectsService::class)->enregistrer($donnees, $p, $this->utilisateur());
         $this->formulaireOuvert = false;

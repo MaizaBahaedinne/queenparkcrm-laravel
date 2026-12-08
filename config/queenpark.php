@@ -171,6 +171,7 @@ return [
             'appel' => ['label' => 'Appel', 'icone' => 'bi-telephone-fill'],
             'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp'],
             'visite' => ['label' => 'Visite', 'icone' => 'bi-geo-alt-fill'],
+            'email' => ['label' => 'E-mail', 'icone' => 'bi-envelope-fill'],
             'note' => ['label' => 'Note', 'icone' => 'bi-journal-text'],
             'statut' => ['label' => 'Statut', 'icone' => 'bi-arrow-right-circle'],
         ],
@@ -203,6 +204,7 @@ return [
         'messages' => ['label' => 'Messages clients', 'icone' => 'bi-chat-heart', 'permission' => 'messages', 'route' => 'messages', 'ancien' => 'messages_clients.php'],
         'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp', 'permission' => 'whatsapp', 'route' => 'whatsapp', 'ancien' => 'whatsapp.php'],
         'sms' => ['label' => 'SMS', 'icone' => 'bi-chat-left-text-fill', 'permission' => 'whatsapp', 'route' => 'sms', 'ancien' => 'sms.php'],
+        'emails' => ['label' => 'E-mails', 'icone' => 'bi-envelope-fill', 'permission' => 'email', 'route' => 'emails'],
         // Ressources humaines
         'equipe' => ['label' => 'Équipe', 'icone' => 'bi-people-fill', 'permission' => 'service', 'route' => 'equipe', 'parametres' => ['vue' => 'personnel'], 'ancien' => 'index.php?page=equipe'],
         'comptabilite' => ['label' => 'Salaires', 'icone' => 'bi-wallet-fill', 'permission' => 'comptabilite', 'route' => 'salaires', 'ancien' => 'index.php?page=comptabilite'],
@@ -210,6 +212,7 @@ return [
         'comptes' => ['label' => 'Comptes & accès', 'icone' => 'bi-shield-lock-fill', 'permission' => 'utilisateur', 'roles' => ['admin', 'super_admin'], 'route' => 'equipe', 'parametres' => ['vue' => 'acces'], 'ancien' => 'index.php?page=utilisateurs'],
         'connexion_whatsapp' => ['label' => 'Connexion WhatsApp', 'icone' => 'bi-qr-code', 'permission' => 'whatsapp', 'roles' => ['admin', 'super_admin'], 'route' => 'whatsapp.connexion', 'ancien' => 'whatsapp_connexion.php'],
         'connexion_sms' => ['label' => 'Connexion SMS', 'icone' => 'bi-phone-vibrate', 'permission' => 'whatsapp', 'roles' => ['admin', 'super_admin'], 'route' => 'sms.connexion', 'ancien' => 'sms_connexion.php'],
+        'connexion_email' => ['label' => 'Connexion e-mail', 'icone' => 'bi-envelope-at-fill', 'permission' => 'email', 'roles' => ['admin', 'super_admin'], 'route' => 'emails.connexion'],
     ],
 
     // Groupes du menu (sous-menus), dans l'ordre. Les modules hors groupe (tableau de bord) restent en haut.
@@ -218,9 +221,9 @@ return [
         'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
-        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'whatsapp', 'sms']],
+        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'whatsapp', 'sms', 'emails']],
         'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],
-        'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'connexion_whatsapp', 'connexion_sms']],
+        'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'connexion_whatsapp', 'connexion_sms', 'connexion_email']],
     ],
 
 ];

@@ -28,6 +28,7 @@ final class Permissions
         'satisfaction' => 'Satisfaction',
         'whatsapp' => 'WhatsApp',
         'messages' => 'Messages clients',
+        'email' => 'E-mails',
         'statistiques' => 'Statistiques',
         'crm' => 'CRM / Prospects',
     ];
@@ -42,7 +43,7 @@ final class Permissions
         ],
         'Finance' => ['revenu' => ['Revenus', 'bi-graph-up-arrow'], 'caisse_limousine' => ['Caisse limousine', 'bi-cash-coin'], 'artiste' => ['Tarifs & artistes', 'bi-tags']],
         'Statistique' => ['statistiques' => ['Statistiques', 'bi-bar-chart-line'], 'satisfaction' => ['Satisfaction', 'bi-star']],
-        'Communication' => ['messages' => ['Messages clients', 'bi-chat-dots'], 'whatsapp' => ['WhatsApp & SMS', 'bi-whatsapp']],
+        'Communication' => ['messages' => ['Messages clients', 'bi-chat-dots'], 'whatsapp' => ['WhatsApp & SMS', 'bi-whatsapp'], 'email' => ['E-mails', 'bi-envelope']],
         'Ressources humaines' => ['service' => ['Personnel', 'bi-person-vcard'], 'comptabilite' => ['Salaires', 'bi-wallet2']],
         'Administration' => ['utilisateur' => ['Comptes & accès', 'bi-shield-lock']],
     ];

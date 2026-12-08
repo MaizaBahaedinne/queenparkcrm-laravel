@@ -179,6 +179,8 @@
                         @if ($c->{$champ})<div><dt class="text-gray-500">{{ $label }}</dt><dd class="font-medium"><a href="tel:{{ preg_replace('/[^\d+]/', '', \App\Support\Telephone::decouper($c->{$champ})[0]) }}" class="hover:text-qp-700">{{ $c->{$champ} }}</a></dd></div>@endif
                     @endforeach
                     @if ($c->whatsapp)<div><dt class="text-gray-500">WhatsApp</dt><dd class="font-medium"><i class="bi bi-whatsapp text-emerald-600"></i> {{ $c->whatsapp }}</dd></div>@endif
+                    @if ($c->email)<div><dt class="text-gray-500">E-mail</dt><dd class="break-all font-medium">{{ $c->email }}
+                        @can('email')<a href="{{ route('emails', ['contrat' => $c->id]) }}" wire:navigate class="ms-1 whitespace-nowrap font-semibold text-qp-700 hover:underline"><i class="bi bi-envelope"></i> Écrire</a>@endcan</dd></div>@endif
                     @if ($c->adresse || $c->wilaya)<div><dt class="text-gray-500">Adresse</dt><dd class="font-medium">{{ collect([$c->adresse, $c->wilaya])->filter()->join(', ') }}</dd></div>@endif
                 </dl>
                 @if ($peutModifier)
@@ -265,6 +267,7 @@
                         <x-qp.telephone :index="2" label="Téléphone 2" exemple="La mère" />
                         <x-qp.telephone :index="3" label="Téléphone 3" exemple="Le père" />
                         <x-qp.whatsapp />
+                        <x-qp.email modele="client.email" />
                         <div class="flex justify-end gap-3 sm:col-span-2">
                             <button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button>
                             <button type="submit" class="qp-bouton" wire:loading.attr="disabled">Enregistrer</button>

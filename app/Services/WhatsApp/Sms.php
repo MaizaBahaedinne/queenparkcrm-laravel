@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Http;
  *  - Canal allumé : chaque nouveau message WhatsApp (même clé « cle ») est aussi préparé en SMS dans sms_messages,
  *    selon les destinataires choisis, puis envoyé par la tâche planifiée ou depuis la page SMS.
  *  - Le fournisseur est libre : son adresse modèle contient {cle} {to} {from} {message}.
+ *  - Fournisseur retenu : TunisieSMS (réglages tout prêts dans TUNISIESMS, même appel que l'application QueenOnline).
+ *    Il répond toujours HTTP 200, avec <status_code> dans un XML : 200 = accepté, sinon un code d'erreur (CODES_TUNISIESMS).
  */
 class Sms
 {
@@ -27,6 +29,25 @@ class Sms
     public const METHODES = ['GET' => 'GET (tout dans l\'adresse)', 'POST' => 'POST formulaire', 'POST_JSON' => 'POST JSON'];
 
     public const FORMATS = ['international' => '216XXXXXXXX', 'plus' => '+216XXXXXXXX', '00' => '00216XXXXXXXX', 'local' => 'XXXXXXXX (8 chiffres)'];
+
+    /** Réglages TunisieSMS (envoi d'un SMS en GET ; le code « key » va dans le champ Code). */
+    public const TUNISIESMS = [
+        'url' => 'https://app.tunisiesms.tn/Api/Api.aspx?fct=sms&key={cle}&mobile={to}&sms={message}&sender={from}',
+        'methode' => 'GET', 'corps' => '', 'entete' => '', 'format_tel' => 'international', 'succes' => '<status_code>200</status_code>',
+    ];
+
+    /** Codes d'erreur TunisieSMS (page « Documentation API » du fournisseur). */
+    public const CODES_TUNISIESMS = [
+        400 => 'code (clé API) absent',
+        401 => 'code (clé API) refusé : vérifiez-le ou contactez TunisieSMS',
+        402 => 'crédit SMS épuisé : rechargez le pack',
+        420 => 'quota du jour dépassé',
+        430 => 'message vide',
+        431 => 'numéro absent',
+        440 => 'message trop long',
+        441 => 'numéro refusé',
+        442 => "nom d'expéditeur non autorisé : il doit être validé chez TunisieSMS (écrit exactement pareil)",
+    ];
 
     private const VERROU = 'qp_sms_envoi';
 
@@ -160,6 +181,12 @@ class Sms
         $texteRep = $masquer(mb_substr(trim($rep->body()), 0, 500));
         if (! $rep->successful()) {
             return ['ok' => false, 'incertain' => false, 'reponse' => $texteRep, 'erreur' => "Refusé par le fournisseur (HTTP {$rep->status()}) : $texteRep"];
+        }
+        // TunisieSMS (et réponses du même genre) : HTTP 200 même en cas de refus, le vrai résultat est dans <status_code>
+        if (preg_match('#<status_code>\s*(\d+)\s*</status_code>#i', $texteRep, $code) && (int) $code[1] !== 200) {
+            $raison = self::CODES_TUNISIESMS[(int) $code[1]] ?? 'refus';
+
+            return ['ok' => false, 'incertain' => false, 'reponse' => $texteRep, 'erreur' => "Refusé par le fournisseur (code {$code[1]}) : $raison."];
         }
         if ($cfg['succes'] !== '' && stripos($texteRep, $cfg['succes']) === false) {
             return ['ok' => false, 'incertain' => false, 'reponse' => $texteRep, 'erreur' => 'Réponse du fournisseur : '.$texteRep];

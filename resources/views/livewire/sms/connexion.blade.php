@@ -22,8 +22,12 @@
         <form wire:submit="enregistrer" class="qp-carte space-y-4 p-5" autocomplete="off">
             <h2 class="flex items-center gap-2 font-bold text-qp-900">1. Fournisseur SMS et code
                 <span class="rounded-full px-2 py-0.5 text-xs {{ $pret ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600' }}">{{ $pret ? 'Enregistré' : 'Pas connecté' }}</span></h2>
+            <div class="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-900">
+                <span class="grow">Fournisseur <b>TunisieSMS</b> : un clic remplit l'adresse et les options. Il reste à coller le code (clé API) et à vérifier le nom d'expéditeur.</span>
+                <button type="button" wire:click="tunisieSms" class="qp-bouton-clair shrink-0"><i class="bi bi-magic"></i> Remplir pour TunisieSMS</button>
+            </div>
             <p class="text-sm text-gray-600">
-                Dans l'espace de votre fournisseur SMS, cherchez « API » ou « HTTP ». Copiez l'adresse d'envoi ici et remplacez :
+                Autre fournisseur : dans son espace, cherchez « API » ou « HTTP ». Copiez l'adresse d'envoi ici et remplacez :
                 le code par <code>{cle}</code>, le numéro par <code>{to}</code>, l'expéditeur par <code>{from}</code> et le texte par <code>{message}</code>.<br>
                 Exemple : <code class="break-all">https://fournisseur.tn/api/send?key={cle}&amp;to={to}&amp;from={from}&amp;text={message}</code>
             </p>
@@ -43,7 +47,7 @@
                 <div>
                     <label class="qp-label" for="s-exp">Nom d'expéditeur</label>
                     <input id="s-exp" wire:model="expediteur" maxlength="11" class="qp-champ">
-                    <p class="mt-1 text-xs text-gray-500">Le nom accepté chez le fournisseur (11 caractères au plus).</p>
+                    <p class="mt-1 text-xs text-gray-500">Le nom validé chez le fournisseur, écrit exactement pareil (11 caractères au plus).</p>
                     @error('expediteur') <p class="qp-erreur">{{ $message }}</p> @enderror
                 </div>
                 <div>
