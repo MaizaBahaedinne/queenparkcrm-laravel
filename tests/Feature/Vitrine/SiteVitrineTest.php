@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature\Vitrine;
+
+use App\Livewire\SiteVitrine\Page as Admin;
+use App\Livewire\Vitrine\Devis;
+use App\Livewire\Vitrine\Disponibilite;
+use App\Models\Prospect;
+use App\Models\Reservation;
+use App\Models\Salle;
+use App\Models\Satisfaction;
+use App\Models\Utilisateur;
+use App\Models\VitrinePhoto;
+use App\Models\VitrineSalle;
+use App\Models\VitrineTexte;
+use App\Services\Personnel\CentreNotifications;
+use App\Services\Vitrine\SiteVitrine;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class SiteVitrineTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Salle $ellila;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('vitrine');
+        RateLimiter::clear('vitrine-devis:127.0.0.1');
+        $this->ellila = Salle::factory()->create(['nom' => 'Ellila Ersi', 'active' => true]);
+    }
+
+    private function avis(array $attrs = [], array $reservation = []): Satisfaction
+    {
+        $r = Reservation::factory()->create($reservation + ['service_id' => $this->ellila->id, 'noms_maries' => 'Sami Ben Ali & Rim Trabelsi']);
+
+        return Satisfaction::create($attrs + [
+            'id_reservation' => $r->id, 'note_salle' => 5, 'note_service' => 4, 'remarque' => 'Soirée magnifique',
+            'photo_client' => 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('p.png', 20, 20)->getContent()),
+            'afficher_diaporama' => true, 'ajoute_par' => 'Ali', 'date_ajout' => now(),
+        ]);
+    }
+
+    public function test_pages_publiques_dans_les_trois_langues(): void
+    {
+        foreach (['fr' => 'Nos salles', 'ar' => 'قاعاتنا', 'en' => 'Our venues'] as $langue => $menu) {
+            foreach (['accueil', 'salles', 'services', 'avis', 'galerie', 'disponibilite', 'devis'] as $page) {
+                $this->get(route('vitrine.'.$page, ['langue' => $langue]))->assertOk()->assertSee($menu);
+            }
+        }
+        $this->get(route('vitrine.accueil', ['langue' => 'ar']))->assertSee('dir="rtl"', false);
+        $this->get(route('vitrine.salle', ['langue' => 'en', 'slug' => VitrineSalle::firstOrFail()->slug]))->assertOk()->assertSee('Ellila Ersi');
+        $this->get('/site/de')->assertNotFound();
+        $this->get(route('vitrine.salle', ['langue' => 'fr', 'slug' => 'inconnue']))->assertNotFound();
+        $this->get(route('vitrine.sitemap'))->assertOk()->assertSee('/site/ar/salles', false);
+    }
+
+    public function test_aucun_prix_ni_client_sur_le_site(): void
+    {
+        $date = today()->addMonth()->toDateString();
+        Reservation::factory()->create(['service_id' => $this->ellila->id, 'date_reservation' => $date, 'nom_client' => 'Zitouni', 'telephone' => '22333444', 'prix_total' => 9876]);
+
+        Livewire::test(Disponibilite::class, ['date' => $date])
+            ->assertSee('Ellila Ersi')->assertSee('Déjà réservée')
+            ->assertDontSee('Zitouni')->assertDontSee('22333444')->assertDontSee('9876');
+        $this->get(route('vitrine.salles', ['langue' => 'fr']))->assertDontSee('9876')->assertDontSee('Zitouni');
+    }
+
+    public function test_avis_montres_seulement_si_choisis_et_prenoms_seulement(): void
+    {
+        $montre = $this->avis();
+        $cache = $this->avis(['afficher_diaporama' => false, 'remarque' => 'Avis privé']);
+
+        $this->get(route('vitrine.avis', ['langue' => 'fr']))->assertOk()
+            ->assertSee('Sami &amp; Rim', false)->assertSee('Soirée magnifique')
+            ->assertDontSee('Ben Ali')->assertDontSee('Trabelsi')->assertDontSee('Avis privé');
+        $this->get(route('vitrine.avis.photo', $montre->id))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get(route('vitrine.avis.photo', $cache->id))->assertNotFound();
+    }
+
+    public function test_demande_de_devis_devient_un_prospect_et_une_notification(): void
+    {
+        $date = today()->addMonths(2)->toDateString();
+        Livewire::withQueryParams(['date' => $date, 'salle' => $this->ellila->id])->test(Devis::class)
+            ->assertSet('date', $date)
+            ->set('nom', 'Yassine')->set('telephone', '+216 22 111 222')->set('evenement', 'fiancailles')
+            ->set('services', ['troupe', 'photographe'])->set('message', 'Pour 300 personnes')
+            ->call('envoyer')->assertHasNoErrors()->assertSet('envoye', true);
+
+        $p = Prospect::sole();
+        $this->assertSame([SiteVitrine::SOURCE, 'nouveau', 'Yassine', $this->ellila->id, $date], [$p->source, $p->statut, $p->nom, $p->id_salle, $p->date_souhaitee->toDateString()]);
+        $this->assertStringContainsString('Pour 300 personnes', $p->notes);
+
+        $groupes = collect(app(CentreNotifications::class)->pour(Utilisateur::factory()->avecPermissions('crm')->create()));
+        $this->assertSame(1, $groupes->firstWhere('cle', 'site')['total']);
+        $this->assertSame(0, $groupes->firstWhere('cle', 'relances')['total']); // pas en double
+    }
+
+    public function test_devis_controles_robot_et_limite(): void
+    {
+        Livewire::test(Devis::class)->set('telephone', '12')->set('date', today()->subDay()->toDateString())->call('envoyer')
+            ->assertHasErrors(['nom', 'telephone', 'date']);
+
+        // Robot (champ caché rempli) : réponse normale, rien d'enregistré.
+        Livewire::test(Devis::class)->set('nom', 'Bot')->set('telephone', '22111222')->set('site_web', 'http://spam')
+            ->call('envoyer')->assertSet('envoye', true);
+        $this->assertSame(0, Prospect::count());
+
+        config(['queenpark.vitrine.demandes_par_heure' => 2]);
+        foreach ([1, 2] as $i) {
+            Livewire::test(Devis::class)->set('nom', 'Client '.$i)->set('telephone', '2211122'.$i)->call('envoyer')->assertSet('envoye', true);
+        }
+        Livewire::test(Devis::class)->set('nom', 'Client 3')->set('telephone', '22111223')->call('envoyer')->assertHasErrors('telephone')->assertSet('envoye', false);
+        $this->assertSame(2, Prospect::count());
+    }
+
+    public function test_administration_reservee_a_la_permission(): void
+    {
+        $this->actingAs(Utilisateur::factory()->avecPermissions('salle')->create())->get(route('site-vitrine'))->assertForbidden();
+        $this->actingAs(Utilisateur::factory()->avecPermissions('vitrine')->create())->get(route('site-vitrine'))->assertOk()->assertSee('Ellila Ersi');
+    }
+
+    public function test_administration_fiche_photos_et_textes(): void
+    {
+        $admin = Utilisateur::factory()->avecPermissions('vitrine')->create();
+        $t = Livewire::actingAs($admin)->test(Admin::class)->assertSet('ouverte', $this->ellila->id)
+            ->set('fiche.slug', 'Mauvaise Adresse')->call('enregistrerFiche')->assertHasErrors('fiche.slug')
+            ->set('fiche.slug', 'ellila')->set('fiche.capacite', '450')->set('fiche.accroche_ar', 'قاعة راقية')->set('fiche.description_fr', 'Grande salle lumineuse')
+            ->call('enregistrerFiche')->assertHasNoErrors();
+        $f = VitrineSalle::where('id_salle', $this->ellila->id)->sole();
+        $this->assertSame(['ellila', 450, 'قاعة راقية'], [$f->slug, $f->capacite, $f->accroche_ar]);
+        $this->get(route('vitrine.salle', ['langue' => 'ar', 'slug' => 'ellila']))->assertSee('قاعة راقية')->assertSee('450');
+        $this->get(route('vitrine.salle', ['langue' => 'en', 'slug' => 'ellila']))->assertSee('Grande salle lumineuse'); // repli en français
+
+        // Photos de la salle : réduites, rangées, supprimées.
+        $t->set('photos', [UploadedFile::fake()->image('a.jpg', 3000, 2000), UploadedFile::fake()->image('b.png', 400, 300)])->assertHasNoErrors();
+        [$a, $b] = VitrinePhoto::where('id_salle', $this->ellila->id)->orderBy('ordre')->get()->all();
+        Storage::disk('vitrine')->assertExists($a->fichier);
+        $this->assertSame(1920, getimagesize(Storage::disk('vitrine')->path($a->fichier))[0]);
+        $t->call('deplacerPhoto', $b->id, -1);
+        $this->assertSame([1, 2], [$b->fresh()->ordre, $a->fresh()->ordre]);
+        $t->call('supprimerPhoto', $a->id);
+        Storage::disk('vitrine')->assertMissing($a->fichier);
+        $t->set('photos', [UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')])->assertHasErrors('photos.*');
+
+        // Masquer la salle : elle disparaît du site.
+        $t->call('basculerVisible', $this->ellila->id);
+        $this->get(route('vitrine.salle', ['langue' => 'fr', 'slug' => 'ellila']))->assertNotFound();
+
+        // Galerie avec légendes.
+        $t->call('choisirOnglet', 'galerie')->set('photos', [UploadedFile::fake()->image('g.jpg', 800, 600)]);
+        $g = VitrinePhoto::whereNull('id_salle')->sole();
+        $t->set("legendes.{$g->id}.en", 'The ballroom')->call('enregistrerLegendes');
+        $this->assertSame('The ballroom', $g->fresh()->legende_en);
+
+        // Textes : le champ vide garde le texte par défaut.
+        $t->call('choisirOnglet', 'textes')->set('textes.accueil_titre.fr', 'Bienvenue chez la reine')->call('enregistrerTextes')->assertHasNoErrors();
+        $this->assertSame('Bienvenue chez la reine', VitrineTexte::find('accueil_titre')->fr);
+        $this->get(route('vitrine.accueil', ['langue' => 'fr']))->assertSee('Bienvenue chez la reine');
+        $this->get(route('vitrine.accueil', ['langue' => 'en']))->assertSee(trans('vitrine.defauts.accueil_titre', [], 'en'));
+    }
+}

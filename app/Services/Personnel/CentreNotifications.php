@@ -5,6 +5,7 @@ namespace App\Services\Personnel;
 use App\Models\Prospect;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Vitrine\SiteVitrine;
 use App\Support\Format;
 use App\Support\LienReservation;
 use Illuminate\Support\Carbon;
@@ -76,7 +77,20 @@ class CentreNotifications
         }
 
         if ($u->peutVoir('crm')) {
-            $relances = Prospect::aRelancer()->orderBy('date_relance')->get();
+            // 🌐 Demandes de devis arrivées par le site vitrine et pas encore traitées.
+            $site = Prospect::where('source', SiteVitrine::SOURCE)->where('statut', 'nouveau')->latest('id')->get();
+            $groupes[] = [
+                'cle' => 'site', 'titre' => 'Demandes du site web', 'icone' => 'bi-globe2', 'couleur' => 'text-qp-700',
+                'lien' => route('crm.prospects'), 'total' => $site->count(),
+                'elements' => $site->take(8)->map(fn (Prospect $p) => [
+                    'titre' => $p->nomComplet(),
+                    'detail' => collect([$p->telephone, $p->type_evenement, $p->date_souhaitee ? 'le '.$p->date_souhaitee->format('d/m/Y') : null, 'reçue '.$p->created_at?->diffForHumans()])->filter()->join(' · '),
+                    'lien' => route('crm.prospects.fiche', $p),
+                    'urgent' => true,
+                ])->all(),
+            ];
+
+            $relances = Prospect::aRelancer()->whereNotIn('id', $site->pluck('id'))->orderBy('date_relance')->get();
             $groupes[] = [
                 'cle' => 'relances', 'titre' => 'Prospects à relancer', 'icone' => 'bi-alarm', 'couleur' => 'text-purple-600',
                 'lien' => route('crm.prospects', ['filtre' => 'a_relancer']), 'total' => $relances->count(),

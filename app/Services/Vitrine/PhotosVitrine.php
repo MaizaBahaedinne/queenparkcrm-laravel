@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Services\Vitrine;
+
+use App\Exceptions\RegleMetier;
+use App\Models\VitrinePhoto;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * 🌐 Photos du site vitrine : chaque photo envoyée est remise droite (EXIF), réduite à 1920 px
+ * et enregistrée en JPEG léger (« salle_3_ab12cd34ef.jpg », « galerie_0_… »). Le nom change à chaque envoi.
+ */
+class PhotosVitrine
+{
+    public const LARGEUR_MAX = 1920;
+
+    public const MAX_PAR_ALBUM = 40;
+
+    /** Ajoute une photo à une salle (id) ou à la galerie (null). */
+    public function ajouter(UploadedFile $f, ?int $idSalle): VitrinePhoto
+    {
+        if (VitrinePhoto::where('id_salle', $idSalle)->count() >= self::MAX_PAR_ALBUM) {
+            throw new RegleMetier('Pas plus de '.self::MAX_PAR_ALBUM.' photos par album.', 'photos');
+        }
+        $nom = $this->ecrire($f, $idSalle ? 'salle_'.$idSalle : 'galerie_0');
+
+        return VitrinePhoto::create([
+            'id_salle' => $idSalle,
+            'fichier' => $nom,
+            'ordre' => (int) VitrinePhoto::where('id_salle', $idSalle)->max('ordre') + 1,
+        ]);
+    }
+
+    public function supprimer(VitrinePhoto $photo): void
+    {
+        Storage::disk('vitrine')->delete(basename($photo->fichier));
+        $photo->delete();
+    }
+
+    /** Monte (-1) ou descend (+1) une photo dans son album. */
+    public function deplacer(VitrinePhoto $photo, int $sens): void
+    {
+        $album = VitrinePhoto::where('id_salle', $photo->id_salle)->orderBy('ordre')->orderBy('id')->get()->values();
+        $i = $album->search(fn ($p) => $p->id === $photo->id);
+        $j = $i + ($sens < 0 ? -1 : 1);
+        if ($i === false || ! isset($album[$j])) {
+            return;
+        }
+        [$album[$i], $album[$j]] = [$album[$j], $album[$i]];
+        DB::transaction(fn () => $album->each(fn (VitrinePhoto $p, int $k) => $p->ordre !== $k + 1 ? $p->update(['ordre' => $k + 1]) : null));
+    }
+
+    /** @throws RegleMetier si ce n'est pas une photo lisible */
+    private function ecrire(UploadedFile $f, string $prefixe): string
+    {
+        $chemin = $f->getRealPath();
+        $info = $chemin ? @getimagesize($chemin) : false;
+        $lecteurs = [IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_WEBP => 'imagecreatefromwebp'];
+        if (! $info || ! isset($lecteurs[$info[2]])) {
+            throw new RegleMetier("« {$f->getClientOriginalName()} » n'est pas une photo (JPG, PNG, WEBP).", 'photos');
+        }
+        if ($info[0] * $info[1] > 50_000_000) {
+            throw new RegleMetier('Photo trop grande.', 'photos');
+        }
+        $src = @$lecteurs[$info[2]]($chemin);
+        if (! $src) {
+            throw new RegleMetier('Photo illisible.', 'photos');
+        }
+        if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $rotation = [3 => 180, 6 => -90, 8 => 90][(int) (@exif_read_data($chemin)['Orientation'] ?? 1)] ?? 0;
+            if ($rotation && ($tournee = imagerotate($src, $rotation, 0))) {
+                $src = $tournee;
+            }
+        }
+
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $k = min(1, self::LARGEUR_MAX / max($w, $h));
+        $dw = max(1, (int) round($w * $k));
+        $dh = max(1, (int) round($h * $k));
+        $dst = imagecreatetruecolor($dw, $dh);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $dw, $dh, $w, $h);
+        imageinterlace($dst, true);
+
+        $dossier = Storage::disk('vitrine')->path('');
+        if (! is_dir($dossier)) {
+            @mkdir($dossier, 0775, true);
+        }
+        $nom = $prefixe.'_'.bin2hex(random_bytes(5)).'.jpg';
+        if (! imagejpeg($dst, Storage::disk('vitrine')->path($nom), 82)) {
+            throw new RegleMetier('Photo non enregistrée.', 'photos');
+        }
+
+        return $nom;
+    }
+}

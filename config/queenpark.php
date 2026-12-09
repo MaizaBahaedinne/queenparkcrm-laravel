@@ -157,6 +157,14 @@ return [
         'tiktok' => 'https://www.tiktok.com/@queenparktunisie?lang=fr',
     ],
 
+    // 🌐 Site vitrine public. Sans domaine (en local), il est servi sous /site ; avec VITRINE_DOMAINE=www.queenpark.tn,
+    // il occupe tout ce sous-domaine (le personnel garde son propre sous-domaine).
+    'vitrine' => [
+        'domaine' => env('VITRINE_DOMAINE'),
+        'demandes_par_heure' => 5, // demandes de devis acceptées par adresse IP et par heure
+        'carte' => 'https://www.google.com/maps?q=Queen+Park+Tunisie,+Mornag&output=embed',
+    ],
+
     // 🎯 CRM : statuts d'un prospect (dans l'ordre du parcours) et types d'échanges
     'crm' => [
         'statuts' => [
@@ -205,6 +213,7 @@ return [
         'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp', 'permission' => 'whatsapp', 'route' => 'whatsapp', 'ancien' => 'whatsapp.php'],
         'sms' => ['label' => 'SMS', 'icone' => 'bi-chat-left-text-fill', 'permission' => 'whatsapp', 'route' => 'sms', 'ancien' => 'sms.php'],
         'emails' => ['label' => 'E-mails', 'icone' => 'bi-envelope-fill', 'permission' => 'email', 'route' => 'emails'],
+        'site_vitrine' => ['label' => 'Site vitrine', 'icone' => 'bi-globe2', 'permission' => 'vitrine', 'route' => 'site-vitrine'],
         // Ressources humaines
         'equipe' => ['label' => 'Équipe', 'icone' => 'bi-people-fill', 'permission' => 'service', 'route' => 'equipe', 'parametres' => ['vue' => 'personnel'], 'ancien' => 'index.php?page=equipe'],
         'comptabilite' => ['label' => 'Salaires', 'icone' => 'bi-wallet-fill', 'permission' => 'comptabilite', 'route' => 'salaires', 'ancien' => 'index.php?page=comptabilite'],
@@ -221,7 +230,7 @@ return [
         'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
-        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'whatsapp', 'sms', 'emails']],
+        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'whatsapp', 'sms', 'emails', 'site_vitrine']],
         'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],
         'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'connexion_whatsapp', 'connexion_sms', 'connexion_email']],
     ],

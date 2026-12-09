@@ -47,6 +47,14 @@ return [
             'report' => false,
         ],
 
+        // 🌐 Photos du site vitrine (salles et galerie), servies telles quelles par le serveur web.
+        'vitrine' => [
+            'driver' => 'local',
+            'root' => env('QP_DOSSIER_PHOTOS_VITRINE', public_path('uploads/vitrine')),
+            'throw' => false,
+            'report' => false,
+        ],
+
         // Photos des artistes et des chanteurs (même dossier que l'ancienne application : uploads/artistes).
         'artistes' => [
             'driver' => 'local',

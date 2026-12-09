@@ -31,6 +31,7 @@ final class Permissions
         'email' => 'E-mails',
         'statistiques' => 'Statistiques',
         'crm' => 'CRM / Prospects',
+        'vitrine' => 'Site vitrine',
     ];
 
     /** Les pages à cocher dans « Comptes & accès », rangées par thème : clé => [libellé, icône]. */
@@ -43,7 +44,7 @@ final class Permissions
         ],
         'Finance' => ['revenu' => ['Revenus', 'bi-graph-up-arrow'], 'caisse_limousine' => ['Caisse limousine', 'bi-cash-coin'], 'artiste' => ['Tarifs & artistes', 'bi-tags']],
         'Statistique' => ['statistiques' => ['Statistiques', 'bi-bar-chart-line'], 'satisfaction' => ['Satisfaction', 'bi-star']],
-        'Communication' => ['messages' => ['Messages clients', 'bi-chat-dots'], 'whatsapp' => ['WhatsApp & SMS', 'bi-whatsapp'], 'email' => ['E-mails', 'bi-envelope']],
+        'Communication' => ['messages' => ['Messages clients', 'bi-chat-dots'], 'whatsapp' => ['WhatsApp & SMS', 'bi-whatsapp'], 'email' => ['E-mails', 'bi-envelope'], 'vitrine' => ['Site vitrine', 'bi-globe2']],
         'Ressources humaines' => ['service' => ['Personnel', 'bi-person-vcard'], 'comptabilite' => ['Salaires', 'bi-wallet2']],
         'Administration' => ['utilisateur' => ['Comptes & accès', 'bi-shield-lock']],
     ];

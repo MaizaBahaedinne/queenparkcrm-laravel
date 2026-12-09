@@ -29,6 +29,7 @@ use App\Livewire\Salles;
 use App\Livewire\Satisfaction;
 use App\Livewire\Serveur;
 use App\Livewire\ServicesLies;
+use App\Livewire\SiteVitrine;
 use App\Livewire\Sms;
 use App\Livewire\Statistiques;
 use App\Livewire\Tarifs;
@@ -43,6 +44,9 @@ use Illuminate\Support\Facades\Route;
 | Espace du personnel
 |--------------------------------------------------------------------------
 */
+// 🌐 Site vitrine public : en premier, pour que son sous-domaine passe avant les pages du personnel
+require __DIR__.'/vitrine.php';
+
 Route::middleware('guest:web')->group(function () {
     Route::livewire('/connexion', Personnel\Connexion::class)->name('connexion');
 });
@@ -117,6 +121,7 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/satisfaction', Satisfaction\Page::class)->middleware('can:satisfaction')->name('satisfaction');
     Route::get('/satisfaction/{satisfaction}/photo', PhotoSatisfaction::class)->whereNumber('satisfaction')->name('satisfaction.photo');
     Route::get('/diaporama', DiaporamaSatisfaction::class)->middleware('can:satisfaction')->name('diaporama');
+    Route::livewire('/site-vitrine', SiteVitrine\Page::class)->middleware('can:vitrine')->name('site-vitrine');
 
     // Messages clients : discussions depuis l'espace client, demandes importantes du jour J, photos et vidéos
     Route::livewire('/messages', Messages\Liste::class)->middleware('can:messages')->name('messages');

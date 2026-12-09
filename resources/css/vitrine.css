@@ -1,0 +1,85 @@
+@import 'tailwindcss' source(none);
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+@import '@fontsource/poppins/latin-300.css';
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/playfair-display/latin-400.css';
+@import '@fontsource/playfair-display/latin-400-italic.css';
+@import '@fontsource/playfair-display/latin-700.css';
+@import '@fontsource/tajawal/arabic-400.css';
+@import '@fontsource/tajawal/arabic-500.css';
+@import '@fontsource/tajawal/arabic-700.css';
+
+/* Seulement les vues du site vitrine : feuille de style légère, séparée de celle du personnel */
+@source '../views/vitrine';
+@source '../views/livewire/vitrine';
+@source '../views/components/vitrine';
+@source '../views/layouts/vitrine.blade.php';
+@source '../js/vitrine.js';
+
+/*
+ * 🌐 Site vitrine Queen Park : violet de la marque #4b1f5c, blanc, et l'or du logo.
+ * Titres en Playfair Display (élégant), texte en Poppins ; en arabe, tout en Tajawal.
+ */
+@theme {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --font-titre: 'Playfair Display', Georgia, 'Times New Roman', serif;
+
+    --color-marque-50: #f8f4fa;
+    --color-marque-100: #efe6f3;
+    --color-marque-200: #dfcce7;
+    --color-marque-300: #c6a6d4;
+    --color-marque-400: #a679ba;
+    --color-marque-500: #87529d;
+    --color-marque-600: #6d3b82;
+    --color-marque-700: #5b2e6d;
+    --color-marque-800: #4b1f5c;
+    --color-marque-900: #3d184b;
+    --color-marque-950: #260d30;
+
+    --color-or-100: #f8f0d8;
+    --color-or-300: #e6cd85;
+    --color-or-400: #d9b65a;
+    --color-or-500: #c9a13b;
+    --color-or-600: #a8832a;
+    --color-creme: #fcfaf6;
+
+    --animate-monte: v-monte 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-zoom-lent: v-zoom 18s ease-in-out infinite alternate;
+}
+
+@keyframes v-monte { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes v-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+@layer base {
+    html { scroll-behavior: smooth; }
+    body { @apply bg-creme font-sans text-slate-700 antialiased; }
+    [dir='rtl'] body, [dir='rtl'] .font-titre { font-family: 'Tajawal', ui-sans-serif, system-ui, sans-serif; }
+    [dir='rtl'] .font-titre { font-weight: 700; letter-spacing: 0; }
+    [x-cloak] { display: none !important; }
+}
+
+@layer components {
+    .v-conteneur { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+    .v-surtitre { @apply text-xs font-semibold tracking-[0.3em] text-or-600 uppercase; }
+    [dir='rtl'] .v-surtitre { @apply tracking-normal text-sm; }
+    .v-titre { @apply font-titre text-3xl leading-tight text-marque-900 sm:text-4xl lg:text-5xl; }
+    .v-bouton { @apply inline-flex items-center justify-center gap-2 rounded-full bg-marque-800 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-marque-900/20 transition duration-300 hover:-translate-y-0.5 hover:bg-marque-900 hover:shadow-xl focus-visible:ring-4 focus-visible:ring-marque-300 focus-visible:outline-none; }
+    .v-bouton-or { @apply inline-flex items-center justify-center gap-2 rounded-full bg-or-500 px-7 py-3.5 text-sm font-semibold text-marque-950 shadow-lg shadow-or-600/25 transition duration-300 hover:-translate-y-0.5 hover:bg-or-400 focus-visible:ring-4 focus-visible:ring-or-300 focus-visible:outline-none; }
+    .v-bouton-clair { @apply inline-flex items-center justify-center gap-2 rounded-full border border-marque-200 bg-white px-7 py-3.5 text-sm font-semibold text-marque-800 transition duration-300 hover:border-marque-400 hover:bg-marque-50 focus-visible:ring-4 focus-visible:ring-marque-200 focus-visible:outline-none; }
+    .v-carte { @apply overflow-hidden rounded-3xl bg-white shadow-[0_10px_40px_-12px_rgb(75_31_92/0.18)]; }
+    .v-champ { @apply block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-800 placeholder:text-slate-400 transition focus:border-marque-500 focus:ring-4 focus:ring-marque-100 focus:outline-none; }
+    .v-label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+    .v-erreur { @apply mt-1.5 text-sm text-red-600; }
+    .v-filet { @apply mx-auto mt-5 h-px w-24 bg-gradient-to-r from-transparent via-or-500 to-transparent; }
+}
+
+/* Apparition au défilement (resources/js/vitrine.js ajoute « visible ») */
+.js .v-revele { opacity: 0; transform: translateY(28px); transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.js .v-revele.visible { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .js .v-revele { opacity: 1; transform: none; }
+}
