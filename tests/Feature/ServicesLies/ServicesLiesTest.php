@@ -174,7 +174,7 @@ class ServicesLiesTest extends TestCase
             'options_choisies' => json_encode(['musiciens' => '7', 'chanteurs' => ['Zahra Lahmedi', 'Adel Ben Ali']]),
         ]);
 
-        $this->actingAs($troupe)->get('/')->assertRedirect(route('troupe'));
+        $this->actingAs($troupe)->get(route('accueil'))->assertRedirect(route('troupe'));
         Livewire::actingAs($troupe)->withQueryParams(['vue' => 'avenir'])->test(Planning::class, ['type' => 'troupe'])
             ->assertSee('7 musiciens')->assertDontSee('Reste')->assertDontSee('Nouvelle réservation');
         $this->actingAs($troupe)->get(route('services.fiche', $s))->assertForbidden();

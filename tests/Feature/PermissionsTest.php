@@ -53,7 +53,7 @@ class PermissionsTest extends TestCase
 
         $this->assertFalse($u->peutVoir('limousine'));
         $this->assertFalse($u->estPartenaire());
-        $this->actingAs($u)->get('/')->assertRedirect(route('limousine.caisse'));
+        $this->actingAs($u)->get(route('accueil'))->assertRedirect(route('limousine.caisse'));
     }
 
     public function test_un_compte_partenaire_va_vers_son_planning(): void
@@ -61,7 +61,7 @@ class PermissionsTest extends TestCase
         $u = Utilisateur::factory()->avecPermissions('troupe')->create();
 
         $this->assertTrue($u->estPartenaire());
-        $this->actingAs($u)->get('/')->assertRedirect(route('troupe'));
+        $this->actingAs($u)->get(route('accueil'))->assertRedirect(route('troupe'));
         $this->actingAs($u)->get(route('troupe'))->assertOk();
     }
 
@@ -70,21 +70,21 @@ class PermissionsTest extends TestCase
         $s = Utilisateur::factory()->serveur()->create(['autorisations' => null, 'permissions' => 'all']);
 
         $this->assertSame([], $s->listePermissions()); // l'ancienne colonne permissions est ignorée pour un serveur
-        $this->actingAs($s)->get('/')->assertRedirect(route('serveur.accueil'));
+        $this->actingAs($s)->get(route('accueil'))->assertRedirect(route('serveur.accueil'));
         $this->actingAs($s)->get('/module/salles')->assertForbidden();
         $this->actingAs($s)->get('/module/espace_partenaire')->assertForbidden();
 
         // Les pages cochées s'ajoutent à son écran
         $s->update(['autorisations' => 'salle,dashboard']);
         $this->assertSame(['salle', 'dashboard'], $s->fresh()->listePermissions());
-        $this->actingAs($s->fresh())->get('/')->assertRedirect(route('serveur.accueil'));
+        $this->actingAs($s->fresh())->get(route('accueil'))->assertRedirect(route('serveur.accueil'));
     }
 
     public function test_un_compte_sans_permission_voit_aucun_acces(): void
     {
         $u = Utilisateur::factory()->create(['role' => 'securite', 'autorisations' => null]);
 
-        $this->actingAs($u)->get('/')->assertRedirect(route('aucun-acces'));
+        $this->actingAs($u)->get(route('accueil'))->assertRedirect(route('aucun-acces'));
         $this->actingAs($u)->get('/aucun-acces')->assertOk()->assertSee('Aucune page autorisée');
     }
 

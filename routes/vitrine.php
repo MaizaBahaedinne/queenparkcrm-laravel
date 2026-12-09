@@ -8,12 +8,12 @@ use Illuminate\Support\Facades\Route;
 
 /*
 | 🌐 Site vitrine public (sans connexion), en français, arabe et anglais : /fr, /ar, /en.
-| En local : sous /site (http://localhost:8000/site). En ligne : sur son sous-domaine (VITRINE_DOMAINE).
+| C'est la page par défaut : « / » ouvre le site (http://localhost:8000). Avec VITRINE_DOMAINE, il ne répond que sur ce domaine.
 | Chargé avant les routes du personnel pour que « / » du sous-domaine vitrine soit bien le site.
 */
 $domaine = config('queenpark.vitrine.domaine');
 
-Route::group(array_filter(['domain' => $domaine, 'prefix' => $domaine ? null : 'site', 'as' => 'vitrine.']), function () {
+Route::group(array_filter(['domain' => $domaine, 'as' => 'vitrine.']), function () {
     Route::get('/', [VitrineController::class, 'racine'])->name('racine');
     Route::get('/sitemap.xml', [VitrineController::class, 'sitemap'])->name('sitemap');
     Route::get('/avis/{satisfaction}/photo', [VitrineController::class, 'photoAvis'])->whereNumber('satisfaction')->name('avis.photo');

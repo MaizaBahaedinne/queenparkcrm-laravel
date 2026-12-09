@@ -47,12 +47,18 @@ use Illuminate\Support\Facades\Route;
 // 🌐 Site vitrine public : en premier, pour que son sous-domaine passe avant les pages du personnel
 require __DIR__.'/vitrine.php';
 
+// Site vitrine sur son propre domaine : « / » du domaine du personnel mène à son accueil.
+if (config('queenpark.vitrine.domaine')) {
+    Route::redirect('/', '/accueil');
+}
+
 Route::middleware('guest:web')->group(function () {
     Route::livewire('/connexion', Personnel\Connexion::class)->name('connexion');
 });
 
 Route::middleware('auth:web')->group(function () {
-    Route::get('/', AccueilController::class)->name('accueil');
+    // « / » est le site vitrine : l'accueil du personnel (redirection vers son écran) est sur /accueil.
+    Route::get('/accueil', AccueilController::class)->name('accueil');
 
     Route::livewire('/tableau-de-bord', Personnel\TableauDeBord::class)
         ->middleware('can:dashboard')

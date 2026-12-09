@@ -54,16 +54,16 @@
     {{-- En-tête --}}
     <header class="fixed inset-x-0 top-0 z-50 transition-all duration-500"
         :class="haut && ! menu ? 'bg-transparent py-5' : 'bg-white/95 py-3 shadow-[0_6px_30px_-12px_rgb(75_31_92/0.25)] backdrop-blur'">
-        <div class="v-conteneur flex items-center justify-between gap-6">
+        <div class="v-conteneur flex items-center justify-between gap-3 xl:gap-6">
             <a href="{{ route('vitrine.accueil') }}" class="flex shrink-0 items-center" aria-label="Queen Park — {{ __('vitrine.menu.accueil') }}">
                 <img src="{{ asset('images/logo.png') }}" alt="Queen Park" class="h-12 w-auto transition-all duration-500 sm:h-14" :class="haut && ! menu ? 'drop-shadow-[0_2px_8px_rgb(0_0_0/0.35)]' : ''">
             </a>
 
-            <nav class="hidden items-center gap-1 lg:flex" aria-label="Menu">
+            <nav class="hidden items-center lg:flex xl:gap-1" aria-label="Menu">
                 @foreach ($menu as $cle)
                     @php $actif = $nomRoute === "vitrine.$cle" || ($cle === 'salles' && $nomRoute === 'vitrine.salle'); @endphp
                     <a href="{{ route("vitrine.$cle") }}" @if ($actif) aria-current="page" @endif
-                        class="relative rounded-full px-3.5 py-2 text-sm font-medium transition after:absolute after:inset-x-4 after:bottom-1 after:h-px after:origin-center after:scale-x-0 after:bg-or-500 after:transition hover:after:scale-x-100 {{ $actif ? 'after:scale-x-100' : '' }}"
+                        class="relative rounded-full px-2.5 py-2 text-sm font-medium whitespace-nowrap transition xl:px-3.5 after:absolute after:inset-x-4 after:bottom-1 after:h-px after:origin-center after:scale-x-0 after:bg-or-500 after:transition hover:after:scale-x-100 {{ $actif ? 'after:scale-x-100' : '' }}"
                         :class="haut && ! menu ? 'text-white hover:text-or-300' : '{{ $actif ? 'text-marque-800' : 'text-slate-600 hover:text-marque-800' }}'">{{ __("vitrine.menu.$cle") }}</a>
                 @endforeach
             </nav>
@@ -76,7 +76,9 @@
                             @if ($l !== $langue) :class="haut && ! menu ? 'text-white/80 hover:text-white' : 'text-slate-500 hover:text-marque-800'" @endif>{{ $lib }}</a>
                     @endforeach
                 </div>
-                <a href="{{ route('vitrine.devis') }}" class="v-bouton-or hidden !px-5 !py-2.5 md:inline-flex"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.menu.devis') }}</a>
+                <a href="{{ route('client.connexion') }}" title="{{ __('vitrine.menu.espace_maries') }}" class="hidden items-center gap-2 rounded-full border px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition lg:inline-flex xl:px-4"
+                    :class="haut && ! menu ? 'border-white/40 text-white hover:bg-white/10' : 'border-marque-200 text-marque-800 hover:bg-marque-50'"><i class="bi bi-heart-fill text-or-500" aria-hidden="true"></i> <span class="sr-only xl:not-sr-only">{{ __('vitrine.menu.espace_maries') }}</span></a>
+                <a href="{{ route('vitrine.devis') }}" class="v-bouton-or hidden !px-5 !py-2.5 whitespace-nowrap md:inline-flex"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.menu.devis') }}</a>
                 <button type="button" class="flex size-11 items-center justify-center rounded-full text-2xl transition lg:hidden" @click="menu = ! menu"
                     :class="haut && ! menu ? 'text-white' : 'text-marque-800 hover:bg-marque-50'" :aria-expanded="menu" aria-controls="menu-mobile" aria-label="{{ __('vitrine.menu.ouvrir_menu') }}">
                     <i class="bi" :class="menu ? 'bi-x-lg' : 'bi-list'"></i>
@@ -90,7 +92,8 @@
                 @foreach ($menu as $cle)
                     <a href="{{ route("vitrine.$cle") }}" class="rounded-2xl px-4 py-3 text-lg font-medium {{ $nomRoute === "vitrine.$cle" ? 'bg-marque-50 text-marque-800' : 'text-slate-700' }}">{{ __("vitrine.menu.$cle") }}</a>
                 @endforeach
-                <a href="{{ route('vitrine.devis') }}" class="v-bouton-or mt-3"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.menu.devis') }}</a>
+                <a href="{{ route('client.connexion') }}" class="mt-3 inline-flex items-center justify-center gap-2 rounded-full border border-marque-200 px-5 py-3 font-semibold text-marque-800"><i class="bi bi-heart-fill text-or-500"></i> {{ __('vitrine.menu.espace_maries') }}</a>
+                <a href="{{ route('vitrine.devis') }}" class="v-bouton-or mt-2"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.menu.devis') }}</a>
                 <div class="mt-4 flex justify-center gap-2">
                     @foreach ($libellesLangues as $l => $lib)
                         <a href="{{ $lienLangue($l) }}" lang="{{ $l }}" class="rounded-full border px-4 py-2 text-sm font-semibold {{ $l === $langue ? 'border-or-500 bg-or-500 text-marque-950' : 'border-marque-100 text-slate-600' }}">{{ __('vitrine.langue', [], $l) }}</a>

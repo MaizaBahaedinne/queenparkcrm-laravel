@@ -56,9 +56,12 @@ class SiteVitrineTest extends TestCase
         }
         $this->get(route('vitrine.accueil', ['langue' => 'ar']))->assertSee('dir="rtl"', false);
         $this->get(route('vitrine.salle', ['langue' => 'en', 'slug' => VitrineSalle::firstOrFail()->slug]))->assertOk()->assertSee('Ellila Ersi');
-        $this->get('/site/de')->assertNotFound();
+        $this->get('/de')->assertNotFound();
+        // Le site est la page par défaut, dans la langue du navigateur.
+        $this->withHeader('Accept-Language', 'fr-FR,fr;q=0.9')->get('/')->assertRedirect(route('vitrine.accueil', ['langue' => 'fr']));
+        $this->withHeader('Accept-Language', 'ar-TN,ar;q=0.9')->get('/')->assertRedirect(route('vitrine.accueil', ['langue' => 'ar']));
         $this->get(route('vitrine.salle', ['langue' => 'fr', 'slug' => 'inconnue']))->assertNotFound();
-        $this->get(route('vitrine.sitemap'))->assertOk()->assertSee('/site/ar/salles', false);
+        $this->get(route('vitrine.sitemap'))->assertOk()->assertSee(url('/ar/salles'), false);
     }
 
     public function test_aucun_prix_ni_client_sur_le_site(): void
