@@ -10,6 +10,7 @@
         <div>
             <h1 class="qp-titre"><i class="bi bi-star-fill text-qp-600"></i> Évaluation & satisfaction</h1>
             <p class="text-sm text-gray-500">Ce que les clients pensent de chaque salle et du service, et les photos montrées sur l'écran diaporama.</p>
+            <a href="{{ route('diaporama') }}" target="_blank" rel="noopener" class="qp-bouton mt-3"><i class="bi bi-tv-fill"></i> Ouvrir l'écran TV (diaporama)</a>
         </div>
         <div class="flex flex-wrap gap-3">
             <div class="qp-carte min-w-36 px-4 py-2.5"><p class="text-xl font-bold text-qp-900 tabular-nums">{{ $r['evaluations'] }}</p><p class="text-xs text-gray-500">Évaluations de fin de soirée</p></div>

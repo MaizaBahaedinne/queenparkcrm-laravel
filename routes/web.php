@@ -10,6 +10,7 @@ use App\Http\Controllers\Messages\FichierController as FichierMessageController;
 use App\Http\Controllers\Salaires\RecuAvanceController;
 use App\Http\Controllers\Salles\ContratLocationController;
 use App\Http\Controllers\Salles\EvenementsController;
+use App\Http\Controllers\Satisfaction\DiaporamaController as DiaporamaSatisfaction;
 use App\Http\Controllers\Satisfaction\PhotoController as PhotoSatisfaction;
 use App\Http\Controllers\ServicesLies\EvenementsController as EvenementsServices;
 use App\Http\Controllers\ServicesLies\ImpressionController as ImpressionServices;
@@ -115,6 +116,7 @@ Route::middleware('auth:web')->group(function () {
     // Satisfaction : notes par salle, évaluations de fin de soirée (photos de l'écran diaporama), avis des mariés
     Route::livewire('/satisfaction', Satisfaction\Page::class)->middleware('can:satisfaction')->name('satisfaction');
     Route::get('/satisfaction/{satisfaction}/photo', PhotoSatisfaction::class)->whereNumber('satisfaction')->name('satisfaction.photo');
+    Route::get('/diaporama', DiaporamaSatisfaction::class)->middleware('can:satisfaction')->name('diaporama');
 
     // Messages clients : discussions depuis l'espace client, demandes importantes du jour J, photos et vidéos
     Route::livewire('/messages', Messages\Liste::class)->middleware('can:messages')->name('messages');

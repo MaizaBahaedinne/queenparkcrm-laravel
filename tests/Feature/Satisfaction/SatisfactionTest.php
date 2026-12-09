@@ -72,6 +72,25 @@ class SatisfactionTest extends TestCase
         $this->assertFalse($avec->fresh()->afficher_diaporama);
     }
 
+    public function test_ecran_tv_montre_seulement_les_photos_choisies(): void
+    {
+        $this->actingAs(Utilisateur::factory()->avecPermissions('salle')->create())->get(route('diaporama'))->assertForbidden();
+        $this->actingAs($this->gerant)->get(route('diaporama'))->assertOk()->assertSee("En attente d'affichage", false);
+
+        $salle = Salle::factory()->create(['nom' => 'Ellila']);
+        $photo = 'data:image/png;base64,'.base64_encode($this->png());
+        $montree = $this->evaluation(Reservation::factory()->create(['service_id' => $salle->id, 'noms_maries' => 'Sami & Rim']),
+            ['photo_client' => $photo, 'afficher_diaporama' => true, 'remarque' => 'Soirée magique', 'note_salle' => 5, 'note_service' => 4]);
+        $this->evaluation(Reservation::factory()->create(['noms_maries' => 'Omar & Lina']), ['photo_client' => $photo, 'afficher_diaporama' => false]);
+        $this->evaluation(Reservation::factory()->create(['noms_maries' => 'Sans Photo']), ['afficher_diaporama' => true]);
+
+        $this->actingAs($this->gerant)->get(route('diaporama'))->assertOk()
+            ->assertSee('Sami &amp; Rim', false)->assertSee('Salle Ellila')->assertSee('Soirée magique')->assertSee('Excellent')->assertSee('Bien')
+            ->assertSee(route('satisfaction.photo', $montree->id))
+            ->assertDontSee('Omar &amp; Lina', false)->assertDontSee('Sans Photo');
+        $this->actingAs($this->gerant)->get(route('satisfaction'))->assertSee(route('diaporama'));
+    }
+
     public function test_photo_en_base64_ou_en_fichier(): void
     {
         $r = Reservation::factory()->create();

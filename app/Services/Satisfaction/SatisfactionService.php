@@ -78,6 +78,18 @@ class SatisfactionService
             ->paginate($parPage, pageName: 'page');
     }
 
+    /** Écran TV (ancien diaporama.php) : les 15 dernières évaluations avec photo que l'administration a choisi de montrer. */
+    public function diaporamaListe(): Collection
+    {
+        return DB::table('reservation_satisfaction as rs')->join('reservations as r', 'r.id', '=', 'rs.id_reservation')
+            ->leftJoin('salles as s', function ($j) {
+                $j->on('s.id', '=', 'r.service_id')->where('r.type_service', 'salle');
+            })
+            ->where('rs.afficher_diaporama', 1)->whereRaw(self::AVEC_PHOTO)
+            ->orderByDesc('rs.id')->limit(15)
+            ->get(['rs.id', 'rs.note_salle', 'rs.note_service', 'rs.remarque', 'r.date_reservation', 'r.noms_maries', 'r.nom_client', 'r.prenom_client', 's.nom as salle']);
+    }
+
     /** Montrer ou cacher la photo d'une évaluation sur l'écran diaporama. */
     public function diaporama(Satisfaction $e, bool $afficher): void
     {
