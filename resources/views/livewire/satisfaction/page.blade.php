@@ -102,7 +102,7 @@
                                     <a href="{{ Page::lienFiche($e) }}" wire:navigate class="font-semibold text-gray-900 hover:text-qp-700 hover:underline">{{ $nom($e) }}</a>
                                     @if (str_starts_with(mb_strtolower((string) $e->statut), 'annul'))<span class="ms-1 rounded bg-red-50 px-1.5 text-xs font-semibold text-red-700">Annulé</span>@endif
                                     <p class="text-xs text-gray-500">
-                                        @if ($e->nom_receptionnaire)Reçu par {{ $e->nom_receptionnaire }} · @endif
+                                        @if ($e->nom_receptionnaire)Reçu par {{ $e->nom_receptionnaire }}@if ($rel = \App\Services\JourJ\JourJService::RELATIONS[$e->relation_receptionnaire ?? ''] ?? null) ({{ mb_strtolower($rel) }})@endif · @endif
                                         {{ $e->ajoute_par ? 'noté par '.$e->ajoute_par.' · ' : '' }}{{ \Illuminate\Support\Carbon::parse($e->date_ajout)->format('d/m/Y') }}
                                     </p>
                                 </td>

@@ -60,19 +60,8 @@
                 <p class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
             @endif
             <form wire:submit="donnerAvis" class="mt-4 space-y-4">
-                @foreach (['noteSalle' => ['La salle', 'القاعة'], 'noteService' => ['Le service', 'الخدمة']] as $champ => [$titre, $ar])
-                    <fieldset>
-                        <legend class="text-sm font-semibold">{{ $titre }} <span class="font-normal text-gray-500" dir="rtl" lang="ar">({{ $ar }})</span></legend>
-                        <div class="mt-1 flex gap-1" role="radiogroup">
-                            @for ($n = 1; $n <= 5; $n++)
-                                <label class="cursor-pointer rounded-md p-0.5 text-4xl leading-none has-focus-visible:ring-2 has-focus-visible:ring-qp-400 {{ $this->{$champ} >= $n ? 'text-amber-500' : 'text-gray-300 hover:text-amber-300' }}">
-                                    <input type="radio" wire:model.live="{{ $champ }}" value="{{ $n }}" class="sr-only" aria-label="{{ $titre }} : {{ $n }} sur 5">★
-                                </label>
-                            @endfor
-                        </div>
-                        @error($champ) <p class="qp-erreur">{{ $message }}</p> @enderror
-                    </fieldset>
-                @endforeach
+                <x-qp.visages champ="noteSalle" titre="La salle" arabe="القاعة" />
+                <x-qp.visages champ="noteService" titre="Le service" arabe="الخدمة" />
                 <div>
                     <label for="reclamation" class="qp-label">Une réclamation ? <span class="font-normal text-gray-500">(<span dir="rtl" lang="ar">شكوى</span> — facultatif)</span></label>
                     <textarea id="reclamation" wire:model="reclamation" rows="3" maxlength="{{ EspaceClientService::LONGUEUR_RECLAMATION }}" class="qp-champ w-full"></textarea>

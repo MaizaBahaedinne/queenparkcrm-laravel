@@ -78,7 +78,7 @@ class JourJTest extends TestCase
 
         Livewire::actingAs($this->equipe)->test(JourJ::class, ['contratId' => $r->id])
             ->call('ouvrir', 'evaluation')->assertSet('noteSalle', 5)
-            ->set('noteService', 4)->set('receptionnaire', 'Rim B.')->set('remarque', 'Très belle soirée')
+            ->set('noteService', 4)->set('receptionnaire', 'Rim B.')->set('relation', 'soeur')->set('remarque', 'Très belle soirée')
             ->set("bilan.$entree", ['consommee' => '8', 'retournee' => '2'])
             ->set('photo', $this->png())
             ->call('enregistrerEvaluation')->assertHasNoErrors()->assertSet('fenetre', 'decharge')

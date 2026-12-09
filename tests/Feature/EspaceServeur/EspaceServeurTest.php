@@ -128,6 +128,22 @@ class EspaceServeurTest extends TestCase
             ->set('lignes', [['id' => null, 'quantite' => '1', 'nature' => 'Triche', 'moment' => '']])->call('enregistrerEntrees')->assertForbidden();
     }
 
+    public function test_la_soiree_montre_l_equipe_les_options_et_les_demandes_importantes(): void
+    {
+        $r = Reservation::factory()->le(today()->toDateString())->create(['noms_maries' => 'Sami & Rim', 'options_choisies' => 'Cuisine, Table contrat, Type: Mariage']);
+        [$u, $id] = $this->compte('karim');
+        [, $idSonia] = $this->compte('sonia');
+        $this->affecter($r, $id);
+        $this->affecter($r, $idSonia);
+        MessageClient::create(['id_reservation' => $r->id, 'message' => 'Des bougies sur les tables', 'auteur' => 'client', 'lu' => true, 'important' => true, 'date_message' => now()]);
+        MessageClient::create(['id_reservation' => $r->id, 'message' => 'Merci pour tout', 'auteur' => 'client', 'lu' => true, 'important' => false, 'date_message' => now()]);
+
+        Livewire::actingAs($u)->test(Soiree::class, ['reservation' => $r])
+            ->assertSee('Mon équipe ce soir')->assertSee('karim')->assertSee('sonia')->assertSee('Vous')
+            ->assertSee('Options de la soirée')->assertSee('Cuisine')->assertSee('Table contrat')->assertDontSee('Type: Mariage')
+            ->assertSee('Demandes importantes du couple')->assertSee('Des bougies sur les tables')->assertDontSee('Merci pour tout');
+    }
+
     public function test_evaluation_une_seule_fois_avec_photo_et_decharge(): void
     {
         $r = Reservation::factory()->le(today()->toDateString())->create(['noms_maries' => 'Sami & Rim', 'prenom_client' => 'Sami', 'nom_client' => 'Ben Ali']);
@@ -138,21 +154,30 @@ class EspaceServeurTest extends TestCase
         imagepng($img);
         $photo = UploadedFile::fake()->createWithContent('recep.png', (string) ob_get_clean());
 
+        // Le selfie du client est obligatoire (pris sur place avec la caméra)
         Livewire::actingAs($u)->test(Soiree::class, ['reservation' => $r])
-            ->call('ouvrir', 'evaluation')->assertSet('receptionnaire', 'Sami Ben Ali')
+            ->call('ouvrir', 'evaluation')->call('enregistrerEvaluation')
+            ->assertHasErrors(['photo' => 'required'])->assertSee('Prenez le selfie du client avant de valider.');
+        $this->assertFalse(Satisfaction::where('id_reservation', $r->id)->exists());
+
+        Livewire::actingAs($u)->test(Soiree::class, ['reservation' => $r])
+            ->call('ouvrir', 'evaluation')->assertSet('receptionnaire', '')->assertSet('relation', '')
+            ->call('enregistrerEvaluation')->assertHasErrors(['receptionnaire' => 'required', 'relation' => 'required'])
+            ->set('relation', 'inconnue')->call('enregistrerEvaluation')->assertHasErrors(['relation' => 'in'])
+            ->set('receptionnaire', 'Sami Ben Ali')->set('relation', 'frere')
             ->set('noteSalle', 4)->set('noteService', 5)->set('remarque', 'Très bien')->set('photo', $photo)
             ->call('enregistrerEvaluation')->assertHasNoErrors()->assertSet('fenetre', 'decharge')
             ->assertSee('Décharge de Responsabilité');
 
         $e = Satisfaction::where('id_reservation', $r->id)->sole();
-        $this->assertSame([4, 5, 'Sami Ben Ali', 'karim'], [(int) $e->note_salle, (int) $e->note_service, $e->nom_receptionnaire, $e->ajoute_par]);
+        $this->assertSame([4, 5, 'Sami Ben Ali', 'frere', 'karim'], [(int) $e->note_salle, (int) $e->note_service, $e->nom_receptionnaire, $e->relation_receptionnaire, $e->ajoute_par]);
         $this->assertNotNull($e->photo_client);
 
         // Pas de seconde évaluation par le serveur
         Livewire::actingAs($u)->test(Soiree::class, ['reservation' => $r])->call('ouvrir', 'evaluation')->assertForbidden();
         Livewire::actingAs($u)->test(Soiree::class, ['reservation' => $r])->call('enregistrerEvaluation')->assertForbidden();
 
-        $this->actingAs($u)->get(route('serveur.soiree.decharge', $r))->assertOk()->assertSee('Sami Ben Ali');
+        $this->actingAs($u)->get(route('serveur.soiree.decharge', $r))->assertOk()->assertSee('Sami Ben Ali')->assertSee('Frère des mariés');
         $this->actingAs($u)->get(route('serveur.soiree.photo', $r))->assertOk();
         [$autre] = $this->compte('nabil');
         $this->actingAs($autre)->get(route('serveur.soiree.decharge', $r))->assertForbidden();

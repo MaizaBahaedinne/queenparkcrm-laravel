@@ -44,6 +44,9 @@ class JourJ extends Component
 
     public string $receptionnaire = '';
 
+    /** Lien du réceptionnaire avec les mariés (JourJService::RELATIONS) */
+    public string $relation = '';
+
     public string $remarque = '';
 
     /** [id entrée => [consommee, retournee]] */
@@ -105,7 +108,8 @@ class JourJ extends Component
         $e = $jourJ->evaluation($r);
         $this->noteSalle = $e?->note_salle ?: 5;
         $this->noteService = $e?->note_service ?: 5;
-        $this->receptionnaire = (string) ($e?->nom_receptionnaire ?: trim($r->prenom_client.' '.$r->nom_client));
+        $this->receptionnaire = (string) $e?->nom_receptionnaire;
+        $this->relation = (string) $e?->relation_receptionnaire;
         $this->remarque = (string) $e?->remarque;
         $this->bilan = $jourJ->entrees($r)->mapWithKeys(fn ($x) => [$x->id => ['consommee' => (string) $x->quantite_consommee, 'retournee' => (string) $x->quantite_restante]])->all();
     }
@@ -158,15 +162,15 @@ class JourJ extends Component
         $this->exigerModification();
         $this->validate([
             'noteSalle' => ['required', 'integer', 'between:1,5'], 'noteService' => ['required', 'integer', 'between:1,5'],
-            'receptionnaire' => ['required', 'string', 'max:255'], 'remarque' => ['nullable', 'string', 'max:'.JourJService::LONGUEUR_REMARQUE],
+            'receptionnaire' => ['required', 'string', 'max:255'], 'relation' => ['required', 'in:'.implode(',', array_keys(JourJService::RELATIONS))], 'remarque' => ['nullable', 'string', 'max:'.JourJService::LONGUEUR_REMARQUE],
             'bilan.*.consommee' => ['nullable', 'string', 'max:50'], 'bilan.*.retournee' => ['nullable', 'string', 'max:50'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
-        ], attributes: ['receptionnaire' => 'nom du réceptionnaire', 'photo' => 'photo']);
+        ], attributes: ['receptionnaire' => 'nom du réceptionnaire', 'relation' => 'relation avec les mariés', 'photo' => 'photo']);
         try {
-            $jourJ->evaluer($this->contrat, ['note_salle' => $this->noteSalle, 'note_service' => $this->noteService, 'nom_receptionnaire' => $this->receptionnaire, 'remarque' => $this->remarque],
+            $jourJ->evaluer($this->contrat, ['note_salle' => $this->noteSalle, 'note_service' => $this->noteService, 'nom_receptionnaire' => $this->receptionnaire, 'relation_receptionnaire' => $this->relation, 'remarque' => $this->remarque],
                 $this->bilan, $this->photo, $this->moi());
         } catch (RegleMetier $e) {
-            $this->addError(['note_salle' => 'noteSalle', 'note_service' => 'noteService', 'nom_receptionnaire' => 'receptionnaire'][$e->champ] ?? $e->champ, $e->getMessage());
+            $this->addError(['note_salle' => 'noteSalle', 'note_service' => 'noteService', 'nom_receptionnaire' => 'receptionnaire', 'relation_receptionnaire' => 'relation'][$e->champ] ?? $e->champ, $e->getMessage());
 
             return;
         }

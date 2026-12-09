@@ -123,24 +123,14 @@
                             </div>
                         @endif
                         <div class="grid gap-4 sm:grid-cols-2">
-                            @foreach (['noteSalle' => 'Note de la salle', 'noteService' => 'Note du service'] as $champ => $libelle)
-                                <fieldset>
-                                    <legend class="qp-label">{{ $libelle }}</legend>
-                                    <div class="flex gap-1" x-data="{ note: $wire.entangle('{{ $champ }}') }">
-                                        @for ($n = 1; $n <= 5; $n++)
-                                            <label class="cursor-pointer text-3xl leading-none" :class="note >= {{ $n }} ? 'text-amber-400' : 'text-gray-300'">
-                                                <input type="radio" x-model.number="note" value="{{ $n }}" class="sr-only" aria-label="{{ $n }} sur 5">★
-                                            </label>
-                                        @endfor
-                                    </div>
-                                    @error($champ) <p class="qp-erreur">{{ $message }}</p> @enderror
-                                </fieldset>
-                            @endforeach
+                            <x-qp.visages champ="noteSalle" titre="Note de la salle" />
+                            <x-qp.visages champ="noteService" titre="Note du service" />
                             <div>
-                                <label for="jj-recep" class="qp-label">Nom du réceptionnaire (le client qui récupère le reste)</label>
-                                <input id="jj-recep" wire:model="receptionnaire" class="qp-champ">
+                                <label for="jj-recep" class="qp-label">Nom du réceptionnaire (qui récupère le reste)</label>
+                                <input id="jj-recep" wire:model="receptionnaire" class="qp-champ" placeholder="Prénom et nom">
                                 @error('receptionnaire') <p class="qp-erreur">{{ $message }}</p> @enderror
                             </div>
+                            <x-qp.relation-maries class="sm:col-span-2" />
                             <div>
                                 <label for="jj-photo" class="qp-label">Photo (facultatif)</label>
                                 <input id="jj-photo" type="file" wire:model="photo" accept="image/*" capture="environment" class="qp-champ py-1.5 text-sm">

@@ -44,8 +44,9 @@
         </div>
         <div class="text-center">
             <p class="text-xs font-semibold text-gray-600">Réceptionnaire <span dir="rtl" lang="ar">(مستلم الباقي)</span></p>
-            @if ($photoUrl)<img src="{{ $photoUrl }}" alt="Photo du réceptionnaire" class="photo-recep mx-auto my-1 max-h-52 rounded-lg border object-contain">@endif
+            @if ($photoUrl)<img src="{{ $photoUrl }}" alt="Selfie du client" class="photo-recep mx-auto my-1 size-40 rounded-full border-4 border-emerald-600 object-cover">@endif
             <p class="font-semibold">{{ $evaluation->nom_receptionnaire ?: $evaluation->nom_prenom_client ?: '---' }}</p>
+            @if ($relation = \App\Services\JourJ\JourJService::RELATIONS[$evaluation->relation_receptionnaire] ?? null)<p class="text-sm text-gray-600">{{ $relation }} des mariés</p>@endif
         </div>
     </div>
     <div>

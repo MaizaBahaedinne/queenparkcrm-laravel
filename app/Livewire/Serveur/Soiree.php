@@ -3,6 +3,7 @@
 namespace App\Livewire\Serveur;
 
 use App\Exceptions\RegleMetier;
+use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\EspaceServeur\EspaceServeurService;
@@ -42,6 +43,9 @@ class Soiree extends Component
     public int $noteService = 5;
 
     public string $receptionnaire = '';
+
+    /** Lien du réceptionnaire avec les mariés (JourJService::RELATIONS) */
+    public string $relation = '';
 
     public string $remarque = '';
 
@@ -94,7 +98,7 @@ class Soiree extends Component
             $this->restes = $entrees->mapWithKeys(fn ($e) => [$e->id => ''])->all();
         } elseif ($fenetre === 'evaluation') {
             $this->noteSalle = $this->noteService = 5;
-            $this->receptionnaire = trim($r->prenom_client.' '.$r->nom_client);
+            $this->receptionnaire = $this->relation = ''; // à remplir sur place : qui récupère le reste
             $this->remarque = '';
         }
         $this->fenetre = $fenetre;
@@ -148,19 +152,25 @@ class Soiree extends Component
         $this->fermer();
     }
 
+    /** Le selfie vient d'arriver : on retire le message « Prenez le selfie… ». */
+    public function updatedPhoto(): void
+    {
+        $this->resetValidation('photo');
+    }
+
     public function enregistrerEvaluation(JourJService $jourJ): void
     {
         abort_if($jourJ->evaluation($this->soiree) !== null, 403);
         $this->validate([
             'noteSalle' => ['required', 'integer', 'between:1,5'], 'noteService' => ['required', 'integer', 'between:1,5'],
-            'receptionnaire' => ['required', 'string', 'max:255'], 'remarque' => ['nullable', 'string', 'max:'.JourJService::LONGUEUR_REMARQUE],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
-        ], attributes: ['receptionnaire' => 'nom du réceptionnaire', 'photo' => 'photo']);
+            'receptionnaire' => ['required', 'string', 'max:255'], 'relation' => ['required', 'in:'.implode(',', array_keys(JourJService::RELATIONS))], 'remarque' => ['nullable', 'string', 'max:'.JourJService::LONGUEUR_REMARQUE],
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ], ['photo.required' => 'Prenez le selfie du client avant de valider.'], ['receptionnaire' => 'nom du réceptionnaire', 'relation' => 'relation avec les mariés', 'photo' => 'selfie']);
         try {
-            $jourJ->evaluer($this->soiree, ['note_salle' => $this->noteSalle, 'note_service' => $this->noteService, 'nom_receptionnaire' => $this->receptionnaire, 'remarque' => $this->remarque],
+            $jourJ->evaluer($this->soiree, ['note_salle' => $this->noteSalle, 'note_service' => $this->noteService, 'nom_receptionnaire' => $this->receptionnaire, 'relation_receptionnaire' => $this->relation, 'remarque' => $this->remarque],
                 [], $this->photo, $this->moi());
         } catch (RegleMetier $e) {
-            $this->addError(['note_salle' => 'noteSalle', 'note_service' => 'noteService', 'nom_receptionnaire' => 'receptionnaire'][$e->champ] ?? $e->champ, $e->getMessage());
+            $this->addError(['note_salle' => 'noteSalle', 'note_service' => 'noteService', 'nom_receptionnaire' => 'receptionnaire', 'relation_receptionnaire' => 'relation'][$e->champ] ?? $e->champ, $e->getMessage());
 
             return;
         }
@@ -169,7 +179,7 @@ class Soiree extends Component
         $this->fenetre = 'decharge';
     }
 
-    public function render(JourJService $jourJ)
+    public function render(JourJService $jourJ, EspaceServeurService $espace)
     {
         $r = $this->soiree;
         $entrees = $jourJ->entrees($r);
@@ -179,6 +189,10 @@ class Soiree extends Component
             'cloture' => JourJService::clotureFaite($entrees),
             'evaluation' => $jourJ->evaluation($r),
             'equipe' => $jourJ->equipe($r),
+            'moiServeur' => $espace->fiche($this->moi())?->id,
+            // Demandes que l'administration a épinglées « importantes » dans les messages du couple (non réglées d'abord)
+            'demandes' => MessageClient::where('id_reservation', $r->id)->where('important', true)
+                ->orderByRaw('date_regle IS NOT NULL')->orderBy('date_message')->get(),
         ])->title($r->noms_maries ?: 'Soirée');
     }
 }

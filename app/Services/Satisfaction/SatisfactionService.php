@@ -61,7 +61,7 @@ class SatisfactionService
             ->leftJoin('salles as s', 's.id', '=', 'r.service_id')
             ->when($salle, fn ($q) => $q->where('r.type_service', 'salle')->where('r.service_id', $salle))
             ->orderByDesc('rs.date_ajout')->orderByDesc('rs.id')
-            ->selectRaw('rs.id, rs.id_reservation, rs.note_salle, rs.note_service, rs.remarque, rs.nom_receptionnaire, rs.ajoute_par, rs.date_ajout,
+            ->selectRaw('rs.id, rs.id_reservation, rs.note_salle, rs.note_service, rs.remarque, rs.nom_receptionnaire, rs.relation_receptionnaire, rs.ajoute_par, rs.date_ajout,
                 rs.afficher_diaporama, '.self::AVEC_PHOTO.' AS a_photo, r.date_reservation, r.type_service, r.noms_maries, r.nom_client, r.prenom_client, r.statut, s.nom AS salle')
             ->paginate($parPage, pageName: 'page');
     }

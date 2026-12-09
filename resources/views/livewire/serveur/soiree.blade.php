@@ -1,4 +1,5 @@
 @php
+    use App\Services\Equipe\PersonnelService;
     use App\Services\JourJ\JourJService;
     use App\Support\Format;
     $r = $this->soiree;
@@ -18,10 +19,79 @@
             · <i class="bi bi-shop text-qp-700"></i> {{ $r->salle?->nom ?? 'Salle' }}
             @if ($r->nombre_invites) · <i class="bi bi-people-fill text-qp-700"></i> {{ $r->nombre_invites }} invités @endif
         </p>
-        @if ($equipe->isNotEmpty())
-            <p class="mt-2 text-sm text-gray-500"><i class="bi bi-person-badge"></i> Équipe : <span class="capitalize">{{ $equipe->pluck('nom')->join(', ') }}</span></p>
-        @endif
     </header>
+
+    {{-- 📌 Demandes importantes du couple --}}
+    @if ($demandes->isNotEmpty())
+        <section class="rounded-2xl border-l-4 border-red-600 bg-red-50 p-5" aria-labelledby="titre-demandes">
+            <h2 id="titre-demandes" class="flex items-center gap-2 text-lg font-bold text-red-800">
+                <i class="bi bi-pin-angle-fill"></i> Demandes importantes du couple
+                <span class="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ $demandes->whereNull('date_regle')->count() }}</span>
+            </h2>
+            <ul class="mt-3 space-y-2">
+                @foreach ($demandes as $d)
+                    <li wire:key="demande-{{ $d->id }}" @class(['rounded-xl bg-surface p-3 shadow-douce', 'opacity-60' => $d->date_regle])>
+                        @if ($d->note_rappel)<p class="font-bold text-red-800">{{ $d->note_rappel }}</p>@endif
+                        <p class="whitespace-pre-line text-gray-800">{{ trim((string) $d->message) ?: 'Photo / vidéo jointe' }}</p>
+                        @if ($d->date_regle)
+                            <p class="mt-1 text-xs font-semibold text-emerald-700"><i class="bi bi-check-circle-fill"></i> Réglée{{ $d->regle_par ? ' par '.$d->regle_par : '' }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    <div class="grid gap-4 lg:grid-cols-2">
+        {{-- 👥 L'équipe de la soirée --}}
+        <section class="qp-carte p-5" aria-labelledby="titre-equipe-soiree">
+            <h2 id="titre-equipe-soiree" class="flex items-center gap-2 font-bold text-qp-900">
+                <span class="qp-pastille size-9 bg-qp-50 text-base text-qp-700"><i class="bi bi-people-fill"></i></span> Mon équipe ce soir
+                @if ($equipe->isNotEmpty())<span class="text-sm font-normal text-gray-500">({{ $equipe->count() }})</span>@endif
+            </h2>
+            @if ($equipe->isEmpty())
+                <p class="mt-3 text-sm text-gray-500">L'équipe n'est pas encore choisie par le chef d'équipe.</p>
+            @else
+                <ul class="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                    @foreach ($equipe as $s)
+                        @php $photo = PersonnelService::urlPhoto($s->photo); $estMoi = (int) $s->id === (int) $moiServeur; @endphp
+                        <li wire:key="equipier-{{ $s->id }}" class="flex flex-col items-center text-center">
+                            <span class="relative">
+                                @if ($photo)
+                                    <img src="{{ $photo }}" alt="" class="size-16 rounded-full object-cover ring-2 {{ $estMoi ? 'ring-emerald-500' : 'ring-qp-100' }}">
+                                @else
+                                    <span class="flex size-16 items-center justify-center rounded-full bg-qp-100 text-xl font-bold text-qp-700 ring-2 {{ $estMoi ? 'ring-emerald-500' : 'ring-qp-100' }}">{{ mb_strtoupper(mb_substr($s->nom, 0, 1)) }}</span>
+                                @endif
+                                @if ($estMoi)<span class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold text-white">Vous</span>@endif
+                            </span>
+                            <span class="mt-2 text-sm leading-tight font-semibold text-gray-800 capitalize">{{ $s->nom }}</span>
+                            @if ($s->poste)<span class="text-xs text-gray-500">{{ $s->poste }}</span>@endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+
+        {{-- ✨ Options choisies par le couple --}}
+        <section class="qp-carte p-5" aria-labelledby="titre-options">
+            <h2 id="titre-options" class="flex items-center gap-2 font-bold text-qp-900">
+                <span class="qp-pastille size-9 bg-amber-50 text-base text-amber-600"><i class="bi bi-stars"></i></span> Options de la soirée
+            </h2>
+            @php $options = $r->optionsSalle(); @endphp
+            @if (! $options)
+                <p class="mt-3 text-sm text-gray-500">Aucune option notée sur le contrat.</p>
+            @else
+                <ul class="mt-4 flex flex-wrap gap-2">
+                    @foreach ($options as $o)
+                        <li class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-900"><i class="bi bi-check2-circle text-amber-600"></i> {{ $o }}</li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($r->typeEvenement())
+                <p class="mt-3 text-sm text-gray-600"><i class="bi bi-balloon-heart text-qp-600"></i> Type d'événement : <b>{{ $r->typeEvenement() }}</b></p>
+            @endif
+        </section>
+    </div>
 
     <h2 class="text-center font-bold text-gray-600">Que voulez-vous faire ?</h2>
     <div class="grid gap-3 sm:grid-cols-3">
@@ -138,33 +208,53 @@
                             @unless ($cloture)<p class="text-sm text-amber-800"><i class="bi bi-exclamation-triangle"></i> Les sorties ne sont pas encore faites.</p>@endunless
                         @endif
                         <div class="grid gap-4 sm:grid-cols-2">
-                            @foreach (['noteSalle' => 'Note de la salle', 'noteService' => 'Note du service'] as $champ => $libelle)
-                                <fieldset>
-                                    <legend class="qp-label">{{ $libelle }}</legend>
-                                    <div class="flex gap-1" x-data="{ note: $wire.entangle('{{ $champ }}') }">
-                                        @for ($n = 1; $n <= 5; $n++)
-                                            <label class="cursor-pointer text-4xl leading-none" :class="note >= {{ $n }} ? 'text-amber-400' : 'text-gray-300'">
-                                                <input type="radio" x-model.number="note" value="{{ $n }}" class="sr-only" aria-label="{{ $n }} sur 5">★
-                                            </label>
-                                        @endfor
-                                    </div>
-                                    @error($champ) <p class="qp-erreur">{{ $message }}</p> @enderror
-                                </fieldset>
-                            @endforeach
-                            <div>
-                                <label for="ev-recep" class="qp-label">Nom du réceptionnaire <span class="font-normal text-gray-500">(qui récupère le reste)</span></label>
-                                <input id="ev-recep" wire:model="receptionnaire" class="qp-champ">
-                                @error('receptionnaire') <p class="qp-erreur">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label for="ev-photo" class="qp-label">Photo du réceptionnaire</label>
-                                <input id="ev-photo" type="file" wire:model="photo" accept="image/*" capture="user" class="qp-champ py-1.5 text-sm">
-                                <p wire:loading wire:target="photo" class="mt-1 text-xs text-gray-500">Envoi de la photo…</p>
-                                @if ($photo && ! $errors->has('photo'))<img src="{{ $photo->temporaryUrl() }}" alt="Photo prise" class="mt-2 max-h-40 rounded-lg border-2 border-emerald-600">@endif
-                                @error('photo') <p class="qp-erreur">{{ $message }}</p> @enderror
-                            </div>
+                            <x-qp.visages champ="noteSalle" titre="Note de la salle" arabe="تقييم القاعة" class="sm:col-span-2" />
+                            <x-qp.visages champ="noteService" titre="Note du service" arabe="تقييم الخدمة" class="sm:col-span-2" />
                             <div class="sm:col-span-2">
-                                <label for="ev-remarque" class="qp-label">Réclamation / remarques</label>
+                                <label for="ev-recep" class="mb-2 block w-full text-center text-base font-semibold text-qp-900 sm:text-lg">Nom du réceptionnaire <span class="block text-sm font-normal text-gray-500">(qui récupère le reste · obligatoire)</span></label>
+                                <input id="ev-recep" wire:model="receptionnaire" aria-required="true" autocomplete="off" placeholder="Prénom et nom" class="qp-champ py-3 text-center text-base">
+                                @error('receptionnaire') <p class="qp-erreur text-center">{{ $message }}</p> @enderror
+                            </div>
+                            <x-qp.relation-maries class="sm:col-span-2" />
+                            {{-- 🤳 Selfie du client pris sur place : caméra dans un cercle, 3 secondes après le clic --}}
+                            <fieldset class="sm:col-span-2" x-data="selfie('photo')" wire:ignore.self>
+                                <legend class="mb-2 block w-full text-center text-base font-semibold text-qp-900 sm:text-lg">Selfie du client <span class="block text-sm font-normal text-gray-500">(pris maintenant, pour prouver la décharge)</span></legend>
+                                <div class="flex flex-col items-center gap-4 rounded-2xl bg-slate-50 px-4 py-5">
+                                    <div class="relative size-56 sm:size-64" wire:ignore>
+                                        {{-- anneau : violet en attente, ambre pendant le compte, vert une fois pris --}}
+                                        <div class="absolute -inset-1.5 rounded-full transition-colors duration-300"
+                                            :class="{ 'bg-marque-700': etat === 'camera' || etat === 'arret', 'bg-amber-400 animate-pulse': etat === 'compte', 'bg-emerald-500': etat === 'pris' || etat === 'envoi' }"></div>
+                                        <div class="relative size-full overflow-hidden rounded-full border-4 border-surface bg-slate-800">
+                                            <video x-ref="video" x-show="etat === 'camera' || etat === 'compte'" autoplay playsinline muted class="size-full -scale-x-100 object-cover"></video>
+                                            <img x-show="apercu" :src="apercu" alt="Selfie du client" class="size-full object-cover">
+                                            <div x-show="etat === 'arret'" class="flex size-full flex-col items-center justify-center gap-2 text-slate-300">
+                                                <i class="bi bi-camera-video-off text-5xl"></i><span class="text-xs">Caméra fermée</span>
+                                            </div>
+                                            {{-- compte à rebours --}}
+                                            <div x-show="etat === 'compte'" x-transition.opacity class="absolute inset-0 flex items-center justify-center bg-black/30">
+                                                <span x-text="compte" :key="compte" class="animate-apparition text-8xl font-bold text-white drop-shadow-lg"></span>
+                                            </div>
+                                            <div x-show="flash" class="absolute inset-0 bg-white"></div>
+                                            <div x-show="etat === 'envoi'" class="absolute inset-x-0 bottom-0 bg-black/50 py-2 text-center text-xs text-white"><i class="bi bi-arrow-repeat inline-block animate-spin"></i> Envoi…</div>
+                                        </div>
+                                        <span x-show="etat === 'pris'" x-transition class="absolute right-3 bottom-3 flex size-11 items-center justify-center rounded-full border-4 border-surface bg-emerald-500 text-xl text-white"><i class="bi bi-check-lg"></i></span>
+                                        <canvas x-ref="canvas" class="hidden"></canvas>
+                                    </div>
+
+                                    <p x-show="erreur" x-text="erreur" class="qp-erreur text-center" role="alert"></p>
+                                    <p class="text-center text-sm text-gray-600" x-show="etat === 'camera'">Le client se place dans le cercle, puis cliquez : la photo est prise <b>3 secondes</b> après.</p>
+                                    <p class="text-center text-sm font-semibold text-amber-700" x-show="etat === 'compte'" aria-live="assertive">Souriez ! Photo dans <span x-text="compte"></span>…</p>
+
+                                    <div class="flex flex-wrap justify-center gap-2">
+                                        <button type="button" x-show="etat === 'camera'" @click="declencher()" class="qp-bouton"><i class="bi bi-camera-fill"></i> Prendre le selfie</button>
+                                        <button type="button" x-show="etat === 'arret'" @click="ouvrir()" class="qp-bouton"><i class="bi bi-camera-video"></i> Ouvrir la caméra</button>
+                                        <button type="button" x-show="etat === 'pris'" @click="reprendre()" class="qp-bouton-clair"><i class="bi bi-arrow-counterclockwise"></i> Reprendre</button>
+                                    </div>
+                                </div>
+                                @error('photo') <p class="qp-erreur text-center">{{ $message }}</p> @enderror
+                            </fieldset>
+                            <div class="sm:col-span-2">
+                                <label for="ev-remarque" class="mb-2 block w-full text-center text-base font-semibold text-qp-900 sm:text-lg">Réclamation / remarques <span class="block text-sm font-normal text-gray-500" dir="rtl" lang="ar">(الملاحظات)</span></label>
                                 <textarea id="ev-remarque" wire:model="remarque" rows="3" class="qp-champ" placeholder="Ce que le couple demande…"></textarea>
                                 @error('remarque') <p class="qp-erreur">{{ $message }}</p> @enderror
                             </div>

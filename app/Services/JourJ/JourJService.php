@@ -22,6 +22,12 @@ use Illuminate\Support\Str;
  */
 class JourJService
 {
+    /** Lien du réceptionnaire (celui qui récupère le reste) avec les mariés. */
+    public const RELATIONS = [
+        'pere' => 'Père', 'mere' => 'Mère', 'frere' => 'Frère', 'soeur' => 'Sœur', 'grand_pere' => 'Grand-père', 'grand_mere' => 'Grand-mère',
+        'cousin' => 'Cousin(e)', 'oncle' => 'Oncle', 'tante' => 'Tante', 'ami' => 'Ami(e)',
+    ];
+
     public const LONGUEUR_REMARQUE = 2000;
 
     public function __construct(private Historique $historique) {}
@@ -146,7 +152,7 @@ class JourJService
     /**
      * Évaluation & décharge de fin de soirée (une par contrat ; la refaire la remplace).
      *
-     * @param  array{note_salle: int, note_service: int, nom_receptionnaire: string, remarque?: ?string}  $donnees
+     * @param  array{note_salle: int, note_service: int, nom_receptionnaire: string, relation_receptionnaire: string, remarque?: ?string}  $donnees
      * @param  array<int|string, array{consommee?: ?string, retournee?: ?string}>  $bilan  par id d'entrée
      */
     public function evaluer(Reservation $r, array $donnees, array $bilan, ?UploadedFile $photo, Utilisateur $par): Satisfaction
@@ -159,6 +165,9 @@ class JourJService
         $nom = trim($donnees['nom_receptionnaire']);
         if ($nom === '') {
             throw new RegleMetier('Le nom du réceptionnaire est obligatoire.', 'nom_receptionnaire');
+        }
+        if (! isset(self::RELATIONS[$donnees['relation_receptionnaire'] ?? ''])) {
+            throw new RegleMetier('Choisissez la relation du réceptionnaire avec les mariés.', 'relation_receptionnaire');
         }
 
         $chemin = null;
@@ -179,6 +188,7 @@ class JourJService
             $e = Satisfaction::updateOrCreate(['id_reservation' => $r->id], [
                 'nom_prenom_client' => $r->noms_maries ?: ($r->nom_client ?: 'Inconnu'),
                 'nom_receptionnaire' => mb_substr($nom, 0, 255),
+                'relation_receptionnaire' => $donnees['relation_receptionnaire'],
                 'note_salle' => (int) $donnees['note_salle'], 'note_service' => (int) $donnees['note_service'],
                 'remarque' => mb_substr(trim((string) ($donnees['remarque'] ?? '')), 0, self::LONGUEUR_REMARQUE),
                 'photo_client' => $chemin ?? $ancienne?->photo_client,
@@ -191,7 +201,7 @@ class JourJService
                 ]);
             }
             $this->historique->noter($r, $par, 'Évaluation & décharge de fin de soirée '.($ancienne ? 'modifiée' : 'remplie').'.', [],
-                ["Salle : {$e->note_salle}/5 · Service : {$e->note_service}/5", "Réceptionnaire : {$e->nom_receptionnaire}"]);
+                ["Salle : {$e->note_salle}/5 · Service : {$e->note_service}/5", "Réceptionnaire : {$e->nom_receptionnaire} (".self::RELATIONS[$e->relation_receptionnaire].')']);
 
             return $e;
         });

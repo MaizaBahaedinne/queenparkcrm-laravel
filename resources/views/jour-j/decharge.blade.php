@@ -14,7 +14,7 @@
             @page { size: A4; margin: 12mm; }
             body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .feuille { box-shadow: none; padding: 0; margin: 0; max-width: none; }
-            .photo-recep { max-height: 130px !important; }
+            .photo-recep { width: 130px !important; height: 130px !important; }
         }
     </style>
 </head>
