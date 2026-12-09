@@ -51,6 +51,9 @@ return [
         'vitrine' => [
             'driver' => 'local',
             'root' => env('QP_DOSSIER_PHOTOS_VITRINE', public_path('uploads/vitrine')),
+            // Servi tel quel par le serveur web : dossiers 755, fichiers 644 (sinon 700 → 404).
+            'visibility' => 'public',
+            'directory_visibility' => 'public',
             'throw' => false,
             'report' => false,
         ],
@@ -59,6 +62,9 @@ return [
         'artistes' => [
             'driver' => 'local',
             'root' => env('QP_DOSSIER_PHOTOS_ARTISTES', public_path('uploads/artistes')),
+            // Servi tel quel par le serveur web : dossiers 755, fichiers 644 (sinon 700 → 404).
+            'visibility' => 'public',
+            'directory_visibility' => 'public',
             'throw' => false,
             'report' => false,
         ],
@@ -68,6 +74,9 @@ return [
         'avatars' => [
             'driver' => 'local',
             'root' => env('QP_DOSSIER_AVATARS', public_path('uploads/avatars')),
+            // Servi tel quel par le serveur web : dossiers 755, fichiers 644 (sinon 700 → 404).
+            'visibility' => 'public',
+            'directory_visibility' => 'public',
             'throw' => false,
             'report' => false,
         ],
@@ -100,6 +109,9 @@ return [
         'serveurs' => [
             'driver' => 'local',
             'root' => env('QP_DOSSIER_PHOTOS_PERSONNEL', public_path('uploads/serveurs')),
+            // Servi tel quel par le serveur web : dossiers 755, fichiers 644 (sinon 700 → 404).
+            'visibility' => 'public',
+            'directory_visibility' => 'public',
             'throw' => false,
             'report' => false,
         ],

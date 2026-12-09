@@ -87,12 +87,14 @@ class PhotosVitrine
 
         $dossier = Storage::disk('vitrine')->path('');
         if (! is_dir($dossier)) {
-            @mkdir($dossier, 0775, true);
+            @mkdir($dossier, 0755, true);
         }
+        @chmod($dossier, 0755); // lisible par le serveur web, même si le dossier a été créé en 700
         $nom = $prefixe.'_'.bin2hex(random_bytes(5)).'.jpg';
         if (! imagejpeg($dst, Storage::disk('vitrine')->path($nom), 82)) {
             throw new RegleMetier('Photo non enregistrée.', 'photos');
         }
+        @chmod(Storage::disk('vitrine')->path($nom), 0644);
 
         return $nom;
     }
