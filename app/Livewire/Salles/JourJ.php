@@ -30,6 +30,10 @@ class JourJ extends Component
     #[Locked]
     public int $contratId;
 
+    /** section : bloc « Jour J » · entete : boutons empilés dans l'en-tête de la fiche (comme l'ancien voir_contrat.php) */
+    #[Locked]
+    public string $affichage = 'section';
+
     /** equipe · entrees · evaluation · decharge · compte */
     public ?string $fenetre = null;
 
@@ -57,9 +61,16 @@ class JourJ extends Component
     /** Accès donnés au client (affichés une seule fois) */
     public ?array $acces = null;
 
-    public function mount(int $contratId): void
+    public function mount(int $contratId, string $affichage = 'section'): void
     {
         $this->contratId = $contratId;
+        $this->affichage = in_array($affichage, ['section', 'entete'], true) ? $affichage : 'section';
+    }
+
+    /** L'en-tête de la fiche (équipe, notes) se met à jour. */
+    private function prevenirFiche(): void
+    {
+        $this->dispatch('jour-j-modifie');
     }
 
     #[Computed]
@@ -138,6 +149,7 @@ class JourJ extends Component
         $jourJ->affecter($this->contrat, array_map('intval', $this->serveurs), $this->moi())
             ? session()->now('succes', "L'équipe des serveurs est enregistrée.") : session()->now('succes', 'Équipe inchangée.');
         $this->fermer();
+        $this->prevenirFiche();
     }
 
     public function enregistrerEntrees(JourJService $jourJ): void
@@ -155,6 +167,7 @@ class JourJ extends Component
         $jourJ->enregistrerEntrees($this->contrat, $this->lignes, $this->moi());
         session()->now('succes', 'Entrées enregistrées.');
         $this->fermer();
+        $this->prevenirFiche();
     }
 
     public function enregistrerEvaluation(JourJService $jourJ): void
@@ -177,6 +190,7 @@ class JourJ extends Component
         session()->now('succes', 'Évaluation & décharge enregistrées. Le couple la retrouve dans son espace client.');
         $this->fenetre = 'decharge';
         $this->reset('photo');
+        $this->prevenirFiche();
     }
 
     /** Crée le compte de l'espace client, ou donne un nouveau mot de passe ; prépare le message WhatsApp. */

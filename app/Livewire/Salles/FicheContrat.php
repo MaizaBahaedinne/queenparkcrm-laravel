@@ -8,6 +8,7 @@ use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
 use App\Services\Annulations\AnnulationService;
+use App\Services\JourJ\JourJService;
 use App\Services\Paiements\PaiementService;
 use App\Services\Salles\ContratSalleService;
 use App\Support\Format;
@@ -17,6 +18,7 @@ use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use RuntimeException;
 
@@ -399,11 +401,22 @@ class FicheContrat extends Component
         return Auth::user();
     }
 
-    public function render()
+    /** L'équipe ou l'évaluation a changé dans le bloc Jour J : l'en-tête suit. */
+    #[On('jour-j-modifie')]
+    public function rafraichir(): void
+    {
+        unset($this->contrat);
+    }
+
+    public function render(JourJService $jourJ)
     {
         $c = $this->contrat;
+        $jourJActif = ! $c->estPreContrat();
 
-        return view('livewire.salles.fiche-contrat')
+        return view('livewire.salles.fiche-contrat', [
+            'equipe' => $jourJActif ? $jourJ->equipe($c) : collect(),
+            'evaluation' => $jourJActif ? $jourJ->evaluation($c) : null,
+        ])
             ->title(($c->estPreContrat() ? 'Pré-réservation' : 'Contrat').' n° '.($c->numero ?? $c->id));
     }
 }

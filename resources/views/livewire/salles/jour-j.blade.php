@@ -4,6 +4,28 @@
     $compte = $c->compteClient;
 @endphp
 <div>
+    @if ($affichage === 'entete')
+        {{-- Boutons empilés dans l'en-tête de la fiche contrat (comme l'ancien voir_contrat.php) --}}
+        @php $pilule = 'flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm transition'; @endphp
+        <div class="flex flex-col gap-2">
+            @if ($peutModifier)
+                <button type="button" wire:click="ouvrir('equipe')" class="{{ $pilule }} border border-amber-400 bg-white/10 text-amber-300 hover:bg-white/20"><i class="bi bi-people-fill"></i> Équipe serveurs</button>
+                <button type="button" wire:click="ouvrir('entrees')" class="{{ $pilule }} border border-sky-300 bg-white/10 text-sky-200 hover:bg-white/20"><i class="bi bi-box-arrow-in-right"></i> Entrées{{ $entrees->isNotEmpty() ? ' ('.$entrees->count().')' : '' }}</button>
+                <button type="button" wire:click="ouvrir('compte')" class="{{ $pilule }} border border-white/60 bg-white/10 text-white hover:bg-white/20"><i class="bi bi-person-lock"></i> Compte client{!! $compte ? ' <i class="bi bi-check-circle-fill text-emerald-300"></i>' : '' !!}</button>
+            @endif
+            @if ($evaluation)
+                <button type="button" wire:click="ouvrir('decharge')" class="{{ $pilule }} mt-1 bg-emerald-600 text-white hover:bg-emerald-700"><i class="bi bi-check-circle-fill"></i> Évaluation terminée</button>
+            @elseif ($peutModifier)
+                <button type="button" wire:click="ouvrir('evaluation')" class="{{ $pilule }} relative mt-1 border border-red-400 bg-white/10 text-white hover:bg-white/20" title="À remplir avec le couple à la fin de la soirée">
+                    <i class="bi bi-exclamation-circle-fill text-red-400"></i> En attente d'évaluation
+                    <span class="absolute -top-1 -right-1 size-3 rounded-full border-2 border-white bg-red-500" aria-hidden="true"></span>
+                </button>
+            @endif
+            @if (session('succes') && ! $fenetre)
+                <p class="rounded-lg bg-emerald-50 px-2 py-1 text-center text-xs font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
+            @endif
+        </div>
+    @else
     <x-qp.section titre="Jour J" icone="bi-stars">
         @if (session('succes') && ! $fenetre)
             <p class="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
@@ -59,6 +81,7 @@
             </li>
         </ul>
     </x-qp.section>
+    @endif
 
     @if ($fenetre)
         <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">

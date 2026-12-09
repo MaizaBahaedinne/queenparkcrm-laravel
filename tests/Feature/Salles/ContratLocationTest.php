@@ -53,11 +53,11 @@ class ContratLocationTest extends TestCase
     {
         $u = Utilisateur::factory()->avecPermissions(['salle'])->create();
         $r = Reservation::factory()->create(['avance' => 2000, 'prix_total' => 9000]);
-        $this->actingAs($u)->get(route('contrats.fiche', $r))->assertSee('Imprimer le contrat de location')
+        $this->actingAs($u)->get(route('contrats.fiche', $r))->assertSee('Imprimer le contrat (A4 paysage)')
             ->assertSee(route('contrats.location', ['reservation' => $r, 'imprimer' => 1]), false)->assertDontSee('contrat_location.php');
 
         $r->update(['avance' => 200]);
-        $this->actingAs($u)->get(route('contrats.fiche', $r))->assertDontSee('Imprimer le contrat de location')
-            ->assertSee("s'imprime à partir de 1 000 TND d'avance", false);
+        $this->actingAs($u)->get(route('contrats.fiche', $r))->assertDontSee('Imprimer le contrat (A4 paysage)')
+            ->assertSee("Contrat dès 1 000 TND d'avance", false)->assertSee('manque 800,000 TND');
     }
 }
