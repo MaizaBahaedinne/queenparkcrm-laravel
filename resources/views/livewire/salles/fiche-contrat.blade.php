@@ -31,64 +31,72 @@
 
     {{-- ═══ En-tête ═══ --}}
     <header class="relative isolate overflow-hidden rounded-2xl border-b-4 border-[#d4af37] text-white shadow-lg {{ $c->estPreContrat() ? 'bg-slate-800' : 'bg-marque-900' }}">
-        <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgb(135_82_157/0.45),transparent_65%)]" aria-hidden="true"></div>
+        <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(135_82_157/0.5),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgb(212_175_55/0.12),transparent_55%)]" aria-hidden="true"></div>
 
-        <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[11rem_1fr_13rem] lg:items-start">
-            {{-- Gauche : retour --}}
-            <div>
-                <a href="{{ route('salles') }}" wire:navigate class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20">
-                    <i class="bi bi-arrow-left"></i> Planning des salles</a>
+        {{-- Barre du haut : retour · statut et numéro --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3 sm:px-7">
+            <a href="{{ route('salles') }}" wire:navigate class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+                <i class="bi bi-arrow-left"></i> Planning des salles</a>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold {{ $statut[1] }}"><i class="bi {{ $statut[2] }}"></i> {{ $statut[0] }}</span>
+                <span class="rounded-full bg-white/10 px-3 py-1 font-semibold ring-1 ring-white/20 tabular-nums">N° {{ $c->numero ?? $c->id }}</span>
             </div>
+        </div>
 
-            {{-- Centre : l'essentiel du contrat --}}
-            <div class="text-center">
-                <p class="flex items-center justify-center gap-2 text-[0.7rem] font-semibold tracking-[0.25em] text-[#d4af37] uppercase">
-                    {{ $c->estPreContrat() ? 'Pré-réservation' : 'Contrat de location' }}
-                    <span class="rounded-full bg-white/10 px-2.5 py-0.5 tracking-normal text-white ring-1 ring-white/20 tabular-nums">N° {{ $c->numero ?? $c->id }}</span>
-                </p>
-                <h1 class="mt-3 font-serif text-3xl leading-tight font-bold sm:text-[2.6rem]">{{ $c->salle?->nom ?? 'Salle inconnue' }}</h1>
+        <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-2 lg:gap-8">
+            {{-- Gauche : identité du contrat --}}
+            <div class="flex flex-col text-center lg:text-left">
+                <p class="text-[0.7rem] font-semibold tracking-[0.25em] text-[#d4af37] uppercase">{{ $c->estPreContrat() ? 'Pré-réservation' : 'Contrat de location' }}</p>
+                <h1 class="mt-2 font-serif text-3xl leading-tight font-bold sm:text-[2.6rem]">{{ $c->salle?->nom ?? 'Salle inconnue' }}</h1>
                 @if ($c->noms_maries)
-                    <p class="mt-2 inline-flex items-center gap-2 text-lg font-medium text-white/95"><i class="bi bi-heart-fill text-sm text-pink-300" aria-hidden="true"></i> {{ $c->noms_maries }}</p>
+                    <p class="mt-1.5 inline-flex items-center justify-center gap-2 text-lg font-medium text-white/95 lg:justify-start"><i class="bi bi-heart-fill text-sm text-pink-300" aria-hidden="true"></i> {{ $c->noms_maries }}</p>
                 @endif
 
-                <dl class="mx-auto mt-5 grid max-w-2xl grid-cols-1 divide-white/15 rounded-xl bg-white/[0.07] ring-1 ring-white/15 sm:grid-cols-[1.6fr_1fr_0.8fr] sm:divide-x">
-                    <div class="px-4 py-3">
+                <dl class="mt-5 grid grid-cols-3 divide-x divide-white/15 rounded-xl bg-white/[0.07] ring-1 ring-white/15">
+                    <div class="px-3 py-3 sm:px-4">
                         <dt class="text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase"><i class="bi bi-calendar-event"></i> Date</dt>
-                        <dd class="mt-0.5 font-semibold">{{ ucfirst(Format::date($c->date_reservation, 'l j F Y')) }}</dd>
+                        <dd class="mt-0.5 text-sm font-semibold sm:text-base">{{ ucfirst(Format::date($c->date_reservation, 'l j F Y')) }}</dd>
                     </div>
-                    <div class="px-4 py-3">
+                    <div class="px-3 py-3 sm:px-4">
                         <dt class="text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase"><i class="bi bi-clock"></i> Horaires</dt>
-                        <dd class="mt-0.5 font-semibold tabular-nums">{{ Format::heure($c->heure_debut) }} – {{ Format::heure($c->heure_fin) }}</dd>
+                        <dd class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">{{ Format::heure($c->heure_debut) }} – {{ Format::heure($c->heure_fin) }}</dd>
                     </div>
-                    <div class="px-4 py-3">
+                    <div class="px-3 py-3 sm:px-4">
                         <dt class="text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase"><i class="bi bi-people"></i> Invités</dt>
-                        <dd class="mt-0.5 font-semibold tabular-nums">{{ $c->nombre_invites ?: '—' }}</dd>
+                        <dd class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">{{ $c->nombre_invites ?: '—' }}</dd>
                     </div>
                 </dl>
 
-                <div class="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm">
-                    <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold {{ $statut[1] }}"><i class="bi {{ $statut[2] }}"></i> {{ $statut[0] }}</span>
-                    <span class="text-xs text-white/65">
-                        Enregistré{{ $c->ajoute_par ? ' par '.ucfirst($c->ajoute_par) : '' }} le {{ Format::date($c->date_creation, 'd/m/Y à H\hi') }}
-                    </span>
+                <div class="mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-4 lg:justify-between">
+                    <span class="text-xs text-white/60"><i class="bi bi-person-check"></i> Enregistré{{ $c->ajoute_par ? ' par '.ucfirst($c->ajoute_par) : '' }} le {{ Format::date($c->date_creation, 'd/m/Y à H\hi') }}</span>
                     <span class="[&_a]:!text-white"><x-qp.lien-discussion :reservation="$c" /></span>
                 </div>
+            </div>
+
+            {{-- Droite : jour J --}}
+            <div class="flex flex-col rounded-xl bg-white/[0.06] p-4 ring-1 ring-white/15">
+                <p class="mb-3 flex items-center gap-2 text-[0.7rem] font-semibold tracking-[0.2em] text-[#d4af37] uppercase"><i class="bi bi-stars"></i> Jour J</p>
+                @if ($c->estPreContrat())
+                    <p class="text-sm text-white/70">Disponible une fois la pré-réservation validée en contrat.</p>
+                @else
+                    <livewire:salles.jour-j :contrat-id="$c->id" affichage="entete" :key="'jour-j-'.$c->id" />
+                @endif
 
                 @if ($equipe->isNotEmpty() || ($evaluation && ($evaluation->note_salle || $evaluation->note_service)))
-                    <div class="mt-5 flex flex-wrap items-start justify-center gap-x-10 gap-y-4 border-t border-white/10 pt-4">
+                    <div class="mt-4 grid gap-4 border-t border-white/10 pt-4 sm:grid-cols-[1fr_auto]">
                         @if ($equipe->isNotEmpty())
                             <div>
                                 <p class="mb-2 text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase">Équipe de service</p>
-                                <ul class="flex flex-wrap justify-center gap-3">
+                                <ul class="flex flex-wrap gap-2.5">
                                     @foreach ($equipe as $srv)
                                         @php $photo = PersonnelService::urlPhoto($srv->photo); @endphp
-                                        <li class="w-14 text-center" title="{{ ucfirst($srv->nom) }}{{ $srv->poste ? ' · '.$srv->poste : '' }}" wire:key="eq-{{ $srv->id }}">
+                                        <li class="w-12 text-center" title="{{ ucfirst($srv->nom) }}{{ $srv->poste ? ' · '.$srv->poste : '' }}" wire:key="eq-{{ $srv->id }}">
                                             @if ($photo)
-                                                <img src="{{ $photo }}" alt="" class="mx-auto size-10 rounded-full object-cover ring-2 ring-white/80">
+                                                <img src="{{ $photo }}" alt="" class="mx-auto size-9 rounded-full object-cover ring-2 ring-white/80">
                                             @else
-                                                <span class="mx-auto flex size-10 items-center justify-center rounded-full bg-marque-600 text-xs font-bold uppercase ring-2 ring-white/80">{{ mb_substr($srv->nom, 0, 2) }}</span>
+                                                <span class="mx-auto flex size-9 items-center justify-center rounded-full bg-marque-600 text-xs font-bold uppercase ring-2 ring-white/80">{{ mb_substr($srv->nom, 0, 2) }}</span>
                                             @endif
-                                            <p class="mt-1 truncate text-[0.7rem] text-white/80">{{ ucfirst($srv->nom) }}</p>
+                                            <p class="mt-1 truncate text-[0.65rem] text-white/80">{{ ucfirst($srv->nom) }}</p>
                                         </li>
                                     @endforeach
                                 </ul>
@@ -105,14 +113,6 @@
                         @endif
                     </div>
                 @endif
-            </div>
-
-            {{-- Droite : jour J --}}
-            <div>
-                @unless ($c->estPreContrat())
-                    <p class="mb-2 text-center text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase lg:text-start">Jour J</p>
-                    <livewire:salles.jour-j :contrat-id="$c->id" affichage="entete" :key="'jour-j-'.$c->id" />
-                @endunless
             </div>
         </div>
     </header>

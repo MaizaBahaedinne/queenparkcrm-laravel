@@ -5,30 +5,32 @@
 @endphp
 <div>
     @if ($affichage === 'entete')
-        {{-- Boutons empilés dans l'en-tête de la fiche contrat (comme l'ancien voir_contrat.php) --}}
-        @php $ligneJ = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold ring-1 transition'; @endphp
-        <div class="flex flex-col gap-1.5">
+        {{-- Tuiles 2 × 2 dans le panneau « Jour J » de l'en-tête de la fiche contrat --}}
+        @php $tuile = 'flex min-h-[4.25rem] w-full flex-col justify-between gap-1.5 rounded-lg p-3 text-left ring-1 transition'; @endphp
+        <div class="grid grid-cols-2 gap-2">
             @if ($peutModifier)
-                <button type="button" wire:click="ouvrir('equipe')" class="{{ $ligneJ }} bg-white/[0.07] text-white ring-white/15 hover:bg-white/15">
-                    <i class="bi bi-people text-base text-amber-300"></i> <span class="flex-1">Équipe de service</span>
-                    <span class="text-white/60 tabular-nums">{{ $equipe->count() ?: '—' }}</span></button>
-                <button type="button" wire:click="ouvrir('entrees')" class="{{ $ligneJ }} bg-white/[0.07] text-white ring-white/15 hover:bg-white/15">
-                    <i class="bi bi-box-seam text-base text-sky-300"></i> <span class="flex-1">Entrées du couple</span>
-                    <span class="text-white/60 tabular-nums">{{ $entrees->count() ?: '—' }}</span></button>
-                <button type="button" wire:click="ouvrir('compte')" class="{{ $ligneJ }} bg-white/[0.07] text-white ring-white/15 hover:bg-white/15">
-                    <i class="bi bi-person-lock text-base text-white/80"></i> <span class="flex-1">Espace client</span>
-                    @if ($compte)<i class="bi bi-check-circle-fill text-emerald-300" title="Compte créé"></i>@else<span class="text-white/60">—</span>@endif</button>
+                <button type="button" wire:click="ouvrir('equipe')" class="{{ $tuile }} bg-white/[0.07] ring-white/15 hover:bg-white/15">
+                    <span class="flex items-center justify-between text-amber-300"><i class="bi bi-people text-lg"></i><span class="text-sm font-bold text-white tabular-nums">{{ $equipe->count() ?: '—' }}</span></span>
+                    <span class="text-xs font-semibold text-white">Équipe de service</span></button>
+                <button type="button" wire:click="ouvrir('entrees')" class="{{ $tuile }} bg-white/[0.07] ring-white/15 hover:bg-white/15">
+                    <span class="flex items-center justify-between text-sky-300"><i class="bi bi-box-seam text-lg"></i><span class="text-sm font-bold text-white tabular-nums">{{ $entrees->count() ?: '—' }}</span></span>
+                    <span class="text-xs font-semibold text-white">Entrées du couple</span></button>
+                <button type="button" wire:click="ouvrir('compte')" class="{{ $tuile }} bg-white/[0.07] ring-white/15 hover:bg-white/15">
+                    <span class="flex items-center justify-between text-white/80"><i class="bi bi-person-lock text-lg"></i>
+                        @if ($compte)<span class="text-[0.65rem] font-semibold text-emerald-300"><i class="bi bi-check-circle-fill"></i> Actif</span>@else<span class="text-[0.65rem] text-white/55">À créer</span>@endif</span>
+                    <span class="text-xs font-semibold text-white">Espace client</span></button>
             @endif
             @if ($evaluation)
-                <button type="button" wire:click="ouvrir('decharge')" class="{{ $ligneJ }} bg-emerald-500/90 text-white ring-emerald-300/40 hover:bg-emerald-500">
-                    <i class="bi bi-clipboard-check text-base"></i> <span class="flex-1">Évaluation terminée</span> <i class="bi bi-eye"></i></button>
+                <button type="button" wire:click="ouvrir('decharge')" class="{{ $tuile }} bg-emerald-500/90 ring-emerald-300/40 hover:bg-emerald-500 {{ $peutModifier ? '' : 'col-span-2' }}">
+                    <span class="flex items-center justify-between"><i class="bi bi-clipboard-check text-lg"></i><span class="text-[0.65rem] font-semibold">Voir / imprimer</span></span>
+                    <span class="text-xs font-semibold text-white">Évaluation terminée</span></button>
             @elseif ($peutModifier)
-                <button type="button" wire:click="ouvrir('evaluation')" class="{{ $ligneJ }} bg-white/[0.07] text-white ring-red-400/60 hover:bg-white/15" title="À remplir avec le couple à la fin de la soirée">
-                    <i class="bi bi-clipboard text-base text-red-300"></i> <span class="flex-1">Évaluation à remplir</span>
-                    <span class="size-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
+                <button type="button" wire:click="ouvrir('evaluation')" class="{{ $tuile }} bg-white/[0.07] ring-red-400/60 hover:bg-white/15" title="À remplir avec le couple à la fin de la soirée">
+                    <span class="flex items-center justify-between text-red-300"><i class="bi bi-clipboard text-lg"></i><span class="size-2 rounded-full bg-red-400" aria-hidden="true"></span></span>
+                    <span class="text-xs font-semibold text-white">Évaluation à remplir</span></button>
             @endif
             @if (session('succes') && ! $fenetre)
-                <p class="rounded-lg bg-emerald-50 px-2 py-1 text-center text-xs font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
+                <p class="col-span-2 rounded-lg bg-emerald-50 px-2 py-1 text-center text-xs font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
             @endif
         </div>
     @else
