@@ -13,6 +13,8 @@ use App\Services\Vitrine\SiteVitrine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Routing\Route as RouteLaravel;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 /** 🌐 Pages publiques du site vitrine (aucune connexion, aucun prix, aucun client). */
@@ -91,16 +93,60 @@ class VitrineController extends Controller
         return response($contenu, 200, ['Content-Type' => $mime, 'Cache-Control' => 'public, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
     }
 
+    /**
+     * robots.txt : le site public est ouvert à tous les robots (moteurs de recherche et moteurs IA) ; les pages
+     * du personnel et de l'espace client sont fermées. La liste est tirée des routes : un nouveau module y entre seul.
+     */
+    public function robots(): Response
+    {
+        if (config('queenpark.vitrine.noindex')) {
+            return response("# Site de test : fermé aux moteurs de recherche.\nUser-agent: *\nDisallow: /\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }
+        $publics = ['', 'avis', 'robots.txt', 'sitemap.xml', 'llms.txt', 'storage', 'up', ...SiteVitrine::LANGUES];
+        $prives = collect(Route::getRoutes()->getRoutes())
+            ->map(fn (RouteLaravel $r) => explode('/', $r->uri())[0])
+            ->unique()
+            ->reject(fn ($s) => in_array($s, $publics, true) || str_starts_with($s, '{') || str_starts_with($s, 'livewire'))
+            ->sort()->values();
+
+        $lignes = ['# Queen Park : site public ouvert à tous les robots, back-office fermé.', 'User-agent: *'];
+        foreach ($prives as $segment) {
+            $lignes[] = "Disallow: /{$segment}";
+        }
+        $lignes[] = 'Allow: /';
+        $lignes[] = '';
+        $lignes[] = 'Sitemap: '.route('vitrine.sitemap');
+
+        return response(implode("\n", $lignes)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
+    /** llms.txt : fiche de Queen Park pour les moteurs de réponse IA (ChatGPT, Perplexity, Gemini, Claude…). */
+    public function llms(): Response
+    {
+        [$satisfaction, $nbAvis] = $this->site->satisfaction();
+
+        return response()->view('vitrine.llms', [
+            'salles' => $this->site->salles(),
+            'societe' => config('queenpark.societe'),
+            'satisfaction' => $satisfaction,
+            'nbAvis' => $nbAvis,
+            'fetes' => $this->site->fetesCelebrees(),
+        ])->header('Content-Type', 'text/plain; charset=UTF-8');
+    }
+
+    /** sitemap.xml : chaque page dans ses trois langues, reliées entre elles (hreflang) pour Google. */
     public function sitemap(): Response
     {
-        $pages = ['accueil', 'salles', 'services', 'avis', 'galerie', 'disponibilite', 'devis'];
+        $pages = collect(['accueil', 'salles', 'services', 'avis', 'galerie', 'disponibilite', 'devis'])
+            ->map(fn ($p) => fn ($l) => route("vitrine.$p", ['langue' => $l]));
+        foreach ($this->site->salles() as $s) {
+            $pages->push(fn ($l) => route('vitrine.salle', ['langue' => $l, 'slug' => $s->slug]));
+        }
         $urls = [];
-        foreach (SiteVitrine::LANGUES as $l) {
-            foreach ($pages as $p) {
-                $urls[] = route("vitrine.$p", ['langue' => $l]);
-            }
-            foreach ($this->site->salles() as $s) {
-                $urls[] = route('vitrine.salle', ['langue' => $l, 'slug' => $s->slug]);
+        foreach ($pages as $lien) {
+            $versions = collect(SiteVitrine::LANGUES)->mapWithKeys(fn ($l) => [$l => $lien($l)])->all();
+            foreach ($versions as $url) {
+                $urls[] = ['loc' => $url, 'versions' => $versions];
             }
         }
 

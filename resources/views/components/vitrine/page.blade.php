@@ -1,4 +1,4 @@
-@props(['titre' => null, 'description' => null, 'transparent' => false, 'image' => null])
+@props(['titre' => null, 'description' => null, 'transparent' => false, 'image' => null, 'jsonLd' => [], 'ariane' => [], 'titreSeo' => null])
 {{--
     🌐 Mise en page du site vitrine : en-tête (menu, langues, devis), contenu, pied de page, bouton WhatsApp.
     transparent : l'en-tête est posé sur la grande photo de l'accueil, puis devient blanc au défilement.
@@ -15,9 +15,40 @@
         : route('vitrine.accueil', ['langue' => $l]);
     $menu = ['accueil', 'salles', 'services', 'avis', 'galerie', 'disponibilite'];
     $libellesLangues = ['fr' => 'FR', 'ar' => 'ع', 'en' => 'EN'];
-    $titreComplet = ($titre ? $titre.' · ' : '').'Queen Park';
+    // titreSeo : titre plus parlant pour Google que le nom affiché (ex. la fiche d'une salle).
+    $titreComplet = ($titreSeo ?: $titre) ? ($titreSeo ?: $titre).' · Queen Park' : 'Queen Park · '.__('vitrine.titre_accueil');
     $description = $description ?: __('vitrine.meta_description');
     $whatsapp = 'https://wa.me/'.$societe['whatsapp'];
+    $image = $image ?: asset('images/logo.png');
+
+    // Données structurées (schema.org) : l'établissement, le site, le fil d'Ariane et ce que la page ajoute.
+    $seo = config('queenpark.vitrine');
+    $accueil = route('vitrine.accueil', ['langue' => $langue]);
+    $idLieu = route('vitrine.accueil', ['langue' => 'fr']).'#queen-park';
+    $graphe = [
+        [
+            '@type' => ['EventVenue', 'LocalBusiness'], '@id' => $idLieu, 'name' => 'Queen Park',
+            'description' => __('vitrine.meta_description'), 'url' => $accueil,
+            'logo' => asset('images/logo.png'), 'image' => $image,
+            'telephone' => $societe['telephones'][0] ?? null, 'email' => $societe['email'],
+            'address' => ['@type' => 'PostalAddress', 'streetAddress' => $seo['adresse']['rue'], 'addressLocality' => $seo['adresse']['ville'],
+                'addressRegion' => $seo['adresse']['region'], 'postalCode' => $seo['adresse']['code_postal'], 'addressCountry' => $seo['adresse']['pays']],
+            'geo' => ['@type' => 'GeoCoordinates', 'latitude' => $seo['geo']['lat'], 'longitude' => $seo['geo']['lng']],
+            'hasMap' => $seo['fiche_maps'],
+            'areaServed' => ['Ben Arous', 'Tunis', 'Mornag', 'Tunisie'],
+            'knowsLanguage' => ['fr', 'ar', 'en'],
+            'sameAs' => array_values(array_filter([$societe['facebook'] ?? null, $societe['instagram'] ?? null, $societe['tiktok'] ?? null])),
+        ],
+        ['@type' => 'WebSite', '@id' => url('/').'#site', 'url' => $accueil, 'name' => 'Queen Park', 'inLanguage' => $langue, 'publisher' => ['@id' => $idLieu]],
+    ];
+    if ($titre) {
+        $etapes = array_merge([[__('vitrine.menu.accueil'), $accueil]], $ariane, [[$titre, url()->current()]]);
+        $graphe[] = ['@type' => 'BreadcrumbList', 'itemListElement' => collect($etapes)->values()
+            ->map(fn ($e, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $e[0], 'item' => $e[1]])->all()];
+    }
+    $graphe = array_merge($graphe, $jsonLd);
+    // Encodé ici : écrit dans {!! !!}, « @context » serait pris pour une directive Blade.
+    $schema = json_encode(['@context' => 'https://schema.org', '@graph' => $graphe], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $langue }}" dir="{{ $rtl ? 'rtl' : 'ltr' }}" class="no-js">
@@ -27,6 +58,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $titreComplet }}</title>
     <meta name="description" content="{{ $description }}">
+    <meta name="robots" content="{{ config('queenpark.vitrine.noindex') ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1' }}">
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
     <link rel="canonical" href="{{ url()->current() }}">
     @foreach (SiteVitrine::LANGUES as $l)
@@ -38,15 +70,23 @@
     <meta property="og:title" content="{{ $titreComplet }}">
     <meta property="og:description" content="{{ $description }}">
     <meta property="og:locale" content="{{ ['fr' => 'fr_TN', 'ar' => 'ar_TN', 'en' => 'en_US'][$langue] }}">
-    @if ($image)<meta property="og:image" content="{{ $image }}">@endif
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ $image }}">
+    @foreach (array_diff(SiteVitrine::LANGUES, [$langue]) as $l)
+        <meta property="og:locale:alternate" content="{{ ['fr' => 'fr_TN', 'ar' => 'ar_TN', 'en' => 'en_US'][$l] }}">
+    @endforeach
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $titreComplet }}">
+    <meta name="twitter:description" content="{{ $description }}">
+    <meta name="twitter:image" content="{{ $image }}">
+    <meta name="geo.region" content="TN-13">
+    <meta name="geo.placename" content="{{ $seo['adresse']['ville'] }}, {{ $seo['adresse']['region'] }}">
+    <meta name="geo.position" content="{{ $seo['geo']['lat'] }};{{ $seo['geo']['lng'] }}">
+    <meta name="ICBM" content="{{ $seo['geo']['lat'] }}, {{ $seo['geo']['lng'] }}">
     <meta name="theme-color" content="#4b1f5c">
     @vite(['resources/css/vitrine.css', 'resources/js/vitrine.js'])
     @livewireStyles
-    <script type="application/ld+json">{!! json_encode([
-        '@context' => 'https://schema.org', '@type' => 'EventVenue', 'name' => 'Queen Park',
-        'address' => $societe['adresse'], 'telephone' => $societe['telephones'][0] ?? null, 'email' => $societe['email'],
-        'url' => route('vitrine.accueil', ['langue' => $langue]), 'sameAs' => array_values(array_filter([$societe['facebook'] ?? null, $societe['instagram'] ?? null, $societe['tiktok'] ?? null])),
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! $schema !!}</script>
 </head>
 <body x-data="{ menu: false, haut: {{ $transparent ? 'true' : 'false' }} }" @scroll.window="haut = {{ $transparent ? 'window.scrollY < 40' : 'false' }}" :class="menu && 'overflow-hidden lg:overflow-auto'">
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-marque-800">{{ $rtl ? 'إلى المحتوى' : ($langue === 'en' ? 'Skip to content' : 'Aller au contenu') }}</a>

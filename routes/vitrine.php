@@ -16,6 +16,8 @@ $domaine = config('queenpark.vitrine.domaine');
 Route::group(array_filter(['domain' => $domaine, 'as' => 'vitrine.']), function () {
     Route::get('/', [VitrineController::class, 'racine'])->name('racine');
     Route::get('/sitemap.xml', [VitrineController::class, 'sitemap'])->name('sitemap');
+    Route::get('/robots.txt', [VitrineController::class, 'robots'])->name('robots');
+    Route::get('/llms.txt', [VitrineController::class, 'llms'])->name('llms');
     Route::get('/avis/{satisfaction}/photo', [VitrineController::class, 'photoAvis'])->whereNumber('satisfaction')->name('avis.photo');
 
     Route::prefix('{langue}')->whereIn('langue', SiteVitrine::LANGUES)->middleware(LangueVitrine::class)->group(function () {

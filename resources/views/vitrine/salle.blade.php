@@ -2,8 +2,17 @@
     $l = app()->getLocale();
     $photos = $salle->photos;
     $description = $salle->traduit('description', $l);
+    // Données structurées : la salle est un lieu de Queen Park (capacité, photos).
+    $lieu = array_filter([
+        '@type' => 'EventVenue', '@id' => url()->current().'#salle', 'name' => 'Queen Park · '.$salle->salle->nom, 'url' => url()->current(),
+        'description' => strip_tags((string) ($description ?: $salle->traduit('accroche', $l))) ?: null,
+        'maximumAttendeeCapacity' => $salle->capacite ?: null,
+        'image' => $photos->take(6)->map(fn ($p) => $p->url())->values()->all() ?: null,
+        'containedInPlace' => ['@id' => route('vitrine.accueil', ['langue' => 'fr']).'#queen-park'],
+    ]);
 @endphp
-<x-vitrine.page :titre="$salle->salle->nom" :description="$salle->traduit('accroche', $l)" :image="$photos->first()?->url()">
+<x-vitrine.page :titre="$salle->salle->nom" :titre-seo="__('vitrine.salles.titre_page', ['nom' => $salle->salle->nom])" :description="$salle->traduit('accroche', $l)" :image="$photos->first()?->url()"
+    :ariane="[[__('vitrine.salles.titre'), route('vitrine.salles')]]" :json-ld="[$lieu]">
     <x-vitrine.bandeau :surtitre="__('vitrine.salles.titre')" :titre="$salle->salle->nom" :intro="$salle->traduit('accroche', $l)" :image="$photos->first()?->url()">
         @if ($salle->capacite)
             <p class="mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-2 text-sm font-semibold ring-1 ring-white/20"><i class="bi bi-people-fill text-or-300"></i> {{ __('vitrine.salles.jusqu_a', ['n' => $salle->capacite]) }}</p>

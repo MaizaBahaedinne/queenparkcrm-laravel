@@ -3,6 +3,7 @@
 // 🌐 Site vitrine — français. Les textes de « defauts » sont remplacés par ceux écrits dans l'administration (Site vitrine → Textes).
 return [
     'langue' => 'Français',
+    'titre_accueil' => 'Salles des fêtes et de mariage à Mornag, Ben Arous',
     'meta_description' => 'Queen Park, salles des fêtes à Mornag (Ben Arous) : mariages, fiançailles et soirées. Troupe, artistes, photographe et limousine. Vérifiez la disponibilité et demandez votre devis.',
 
     'menu' => [
@@ -24,6 +25,7 @@ return [
     ],
 
     'salles' => [
+        'titre_page' => 'Salle :nom, salle des fêtes à Mornag',
         'titre' => 'Nos salles',
         'intro' => 'Chaque salle a son caractère. Toutes sont équipées pour accueillir votre fête du début à la fin.',
         'jusqu_a' => "Jusqu'à :n invités",

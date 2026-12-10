@@ -159,12 +159,18 @@ return [
         'tiktok' => 'https://www.tiktok.com/@queenparktunisie?lang=fr',
     ],
 
-    // 🌐 Site vitrine public. Sans domaine (en local), il est servi sous /site ; avec VITRINE_DOMAINE=www.queenpark.tn,
+    // 🌐 Site vitrine public. Sans domaine (en local), il est servi à la racine ; avec VITRINE_DOMAINE=www.queenpark.tn,
     // il occupe tout ce sous-domaine (le personnel garde son propre sous-domaine).
     'vitrine' => [
         'domaine' => env('VITRINE_DOMAINE'),
         'demandes_par_heure' => 5, // demandes de devis acceptées par adresse IP et par heure
         'carte' => 'https://www.google.com/maps?q=Queen+Park+Tunisie,+Mornag&output=embed',
+        // Préprod : VITRINE_NOINDEX=true ferme le site aux moteurs (robots.txt « Disallow: / » et balise noindex).
+        'noindex' => (bool) env('VITRINE_NOINDEX', false),
+        // Référencement (SEO / moteurs IA) : position exacte, fiche Google Maps, adresse découpée pour schema.org.
+        'geo' => ['lat' => 36.7057562, 'lng' => 10.2701385],
+        'fiche_maps' => 'https://www.google.com/maps/place/Queen+Park+Tunisie/@36.7057573,10.2694948,19z',
+        'adresse' => ['rue' => 'MC34 Route Mornag, Boujardga', 'ville' => 'Mornag', 'region' => 'Ben Arous', 'code_postal' => '2090', 'pays' => 'TN'],
     ],
 
     // 🎯 CRM : statuts d'un prospect (dans l'ordre du parcours) et types d'échanges

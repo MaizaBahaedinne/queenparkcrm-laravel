@@ -64,6 +64,43 @@ class SiteVitrineTest extends TestCase
         $this->get(route('vitrine.sitemap'))->assertOk()->assertSee(url('/ar/salles'), false);
     }
 
+    public function test_referencement_robots_sitemap_llms_et_donnees_structurees(): void
+    {
+        // robots.txt : back-office fermé, site public ouvert, sitemap annoncé
+        $robots = $this->get('/robots.txt')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8')->getContent();
+        foreach (['/accueil', '/contrats', '/connexion', '/espace-client', '/crm', '/salles', '/site-vitrine'] as $prive) {
+            $this->assertStringContainsString("Disallow: {$prive}\n", $robots);
+        }
+        foreach (['/fr', '/ar', '/en', '/avis', '/livewire'] as $public) {
+            $this->assertStringNotContainsString("Disallow: {$public}", $robots);
+        }
+        $this->assertStringContainsString('Sitemap: '.route('vitrine.sitemap'), $robots);
+
+        // sitemap : les trois langues d'une page sont reliées
+        $this->get(route('vitrine.sitemap'))->assertSee('hreflang="ar" href="'.url('/ar/salles').'"', false)->assertSee('hreflang="x-default"', false);
+
+        // llms.txt : fiche lisible par les moteurs IA, sans HTML échappé
+        $this->get('/llms.txt')->assertOk()->assertSee('# Queen Park')->assertSee('Ellila Ersi')
+            ->assertSee(config('queenpark.societe.telephones.0'))->assertDontSee('&#039;', false);
+
+        // Accueil : vrai titre, robots, Open Graph / Twitter, établissement local avec adresse et position
+        $this->get(route('vitrine.accueil', ['langue' => 'fr']))
+            ->assertSee('<title>Queen Park · Salles des fêtes et de mariage à Mornag, Ben Arous</title>', false)
+            ->assertSee('name="robots" content="index, follow', false)->assertSee('twitter:card', false)
+            ->assertSee('<script type="application/ld+json">{"@context":"https://schema.org","@graph":', false)
+            ->assertSee('"@type":["EventVenue","LocalBusiness"]', false)->assertSee('"addressLocality":"Mornag"', false)
+            ->assertSee('"@type":"GeoCoordinates"', false)->assertDontSee('BreadcrumbList', false);
+
+        // Fiche d'une salle : fil d'Ariane Accueil › Nos salles › salle, et la salle comme lieu
+        $this->get(route('vitrine.salle', ['langue' => 'fr', 'slug' => VitrineSalle::firstOrFail()->slug]))
+            ->assertSee('BreadcrumbList', false)->assertSee('"name":"Nos salles"', false)->assertSee('"name":"Queen Park · Ellila Ersi"', false);
+
+        // Préprod : tout est fermé aux moteurs
+        config(['queenpark.vitrine.noindex' => true]);
+        $this->assertSame("# Site de test : fermé aux moteurs de recherche.\nUser-agent: *\nDisallow: /\n", $this->get('/robots.txt')->getContent());
+        $this->get(route('vitrine.accueil', ['langue' => 'fr']))->assertSee('name="robots" content="noindex, nofollow"', false);
+    }
+
     public function test_aucun_prix_ni_client_sur_le_site(): void
     {
         $date = today()->addMonth()->toDateString();

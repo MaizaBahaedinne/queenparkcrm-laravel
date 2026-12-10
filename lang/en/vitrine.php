@@ -3,6 +3,7 @@
 // 🌐 Showcase website — English
 return [
     'langue' => 'English',
+    'titre_accueil' => 'Wedding and event venue in Mornag, Ben Arous, Tunisia',
     'meta_description' => 'Queen Park, wedding and event venues in Mornag (Ben Arous, Tunisia): weddings, engagements and parties, with band, artists, photographer and limousine. Check availability and request a quote.',
 
     'menu' => [
@@ -24,6 +25,7 @@ return [
     ],
 
     'salles' => [
+        'titre_page' => ':nom venue, wedding hall in Mornag',
         'titre' => 'Our venues',
         'intro' => 'Each venue has its own character, and all are equipped to host your celebration from start to finish.',
         'jusqu_a' => 'Up to :n guests',
