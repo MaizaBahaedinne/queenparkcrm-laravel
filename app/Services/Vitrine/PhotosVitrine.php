@@ -52,8 +52,12 @@ class PhotosVitrine
         DB::transaction(fn () => $album->each(fn (VitrinePhoto $p, int $k) => $p->ordre !== $k + 1 ? $p->update(['ordre' => $k + 1]) : null));
     }
 
-    /** @throws RegleMetier si ce n'est pas une photo lisible */
-    private function ecrire(UploadedFile $f, string $prefixe): string
+    /**
+     * Enregistre une photo seule (fond d'un en-tête de page…) et renvoie son nom de fichier.
+     *
+     * @throws RegleMetier si ce n'est pas une photo lisible
+     */
+    public function ecrire(UploadedFile $f, string $prefixe): string
     {
         $chemin = $f->getRealPath();
         $info = $chemin ? @getimagesize($chemin) : false;
@@ -97,5 +101,13 @@ class PhotosVitrine
         @chmod(Storage::disk('vitrine')->path($nom), 0644);
 
         return $nom;
+    }
+
+    /** Efface un fichier du dossier des photos du site (sans effet s'il n'existe plus). */
+    public function effacerFichier(?string $nom): void
+    {
+        if ($nom) {
+            Storage::disk('vitrine')->delete(basename($nom));
+        }
     }
 }

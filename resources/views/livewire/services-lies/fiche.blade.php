@@ -13,9 +13,11 @@
     };
 @endphp
 <div>
+    @unless ($dansFenetre)
     <a href="{{ $parent ? route('contrats.fiche', $parent) : route($s->type_service) }}" wire:navigate class="text-sm text-qp-700 hover:underline">
         <i class="bi bi-arrow-left"></i> {{ $parent ? 'Contrat de salle n° '.($parent->numero ?? $parent->id) : 'Planning · '.$conf['label'] }}
     </a>
+    @endunless
 
     @if (session('succes'))
         <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
@@ -44,7 +46,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 bg-red-600 px-6 py-2 text-sm font-semibold">
                 <span><i class="bi bi-x-octagon me-1"></i> Réservation annulée{{ $s->annule_par ? ' par '.$s->annule_par : '' }}{{ $s->motif_annulation ? ' : '.$s->motif_annulation : '' }}</span>
                 @if (auth()->user()->peutVoir('annulation'))
-                    <a href="{{ route('annulations.feuille', $s) }}" target="_blank" class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-printer"></i> Feuille d'annulation</a>
+                    <a href="{{ route('annulations.feuille', $s) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js("Feuille d'annulation"), url: $el.href })" class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-printer"></i> Feuille d'annulation</a>
                 @endif
             </div>
         @endif
@@ -83,7 +85,7 @@
             <x-qp.section titre="Client" icone="bi-person-vcard">
                 @if ($parent)
                     <p class="mb-3 rounded-lg bg-qp-50 p-3 text-xs text-qp-800"><i class="bi bi-link-45deg"></i> Client du contrat de salle :
-                        <a href="{{ route('contrats.fiche', $parent) }}" wire:navigate class="font-semibold underline">le modifier sur le contrat</a>.</p>
+                        @if ($dansFenetre)<button type="button" x-on:click="$dispatch('fermer-service')" class="font-semibold underline">le modifier sur le contrat</button>@else<a href="{{ route('contrats.fiche', $parent) }}" wire:navigate class="font-semibold underline">le modifier sur le contrat</a>@endif.</p>
                 @endif
                 <dl class="space-y-2.5 text-sm">
                     <div><dt class="text-gray-500">Nom</dt><dd class="font-medium">{{ trim($this->infoClient('prenom_client').' '.$this->infoClient('nom_client')) ?: '—' }}</dd></div>
@@ -103,9 +105,9 @@
             <x-qp.section titre="Documents" icone="bi-printer">
                 <ul class="space-y-1 text-sm">
                     @if ($s->type_service === 'troupe')
-                        <li><a href="{{ route('services.contrat', $s) }}" target="_blank" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-file-earmark-text"></i> Contrat de prestation de la troupe</a></li>
+                        <li><a href="{{ route('services.contrat', $s) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Contrat de la troupe'), url: $el.href })" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-file-earmark-text"></i> Contrat de prestation de la troupe</a></li>
                     @endif
-                    <li><a href="{{ route('services.recu', $s) }}" target="_blank" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-receipt"></i> Reçu de paiement</a></li>
+                    <li><a href="{{ route('services.recu', $s) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Reçu de paiement'), url: $el.href })" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-receipt"></i> Reçu de paiement</a></li>
                 </ul>
                 @if ($this->peutAnnuler())
                     <button type="button" wire:click="ouvrirAnnulation" class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-surface px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50">

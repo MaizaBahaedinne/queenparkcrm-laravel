@@ -4,7 +4,7 @@
     $icones = ['troupe' => 'bi-music-note-beamed', 'artistes' => 'bi-mic-fill', 'photographe' => 'bi-camera-fill', 'limousine' => 'bi-car-front-fill'];
 @endphp
 <div>
-    <x-vitrine.bandeau :surtitre="__('vitrine.menu.devis')" :titre="__('vitrine.devis.titre')" :intro="__('vitrine.devis.intro')" />
+    <x-vitrine.bandeau page="devis" :surtitre="__('vitrine.menu.devis')" :titre="__('vitrine.devis.titre')" :intro="__('vitrine.devis.intro')" />
 
     <section class="py-16">
         <div class="v-conteneur grid gap-10 lg:grid-cols-[1fr_360px]">

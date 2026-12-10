@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\ServicesLies;
 
+use App\Exceptions\RegleMetier;
+use App\Livewire\Salles\FicheContrat;
 use App\Livewire\ServicesLies\Fiche;
 use App\Livewire\ServicesLies\Nouveau;
 use App\Livewire\ServicesLies\Planning;
@@ -14,6 +16,8 @@ use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\TarifMusiciens;
 use App\Models\Utilisateur;
+use App\Services\ServicesLies\ServiceLieService;
+use App\Support\DetailsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -114,6 +118,31 @@ class ServicesLiesTest extends TestCase
         $this->nouveau('troupe', ['contrat' => $contrat->id])->assertRedirect(route('services.fiche', $troupe));
     }
 
+    public function test_un_seul_photographe_et_une_seule_limousine_par_contrat(): void
+    {
+        $contrat = Reservation::factory()->le($this->date)->create();
+        $photo = Reservation::factory()->service('photographe', $contrat)->le($this->date)->create();
+        Reservation::factory()->service('limousine', $contrat)->le($this->date)->create();
+
+        // Le formulaire renvoie vers le photographe existant ; le service refuse un second même sans passer par le formulaire.
+        $this->nouveau('photographe', ['contrat' => $contrat->id])->assertRedirect(route('services.fiche', $photo));
+        try {
+            app(ServiceLieService::class)->creer('photographe', ['prix_total' => 500, 'avance' => 0, 'details' => DetailsService::depuis($photo)], $this->gerant, $contrat);
+            $this->fail('Un second photographe a été accepté.');
+        } catch (RegleMetier $e) {
+            $this->assertSame('Ce contrat a déjà un photographe : modifiez-le plutôt.', $e->getMessage());
+        }
+
+        // La fiche du contrat ne propose plus ni photographe, ni limousine (ni troupe, ajoutée ensuite) ; les artistes restent possibles.
+        Reservation::factory()->service('troupe', $contrat)->le($this->date)->create();
+        $ajouts = Livewire::actingAs($this->gerant)->test(FicheContrat::class, ['reservation' => $contrat])->instance()->servicesAAjouter();
+        $this->assertSame(['prestation'], array_keys($ajouts));
+
+        // Photographe annulé : on peut en réserver un autre.
+        $photo->update(['statut' => 'annule']);
+        $this->assertArrayHasKey('photographe', Livewire::actingAs($this->gerant)->test(FicheContrat::class, ['reservation' => $contrat->fresh()])->instance()->servicesAAjouter());
+    }
+
     public function test_modifier_les_details_et_le_prix(): void
     {
         $s = Reservation::factory()->service('troupe')->le($this->date)->create([
@@ -155,6 +184,32 @@ class ServicesLiesTest extends TestCase
             ->assertRedirect(route('annulations.feuille', ['reservation' => $s->id, 'imprimer' => 1]));
         $this->assertTrue($s->fresh()->estAnnulee());
         $this->actingAs($this->gerant)->get(route('annulations.feuille', $s))->assertOk()->assertSee(route('services.fiche', $s), false);
+    }
+
+    public function test_services_du_contrat_et_documents_en_fenetre(): void
+    {
+        $contrat = Reservation::factory()->le($this->date)->create();
+        $s = Reservation::factory()->service('troupe', $contrat)->le($this->date)->create([
+            'prix_total' => 2500, 'avance' => 500, 'reste' => 2000,
+            'options_choisies' => json_encode(['nom_troupe' => 'Troupe Lahmedi', 'musiciens' => '8', 'chanteurs' => []]),
+        ]);
+        $autre = Reservation::factory()->service('troupe')->le($this->date)->create();
+
+        // Les actions du tableau ouvrent la fiche du service dans une fenêtre, sans quitter le contrat ; documents en aperçu.
+        $page = Livewire::actingAs($this->gerant)->test(FicheContrat::class, ['reservation' => $contrat])
+            ->assertSeeHtml('wire:click="ouvrirService('.$s->id.')"')->assertSeeHtml("\$dispatch('ouvrir-document'")
+            ->assertDontSeeHtml('wire:navigate class="qp-bouton-icone text-emerald-700"');
+        $page->call('ouvrirService', $s->id)->assertSet('serviceOuvert', $s->id)->assertSeeLivewire(Fiche::class);
+        $page->call('fermerService')->assertSet('serviceOuvert', null);
+        $page->call('ouvrirService', $autre->id)->assertNotFound();
+
+        // Dans la fenêtre : pas de lien retour, le contrat est prévenu, l'annulation montre la feuille en aperçu.
+        $f = Livewire::actingAs($this->gerant)->test(Fiche::class, ['reservation' => $s->fresh(), 'dansFenetre' => true])
+            ->assertDontSeeHtml('bi-arrow-left');
+        $f->set('montant', '300')->call('encaisser')->assertHasNoErrors()->assertDispatched('service-modifie');
+        $f->call('ouvrirAnnulation')->set('motif_choix', 'autre')->set('motif_details', 'Changement')->call('annuler')
+            ->assertNoRedirect()->assertDispatched('ouvrir-document', fn ($nom, $p) => $p['url'] === route('annulations.feuille', ['reservation' => $s->id]) && $p['imprimer'] === true);
+        $this->assertTrue($s->fresh()->estAnnulee());
     }
 
     public function test_client_externe_modifiable(): void

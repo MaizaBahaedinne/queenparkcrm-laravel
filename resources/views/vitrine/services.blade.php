@@ -4,7 +4,7 @@
     $troupe = config('queenpark.services_lies.troupe');
 @endphp
 <x-vitrine.page :titre="__('vitrine.services.titre')">
-    <x-vitrine.bandeau surtitre="Queen Park" :titre="__('vitrine.services.titre')" :intro="__('vitrine.services.intro')" />
+    <x-vitrine.bandeau page="services" surtitre="Queen Park" :titre="__('vitrine.services.titre')" :intro="__('vitrine.services.intro')" />
 
     {{-- Troupe musicale --}}
     <section id="troupe" class="scroll-mt-24 py-20">

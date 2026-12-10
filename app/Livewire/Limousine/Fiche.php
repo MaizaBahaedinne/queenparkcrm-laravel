@@ -4,6 +4,7 @@ namespace App\Livewire\Limousine;
 
 use App\Exceptions\RegleMetier;
 use App\Livewire\Concerns\EditionClientService;
+use App\Livewire\Concerns\FicheEnFenetre;
 use App\Livewire\Limousine\Concerns\ChampsTrajet;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
@@ -28,7 +29,7 @@ use RuntimeException;
  */
 class Fiche extends Component
 {
-    use ChampsTrajet, EditionClientService;
+    use ChampsTrajet, EditionClientService, FicheEnFenetre;
 
     #[Locked]
     public int $limoId;
@@ -44,8 +45,9 @@ class Fiche extends Component
 
     public string $motif_details = '';
 
-    public function mount(Reservation $reservation): void
+    public function mount(Reservation $reservation, bool $dansFenetre = false): void
     {
+        $this->dansFenetre = $dansFenetre;
         abort_unless($reservation->type_service === 'limousine', 404);
         $u = $this->utilisateur();
         abort_unless(! $u->estPartenaire() && $u->peutVoirUne(['limousine', 'salle', 'annulation', 'revenu']), 403);
@@ -116,6 +118,7 @@ class Fiche extends Component
 
         $this->reset('montant');
         unset($this->limo);
+        $this->prevenirContrat();
         session()->flash('succes', 'Paiement de '.Format::montant($p->montant).' enregistré.');
     }
 
@@ -169,6 +172,7 @@ class Fiche extends Component
 
         $this->edition = null;
         unset($this->limo, $this->trajetActuel);
+        $this->prevenirContrat();
         session()->flash('succes', 'Trajet enregistré.');
     }
 
@@ -182,6 +186,7 @@ class Fiche extends Component
     protected function apresModification(): void
     {
         unset($this->limo, $this->trajetActuel);
+        $this->prevenirContrat();
     }
 
     // ── Annulation ─────────────────────────────────────────────────────
@@ -216,7 +221,7 @@ class Fiche extends Component
             return null;
         }
 
-        return $this->redirectRoute('annulations.feuille', ['reservation' => $this->limoId, 'imprimer' => 1]);
+        return $this->montrerFeuilleAnnulation($this->limoId);
     }
 
     public function fermer(): void

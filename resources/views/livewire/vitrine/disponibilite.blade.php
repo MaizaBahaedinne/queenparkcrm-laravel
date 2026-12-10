@@ -4,7 +4,7 @@
     $aucune = $resultats && collect($resultats)->every(fn ($r) => ! $r['journee'] && ! $r['soiree']);
 @endphp
 <div>
-    <x-vitrine.bandeau :surtitre="__('vitrine.menu.disponibilite')" :titre="__('vitrine.dispo.titre')" :intro="__('vitrine.dispo.intro')">
+    <x-vitrine.bandeau page="disponibilite" :surtitre="__('vitrine.menu.disponibilite')" :titre="__('vitrine.dispo.titre')" :intro="__('vitrine.dispo.intro')">
         <form wire:submit="$refresh" class="mx-auto mt-10 flex max-w-lg flex-col gap-2 rounded-3xl bg-white/10 p-2 ring-1 ring-white/20 backdrop-blur-md sm:flex-row sm:rounded-full">
             <label for="date-dispo" class="sr-only">{{ __('vitrine.dispo.date') }}</label>
             <div class="flex flex-1 items-center gap-3 rounded-full bg-white px-5 text-slate-700">

@@ -5,21 +5,24 @@
         'troupe' => ['bi-music-note-beamed', 'service_troupe'], 'artistes' => ['bi-mic-fill', 'service_artistes'],
         'photographe' => ['bi-camera-fill', 'service_photographe'], 'limousine' => ['bi-car-front-fill', 'service_limousine'],
     ];
+    // En-tête personnalisable (Site vitrine → En-têtes des pages) ; photo par défaut : la couverture du site.
+    $hero = app(\App\Services\Vitrine\Heros::class)->pour('accueil', $l, $couverture?->url());
+    $degrade = ['leger' => 'from-marque-950/50 via-marque-950/25 to-marque-950/75', 'moyen' => 'from-marque-950/70 via-marque-950/45 to-marque-950/85', 'fort' => 'from-marque-950/85 via-marque-950/65 to-marque-950/92'][$hero['voile']];
 @endphp
-<x-vitrine.page :transparent="true" :image="$couverture?->url()">
+<x-vitrine.page :transparent="true" :image="$hero['image']">
     {{-- Grande photo d'accueil --}}
     <section class="relative isolate flex min-h-[100svh] items-center overflow-hidden bg-marque-950 text-white">
-        @if ($couverture)
-            <img src="{{ $couverture->url() }}" alt="" class="absolute inset-0 -z-20 size-full animate-zoom-lent object-cover" fetchpriority="high">
+        @if ($hero['image'])
+            <img src="{{ $hero['image'] }}" alt="" class="absolute inset-0 -z-20 size-full animate-zoom-lent object-cover" fetchpriority="high">
         @endif
-        <div class="absolute inset-0 -z-10 bg-gradient-to-b from-marque-950/70 via-marque-950/45 to-marque-950/85"></div>
+        <div class="absolute inset-0 -z-10 bg-gradient-to-b {{ $degrade }}"></div>
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(135_82_157/0.55),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgb(201_161_59/0.3),transparent_50%)]"></div>
 
         <div class="v-conteneur pt-28 pb-20 text-center">
-            <p class="v-surtitre animate-monte !text-or-300">Queen Park · Mornag</p>
-            <h1 class="mx-auto mt-5 max-w-4xl animate-monte font-titre text-4xl leading-[1.1] [animation-delay:.1s] sm:text-6xl lg:text-7xl">{{ $site->texte('accueil_titre', $l) }}</h1>
+            <p class="v-surtitre animate-monte !text-or-300">{{ $hero['surtitre'] }}</p>
+            <h1 class="mx-auto mt-5 max-w-4xl animate-monte font-titre text-4xl leading-[1.1] [animation-delay:.1s] sm:text-6xl lg:text-7xl">{{ $hero['titre'] }}</h1>
             <div class="v-filet animate-monte [animation-delay:.2s]"></div>
-            <p class="mx-auto mt-6 max-w-2xl animate-monte text-base leading-relaxed text-marque-100 [animation-delay:.25s] sm:text-lg">{{ $site->texte('accueil_sous_titre', $l) }}</p>
+            <p class="mx-auto mt-6 max-w-2xl animate-monte text-base leading-relaxed text-marque-100 [animation-delay:.25s] sm:text-lg">{{ $hero['intro'] }}</p>
 
             {{-- Vérifier une date tout de suite --}}
             <form action="{{ route('vitrine.disponibilite') }}" method="get" class="mx-auto mt-10 flex max-w-xl animate-monte flex-col gap-2 rounded-3xl bg-white/10 p-2 ring-1 ring-white/20 backdrop-blur-md [animation-delay:.35s] sm:flex-row sm:rounded-full">

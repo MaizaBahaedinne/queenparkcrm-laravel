@@ -139,7 +139,7 @@ return [
         ],
         'photographe' => [
             'label' => 'Photographe', 'titre' => 'Photographe', 'icone' => 'bi-camera-fill',
-            'heures' => 'aucune', 'plusieurs_par_contrat' => true, 'couleur' => ['fond' => '#e2e8f0', 'bord' => '#64748b', 'texte' => '#1e293b'],
+            'heures' => 'aucune', 'plusieurs_par_contrat' => false, 'couleur' => ['fond' => '#e2e8f0', 'bord' => '#64748b', 'texte' => '#1e293b'],
         ],
     ],
 

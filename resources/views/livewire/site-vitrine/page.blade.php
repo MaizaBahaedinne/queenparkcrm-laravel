@@ -110,6 +110,8 @@
         </div>
     @elseif ($onglet === 'galerie')
         @include('livewire.site-vitrine.photos', ['galerie' => true])
+    @elseif ($onglet === 'heros')
+        <livewire:site-vitrine.heros :key="'vitrine-heros'" />
     @elseif ($onglet === 'faq')
         <livewire:site-vitrine.faq :key="'vitrine-faq'" />
     @elseif ($onglet === 'connecteurs')

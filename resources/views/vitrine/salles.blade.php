@@ -1,6 +1,6 @@
 @php $l = app()->getLocale(); @endphp
 <x-vitrine.page :titre="__('vitrine.salles.titre')">
-    <x-vitrine.bandeau :surtitre="'Queen Park'" :titre="__('vitrine.salles.titre')" :intro="__('vitrine.salles.intro')" :image="$salles->first()?->photos->first()?->url()" />
+    <x-vitrine.bandeau page="salles" :surtitre="'Queen Park'" :titre="__('vitrine.salles.titre')" :intro="__('vitrine.salles.intro')" :image="$salles->first()?->photos->first()?->url()" />
 
     <section class="py-20">
         <div class="v-conteneur grid gap-8 md:grid-cols-2 lg:grid-cols-3">

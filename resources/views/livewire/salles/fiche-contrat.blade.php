@@ -45,7 +45,7 @@
                     <button type="button" wire:click="modifierEvenement" class="{{ $boutonHero }}" title="Modifier la salle, la date, le prix…"><i class="bi bi-pencil-square"></i> Modifier</button>
                 @endif
                 @if ($annule && ! $c->estPreContrat() && auth()->user()->peutVoir('annulation'))
-                    <a href="{{ route('annulations.feuille', $c) }}" target="_blank" class="{{ $boutonHero }} text-red-200" title="Feuille d'annulation (à signer)"><i class="bi bi-file-earmark-x"></i> Feuille d'annulation</a>
+                    <a href="{{ route('annulations.feuille', $c) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js("Feuille d'annulation"), url: $el.href })" class="{{ $boutonHero }} text-red-200" title="Feuille d'annulation (à signer)"><i class="bi bi-file-earmark-x"></i> Feuille d'annulation</a>
                 @elseif ($this->peutAnnuler())
                     <button type="button" wire:click="ouvrirAnnulation" class="{{ $boutonHero }} text-red-200 hover:!bg-red-500/30" title="Annuler le contrat"><i class="bi bi-x-octagon"></i> Annuler</button>
                 @endif
@@ -152,7 +152,7 @@
             @unless ($c->estPreContrat())
                 <span class="flex flex-wrap gap-2">
                     @if (auth()->user()->peutVoir('annulation'))
-                        <a href="{{ route('annulations.feuille', $c) }}" target="_blank" class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-printer"></i> Feuille d'annulation</a>
+                        <a href="{{ route('annulations.feuille', $c) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js("Feuille d'annulation"), url: $el.href })" class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-printer"></i> Feuille d'annulation</a>
                     @endif
                     @if ($this->peutReprogrammer())
                         <a href="{{ route('annulations.reprogrammer', $c) }}" wire:navigate class="rounded-lg bg-surface/90 px-3 py-1 text-red-700 hover:bg-surface"><i class="bi bi-arrow-repeat"></i> Reprogrammer</a>
@@ -291,12 +291,12 @@
                                 <td class="px-4 py-3">
                                     <div class="flex justify-end gap-1">
                                         @if (! $srvAnnule && (float) $s->reste > 0.0005)
-                                            <a href="{{ $this->lienService($s) }}" wire:navigate class="qp-bouton-icone text-emerald-700" title="Encaisser (fiche du service)" aria-label="Encaisser — {{ $s->libelleService() }}"><i class="bi bi-cash-coin"></i></a>
+                                            <button type="button" wire:click="ouvrirService({{ $s->id }})" class="qp-bouton-icone text-emerald-700" title="Encaisser" aria-label="Encaisser — {{ $s->libelleService() }}"><i class="bi bi-cash-coin"></i></button>
                                         @endif
-                                        <a href="{{ $this->lienService($s) }}" wire:navigate class="qp-bouton-icone text-qp-700" title="Ouvrir la fiche du service" aria-label="Ouvrir — {{ $s->libelleService() }}"><i class="bi bi-box-arrow-up-right"></i></a>
+                                        <button type="button" wire:click="ouvrirService({{ $s->id }})" class="qp-bouton-icone text-qp-700" title="Détails, modifier, documents" aria-label="Ouvrir — {{ $s->libelleService() }}"><i class="bi bi-pencil-square"></i></button>
                                         @if (auth()->user()->peutVoir('annulation') && ! auth()->user()->estPartenaire())
                                             @if ($srvAnnule)
-                                                <a href="{{ route('annulations.feuille', $s) }}" target="_blank" class="qp-bouton-icone text-red-600" title="Feuille d'annulation" aria-label="Feuille d'annulation"><i class="bi bi-file-earmark-x"></i></a>
+                                                <a href="{{ route('annulations.feuille', $s) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js("Feuille d'annulation"), url: $el.href })" class="qp-bouton-icone text-red-600" title="Feuille d'annulation" aria-label="Feuille d'annulation"><i class="bi bi-file-earmark-x"></i></a>
                                             @else
                                                 <button type="button" wire:click="ouvrirAnnulationService({{ $s->id }})" class="qp-bouton-icone text-red-600" title="Annuler ce service" aria-label="Annuler ce service"><i class="bi bi-x-octagon"></i></button>
                                             @endif
@@ -385,8 +385,8 @@
                     </div>
                     @if ($contratPret)
                         <div class="flex flex-wrap gap-1.5">
-                            <a href="{{ route('contrats.location', ['reservation' => $c, 'imprimer' => 1]) }}" target="_blank" class="{{ $actionDoc }} bg-amber-400 text-gray-900 hover:bg-amber-300" title="Imprimer le contrat (A4 paysage)"><i class="bi bi-printer"></i> Imprimer</a>
-                            <a href="{{ route('contrats.location', $c) }}" target="_blank" class="{{ $actionDoc }} text-white/80 hover:bg-white/10" title="Aperçu avant impression"><i class="bi bi-eye"></i> Aperçu</a>
+                            <a href="{{ route('contrats.location', ['reservation' => $c, 'imprimer' => 1]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: 'Contrat de location', url: @js(route('contrats.location', $c)), imprimer: true })" class="{{ $actionDoc }} bg-amber-400 text-gray-900 hover:bg-amber-300" title="Imprimer le contrat (A4 paysage)"><i class="bi bi-printer"></i> Imprimer</a>
+                            <a href="{{ route('contrats.location', $c) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: 'Contrat de location', url: $el.href })" class="{{ $actionDoc }} text-white/80 hover:bg-white/10" title="Aperçu avant impression"><i class="bi bi-eye"></i> Aperçu</a>
                         </div>
                     @endif
                 </div>
@@ -402,8 +402,8 @@
                         </div>
                         @if ($dispo)
                             <div class="flex flex-wrap gap-1.5">
-                                <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc, 'imprimer' => 1]) }}" target="_blank" class="{{ $actionDoc }} bg-qp-700 text-white hover:bg-qp-800" title="Imprimer : {{ mb_strtolower($nom) }}"><i class="bi bi-printer"></i> Imprimer</a>
-                                <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc]) }}" target="_blank" class="{{ $actionDoc }} text-qp-700 hover:bg-qp-50"><i class="bi bi-eye"></i> Aperçu</a>
+                                <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc, 'imprimer' => 1]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js($nom), url: @js(route('contrats.document', ['reservation' => $c, 'document' => $doc])), imprimer: true })" class="{{ $actionDoc }} bg-qp-700 text-white hover:bg-qp-800" title="Imprimer : {{ mb_strtolower($nom) }}"><i class="bi bi-printer"></i> Imprimer</a>
+                                <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js($nom), url: $el.href })" class="{{ $actionDoc }} text-qp-700 hover:bg-qp-50"><i class="bi bi-eye"></i> Aperçu</a>
                             </div>
                         @endif
                     </div>
@@ -680,6 +680,21 @@
                             <button type="submit" class="qp-bouton" wire:loading.attr="disabled">Enregistrer</button>
                         </div>
                     </form>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    {{-- ═══ Fiche d'un service associé, dans une fenêtre ═══ --}}
+    @if ($serviceOuvert && ($srvOuvert = $c->services->firstWhere('id', $serviceOuvert)))
+        <div class="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-marque-950/50 p-2 backdrop-blur-sm sm:p-6" wire:key="fenetre-service-{{ $srvOuvert->id }}"
+             x-data x-on:keydown.escape.window="if (! document.querySelector('[aria-labelledby=titre-document]') && Date.now() - (window.qpDocumentFermeA || 0) > 300) $wire.fermerService()" role="dialog" aria-modal="true" aria-label="{{ $srvOuvert->libelleService() }}">
+            <div class="relative w-full max-w-6xl rounded-2xl bg-fond p-4 shadow-2xl sm:p-6">
+                <button type="button" wire:click="fermerService" class="qp-bouton-icone absolute top-3 right-3 z-10 bg-surface shadow" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+                @if ($srvOuvert->type_service === 'limousine')
+                    <livewire:limousine.fiche :reservation="$srvOuvert" :dans-fenetre="true" :key="'fiche-srv-'.$srvOuvert->id" />
+                @else
+                    <livewire:services-lies.fiche :reservation="$srvOuvert" :dans-fenetre="true" :key="'fiche-srv-'.$srvOuvert->id" />
                 @endif
             </div>
         </div>

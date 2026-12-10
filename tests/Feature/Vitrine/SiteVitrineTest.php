@@ -200,9 +200,9 @@ class SiteVitrineTest extends TestCase
         $this->assertSame('The ballroom', $g->fresh()->legende_en);
 
         // Textes : le champ vide garde le texte par défaut.
-        $t->call('choisirOnglet', 'textes')->set('textes.accueil_titre.fr', 'Bienvenue chez la reine')->call('enregistrerTextes')->assertHasNoErrors();
-        $this->assertSame('Bienvenue chez la reine', VitrineTexte::find('accueil_titre')->fr);
-        $this->get(route('vitrine.accueil', ['langue' => 'fr']))->assertSee('Bienvenue chez la reine');
-        $this->get(route('vitrine.accueil', ['langue' => 'en']))->assertSee(trans('vitrine.defauts.accueil_titre', [], 'en'));
+        $t->call('choisirOnglet', 'textes')->set('textes.apropos_titre.fr', 'Chez la reine')->call('enregistrerTextes')->assertHasNoErrors();
+        $this->assertSame('Chez la reine', VitrineTexte::find('apropos_titre')->fr);
+        $this->get(route('vitrine.accueil', ['langue' => 'fr']))->assertSee('Chez la reine');
+        $this->get(route('vitrine.accueil', ['langue' => 'en']))->assertSee(trans('vitrine.defauts.apropos_titre', [], 'en'));
     }
 }

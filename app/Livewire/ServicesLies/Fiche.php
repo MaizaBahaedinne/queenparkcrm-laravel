@@ -4,6 +4,7 @@ namespace App\Livewire\ServicesLies;
 
 use App\Exceptions\RegleMetier;
 use App\Livewire\Concerns\EditionClientService;
+use App\Livewire\Concerns\FicheEnFenetre;
 use App\Livewire\ServicesLies\Concerns\ChampsDetails;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
@@ -26,7 +27,7 @@ use Livewire\Component;
  */
 class Fiche extends Component
 {
-    use ChampsDetails, EditionClientService;
+    use ChampsDetails, EditionClientService, FicheEnFenetre;
 
     #[Locked]
     public int $serviceId;
@@ -42,8 +43,9 @@ class Fiche extends Component
 
     public string $motif_details = '';
 
-    public function mount(Reservation $reservation): void
+    public function mount(Reservation $reservation, bool $dansFenetre = false): void
     {
+        $this->dansFenetre = $dansFenetre;
         abort_unless(in_array($reservation->type_service, ServiceLieService::TYPES, true), 404);
         $u = $this->utilisateur();
         abort_unless(! $u->estPartenaire() && $u->peutVoirUne([$reservation->type_service, 'salle', 'annulation', 'revenu']), 403);
@@ -115,6 +117,7 @@ class Fiche extends Component
 
         $this->reset('montant');
         unset($this->service);
+        $this->prevenirContrat();
         session()->flash('succes', 'Paiement de '.Format::montant($p->montant).' enregistré.');
     }
 
@@ -175,6 +178,7 @@ class Fiche extends Component
     protected function apresModification(): void
     {
         unset($this->service, $this->detailsActuels);
+        $this->prevenirContrat();
     }
 
     // ── Annulation ─────────────────────────────────────────────────────
@@ -209,7 +213,7 @@ class Fiche extends Component
             return null;
         }
 
-        return $this->redirectRoute('annulations.feuille', ['reservation' => $this->serviceId, 'imprimer' => 1]);
+        return $this->montrerFeuilleAnnulation($this->serviceId);
     }
 
     public function fermer(): void

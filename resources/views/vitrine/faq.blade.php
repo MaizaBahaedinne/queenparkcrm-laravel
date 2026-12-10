@@ -11,7 +11,7 @@
     $whatsapp = 'https://wa.me/'.config('queenpark.societe.whatsapp');
 @endphp
 <x-vitrine.page :titre="__('vitrine.faq.titre')" :description="__('vitrine.faq.intro')" :json-ld="$schemaFaq">
-    <x-vitrine.bandeau :surtitre="__('vitrine.menu.faq')" :titre="__('vitrine.faq.titre')" :intro="__('vitrine.faq.intro')" />
+    <x-vitrine.bandeau page="faq" :surtitre="__('vitrine.menu.faq')" :titre="__('vitrine.faq.titre')" :intro="__('vitrine.faq.intro')" />
 
     <section class="py-20">
         <div class="v-conteneur max-w-3xl">

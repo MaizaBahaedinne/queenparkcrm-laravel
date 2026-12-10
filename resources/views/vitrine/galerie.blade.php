@@ -1,6 +1,6 @@
 @php $l = app()->getLocale(); @endphp
 <x-vitrine.page :titre="__('vitrine.galerie.titre')">
-    <x-vitrine.bandeau :surtitre="__('vitrine.menu.galerie')" :titre="__('vitrine.galerie.titre')" :intro="__('vitrine.galerie.intro')" :image="$photos->first()?->url()" />
+    <x-vitrine.bandeau page="galerie" :surtitre="__('vitrine.menu.galerie')" :titre="__('vitrine.galerie.titre')" :intro="__('vitrine.galerie.intro')" :image="$photos->first()?->url()" />
 
     <section class="py-20" x-data="{ ouverte: null, photos: @js($photos->map(fn ($p) => ['url' => $p->url(), 'legende' => $p->legende($l)])->values()) }" @keydown.escape.window="ouverte = null"
         @keydown.arrow-right.window="ouverte !== null && (ouverte = (ouverte + 1) % photos.length)" @keydown.arrow-left.window="ouverte !== null && (ouverte = (ouverte - 1 + photos.length) % photos.length)">

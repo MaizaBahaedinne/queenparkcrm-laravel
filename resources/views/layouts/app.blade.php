@@ -120,6 +120,8 @@
         </main>
     </div>
 
+    @include('layouts.partials.fenetre-document')
+
     @livewireScripts
 </body>
 </html>

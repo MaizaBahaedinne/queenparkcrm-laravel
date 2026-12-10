@@ -31,10 +31,8 @@ class SiteVitrine
     /** Créneaux montrés aux visiteurs : [début, fin]. */
     public const CRENEAUX = ['journee' => ['12:00', '19:00'], 'soiree' => ['19:00', '23:59']];
 
-    /** Textes modifiables dans l'administration : clé => [libellé, plusieurs lignes ?]. */
+    /** Textes modifiables dans l'administration : clé => [libellé, plusieurs lignes ?]. Le titre de l'accueil est dans « En-têtes des pages ». */
     public const TEXTES = [
-        'accueil_titre' => ["Titre de l'accueil", false],
-        'accueil_sous_titre' => ["Sous-titre de l'accueil", true],
         'apropos_titre' => ['À propos : titre', false],
         'apropos_texte' => ['À propos : texte', true],
         'service_troupe' => ['Service : troupe musicale', true],

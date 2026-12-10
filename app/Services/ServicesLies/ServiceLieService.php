@@ -50,7 +50,8 @@ class ServiceLieService
             }
             if (! config("queenpark.services_lies.$type.plusieurs_par_contrat")
                 && $contrat->services()->deType($type)->actives()->exists()) {
-                throw new RegleMetier('Ce contrat a déjà une '.mb_strtolower(config("queenpark.services_lies.$type.titre")).' : modifiez-la plutôt.');
+                throw new RegleMetier(['troupe' => 'Ce contrat a déjà une troupe musicale : modifiez-la plutôt.', 'photographe' => 'Ce contrat a déjà un photographe : modifiez-le plutôt.'][$type]
+                    ?? 'Ce contrat a déjà ce service : modifiez-le plutôt.');
             }
         }
         [$debut, $fin] = $this->heures($type, $d);

@@ -26,7 +26,7 @@ class Page extends Component
     use WithFileUploads;
 
     public const ONGLETS = [
-        'salles' => ['Salles', 'bi-building'], 'galerie' => ['Galerie', 'bi-images'], 'textes' => ['Textes du site', 'bi-fonts'],
+        'salles' => ['Salles', 'bi-building'], 'heros' => ['En-têtes des pages', 'bi-window-fullscreen'], 'galerie' => ['Galerie', 'bi-images'], 'textes' => ['Textes du site', 'bi-fonts'],
         'faq' => ['FAQ', 'bi-question-circle'], 'connecteurs' => ['Connecteurs & SEO', 'bi-plug'],
     ];
 

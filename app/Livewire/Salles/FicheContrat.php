@@ -39,6 +39,9 @@ class FicheContrat extends Component
 
     public string $montant = '';
 
+    /** Service associé ouvert dans la fenêtre (id), ou aucun. */
+    public ?int $serviceOuvert = null;
+
     /** @var array<string, mixed> */
     public array $client = [];
 
@@ -403,8 +406,24 @@ class FicheContrat extends Component
 
     /** L'équipe ou l'évaluation a changé dans le bloc Jour J : l'en-tête suit. */
     #[On('jour-j-modifie')]
+    #[On('service-modifie')]
     public function rafraichir(): void
     {
+        unset($this->contrat);
+    }
+
+    // ── Service associé ouvert dans une fenêtre (sa fiche complète : encaisser, modifier, annuler, documents) ──
+
+    public function ouvrirService(int $id): void
+    {
+        abort_unless($this->contrat->services->contains('id', $id), 404);
+        $this->serviceOuvert = $id;
+    }
+
+    #[On('fermer-service')]
+    public function fermerService(): void
+    {
+        $this->serviceOuvert = null;
         unset($this->contrat);
     }
 
