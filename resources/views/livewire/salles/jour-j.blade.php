@@ -6,20 +6,26 @@
 <div>
     @if ($affichage === 'entete')
         {{-- Boutons empilés dans l'en-tête de la fiche contrat (comme l'ancien voir_contrat.php) --}}
-        @php $pilule = 'flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm transition'; @endphp
-        <div class="flex flex-col gap-2">
+        @php $ligneJ = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold ring-1 transition'; @endphp
+        <div class="flex flex-col gap-1.5">
             @if ($peutModifier)
-                <button type="button" wire:click="ouvrir('equipe')" class="{{ $pilule }} border border-amber-400 bg-white/10 text-amber-300 hover:bg-white/20"><i class="bi bi-people-fill"></i> Équipe serveurs</button>
-                <button type="button" wire:click="ouvrir('entrees')" class="{{ $pilule }} border border-sky-300 bg-white/10 text-sky-200 hover:bg-white/20"><i class="bi bi-box-arrow-in-right"></i> Entrées{{ $entrees->isNotEmpty() ? ' ('.$entrees->count().')' : '' }}</button>
-                <button type="button" wire:click="ouvrir('compte')" class="{{ $pilule }} border border-white/60 bg-white/10 text-white hover:bg-white/20"><i class="bi bi-person-lock"></i> Compte client{!! $compte ? ' <i class="bi bi-check-circle-fill text-emerald-300"></i>' : '' !!}</button>
+                <button type="button" wire:click="ouvrir('equipe')" class="{{ $ligneJ }} bg-white/[0.07] text-white ring-white/15 hover:bg-white/15">
+                    <i class="bi bi-people text-base text-amber-300"></i> <span class="flex-1">Équipe de service</span>
+                    <span class="text-white/60 tabular-nums">{{ $equipe->count() ?: '—' }}</span></button>
+                <button type="button" wire:click="ouvrir('entrees')" class="{{ $ligneJ }} bg-white/[0.07] text-white ring-white/15 hover:bg-white/15">
+                    <i class="bi bi-box-seam text-base text-sky-300"></i> <span class="flex-1">Entrées du couple</span>
+                    <span class="text-white/60 tabular-nums">{{ $entrees->count() ?: '—' }}</span></button>
+                <button type="button" wire:click="ouvrir('compte')" class="{{ $ligneJ }} bg-white/[0.07] text-white ring-white/15 hover:bg-white/15">
+                    <i class="bi bi-person-lock text-base text-white/80"></i> <span class="flex-1">Espace client</span>
+                    @if ($compte)<i class="bi bi-check-circle-fill text-emerald-300" title="Compte créé"></i>@else<span class="text-white/60">—</span>@endif</button>
             @endif
             @if ($evaluation)
-                <button type="button" wire:click="ouvrir('decharge')" class="{{ $pilule }} mt-1 bg-emerald-600 text-white hover:bg-emerald-700"><i class="bi bi-check-circle-fill"></i> Évaluation terminée</button>
+                <button type="button" wire:click="ouvrir('decharge')" class="{{ $ligneJ }} bg-emerald-500/90 text-white ring-emerald-300/40 hover:bg-emerald-500">
+                    <i class="bi bi-clipboard-check text-base"></i> <span class="flex-1">Évaluation terminée</span> <i class="bi bi-eye"></i></button>
             @elseif ($peutModifier)
-                <button type="button" wire:click="ouvrir('evaluation')" class="{{ $pilule }} relative mt-1 border border-red-400 bg-white/10 text-white hover:bg-white/20" title="À remplir avec le couple à la fin de la soirée">
-                    <i class="bi bi-exclamation-circle-fill text-red-400"></i> En attente d'évaluation
-                    <span class="absolute -top-1 -right-1 size-3 rounded-full border-2 border-white bg-red-500" aria-hidden="true"></span>
-                </button>
+                <button type="button" wire:click="ouvrir('evaluation')" class="{{ $ligneJ }} bg-white/[0.07] text-white ring-red-400/60 hover:bg-white/15" title="À remplir avec le couple à la fin de la soirée">
+                    <i class="bi bi-clipboard text-base text-red-300"></i> <span class="flex-1">Évaluation à remplir</span>
+                    <span class="size-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
             @endif
             @if (session('succes') && ! $fenetre)
                 <p class="rounded-lg bg-emerald-50 px-2 py-1 text-center text-xs font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>

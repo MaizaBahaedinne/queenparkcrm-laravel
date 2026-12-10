@@ -12,7 +12,10 @@
     $avanceCreation = round($encaisse - (float) $c->paiements->sum('montant'), 3);
     $avanceMin = (float) config('queenpark.salles.avance_min_contrat');
     $carte = fn (string $nom, string $coords = '') => $coords !== '' ? TrajetLimousine::lien($coords) : 'https://www.google.com/maps?q='.urlencode($nom);
-    $puce = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold whitespace-nowrap transition hover:shadow-sm';
+    $puce = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap transition hover:shadow-sm';
+    $icones = ['limousine' => ['bi-car-front-fill', 'text-red-500'], 'troupe' => ['bi-music-note-beamed', 'text-pink-500'], 'prestation' => ['bi-mic-fill', 'text-amber-500'], 'photographe' => ['bi-camera-fill', 'text-slate-500']];
+    $statut = $annule ? [$c->estPreContrat() ? 'Pré-réservation annulée' : 'Contrat annulé', 'bg-red-500/90', 'bi-x-octagon-fill']
+        : ($c->estPreContrat() ? ['Pré-réservation', 'bg-amber-400 text-amber-950', 'bi-hourglass-split'] : ['Contrat confirmé', 'bg-emerald-500/90', 'bi-patch-check-fill']);
 @endphp
 <div>
     @if (session('succes'))
@@ -26,64 +29,98 @@
         </div>
     @endif
 
-    {{-- ═══ En-tête (disposition de l'ancien voir_contrat.php) ═══ --}}
-    <header class="relative overflow-hidden rounded-2xl border-b-[5px] border-[#d4af37] px-4 pt-16 pb-6 text-center text-white shadow-sm sm:px-6 lg:pt-7 {{ $c->estPreContrat() ? 'bg-slate-800' : 'bg-marque-900' }}">
-        <a href="{{ route('salles') }}" wire:navigate class="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/70 px-3 py-1 text-xs font-bold text-white transition hover:bg-white/10">
-            <i class="bi bi-arrow-left"></i> Retour au planning</a>
+    {{-- ═══ En-tête ═══ --}}
+    <header class="relative isolate overflow-hidden rounded-2xl border-b-4 border-[#d4af37] text-white shadow-lg {{ $c->estPreContrat() ? 'bg-slate-800' : 'bg-marque-900' }}">
+        <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgb(135_82_157/0.45),transparent_65%)]" aria-hidden="true"></div>
 
-        @unless ($c->estPreContrat())
-            <div class="mx-auto mb-5 w-full max-w-xs lg:absolute lg:top-4 lg:right-4 lg:mb-0 lg:w-44">
-                <livewire:salles.jour-j :contrat-id="$c->id" affichage="entete" :key="'jour-j-'.$c->id" />
+        <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[11rem_1fr_13rem] lg:items-start">
+            {{-- Gauche : retour --}}
+            <div>
+                <a href="{{ route('salles') }}" wire:navigate class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20">
+                    <i class="bi bi-arrow-left"></i> Planning des salles</a>
             </div>
-        @endunless
 
-        <p class="text-xs font-extrabold tracking-[0.2em] text-[#d4af37] uppercase">{{ $c->estPreContrat() ? 'Pré-réservation' : 'Contrat salle' }}</p>
-        <p class="mt-1.5"><span class="rounded-full bg-white/15 px-3 py-0.5 text-xs font-bold tabular-nums">N° {{ $c->numero ?? $c->id }}</span></p>
-        <h1 class="mt-1 font-serif text-3xl font-bold sm:text-4xl">🏰 {{ $c->salle?->nom ?? 'Salle inconnue' }}</h1>
-        <p class="mt-2 text-white/80">Date : <strong class="font-extrabold text-white">{{ ucfirst(Format::date($c->date_reservation)) }}</strong></p>
-        @if ($c->noms_maries)<p class="mt-1 text-lg font-bold">👩‍❤️‍👨 {{ $c->noms_maries }}</p>@endif
-        <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
-            @if ($annule)
-                <span class="rounded-full bg-red-600 px-3 py-1">{{ $c->estPreContrat() ? 'Pré-réservation annulée' : 'Contrat annulé' }}</span>
-            @elseif ($c->estPreContrat())
-                <span class="rounded-full bg-amber-400 px-3 py-1 text-amber-950">Pré-réservation</span>
-            @else
-                <span class="rounded-full bg-emerald-600 px-3 py-1">Contrat enregistré</span>
-            @endif
-            <span class="rounded-full bg-white/20 px-3 py-1"><i class="bi bi-person-check-fill"></i> Créé par : {{ ucfirst($c->ajoute_par ?: '—') }}</span>
-            <span class="text-xs font-normal text-white/60">le {{ Format::date($c->date_creation, 'd/m/Y à H\hi') }}</span>
-        </div>
-        <div class="mt-2 flex justify-center [&_a]:text-white"><x-qp.lien-discussion :reservation="$c" /></div>
+            {{-- Centre : l'essentiel du contrat --}}
+            <div class="text-center">
+                <p class="flex items-center justify-center gap-2 text-[0.7rem] font-semibold tracking-[0.25em] text-[#d4af37] uppercase">
+                    {{ $c->estPreContrat() ? 'Pré-réservation' : 'Contrat de location' }}
+                    <span class="rounded-full bg-white/10 px-2.5 py-0.5 tracking-normal text-white ring-1 ring-white/20 tabular-nums">N° {{ $c->numero ?? $c->id }}</span>
+                </p>
+                <h1 class="mt-3 font-serif text-3xl leading-tight font-bold sm:text-[2.6rem]">{{ $c->salle?->nom ?? 'Salle inconnue' }}</h1>
+                @if ($c->noms_maries)
+                    <p class="mt-2 inline-flex items-center gap-2 text-lg font-medium text-white/95"><i class="bi bi-heart-fill text-sm text-pink-300" aria-hidden="true"></i> {{ $c->noms_maries }}</p>
+                @endif
 
-        @if ($equipe->isNotEmpty())
-            <div class="mt-5 flex flex-wrap items-center justify-center gap-3 border-t border-white/15 pt-4">
-                <span class="text-sm font-bold text-amber-300"><i class="bi bi-people-fill"></i> Équipe :</span>
-                @foreach ($equipe as $srv)
-                    @php $photo = PersonnelService::urlPhoto($srv->photo); @endphp
-                    <div class="w-14 text-center" title="{{ $srv->nom }}" wire:key="eq-{{ $srv->id }}">
-                        @if ($photo)
-                            <img src="{{ $photo }}" alt="" class="mx-auto size-9 rounded-full border-2 border-white object-cover shadow-sm">
-                        @else
-                            <span class="mx-auto flex size-9 items-center justify-center rounded-full border-2 border-white bg-marque-600 text-xs font-bold uppercase">{{ mb_substr($srv->nom, 0, 2) }}</span>
-                        @endif
-                        <p class="mt-1 truncate text-[0.65rem] font-bold text-white/85">{{ ucfirst($srv->nom) }}</p>
+                <dl class="mx-auto mt-5 grid max-w-2xl grid-cols-1 divide-white/15 rounded-xl bg-white/[0.07] ring-1 ring-white/15 sm:grid-cols-[1.6fr_1fr_0.8fr] sm:divide-x">
+                    <div class="px-4 py-3">
+                        <dt class="text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase"><i class="bi bi-calendar-event"></i> Date</dt>
+                        <dd class="mt-0.5 font-semibold">{{ ucfirst(Format::date($c->date_reservation, 'l j F Y')) }}</dd>
                     </div>
-                @endforeach
-            </div>
-        @endif
+                    <div class="px-4 py-3">
+                        <dt class="text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase"><i class="bi bi-clock"></i> Horaires</dt>
+                        <dd class="mt-0.5 font-semibold tabular-nums">{{ Format::heure($c->heure_debut) }} – {{ Format::heure($c->heure_fin) }}</dd>
+                    </div>
+                    <div class="px-4 py-3">
+                        <dt class="text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase"><i class="bi bi-people"></i> Invités</dt>
+                        <dd class="mt-0.5 font-semibold tabular-nums">{{ $c->nombre_invites ?: '—' }}</dd>
+                    </div>
+                </dl>
 
-        @if ($evaluation && ($evaluation->note_salle || $evaluation->note_service))
-            <div class="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1">
-                @if ($evaluation->note_salle)<span><span class="me-2 text-xs font-bold text-white/60 uppercase">Note salle :</span><x-qp.etoiles :note="$evaluation->note_salle" class="text-lg" /></span>@endif
-                @if ($evaluation->note_service)<span><span class="me-2 text-xs font-bold text-white/60 uppercase">Note service :</span><x-qp.etoiles :note="$evaluation->note_service" class="text-lg" /></span>@endif
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm">
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold {{ $statut[1] }}"><i class="bi {{ $statut[2] }}"></i> {{ $statut[0] }}</span>
+                    <span class="text-xs text-white/65">
+                        Enregistré{{ $c->ajoute_par ? ' par '.ucfirst($c->ajoute_par) : '' }} le {{ Format::date($c->date_creation, 'd/m/Y à H\hi') }}
+                    </span>
+                    <span class="[&_a]:!text-white"><x-qp.lien-discussion :reservation="$c" /></span>
+                </div>
+
+                @if ($equipe->isNotEmpty() || ($evaluation && ($evaluation->note_salle || $evaluation->note_service)))
+                    <div class="mt-5 flex flex-wrap items-start justify-center gap-x-10 gap-y-4 border-t border-white/10 pt-4">
+                        @if ($equipe->isNotEmpty())
+                            <div>
+                                <p class="mb-2 text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase">Équipe de service</p>
+                                <ul class="flex flex-wrap justify-center gap-3">
+                                    @foreach ($equipe as $srv)
+                                        @php $photo = PersonnelService::urlPhoto($srv->photo); @endphp
+                                        <li class="w-14 text-center" title="{{ ucfirst($srv->nom) }}{{ $srv->poste ? ' · '.$srv->poste : '' }}" wire:key="eq-{{ $srv->id }}">
+                                            @if ($photo)
+                                                <img src="{{ $photo }}" alt="" class="mx-auto size-10 rounded-full object-cover ring-2 ring-white/80">
+                                            @else
+                                                <span class="mx-auto flex size-10 items-center justify-center rounded-full bg-marque-600 text-xs font-bold uppercase ring-2 ring-white/80">{{ mb_substr($srv->nom, 0, 2) }}</span>
+                                            @endif
+                                            <p class="mt-1 truncate text-[0.7rem] text-white/80">{{ ucfirst($srv->nom) }}</p>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                        @if ($evaluation && ($evaluation->note_salle || $evaluation->note_service))
+                            <div>
+                                <p class="mb-2 text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase">Satisfaction</p>
+                                <div class="space-y-1 text-sm">
+                                    @if ($evaluation->note_salle)<p class="flex items-center justify-between gap-3"><span class="text-white/75">Salle</span> <x-qp.etoiles :note="$evaluation->note_salle" /></p>@endif
+                                    @if ($evaluation->note_service)<p class="flex items-center justify-between gap-3"><span class="text-white/75">Service</span> <x-qp.etoiles :note="$evaluation->note_service" /></p>@endif
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                @endif
             </div>
-        @endif
+
+            {{-- Droite : jour J --}}
+            <div>
+                @unless ($c->estPreContrat())
+                    <p class="mb-2 text-center text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase lg:text-start">Jour J</p>
+                    <livewire:salles.jour-j :contrat-id="$c->id" affichage="entete" :key="'jour-j-'.$c->id" />
+                @endunless
+            </div>
+        </div>
     </header>
 
     {{-- Bandeaux d'état --}}
     @if ($annule)
         <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white">
-            <span><i class="bi bi-x-octagon me-1"></i> {{ $c->estPreContrat() ? 'Pré-réservation annulée' : 'Contrat annulé' }}{{ $c->annule_par ? ' par '.$c->annule_par : '' }}{{ $c->motif_annulation ? ' : '.$c->motif_annulation : '' }}</span>
+            <span><i class="bi bi-x-octagon me-1"></i> {{ $c->estPreContrat() ? 'Pré-réservation annulée' : 'Contrat annulé' }}{{ $c->annule_par ? ' par '.$c->annule_par : '' }}{{ $c->motif_annulation ? ' — motif : '.$c->motif_annulation : '' }}</span>
             @unless ($c->estPreContrat())
                 <span class="flex flex-wrap gap-2">
                     @if (auth()->user()->peutVoir('annulation'))
@@ -97,13 +134,13 @@
         </div>
         @if ($this->servicesGardes->isNotEmpty())
             <p class="mt-2 rounded-xl bg-sky-100 px-5 py-2.5 text-sm text-sky-900">
-                <i class="bi bi-info-circle me-1"></i> <b>Salle annulée, services gardés</b> (contrats séparés) : {{ $this->servicesGardes->map->libelleService()->join(', ') }}.
-                Leur date, lieu et heure se changent sur leur propre page.
+                <i class="bi bi-info-circle me-1"></i> <b>Salle annulée, services conservés</b> (contrats séparés) : {{ $this->servicesGardes->map->libelleService()->join(', ') }}.
+                Leur date, lieu et horaire se modifient depuis leur propre fiche.
             </p>
         @endif
     @elseif ($c->estPreContrat())
         <p class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-semibold text-amber-950">
-            <span><i class="bi bi-hourglass-split me-1"></i> Date limite de paiement : {{ Format::date($c->date_limite, 'l j F Y') }} — la salle sera libérée ensuite.</span>
+            <span><i class="bi bi-hourglass-split me-1"></i> Date limite de paiement : {{ Format::date($c->date_limite, 'l j F Y') }}. Passé ce délai, la salle sera libérée.</span>
             @if ($c->delaiDepasse())
                 <span>Délai dépassé</span>
             @elseif (auth()->user()->peutVoirUne(['pre_reservation', 'salle']) && ! auth()->user()->estPartenaire())
@@ -112,33 +149,35 @@
         </p>
     @endif
 
-    {{-- ═══ Ajouter au contrat ═══ --}}
+    {{-- ═══ Ajouter un service ═══ --}}
     @unless ($annule)
-        @php $types = ['limousine' => ['Limousine', '🚗'], 'troupe' => ['Troupe', '🎸'], 'prestation' => ['Prestation', '✨'], 'photographe' => ['Photographe', '📷']]; @endphp
+        @php $types = ['limousine' => 'Limousine', 'troupe' => 'Troupe', 'prestation' => 'Artiste / DJ', 'photographe' => 'Photographe']; @endphp
         <div class="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-trait bg-surface px-4 py-3 shadow-sm">
-            <span class="me-2 text-sm font-bold text-gray-500">Ajouter au contrat :</span>
-            @foreach ($types as $type => [$libelle, $emoji])
-                @php $present = $c->services->contains(fn ($s) => $s->type_service === $type && ! $s->estAnnulee()); @endphp
+            <span class="me-2 text-sm font-semibold text-gray-500">Ajouter un service</span>
+            @foreach ($types as $type => $libelle)
+                @php $present = $c->services->contains(fn ($s) => $s->type_service === $type && ! $s->estAnnulee()); [$icone, $couleur] = $icones[$type]; @endphp
                 @if (isset($ajouts[$type]))
-                    <a href="{{ $ajouts[$type][2] }}" wire:navigate class="inline-flex items-center gap-1.5 rounded-lg border-2 border-gray-200 bg-surface px-4 py-1.5 text-sm font-bold text-gray-700 transition hover:-translate-y-0.5 hover:border-[#d4af37]">
-                        @if ($present)<i class="bi bi-check-circle-fill text-emerald-600"></i>@else<span aria-hidden="true">{{ $emoji }}</span>@endif {{ $libelle }}@if ($present) <i class="bi bi-plus text-gray-400" title="En ajouter un autre"></i>@endif</a>
+                    <a href="{{ $ajouts[$type][2] }}" wire:navigate class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-surface px-4 py-2 text-sm font-semibold text-gray-700 transition hover:-translate-y-0.5 hover:border-[#d4af37] hover:shadow-sm">
+                        <i class="bi {{ $icone }} {{ $couleur }}"></i> {{ $libelle }}
+                        @if ($present)<span class="rounded-full bg-emerald-100 px-1.5 text-[0.65rem] font-bold text-emerald-700" title="Déjà ajouté — vous pouvez en ajouter un autre">✓ +</span>@else<i class="bi bi-plus-lg text-xs text-gray-400"></i>@endif
+                    </a>
                 @elseif ($present)
-                    <span class="inline-flex items-center gap-1.5 rounded-lg border-2 border-emerald-500 bg-emerald-50 px-4 py-1.5 text-sm font-bold text-emerald-800"><i class="bi bi-check-circle-fill"></i> {{ $libelle }}</span>
+                    <span class="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800"><i class="bi bi-check-circle-fill"></i> {{ $libelle }}</span>
                 @endif
             @endforeach
         </div>
     @endunless
 
-    {{-- ═══ Services supplémentaires inclus ═══ --}}
+    {{-- ═══ Services associés ═══ --}}
     @if ($c->services->isNotEmpty())
         <section class="mt-5" aria-labelledby="titre-services">
-            <h2 id="titre-services" class="mb-2 text-sm font-bold tracking-wide text-gray-500 uppercase"><i class="bi bi-plus-square-fill me-1"></i> Services supplémentaires inclus</h2>
-            <div class="overflow-x-auto rounded-lg border border-trait bg-surface">
+            <h2 id="titre-services" class="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase"><i class="bi bi-grid-1x2 me-1"></i> Services associés au contrat</h2>
+            <div class="overflow-x-auto rounded-xl border border-trait bg-surface shadow-sm">
                 <table class="w-full text-sm">
-                    <thead class="bg-gray-50 text-left text-xs font-bold tracking-wide text-gray-600 uppercase">
-                        <tr class="border-b-2 border-trait">
-                            <th class="px-3 py-2">Service</th><th class="px-3 py-2">Horaires / infos</th><th class="px-3 py-2">Description</th><th class="px-3 py-2">Options</th>
-                            <th class="px-3 py-2 text-center text-red-600">Reste (TND)</th><th class="px-3 py-2 text-center">Action</th>
+                    <thead class="bg-gray-50 text-left text-[0.7rem] font-semibold tracking-wider text-gray-500 uppercase">
+                        <tr class="border-b border-trait">
+                            <th class="px-4 py-2.5">Service</th><th class="px-4 py-2.5">Horaire</th><th class="px-4 py-2.5">Détails</th><th class="px-4 py-2.5">Options</th>
+                            <th class="px-4 py-2.5 text-right">Reste à payer</th><th class="px-4 py-2.5"><span class="sr-only">Actions</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -148,68 +187,90 @@
                                 $o = is_array($o) ? $o : [];
                                 $d = DetailsService::depuis($s);
                                 $srvAnnule = $s->estAnnulee();
+                                [$icone, $couleur] = $icones[$s->type_service] ?? ['bi-gift', 'text-qp-500'];
+                                $nomService = match ($s->type_service) {
+                                    'limousine' => TrajetLimousine::depuis($s)->voiture,
+                                    'troupe' => $o['nom_troupe'] ?? 'Troupe',
+                                    'prestation' => 'Artiste / DJ',
+                                    'photographe' => 'Photographe',
+                                    default => $s->libelleService(),
+                                };
                             @endphp
-                            <tr class="border-b border-trait font-semibold last:border-0 {{ $srvAnnule ? 'opacity-60' : '' }}" wire:key="srv{{ $s->id }}">
+                            <tr class="border-b border-trait align-middle last:border-0 {{ $srvAnnule ? 'opacity-60' : '' }}" wire:key="srv{{ $s->id }}">
+                                <td class="px-4 py-3">
+                                    <span class="flex items-center gap-2.5 font-semibold text-gray-900">
+                                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gray-100"><i class="bi {{ $icone }} {{ $couleur }}"></i></span>
+                                        <span class="{{ $srvAnnule ? 'line-through' : '' }}">{{ $nomService }}</span>
+                                    </span>
+                                </td>
                                 @switch ($s->type_service)
                                     @case ('limousine')
                                         @php $t = TrajetLimousine::depuis($s); @endphp
-                                        <td class="px-3 py-2"><span aria-hidden="true">🚗</span> {{ $t->voiture }}</td>
-                                        <td class="px-3 py-2 whitespace-nowrap"><i class="bi bi-clock text-gray-400"></i> {{ Format::heure($s->heure_debut) }}</td>
-                                        <td class="px-3 py-2">
+                                        <td class="px-4 py-3 whitespace-nowrap text-gray-700">Départ {{ Format::heure($s->heure_debut) }}</td>
+                                        <td class="px-4 py-3">
                                             <div class="flex flex-wrap items-center gap-1">
                                                 @foreach ($t->etapes as $e)
-                                                    <a href="{{ $carte($e['nom'], $e['coords']) }}" target="_blank" rel="noopener" class="{{ $puce }} {{ $e['coords'] ? 'border-sky-500 text-sky-700' : 'border-gray-400 text-gray-600' }}" title="Ouvrir dans Maps"><i class="bi {{ $e['coords'] ? 'bi-geo-alt-fill' : 'bi-geo-alt' }}"></i> {{ $e['nom'] }}</a>
-                                                    <i class="bi bi-arrow-right text-xs text-gray-400"></i>
+                                                    <a href="{{ $carte($e['nom'], $e['coords']) }}" target="_blank" rel="noopener" class="{{ $puce }} {{ $e['coords'] ? 'border-sky-400 text-sky-700' : 'border-gray-300 text-gray-600' }}" title="Ouvrir dans Google Maps"><i class="bi {{ $e['coords'] ? 'bi-geo-alt-fill' : 'bi-geo-alt' }}"></i> {{ $e['nom'] }}</a>
+                                                    <i class="bi bi-chevron-right text-[0.6rem] text-gray-400" aria-hidden="true"></i>
                                                 @endforeach
-                                                <a href="{{ $t->lienArrivee() ?: $carte($t->arrivee ?: 'Queen Park') }}" target="_blank" rel="noopener" class="{{ $puce }} border-sky-600 bg-sky-600 text-white"><i class="bi bi-flag-fill"></i> {{ $t->arrivee ?: 'Queen Park' }}</a>
+                                                <a href="{{ $t->lienArrivee() ?: $carte($t->arrivee ?: 'Queen Park') }}" target="_blank" rel="noopener" class="{{ $puce }} border-sky-600 bg-sky-600 text-white" title="Arrivée"><i class="bi bi-flag-fill"></i> {{ $t->arrivee ?: 'Queen Park' }}</a>
                                             </div>
                                         </td>
-                                        <td class="px-3 py-2">
+                                        <td class="px-4 py-3">
                                             @if ($t->aRetour)
-                                                <span class="rounded bg-sky-600 px-1.5 py-0.5 text-xs text-white">Retour : oui</span>
-                                                @if ($t->retour['nom'])<a href="{{ $carte($t->retour['nom'], $t->retour['coords']) }}" target="_blank" rel="noopener" class="{{ $puce }} mt-1 border-cyan-500 text-cyan-700"><i class="bi bi-arrow-return-left"></i> {{ $t->retour['nom'] }}</a>@endif
+                                                <p class="text-xs font-semibold text-sky-700">Avec retour</p>
+                                                @if ($t->retour['nom'])<a href="{{ $carte($t->retour['nom'], $t->retour['coords']) }}" target="_blank" rel="noopener" class="{{ $puce }} mt-1 border-cyan-400 text-cyan-700"><i class="bi bi-arrow-return-left"></i> {{ $t->retour['nom'] }}</a>@endif
                                             @else
-                                                <span class="rounded border border-gray-200 px-1.5 py-0.5 text-xs text-gray-500">Retour : non</span>
+                                                <span class="text-xs text-gray-400">Sans retour</span>
                                             @endif
                                         </td>
                                         @break
                                     @case ('troupe')
-                                        <td class="px-3 py-2"><span aria-hidden="true">🎸</span> {{ $o['nom_troupe'] ?? 'Troupe' }}</td>
-                                        <td class="px-3 py-2 whitespace-nowrap"><i class="bi bi-clock text-gray-400"></i> {{ Format::heure($s->heure_debut) }} – {{ Format::heure($s->heure_fin) }}</td>
-                                        <td class="px-3 py-2">@if ($d->musiciens)<i class="bi bi-people-fill text-gray-400"></i> {{ $d->musiciens }} musiciens @else <span class="text-gray-400">—</span>@endif</td>
-                                        <td class="px-3 py-2">@if ($d->chanteurs)<span class="rounded bg-gray-800 px-1.5 py-0.5 text-xs text-white" aria-hidden="true">🎤</span> {{ implode(', ', $d->chanteurs) }}@else<span class="text-gray-400">—</span>@endif</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-gray-700 tabular-nums">{{ Format::heure($s->heure_debut) }} – {{ Format::heure($s->heure_fin) }}</td>
+                                        <td class="px-4 py-3 text-gray-700">{{ $d->musiciens ? $d->musiciens.' musiciens' : '—' }}</td>
+                                        <td class="px-4 py-3">
+                                            @if ($d->chanteurs)
+                                                <ul class="flex flex-wrap gap-x-3 gap-y-1.5">
+                                                    @foreach ($d->chanteurs as $ch)
+                                                        <li class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-800"><x-qp.avatar-artiste :nom="$ch" type="chanteur" taille="size-7" /> {{ $ch }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @else<span class="text-gray-400">—</span>@endif
+                                        </td>
                                         @break
                                     @case ('prestation')
-                                        <td class="px-3 py-2"><span aria-hidden="true">✨</span> Prestation artistique</td>
-                                        <td class="px-3 py-2 whitespace-nowrap"><i class="bi bi-box-arrow-in-right text-gray-400"></i> Entrée : {{ Format::heure($s->heure_debut) }}</td>
-                                        <td class="px-3 py-2 text-base font-bold">{{ $d->artiste ?: '—' }}</td>
-                                        <td class="px-3 py-2">@unless ($srvAnnule)<span class="rounded bg-amber-400 px-1.5 py-0.5 text-xs text-amber-950">Confirmé</span>@endunless</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-gray-700">Entrée {{ Format::heure($s->heure_debut) }}</td>
+                                        <td class="px-4 py-3">
+                                            @if ($d->artiste)
+                                                <span class="inline-flex items-center gap-2 font-semibold text-gray-900"><x-qp.avatar-artiste :nom="$d->artiste" type="artiste" taille="size-9" /> {{ $d->artiste }}</span>
+                                            @else<span class="text-gray-400">—</span>@endif
+                                        </td>
+                                        <td class="px-4 py-3">@unless ($srvAnnule)<span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Confirmé</span>@endunless</td>
                                         @break
                                     @case ('photographe')
-                                        <td class="px-3 py-2"><span aria-hidden="true">📷</span> Photographe</td>
-                                        <td class="px-3 py-2 whitespace-nowrap"><i class="bi bi-calendar-check text-gray-400"></i> Date du mariage</td>
-                                        <td class="px-3 py-2 text-base font-bold"><i class="bi bi-camera-fill text-slate-500"></i> {{ $d->pack ?: '—' }}</td>
-                                        <td class="px-3 py-2">@unless ($srvAnnule)<span class="rounded bg-slate-500 px-1.5 py-0.5 text-xs text-white">Confirmé</span>@endunless</td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-gray-700">Toute la soirée</td>
+                                        <td class="px-4 py-3 font-semibold text-gray-900">{{ $d->pack ? 'Pack '.$d->pack : '—' }}</td>
+                                        <td class="px-4 py-3">@unless ($srvAnnule)<span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">Confirmé</span>@endunless</td>
                                         @break
                                     @default
-                                        <td class="px-3 py-2" colspan="4">{{ $s->libelleService() }}</td>
+                                        <td class="px-4 py-3" colspan="3">{{ Format::date($s->date_reservation, 'd/m/Y') }}</td>
                                 @endswitch
-                                <td class="px-3 py-2 text-center text-base font-bold tabular-nums">
-                                    @if ($srvAnnule)<span class="rounded bg-red-600 px-2 py-0.5 text-xs text-white">Annulé</span>
-                                    @elseif ((float) $s->reste <= 0.0005)<span class="rounded bg-emerald-600 px-2 py-0.5 text-xs text-white"><i class="bi bi-check-circle-fill"></i> Payé</span>
-                                    @else<span class="text-red-600">{{ Format::montant($s->reste, false) }}</span>@endif
+                                <td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                                    @if ($srvAnnule)<span class="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700">Annulé</span>
+                                    @elseif ((float) $s->reste <= 0.0005)<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700"><i class="bi bi-check-circle-fill"></i> Soldé</span>
+                                    @else<span class="text-red-600">{{ Format::montant($s->reste) }}</span>@endif
                                 </td>
-                                <td class="px-3 py-2">
-                                    <div class="flex justify-center gap-1">
+                                <td class="px-4 py-3">
+                                    <div class="flex justify-end gap-1">
                                         @if (! $srvAnnule && (float) $s->reste > 0.0005)
-                                            <a href="{{ $this->lienService($s) }}" wire:navigate class="rounded-lg border border-emerald-500 px-2 py-1 text-emerald-700 hover:bg-emerald-50" title="Ajouter un paiement (sur la fiche du service)" aria-label="Paiement {{ $s->libelleService() }}"><i class="bi bi-cash"></i></a>
+                                            <a href="{{ $this->lienService($s) }}" wire:navigate class="qp-bouton-icone text-emerald-700" title="Encaisser (fiche du service)" aria-label="Encaisser — {{ $s->libelleService() }}"><i class="bi bi-cash-coin"></i></a>
                                         @endif
-                                        <a href="{{ $this->lienService($s) }}" wire:navigate class="rounded-lg border border-qp-400 px-2 py-1 text-qp-700 hover:bg-qp-50" title="Détails / modifier" aria-label="Détails {{ $s->libelleService() }}"><i class="bi bi-box-arrow-up-right"></i></a>
+                                        <a href="{{ $this->lienService($s) }}" wire:navigate class="qp-bouton-icone text-qp-700" title="Ouvrir la fiche du service" aria-label="Ouvrir — {{ $s->libelleService() }}"><i class="bi bi-box-arrow-up-right"></i></a>
                                         @if (auth()->user()->peutVoir('annulation') && ! auth()->user()->estPartenaire())
                                             @if ($srvAnnule)
-                                                <a href="{{ route('annulations.feuille', $s) }}" target="_blank" class="rounded-lg border border-red-400 px-2 py-1 text-red-700 hover:bg-red-50" title="Feuille d'annulation" aria-label="Feuille d'annulation"><i class="bi bi-file-earmark-x"></i></a>
+                                                <a href="{{ route('annulations.feuille', $s) }}" target="_blank" class="qp-bouton-icone text-red-600" title="Feuille d'annulation" aria-label="Feuille d'annulation"><i class="bi bi-file-earmark-x"></i></a>
                                             @else
-                                                <button type="button" wire:click="ouvrirAnnulationService({{ $s->id }})" class="rounded-lg border border-red-400 px-2 py-1 text-red-700 hover:bg-red-50" title="Annuler ce service" aria-label="Annuler ce service"><i class="bi bi-x-octagon"></i></button>
+                                                <button type="button" wire:click="ouvrirAnnulationService({{ $s->id }})" class="qp-bouton-icone text-red-600" title="Annuler ce service" aria-label="Annuler ce service"><i class="bi bi-x-octagon"></i></button>
                                             @endif
                                         @endif
                                     </div>
@@ -222,145 +283,154 @@
         </section>
     @endif
 
-    {{-- ═══ Les 3 cartes : Client · Détails salle · Finance ═══ --}}
+    {{-- ═══ Les 3 cartes : Client · Salle · Paiements ═══ --}}
     @php
-        $ligne = 'flex justify-between gap-3 py-1 text-sm';
-        $etiquette = 'font-semibold text-gray-500';
-        $valeur = 'text-right font-bold text-gray-900';
-        $titreCarte = 'mb-3 flex items-center justify-between gap-2 border-b-2 border-gray-100 pb-2.5';
-        $titre = 'flex-1 text-center text-[0.95rem] font-extrabold tracking-wide text-gray-800 uppercase';
-        $boutonIcone = 'rounded-lg p-1.5 text-lg transition';
+        $ligne = 'flex items-baseline justify-between gap-4 py-1.5 text-sm';
+        $etiquette = 'shrink-0 text-gray-500';
+        $valeur = 'text-right font-semibold text-gray-900';
+        $titreCarte = 'mb-3 flex items-center justify-between gap-2 border-b border-gray-100 pb-3';
+        $titre = 'flex-1 text-center text-sm font-bold tracking-wider text-gray-800 uppercase';
+        $boutonIcone = 'qp-bouton-icone';
     @endphp
     <div class="mt-5 grid gap-4 lg:grid-cols-3">
         {{-- Client --}}
-        <section class="qp-carte flex flex-col border-t-4 border-t-sky-400 p-4" aria-labelledby="carte-client">
+        <section class="qp-carte flex flex-col border-t-4 border-t-sky-400 p-5" aria-labelledby="carte-client">
             <div class="{{ $titreCarte }}">
-                <span class="w-8"></span>
-                <h2 id="carte-client" class="{{ $titre }}"><i class="bi bi-person-vcard-fill text-sky-500"></i> Client</h2>
+                <span class="w-9"></span>
+                <h2 id="carte-client" class="{{ $titre }}"><i class="bi bi-person-vcard text-sky-500"></i> Client</h2>
                 @if ($peutModifier)
-                    <button type="button" wire:click="modifierClient" class="{{ $boutonIcone }} text-sky-600 hover:bg-sky-50" title="Modifier le client" aria-label="Modifier le client"><i class="bi bi-pencil-square"></i></button>
-                @else<span class="w-8"></span>@endif
+                    <button type="button" wire:click="modifierClient" class="{{ $boutonIcone }} text-sky-600" title="Modifier le client" aria-label="Modifier le client"><i class="bi bi-pencil-square"></i></button>
+                @else<span class="w-9"></span>@endif
             </div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">CIN :</span><span class="{{ $valeur }}">{{ $c->cin ?: '---' }}</span></div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">Délivrée le :</span><span class="{{ $valeur }}">{{ $c->date_delivrance?->format('d/m/Y') ?? '---' }}</span></div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">Nom et prénom :</span><span class="{{ $valeur }} text-qp-700">{{ $c->nom_complet ?: '---' }}</span></div>
-            @foreach (['telephone' => 'Tél 1', 'telephone2' => 'Tél 2', 'telephone3' => 'Tél 3'] as $champ => $label)
-                @if ($c->{$champ} || $champ === 'telephone')
-                    <div class="{{ $ligne }}"><span class="{{ $etiquette }}">{{ $label }} :</span>
-                        <span class="{{ $valeur }}">@if ($c->{$champ})<a href="tel:{{ preg_replace('/[^\d+]/', '', \App\Support\Telephone::decouper($c->{$champ})[0]) }}" class="hover:text-qp-700">{{ $c->{$champ} }}</a>@else --- @endif</span></div>
+            <dl class="divide-y divide-gray-50">
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Nom complet</dt><dd class="{{ $valeur }} text-qp-700">{{ $c->nom_complet ?: '—' }}</dd></div>
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">CIN</dt><dd class="{{ $valeur }} tabular-nums">{{ $c->cin ?: '—' }}</dd></div>
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Délivrée le</dt><dd class="{{ $valeur }} tabular-nums">{{ $c->date_delivrance?->format('d/m/Y') ?? '—' }}</dd></div>
+                @foreach (['telephone' => 'Téléphone', 'telephone2' => 'Téléphone 2', 'telephone3' => 'Téléphone 3'] as $champ => $label)
+                    @if ($c->{$champ} || $champ === 'telephone')
+                        <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">{{ $label }}</dt>
+                            <dd class="{{ $valeur }} tabular-nums">@if ($c->{$champ})<a href="tel:{{ preg_replace('/[^\d+]/', '', \App\Support\Telephone::decouper($c->{$champ})[0]) }}" class="hover:text-qp-700"><i class="bi bi-telephone me-1 text-gray-400"></i>{{ $c->{$champ} }}</a>@else — @endif</dd></div>
+                    @endif
+                @endforeach
+                @if ($c->whatsapp)
+                    <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">WhatsApp</dt><dd class="{{ $valeur }} tabular-nums"><i class="bi bi-whatsapp me-1 text-emerald-600"></i>{{ $c->whatsapp }}</dd></div>
                 @endif
-            @endforeach
-            <div class="mt-1 flex flex-col py-1 text-sm"><span class="{{ $etiquette }} mb-0.5">Adresse & wilaya :</span>
-                <span class="font-bold text-gray-900">{{ $c->adresse ?: '---' }}@if ($c->wilaya) – <span class="text-sky-600">{{ $c->wilaya }}</span>@endif</span></div>
-            @if ($c->whatsapp)
-                <div class="{{ $ligne }}"><span class="{{ $etiquette }}"><i class="bi bi-whatsapp text-emerald-600"></i> WhatsApp :</span><span class="{{ $valeur }}">{{ $c->whatsapp }}</span></div>
-            @endif
-            @if ($c->email)
-                <div class="{{ $ligne }}"><span class="{{ $etiquette }}">E-mail :</span>
-                    <span class="{{ $valeur }} break-all">{{ $c->email }}@can('email') <a href="{{ route('emails', ['contrat' => $c->id]) }}" wire:navigate class="ms-1 whitespace-nowrap text-qp-700 hover:underline"><i class="bi bi-envelope"></i> Écrire</a>@endcan</span></div>
-            @endif
+                @if ($c->email)
+                    <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">E-mail</dt>
+                        <dd class="{{ $valeur }} break-all">{{ $c->email }}@can('email') <a href="{{ route('emails', ['contrat' => $c->id]) }}" wire:navigate class="ms-1 whitespace-nowrap text-qp-700 hover:underline"><i class="bi bi-envelope"></i> Écrire</a>@endcan</dd></div>
+                @endif
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Adresse</dt><dd class="{{ $valeur }}">{{ $c->adresse ?: '—' }}</dd></div>
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Gouvernorat</dt><dd class="{{ $valeur }} text-sky-700">{{ $c->wilaya ?: '—' }}</dd></div>
+            </dl>
         </section>
 
-        {{-- Détails salle --}}
-        <section class="qp-carte flex flex-col border-t-4 border-t-[#d4af37] p-4" aria-labelledby="carte-salle">
+        {{-- Salle --}}
+        <section class="qp-carte flex flex-col border-t-4 border-t-[#d4af37] p-5" aria-labelledby="carte-salle">
             <div class="{{ $titreCarte }}">
                 @if ($annule && ! $c->estPreContrat() && auth()->user()->peutVoir('annulation'))
-                    <a href="{{ route('annulations.feuille', $c) }}" target="_blank" class="{{ $boutonIcone }} text-red-600 hover:bg-red-50" title="Feuille d'annulation (à signer)" aria-label="Feuille d'annulation"><i class="bi bi-file-earmark-x"></i></a>
+                    <a href="{{ route('annulations.feuille', $c) }}" target="_blank" class="{{ $boutonIcone }} text-red-600" title="Feuille d'annulation (à signer)" aria-label="Feuille d'annulation"><i class="bi bi-file-earmark-x"></i></a>
                 @elseif ($this->peutAnnuler())
-                    <button type="button" wire:click="ouvrirAnnulation" class="{{ $boutonIcone }} text-red-600 hover:bg-red-50" title="Annuler le contrat" aria-label="Annuler le contrat"><i class="bi bi-x-octagon"></i></button>
-                @else<span class="w-8"></span>@endif
-                <h2 id="carte-salle" class="{{ $titre }}"><i class="bi bi-stars text-amber-500"></i> Détails salle @if ($annule)<span class="ms-1 rounded bg-red-600 px-1.5 py-0.5 align-middle text-xs text-white normal-case">Annulé</span>@endif</h2>
+                    <button type="button" wire:click="ouvrirAnnulation" class="{{ $boutonIcone }} text-red-600" title="Annuler le contrat" aria-label="Annuler le contrat"><i class="bi bi-x-octagon"></i></button>
+                @else<span class="w-9"></span>@endif
+                <h2 id="carte-salle" class="{{ $titre }}"><i class="bi bi-building text-amber-500"></i> Réservation @if ($annule)<span class="ms-1 rounded bg-red-600 px-1.5 py-0.5 align-middle text-[0.65rem] text-white normal-case">Annulée</span>@endif</h2>
                 @if ($peutModifier)
-                    <button type="button" wire:click="modifierEvenement" class="{{ $boutonIcone }} text-amber-600 hover:bg-amber-50" title="Modifier salle, date, prix…" aria-label="Modifier la salle"><i class="bi bi-pencil-square"></i></button>
-                @else<span class="w-8"></span>@endif
+                    <button type="button" wire:click="modifierEvenement" class="{{ $boutonIcone }} text-amber-600" title="Modifier la salle, la date, le prix…" aria-label="Modifier la réservation"><i class="bi bi-pencil-square"></i></button>
+                @else<span class="w-9"></span>@endif
             </div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">Espace :</span><span class="{{ $valeur }}">{{ $c->salle?->nom ?? '---' }}</span></div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">Date :</span><span class="{{ $valeur }}">{{ $c->date_reservation->format('d/m/Y') }}</span></div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">Horaires :</span><span class="{{ $valeur }} text-emerald-700">{{ Format::heure($c->heure_debut) }} ➔ {{ Format::heure($c->heure_fin) }}</span></div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">Type d'événement :</span><span class="rounded bg-sky-200 px-2 py-0.5 text-xs font-bold text-sky-950">{{ $c->typeEvenement() ?: 'Non spécifié' }}</span></div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">Les mariés :</span><span class="{{ $valeur }} text-red-600">{{ $c->noms_maries ?: '---' }}</span></div>
-            <div class="{{ $ligne }}"><span class="{{ $etiquette }}">Invités :</span><span class="{{ $valeur }}">{{ $c->nombre_invites ?: 0 }} personnes</span></div>
+            <dl class="divide-y divide-gray-50">
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Salle</dt><dd class="{{ $valeur }}">{{ $c->salle?->nom ?? '—' }}</dd></div>
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Date</dt><dd class="{{ $valeur }} tabular-nums">{{ $c->date_reservation->format('d/m/Y') }}</dd></div>
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Horaires</dt><dd class="{{ $valeur }} text-emerald-700 tabular-nums">{{ Format::heure($c->heure_debut) }} – {{ Format::heure($c->heure_fin) }}</dd></div>
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Événement</dt><dd><span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">{{ $c->typeEvenement() ?: 'Non précisé' }}</span></dd></div>
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Mariés</dt><dd class="{{ $valeur }} text-pink-700">{{ $c->noms_maries ?: '—' }}</dd></div>
+                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Invités</dt><dd class="{{ $valeur }} tabular-nums">{{ $c->nombre_invites ? $c->nombre_invites.' personnes' : '—' }}</dd></div>
+            </dl>
 
-            <p class="{{ $etiquette }} mt-2 mb-1 border-b border-gray-100 pb-1 text-sm">Options choisies :</p>
-            @forelse ($c->optionsSalle() as $opt)
-                <p class="mb-1 text-sm font-bold"><i class="bi bi-check-circle-fill me-1 text-emerald-600"></i> {{ $opt }}</p>
-            @empty
-                <p class="mb-2 text-sm text-gray-400">Aucune option</p>
-            @endforelse
+            <p class="mt-3 mb-1.5 text-xs font-semibold tracking-wider text-gray-500 uppercase">Options choisies</p>
+            @if ($c->optionsSalle())
+                <ul class="flex flex-wrap gap-1.5">
+                    @foreach ($c->optionsSalle() as $opt)
+                        <li class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"><i class="bi bi-check2"></i> {{ $opt }}</li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="text-sm text-gray-400">Aucune option</p>
+            @endif
 
-            <div class="mt-auto border-t border-amber-300/60 pt-3">
-                <p class="text-sm font-bold text-gray-800"><i class="bi bi-megaphone-fill me-1 text-amber-500"></i> D'où avez-vous connu Queen Park ? :</p>
+            <div class="mt-auto border-t border-gray-100 pt-3">
+                <p class="text-xs font-semibold tracking-wider text-gray-500 uppercase"><i class="bi bi-megaphone text-amber-500"></i> Comment le client nous a connus</p>
                 @if ($c->source_client)
-                    <p class="mt-1 font-extrabold text-qp-700">{{ $c->source_client }}</p>
+                    <p class="mt-1 font-semibold text-qp-700">{{ $c->source_client }}</p>
                 @else
-                    <p class="mt-1 text-sm text-gray-400">Non renseigné (لم يتم التعمير)</p>
+                    <p class="mt-1 text-sm text-gray-400">Non renseigné</p>
                 @endif
             </div>
         </section>
 
-        {{-- Finance (salle) --}}
-        <section class="qp-carte flex flex-col border-t-4 border-t-emerald-500 p-4" aria-labelledby="carte-finance" x-data="{ payer: {{ $errors->has('montant') ? 'true' : 'false' }} }">
+        {{-- Paiements de la salle --}}
+        <section class="qp-carte flex flex-col border-t-4 border-t-emerald-500 p-5" aria-labelledby="carte-finance" x-data="{ payer: {{ $errors->has('montant') ? 'true' : 'false' }} }">
             <div class="{{ $titreCarte }}">
-                <span class="w-8"></span>
-                <h2 id="carte-finance" class="{{ $titre }}"><i class="bi bi-wallet2 text-emerald-600"></i> Finance (salle)</h2>
-                <span class="w-8"></span>
+                <span class="w-9"></span>
+                <h2 id="carte-finance" class="{{ $titre }}"><i class="bi bi-wallet2 text-emerald-600"></i> Paiements</h2>
+                <span class="w-9"></span>
             </div>
-            <div class="mb-3 flex items-center justify-between border-b border-gray-100 pb-2">
-                <span class="{{ $etiquette }}">Prix total :</span>
-                <span class="text-lg font-extrabold whitespace-nowrap text-gray-900 tabular-nums">{{ Format::montant($c->prix_total) }}</span>
+            <div class="{{ $ligne }} border-b border-gray-100 pb-3">
+                <span class="{{ $etiquette }}">Prix total de la salle</span>
+                <span class="text-lg font-bold whitespace-nowrap text-gray-900 tabular-nums">{{ Format::montant($c->prix_total) }}</span>
             </div>
 
-            <div class="mb-3 flex flex-1 justify-between gap-2 border-b border-gray-100 pb-3">
+            <div class="my-3 flex flex-1 justify-between gap-3">
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 font-semibold text-gray-800">Avance payée :</p>
-                    <ul class="space-y-1 text-xs">
+                    <p class="mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Encaissements</p>
+                    <ul class="space-y-1.5 text-xs">
                         @if ($avanceCreation > 0)
-                            <li class="flex items-center justify-between gap-2 border-b border-gray-50 pb-1 text-gray-500">
-                                <span class="min-w-0"><i class="bi bi-person-fill me-1 text-qp-500"></i>{{ ucfirst($c->ajoute_par ?: '—') }} <span class="block ps-4 text-[0.65rem]">{{ Format::date($c->date_creation, 'd/m/y') }} · création</span></span>
-                                <span class="font-bold whitespace-nowrap text-emerald-700 tabular-nums">+{{ Format::montant($avanceCreation, false) }}</span>
+                            <li class="flex items-start justify-between gap-2 text-gray-600">
+                                <span class="min-w-0"><i class="bi bi-person me-1 text-qp-500"></i>{{ ucfirst($c->ajoute_par ?: '—') }} <span class="block ps-4 text-[0.65rem] text-gray-400">{{ Format::date($c->date_creation, 'd/m/Y') }} · à la réservation</span></span>
+                                <span class="font-semibold whitespace-nowrap text-emerald-700 tabular-nums">+ {{ Format::montant($avanceCreation, false) }}</span>
                             </li>
                         @endif
                         @foreach ($paiements as $p)
-                            <li class="flex items-center justify-between gap-2 border-b border-gray-50 pb-1 text-gray-500" wire:key="p{{ $p->id }}">
-                                <span class="min-w-0"><i class="bi bi-person-fill me-1 text-qp-500"></i>{{ ucfirst(explode('@', (string) $p->recu_par)[0] ?: '—') }} <span class="block ps-4 text-[0.65rem]">{{ Format::date($p->date_paiement, 'd/m/y H:i') }}</span></span>
-                                <span class="font-bold whitespace-nowrap text-emerald-700 tabular-nums">+{{ Format::montant($p->montant, false) }}</span>
+                            <li class="flex items-start justify-between gap-2 text-gray-600" wire:key="p{{ $p->id }}">
+                                <span class="min-w-0"><i class="bi bi-person me-1 text-qp-500"></i>{{ ucfirst(explode('@', (string) $p->recu_par)[0] ?: '—') }} <span class="block ps-4 text-[0.65rem] text-gray-400">{{ Format::date($p->date_paiement, 'd/m/Y à H:i') }}</span></span>
+                                <span class="font-semibold whitespace-nowrap text-emerald-700 tabular-nums">+ {{ Format::montant($p->montant, false) }}</span>
                             </li>
                         @endforeach
                         @if ($avanceCreation <= 0 && $paiements->isEmpty())
-                            <li class="text-gray-400">Aucun paiement.</li>
+                            <li class="text-gray-400">Aucun encaissement.</li>
                         @endif
                     </ul>
                 </div>
-                <div class="flex shrink-0 flex-col justify-center gap-2 border-l-2 border-dashed border-gray-200 pl-3 text-right">
-                    <p class="text-lg font-extrabold whitespace-nowrap text-emerald-600 tabular-nums">{{ Format::montant($encaisse) }}</p>
+                <div class="flex shrink-0 flex-col justify-center gap-2 border-l border-dashed border-gray-200 pl-3 text-right">
+                    <p class="text-[0.65rem] font-semibold tracking-wider text-gray-500 uppercase">Total encaissé</p>
+                    <p class="-mt-1.5 text-lg font-bold whitespace-nowrap text-emerald-600 tabular-nums">{{ Format::montant($encaisse) }}</p>
                     @if ($this->peutEncaisser())
-                        <button type="button" @click="payer = ! payer" class="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white shadow-sm hover:bg-emerald-700" :aria-expanded="payer"><i class="bi bi-plus-lg"></i> Ajouter</button>
+                        <button type="button" @click="payer = ! payer" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700" :aria-expanded="payer"><i class="bi bi-plus-lg"></i> Encaisser</button>
                     @endif
                     @if (round($encaisse, 3) >= $avanceMin)
-                        <a href="{{ route('contrats.location', ['reservation' => $c, 'imprimer' => 1]) }}" target="_blank" class="inline-flex items-center justify-center gap-1 rounded-lg bg-gray-900 px-2 py-1 text-xs font-bold text-amber-400 shadow-sm hover:bg-black" title="Imprimer le contrat (A4 paysage)"><i class="bi bi-file-earmark-text-fill"></i> Contrat</a>
-                        <a href="{{ route('contrats.location', $c) }}" target="_blank" class="text-center text-[0.7rem] font-semibold text-qp-700 hover:underline">Voir avant d'imprimer</a>
+                        <a href="{{ route('contrats.location', ['reservation' => $c, 'imprimer' => 1]) }}" target="_blank" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-amber-300 shadow-sm hover:bg-black" title="Imprimer le contrat (A4 paysage)"><i class="bi bi-printer"></i> Contrat</a>
+                        <a href="{{ route('contrats.location', $c) }}" target="_blank" class="text-center text-[0.7rem] font-medium text-qp-700 hover:underline">Aperçu avant impression</a>
                     @else
-                        <p class="text-center text-[0.7rem] leading-tight text-gray-500" title="Le contrat apparaît quand l'avance atteint {{ number_format($avanceMin, 0, ',', ' ') }} TND">
-                            <i class="bi bi-lock-fill"></i> Contrat dès {{ number_format($avanceMin, 0, ',', ' ') }} TND d'avance<br>(manque {{ Format::montant($avanceMin - $encaisse) }})</p>
+                        <p class="max-w-36 text-center text-[0.7rem] leading-snug text-gray-500" title="Le contrat s'imprime à partir de {{ number_format($avanceMin, 0, ',', ' ') }} TND d'avance">
+                            <i class="bi bi-lock"></i> Contrat dès {{ number_format($avanceMin, 0, ',', ' ') }} TND d'avance<br>(manque {{ Format::montant($avanceMin - $encaisse) }})</p>
                     @endif
                 </div>
             </div>
 
             @if ($this->peutEncaisser())
                 <form wire:submit="encaisser" x-show="payer" x-cloak class="mb-3 rounded-xl bg-emerald-50 p-3">
-                    <label for="montant" class="qp-label">Nouveau paiement ({{ config('queenpark.devise') }})</label>
+                    <label for="montant" class="qp-label">Montant encaissé ({{ config('queenpark.devise') }})</label>
                     <div class="flex gap-2">
                         <input wire:model="montant" id="montant" type="number" step="0.001" min="0.001" max="{{ (float) $c->reste }}" required class="qp-champ font-semibold" placeholder="Ex. 500">
-                        <button type="submit" class="qp-bouton shrink-0" wire:loading.attr="disabled" wire:target="encaisser"><i class="bi bi-check-lg"></i> Encaisser</button>
+                        <button type="submit" class="qp-bouton shrink-0" wire:loading.attr="disabled" wire:target="encaisser"><i class="bi bi-check-lg"></i> Valider</button>
                     </div>
                     @error('montant') <p class="qp-erreur">{{ $message }}</p> @enderror
-                    <button type="button" wire:click="$set('montant', '{{ (float) $c->reste }}')" class="mt-1.5 text-xs font-semibold text-emerald-800 hover:underline">Solder ({{ Format::montant($c->reste) }})</button>
+                    <button type="button" wire:click="$set('montant', '{{ (float) $c->reste }}')" class="mt-1.5 text-xs font-semibold text-emerald-800 hover:underline">Solder le reste ({{ Format::montant($c->reste) }})</button>
                 </form>
             @endif
 
-            <div class="mt-auto rounded-lg border border-red-200 bg-gray-50 p-2 text-center">
-                <p class="text-xs font-semibold tracking-wide text-red-600 uppercase">Reste à payer</p>
-                <p class="text-xl font-extrabold whitespace-nowrap tabular-nums {{ (float) $c->reste > 0 ? 'text-red-600' : 'text-emerald-600' }}">{{ Format::montant($c->reste) }}</p>
+            <div class="mt-auto rounded-xl p-3 text-center {{ (float) $c->reste > 0 ? 'bg-red-50 ring-1 ring-red-100' : 'bg-emerald-50 ring-1 ring-emerald-100' }}">
+                <p class="text-[0.65rem] font-semibold tracking-wider uppercase {{ (float) $c->reste > 0 ? 'text-red-600' : 'text-emerald-700' }}">{{ (float) $c->reste > 0 ? 'Reste à payer' : 'Salle soldée' }}</p>
+                <p class="text-xl font-bold whitespace-nowrap tabular-nums {{ (float) $c->reste > 0 ? 'text-red-600' : 'text-emerald-600' }}">{{ Format::montant($c->reste) }}</p>
             </div>
         </section>
     </div>
@@ -368,32 +438,33 @@
     {{-- ═══ Historique des modifications (replié) ═══ --}}
     <section class="mt-5" x-data="{ ouvert: false }" aria-labelledby="titre-historique">
         <div class="mb-3 flex items-center justify-between gap-3">
-            <h2 id="titre-historique" class="font-bold text-gray-600"><i class="bi bi-clock-history"></i> Historique des modifications <span class="text-sm font-normal text-gray-400">({{ $c->historique->count() }})</span></h2>
-            <button type="button" @click="ouvert = ! ouvert" class="qp-bouton-clair py-1.5 text-sm" :aria-expanded="ouvert" aria-controls="historique"><i class="bi bi-chevron-expand"></i> Afficher / masquer</button>
+            <h2 id="titre-historique" class="text-sm font-semibold tracking-wide text-gray-500 uppercase"><i class="bi bi-clock-history me-1"></i> Historique des modifications <span class="font-normal normal-case text-gray-400">({{ $c->historique->count() }})</span></h2>
+            <button type="button" @click="ouvert = ! ouvert" class="qp-bouton-clair py-1.5 text-sm" :aria-expanded="ouvert" aria-controls="historique">
+                <i class="bi" :class="ouvert ? 'bi-chevron-up' : 'bi-chevron-down'"></i> <span x-text="ouvert ? 'Masquer' : 'Afficher'">Afficher</span></button>
         </div>
-        <div id="historique" x-show="ouvert" x-cloak class="overflow-x-auto rounded-2xl bg-surface shadow-sm">
+        <div id="historique" x-show="ouvert" x-cloak class="overflow-x-auto rounded-xl bg-surface shadow-sm ring-1 ring-trait">
             <table class="w-full text-left text-sm">
-                <thead class="bg-gray-900 text-center text-white">
-                    <tr>
-                        <th class="w-[15%] px-2 py-3">Date & heure</th><th class="w-[15%] py-3">Modifié par</th><th class="w-[20%] py-3">Action</th>
-                        <th class="w-[25%] py-3 text-amber-300"><i class="bi bi-arrow-left-circle"></i> Ancien (avant)</th><th class="w-[25%] py-3 text-sky-300"><i class="bi bi-arrow-right-circle"></i> Nouveau (après)</th>
+                <thead class="bg-gray-50 text-[0.7rem] font-semibold tracking-wider text-gray-500 uppercase">
+                    <tr class="border-b border-trait">
+                        <th class="w-[15%] px-4 py-2.5">Date</th><th class="w-[13%] px-4 py-2.5">Par</th><th class="w-[22%] px-4 py-2.5">Modification</th>
+                        <th class="w-[25%] px-4 py-2.5">Avant</th><th class="w-[25%] px-4 py-2.5">Après</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($c->historique as $h)
-                        <tr class="border-b border-trait" wire:key="h{{ $h->id }}">
-                            <td class="px-2 py-2 text-center font-bold text-gray-500">{{ Format::date($h->date_modification, 'd/m/Y à H:i') }}</td>
-                            <td class="py-2 text-center"><span class="rounded-full bg-gray-500 px-2 py-0.5 text-xs text-white"><i class="bi bi-person-fill"></i> {{ ucfirst(explode('@', (string) $h->modifie_par)[0] ?: '—') }}</span></td>
-                            <td class="py-2 text-center font-bold text-gray-900">{{ HistoriqueModification::texte($h->action) }}</td>
+                        <tr class="border-b border-trait align-top last:border-0" wire:key="h{{ $h->id }}">
+                            <td class="px-4 py-2.5 whitespace-nowrap text-gray-500 tabular-nums">{{ Format::date($h->date_modification, 'd/m/Y H:i') }}</td>
+                            <td class="px-4 py-2.5 font-medium text-gray-700">{{ ucfirst(explode('@', (string) $h->modifie_par)[0] ?: '—') }}</td>
+                            <td class="px-4 py-2.5 font-semibold text-gray-900">{{ HistoriqueModification::texte($h->action) }}</td>
                             @if ($h->details_ancien || $h->details_nouveau)
-                                <td class="border-r-2 border-gray-200 bg-red-50 px-2 py-2 leading-relaxed whitespace-pre-line text-red-700">{{ $h->details_ancien ? HistoriqueModification::texte($h->details_ancien) : '---' }}</td>
-                                <td class="bg-emerald-50 px-2 py-2 leading-relaxed font-bold whitespace-pre-line text-emerald-700">{{ $h->details_nouveau ? HistoriqueModification::texte($h->details_nouveau) : '---' }}</td>
+                                <td class="px-4 py-2.5 whitespace-pre-line"><span class="block rounded-lg bg-red-50 px-2 py-1 text-red-800">{{ $h->details_ancien ? HistoriqueModification::texte($h->details_ancien) : '—' }}</span></td>
+                                <td class="px-4 py-2.5 whitespace-pre-line"><span class="block rounded-lg bg-emerald-50 px-2 py-1 text-emerald-800">{{ $h->details_nouveau ? HistoriqueModification::texte($h->details_nouveau) : '—' }}</span></td>
                             @else
-                                <td colspan="2" class="bg-gray-50 py-2 text-center text-xs text-gray-400"><i class="bi bi-info-circle"></i> Détails non disponibles</td>
+                                <td colspan="2" class="px-4 py-2.5 text-xs text-gray-400">—</td>
                             @endif
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="py-6 text-center font-bold text-gray-400"><i class="bi bi-shield-check mb-2 block text-2xl"></i> Aucune modification n'a été effectuée sur ce contrat.</td></tr>
+                        <tr><td colspan="5" class="py-6 text-center text-gray-400"><i class="bi bi-shield-check mb-1 block text-2xl"></i> Aucune modification sur ce contrat.</td></tr>
                     @endforelse
                 </tbody>
             </table>

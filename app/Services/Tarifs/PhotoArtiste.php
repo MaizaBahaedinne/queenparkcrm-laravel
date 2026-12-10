@@ -3,6 +3,8 @@
 namespace App\Services\Tarifs;
 
 use App\Exceptions\RegleMetier;
+use App\Models\Artiste;
+use App\Models\Chanteur;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +30,33 @@ class PhotoArtiste
     public static function estValide(?string $fichier): bool
     {
         return (bool) preg_match('/^[a-z]+_\d+_[a-f0-9]+\.jpg$/', basename((string) $fichier));
+    }
+
+    /**
+     * Photo d'un chanteur ou d'un artiste à partir du nom écrit dans le contrat (comme l'ancienne application :
+     * comparaison sans majuscules ni espaces en trop). null si pas de photo. Une seule lecture par requête.
+     */
+    public static function parNom(string $type, ?string $nom): ?string
+    {
+        $photos = once(function () {
+            $liste = ['chanteur' => [], 'artiste' => []];
+            foreach (['chanteur' => Chanteur::class, 'artiste' => Artiste::class] as $t => $modele) {
+                foreach ($modele::whereNotNull('photo')->where('photo', '<>', '')->get([$modele::COLONNE_NOM, 'photo']) as $x) {
+                    if ($url = self::url($x->photo)) {
+                        $liste[$t][self::cle($x->{$modele::COLONNE_NOM})] = $url;
+                    }
+                }
+            }
+
+            return $liste;
+        });
+
+        return $photos[$type][self::cle($nom)] ?? null;
+    }
+
+    private static function cle(?string $nom): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', html_entity_decode((string) $nom, ENT_QUOTES, 'UTF-8'))));
     }
 
     public static function url(?string $fichier): ?string
