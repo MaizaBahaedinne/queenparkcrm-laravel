@@ -9,6 +9,7 @@ use App\Http\Controllers\Limousine\ImpressionController as ImpressionLimousine;
 use App\Http\Controllers\Messages\FichierController as FichierMessageController;
 use App\Http\Controllers\Salaires\RecuAvanceController;
 use App\Http\Controllers\Salles\ContratLocationController;
+use App\Http\Controllers\Salles\DocumentsSalleController;
 use App\Http\Controllers\Salles\EvenementsController;
 use App\Http\Controllers\Satisfaction\DiaporamaController as DiaporamaSatisfaction;
 use App\Http\Controllers\Satisfaction\PhotoController as PhotoSatisfaction;
@@ -72,6 +73,7 @@ Route::middleware('auth:web')->group(function () {
     });
     Route::livewire('/contrats/{reservation}', Salles\FicheContrat::class)->whereNumber('reservation')->name('contrats.fiche');
     Route::get('/contrats/{reservation}/contrat-location', ContratLocationController::class)->whereNumber('reservation')->name('contrats.location');
+    Route::get('/contrats/{reservation}/{document}', DocumentsSalleController::class)->whereNumber('reservation')->whereIn('document', DocumentsSalleController::DOCUMENTS)->name('contrats.document');
     Route::get('/contrats/{reservation}/decharge', [DechargeController::class, 'equipe'])->whereNumber('reservation')->middleware('can:salle')->name('contrats.decharge');
 
     // Pré-réservations : liste, puis validation en contrat / date limite / annulation

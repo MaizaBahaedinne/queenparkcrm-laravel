@@ -30,6 +30,7 @@
     @endif
 
     {{-- ═══ En-tête ═══ --}}
+    @php $boutonHero = 'inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20'; @endphp
     <header class="relative isolate overflow-hidden rounded-2xl border-b-4 border-[#d4af37] text-white shadow-lg {{ $c->estPreContrat() ? 'bg-slate-800' : 'bg-marque-900' }}">
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(135_82_157/0.5),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgb(212_175_55/0.12),transparent_55%)]" aria-hidden="true"></div>
 
@@ -40,13 +41,24 @@
             <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold {{ $statut[1] }}"><i class="bi {{ $statut[2] }}"></i> {{ $statut[0] }}</span>
                 <span class="rounded-full bg-white/10 px-3 py-1 font-semibold ring-1 ring-white/20 tabular-nums">N° {{ $c->numero ?? $c->id }}</span>
+                @if ($peutModifier)
+                    <button type="button" wire:click="modifierEvenement" class="{{ $boutonHero }}" title="Modifier la salle, la date, le prix…"><i class="bi bi-pencil-square"></i> Modifier</button>
+                @endif
+                @if ($annule && ! $c->estPreContrat() && auth()->user()->peutVoir('annulation'))
+                    <a href="{{ route('annulations.feuille', $c) }}" target="_blank" class="{{ $boutonHero }} text-red-200" title="Feuille d'annulation (à signer)"><i class="bi bi-file-earmark-x"></i> Feuille d'annulation</a>
+                @elseif ($this->peutAnnuler())
+                    <button type="button" wire:click="ouvrirAnnulation" class="{{ $boutonHero }} text-red-200 hover:!bg-red-500/30" title="Annuler le contrat"><i class="bi bi-x-octagon"></i> Annuler</button>
+                @endif
             </div>
         </div>
 
         <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-2 lg:gap-8">
             {{-- Gauche : identité du contrat --}}
             <div class="flex flex-col text-center lg:text-left">
-                <p class="text-[0.7rem] font-semibold tracking-[0.25em] text-[#d4af37] uppercase">{{ $c->estPreContrat() ? 'Pré-réservation' : 'Contrat de location' }}</p>
+                <p class="flex flex-wrap items-center justify-center gap-2 text-[0.7rem] font-semibold tracking-[0.25em] text-[#d4af37] uppercase lg:justify-start">
+                    {{ $c->estPreContrat() ? 'Pré-réservation' : 'Contrat de location' }}
+                    <span class="rounded-full bg-[#d4af37]/15 px-2.5 py-0.5 tracking-wider text-[#f0d77a] ring-1 ring-[#d4af37]/40">{{ $c->typeEvenement() ?: 'Événement non précisé' }}</span>
+                </p>
                 <h1 class="mt-2 font-serif text-3xl leading-tight font-bold sm:text-[2.6rem]">{{ $c->salle?->nom ?? 'Salle inconnue' }}</h1>
                 @if ($c->noms_maries)
                     <p class="mt-1.5 inline-flex items-center justify-center gap-2 text-lg font-medium text-white/95 lg:justify-start"><i class="bi bi-heart-fill text-sm text-pink-300" aria-hidden="true"></i> {{ $c->noms_maries }}</p>
@@ -66,6 +78,18 @@
                         <dd class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">{{ $c->nombre_invites ?: '—' }}</dd>
                     </div>
                 </dl>
+
+                <div class="mt-3 grid gap-2 text-sm sm:grid-cols-[1fr_auto] sm:items-start">
+                    <div class="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
+                        <span class="text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase"><i class="bi bi-ui-checks"></i> Options</span>
+                        @forelse ($c->optionsSalle() as $opt)
+                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-300/30"><i class="bi bi-check2"></i> {{ $opt }}</span>
+                        @empty
+                            <span class="text-xs text-white/50">Aucune option</span>
+                        @endforelse
+                    </div>
+                    <p class="text-xs text-white/70"><i class="bi bi-megaphone text-[#d4af37]"></i> Connu via <span class="font-semibold text-white">{{ $c->source_client ?: 'non renseigné' }}</span></p>
+                </div>
 
                 <div class="mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-4 lg:justify-between">
                     <span class="text-xs text-white/60"><i class="bi bi-person-check"></i> Enregistré{{ $c->ajoute_par ? ' par '.ucfirst($c->ajoute_par) : '' }} le {{ Format::date($c->date_creation, 'd/m/Y à H\hi') }}</span>
@@ -283,7 +307,7 @@
         </section>
     @endif
 
-    {{-- ═══ Les 3 cartes : Client · Salle · Paiements ═══ --}}
+    {{-- ═══ Les 3 cartes : Client · Documents · Paiements ═══ --}}
     @php
         $ligne = 'flex items-baseline justify-between gap-4 py-1.5 text-sm';
         $etiquette = 'shrink-0 text-gray-500';
@@ -324,46 +348,62 @@
             </dl>
         </section>
 
-        {{-- Salle --}}
-        <section class="qp-carte flex flex-col border-t-4 border-t-[#d4af37] p-5" aria-labelledby="carte-salle">
+        {{-- Documents à imprimer : contrat, reçu, devis, facture --}}
+        @php
+            $contratPret = round($encaisse, 3) >= $avanceMin;
+            $docs = [
+                'recu' => ['Reçu de paiement', 'bi-receipt', 'text-emerald-600 bg-emerald-50', 'Encaissements de la salle', true],
+                'devis' => ['Devis', 'bi-file-earmark-ruled', 'text-sky-600 bg-sky-50', 'Salle et services associés', true],
+                'facture' => ['Facture', 'bi-file-earmark-check', 'text-qp-700 bg-qp-50', $c->estPreContrat() ? 'Après validation du contrat' : 'Salle et services associés', ! $c->estPreContrat()],
+            ];
+            $tuileDoc = 'flex flex-col justify-between gap-3 rounded-xl p-3.5 ring-1';
+            $actionDoc = 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition';
+        @endphp
+        <section class="qp-carte flex flex-col border-t-4 border-t-[#d4af37] p-5" aria-labelledby="carte-documents">
             <div class="{{ $titreCarte }}">
-                @if ($annule && ! $c->estPreContrat() && auth()->user()->peutVoir('annulation'))
-                    <a href="{{ route('annulations.feuille', $c) }}" target="_blank" class="{{ $boutonIcone }} text-red-600" title="Feuille d'annulation (à signer)" aria-label="Feuille d'annulation"><i class="bi bi-file-earmark-x"></i></a>
-                @elseif ($this->peutAnnuler())
-                    <button type="button" wire:click="ouvrirAnnulation" class="{{ $boutonIcone }} text-red-600" title="Annuler le contrat" aria-label="Annuler le contrat"><i class="bi bi-x-octagon"></i></button>
-                @else<span class="w-9"></span>@endif
-                <h2 id="carte-salle" class="{{ $titre }}"><i class="bi bi-building text-amber-500"></i> Réservation @if ($annule)<span class="ms-1 rounded bg-red-600 px-1.5 py-0.5 align-middle text-[0.65rem] text-white normal-case">Annulée</span>@endif</h2>
-                @if ($peutModifier)
-                    <button type="button" wire:click="modifierEvenement" class="{{ $boutonIcone }} text-amber-600" title="Modifier la salle, la date, le prix…" aria-label="Modifier la réservation"><i class="bi bi-pencil-square"></i></button>
-                @else<span class="w-9"></span>@endif
+                <span class="w-9"></span>
+                <h2 id="carte-documents" class="{{ $titre }}"><i class="bi bi-folder2-open text-amber-500"></i> Documents</h2>
+                <span class="w-9"></span>
             </div>
-            <dl class="divide-y divide-gray-50">
-                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Salle</dt><dd class="{{ $valeur }}">{{ $c->salle?->nom ?? '—' }}</dd></div>
-                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Date</dt><dd class="{{ $valeur }} tabular-nums">{{ $c->date_reservation->format('d/m/Y') }}</dd></div>
-                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Horaires</dt><dd class="{{ $valeur }} text-emerald-700 tabular-nums">{{ Format::heure($c->heure_debut) }} – {{ Format::heure($c->heure_fin) }}</dd></div>
-                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Événement</dt><dd><span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">{{ $c->typeEvenement() ?: 'Non précisé' }}</span></dd></div>
-                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Mariés</dt><dd class="{{ $valeur }} text-pink-700">{{ $c->noms_maries ?: '—' }}</dd></div>
-                <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Invités</dt><dd class="{{ $valeur }} tabular-nums">{{ $c->nombre_invites ? $c->nombre_invites.' personnes' : '—' }}</dd></div>
-            </dl>
+            <div class="grid flex-1 grid-cols-2 gap-2.5">
+                {{-- Contrat de location --}}
+                <div class="{{ $tuileDoc }} {{ $contratPret ? 'bg-gray-900 text-white ring-gray-900' : 'bg-gray-50 ring-gray-200' }}">
+                    <div class="flex items-start gap-2.5">
+                        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg {{ $contratPret ? 'bg-white/10 text-amber-300' : 'bg-gray-200 text-gray-500' }}"><i class="bi {{ $contratPret ? 'bi-file-earmark-text' : 'bi-lock' }} text-lg"></i></span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold">Contrat</p>
+                            <p class="text-[0.7rem] leading-snug {{ $contratPret ? 'text-white/60' : 'text-gray-500' }}">
+                                @if ($contratPret) A4 paysage, à signer
+                                @else <span title="Le contrat s'imprime à partir de {{ number_format($avanceMin, 0, ',', ' ') }} TND d'avance">Contrat dès {{ number_format($avanceMin, 0, ',', ' ') }} TND d'avance (manque {{ Format::montant($avanceMin - $encaisse) }})</span>
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                    @if ($contratPret)
+                        <div class="flex flex-wrap gap-1.5">
+                            <a href="{{ route('contrats.location', ['reservation' => $c, 'imprimer' => 1]) }}" target="_blank" class="{{ $actionDoc }} bg-amber-400 text-gray-900 hover:bg-amber-300" title="Imprimer le contrat (A4 paysage)"><i class="bi bi-printer"></i> Imprimer</a>
+                            <a href="{{ route('contrats.location', $c) }}" target="_blank" class="{{ $actionDoc }} text-white/80 hover:bg-white/10" title="Aperçu avant impression"><i class="bi bi-eye"></i> Aperçu</a>
+                        </div>
+                    @endif
+                </div>
 
-            <p class="mt-3 mb-1.5 text-xs font-semibold tracking-wider text-gray-500 uppercase">Options choisies</p>
-            @if ($c->optionsSalle())
-                <ul class="flex flex-wrap gap-1.5">
-                    @foreach ($c->optionsSalle() as $opt)
-                        <li class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"><i class="bi bi-check2"></i> {{ $opt }}</li>
-                    @endforeach
-                </ul>
-            @else
-                <p class="text-sm text-gray-400">Aucune option</p>
-            @endif
-
-            <div class="mt-auto border-t border-gray-100 pt-3">
-                <p class="text-xs font-semibold tracking-wider text-gray-500 uppercase"><i class="bi bi-megaphone text-amber-500"></i> Comment le client nous a connus</p>
-                @if ($c->source_client)
-                    <p class="mt-1 font-semibold text-qp-700">{{ $c->source_client }}</p>
-                @else
-                    <p class="mt-1 text-sm text-gray-400">Non renseigné</p>
-                @endif
+                @foreach ($docs as $doc => [$nom, $icone, $couleur, $sousTitre, $dispo])
+                    <div class="{{ $tuileDoc }} {{ $dispo ? 'bg-white ring-gray-200' : 'bg-gray-50 ring-gray-200' }}" wire:key="doc-{{ $doc }}">
+                        <div class="flex items-start gap-2.5">
+                            <span class="flex size-9 shrink-0 items-center justify-center rounded-lg {{ $dispo ? $couleur : 'bg-gray-200 text-gray-500' }}"><i class="bi {{ $dispo ? $icone : 'bi-lock' }} text-lg"></i></span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-gray-900">{{ $nom }}</p>
+                                <p class="text-[0.7rem] leading-snug text-gray-500">{{ $sousTitre }}</p>
+                            </div>
+                        </div>
+                        @if ($dispo)
+                            <div class="flex flex-wrap gap-1.5">
+                                <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc, 'imprimer' => 1]) }}" target="_blank" class="{{ $actionDoc }} bg-qp-700 text-white hover:bg-qp-800" title="Imprimer : {{ mb_strtolower($nom) }}"><i class="bi bi-printer"></i> Imprimer</a>
+                                <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc]) }}" target="_blank" class="{{ $actionDoc }} text-qp-700 hover:bg-qp-50"><i class="bi bi-eye"></i> Aperçu</a>
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
             </div>
         </section>
 
@@ -405,13 +445,6 @@
                     <p class="-mt-1.5 text-lg font-bold whitespace-nowrap text-emerald-600 tabular-nums">{{ Format::montant($encaisse) }}</p>
                     @if ($this->peutEncaisser())
                         <button type="button" @click="payer = ! payer" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700" :aria-expanded="payer"><i class="bi bi-plus-lg"></i> Encaisser</button>
-                    @endif
-                    @if (round($encaisse, 3) >= $avanceMin)
-                        <a href="{{ route('contrats.location', ['reservation' => $c, 'imprimer' => 1]) }}" target="_blank" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-amber-300 shadow-sm hover:bg-black" title="Imprimer le contrat (A4 paysage)"><i class="bi bi-printer"></i> Contrat</a>
-                        <a href="{{ route('contrats.location', $c) }}" target="_blank" class="text-center text-[0.7rem] font-medium text-qp-700 hover:underline">Aperçu avant impression</a>
-                    @else
-                        <p class="max-w-36 text-center text-[0.7rem] leading-snug text-gray-500" title="Le contrat s'imprime à partir de {{ number_format($avanceMin, 0, ',', ' ') }} TND d'avance">
-                            <i class="bi bi-lock"></i> Contrat dès {{ number_format($avanceMin, 0, ',', ' ') }} TND d'avance<br>(manque {{ Format::montant($avanceMin - $encaisse) }})</p>
                     @endif
                 </div>
             </div>

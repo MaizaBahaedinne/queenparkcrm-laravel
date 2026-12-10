@@ -150,6 +150,8 @@ return [
         'telephones' => ['+216 54 419 959', '+216 79 352 153'],
         'email' => 'info.queenpark@gmail.com',
         'ville_signature' => 'Mornag',
+        // Matricule fiscal imprimé sur les devis et factures (laissé vide tant qu'il n'est pas renseigné)
+        'matricule_fiscal' => env('QP_MATRICULE_FISCAL'),
         // Carte « Contactez Queen Park » de l'espace client
         'whatsapp' => '21654419959',
         'facebook' => 'https://www.facebook.com/QueenParkTunisie',
