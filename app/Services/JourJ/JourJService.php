@@ -39,6 +39,25 @@ class JourJService
             ->where('rs.id_reservation', $r->id)->orderBy('s.nom')->get(['s.id', 's.nom', 's.photo', 's.poste']);
     }
 
+    /**
+     * Personnel regroupé par catégorie (poste) : les serveurs d'abord, puis les autres postes dans l'ordre
+     * de « types_comptes », puis « Autres » (poste vide ou inconnu). Clé : libellé de la catégorie.
+     *
+     * @return Collection<string, Collection<int, object>>
+     */
+    public static function parCategorie(Collection $personnes): Collection
+    {
+        $types = config('queenpark.types_comptes');
+        $ordre = array_flip(array_merge(['serveur'], array_keys($types)));
+
+        return $personnes
+            ->groupBy(fn ($p) => array_key_exists((string) $p->poste, $types) ? $p->poste : '')
+            ->sortBy(fn ($groupe, $poste) => $ordre[$poste] ?? PHP_INT_MAX)
+            ->mapWithKeys(fn ($groupe, $poste) => [
+                $poste === '' ? 'Autres' : ($poste === 'serveur' ? 'Serveurs' : $types[$poste]['label']) => $groupe->values(),
+            ]);
+    }
+
     /** @param list<int> $ids */
     public function affecter(Reservation $r, array $ids, Utilisateur $par): bool
     {

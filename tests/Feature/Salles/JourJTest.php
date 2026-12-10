@@ -8,6 +8,7 @@ use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Satisfaction;
 use App\Models\Utilisateur;
+use App\Services\JourJ\JourJService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,26 @@ class JourJTest extends TestCase
         $this->assertSame(0, DB::table('reservation_entrees')->where('id_reservation', $r->id)->count());
 
         $this->assertDatabaseHas('historique_modifications', ['id_reservation' => $r->id, 'modifie_par' => 'Sonia', 'action' => "Mise à jour de l'équipe des serveurs affectés."]);
+    }
+
+    public function test_equipe_affichee_par_categorie_serveurs_en_premier(): void
+    {
+        $r = Reservation::factory()->create();
+        $ids = [
+            DB::table('serveurs')->insertGetId(['nom' => 'zineb', 'poste' => 'femme_menage', 'type_employe' => 'personnel']),
+            DB::table('serveurs')->insertGetId(['nom' => 'walid', 'poste' => 'securite', 'type_employe' => 'personnel']),
+            DB::table('serveurs')->insertGetId(['nom' => 'yassine', 'poste' => 'serveur', 'type_employe' => 'serveur']),
+            DB::table('serveurs')->insertGetId(['nom' => 'xavier', 'poste' => null, 'type_employe' => 'serveur']),
+        ];
+        DB::table('reservation_serveurs')->insert(array_map(fn ($id) => ['id_reservation' => $r->id, 'id_serveur' => $id], $ids));
+
+        $this->assertSame(['Serveurs', 'Femme de ménage', 'Sécurité', 'Autres'],
+            JourJService::parCategorie(app(JourJService::class)->equipe($r))->keys()->all());
+
+        $this->actingAs($this->equipe)->get(route('contrats.fiche', $r))->assertOk()
+            ->assertSeeInOrder(['Serveurs', 'Yassine', 'Femme de ménage', 'Zineb', 'Sécurité', 'Walid', 'Autres', 'Xavier']);
+        Livewire::actingAs($this->equipe)->test(JourJ::class, ['contratId' => $r->id])->call('ouvrir', 'equipe')
+            ->assertSeeInOrder(['Serveurs', 'yassine', 'zineb', 'walid', 'Autres', 'xavier']);
     }
 
     public function test_evaluation_avec_photo_puis_decharge_imprimable(): void

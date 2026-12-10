@@ -99,16 +99,23 @@
                 @endif
 
                 @if ($fenetre === 'equipe')
-                    <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Équipe des serveurs</h2>
+                    <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Équipe de service</h2>
                     <form wire:submit="enregistrerEquipe" class="mt-4">
-                        <div class="grid max-h-96 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-                            @forelse ($tousServeurs as $s)
-                                <label wire:key="srv-{{ $s->id }}" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-qp-50">
-                                    <input type="checkbox" wire:model="serveurs" value="{{ $s->id }}" class="size-4 rounded border-gray-300 text-qp-700">
-                                    <span class="capitalize">{{ $s->nom }}</span>@if ($s->poste)<span class="text-xs text-gray-500">{{ $s->poste }}</span>@endif
-                                </label>
+                        <div class="max-h-96 space-y-4 overflow-y-auto">
+                            @forelse (\App\Services\JourJ\JourJService::parCategorie($tousServeurs) as $categorie => $groupe)
+                                <fieldset wire:key="cat-{{ $categorie }}">
+                                    <legend class="mb-1 text-xs font-semibold tracking-wider text-gray-500 uppercase">{{ $categorie }} <span class="font-normal">({{ $groupe->count() }})</span></legend>
+                                    <div class="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+                                        @foreach ($groupe as $s)
+                                            <label wire:key="srv-{{ $s->id }}" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-qp-50">
+                                                <input type="checkbox" wire:model="serveurs" value="{{ $s->id }}" class="size-4 rounded border-gray-300 text-qp-700">
+                                                <span class="capitalize">{{ $s->nom }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
                             @empty
-                                <p class="text-sm text-gray-500">Aucun serveur enregistré (page Équipe & accès).</p>
+                                <p class="text-sm text-gray-500">Aucun membre du personnel enregistré (page Équipe & accès).</p>
                             @endforelse
                         </div>
                         <div class="mt-5 flex justify-end gap-2"><button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button><button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer</button></div>

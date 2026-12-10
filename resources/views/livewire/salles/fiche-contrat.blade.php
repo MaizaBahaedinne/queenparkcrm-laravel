@@ -109,21 +109,25 @@
                 @if ($equipe->isNotEmpty() || ($evaluation && ($evaluation->note_salle || $evaluation->note_service)))
                     <div class="mt-4 grid gap-4 border-t border-white/10 pt-4 sm:grid-cols-[1fr_auto]">
                         @if ($equipe->isNotEmpty())
-                            <div>
-                                <p class="mb-2 text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase">Équipe de service</p>
-                                <ul class="flex flex-wrap gap-2.5">
-                                    @foreach ($equipe as $srv)
-                                        @php $photo = PersonnelService::urlPhoto($srv->photo); @endphp
-                                        <li class="w-12 text-center" title="{{ ucfirst($srv->nom) }}{{ $srv->poste ? ' · '.$srv->poste : '' }}" wire:key="eq-{{ $srv->id }}">
-                                            @if ($photo)
-                                                <img src="{{ $photo }}" alt="" class="mx-auto size-9 rounded-full object-cover ring-2 ring-white/80">
-                                            @else
-                                                <span class="mx-auto flex size-9 items-center justify-center rounded-full bg-marque-600 text-xs font-bold uppercase ring-2 ring-white/80">{{ mb_substr($srv->nom, 0, 2) }}</span>
-                                            @endif
-                                            <p class="mt-1 truncate text-[0.65rem] text-white/80">{{ ucfirst($srv->nom) }}</p>
-                                        </li>
-                                    @endforeach
-                                </ul>
+                            <div class="space-y-2.5">
+                                @foreach (\App\Services\JourJ\JourJService::parCategorie($equipe) as $categorie => $groupe)
+                                    <div wire:key="eq-cat-{{ $categorie }}">
+                                        <p class="mb-1.5 text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase">{{ $categorie }} <span class="font-normal">({{ $groupe->count() }})</span></p>
+                                        <ul class="flex flex-wrap gap-1.5">
+                                            @foreach ($groupe as $srv)
+                                                @php $photo = PersonnelService::urlPhoto($srv->photo); @endphp
+                                                <li class="inline-flex items-center gap-1.5 rounded-full bg-white/10 py-0.5 ps-0.5 pe-2.5 ring-1 ring-white/15" wire:key="eq-{{ $srv->id }}">
+                                                    @if ($photo)
+                                                        <img src="{{ $photo }}" alt="" class="size-6 rounded-full object-cover">
+                                                    @else
+                                                        <span class="flex size-6 items-center justify-center rounded-full bg-marque-600 text-[0.6rem] font-bold uppercase">{{ mb_substr($srv->nom, 0, 2) }}</span>
+                                                    @endif
+                                                    <span class="text-xs font-medium text-white">{{ ucfirst($srv->nom) }}</span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endforeach
                             </div>
                         @endif
                         @if ($evaluation && ($evaluation->note_salle || $evaluation->note_service))
