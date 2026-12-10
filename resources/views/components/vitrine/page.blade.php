@@ -21,6 +21,8 @@
     $whatsapp = 'https://wa.me/'.$societe['whatsapp'];
     $image = $image ?: asset('images/logo.png');
 
+    $cx = \App\Services\Vitrine\Connecteurs::valeurs();
+    $avecFaq = app(SiteVitrine::class)->faq()->isNotEmpty();
     // Données structurées (schema.org) : l'établissement, le site, le fil d'Ariane et ce que la page ajoute.
     $seo = config('queenpark.vitrine');
     $accueil = route('vitrine.accueil', ['langue' => $langue]);
@@ -34,10 +36,10 @@
             'address' => ['@type' => 'PostalAddress', 'streetAddress' => $seo['adresse']['rue'], 'addressLocality' => $seo['adresse']['ville'],
                 'addressRegion' => $seo['adresse']['region'], 'postalCode' => $seo['adresse']['code_postal'], 'addressCountry' => $seo['adresse']['pays']],
             'geo' => ['@type' => 'GeoCoordinates', 'latitude' => $seo['geo']['lat'], 'longitude' => $seo['geo']['lng']],
-            'hasMap' => $seo['fiche_maps'],
+            'hasMap' => $cx['fiche_google'] ?: $seo['fiche_maps'],
             'areaServed' => ['Ben Arous', 'Tunis', 'Mornag', 'Tunisie'],
             'knowsLanguage' => ['fr', 'ar', 'en'],
-            'sameAs' => array_values(array_filter([$societe['facebook'] ?? null, $societe['instagram'] ?? null, $societe['tiktok'] ?? null])),
+            'sameAs' => array_values(array_filter([$cx['fiche_google'], $societe['facebook'] ?? null, $societe['instagram'] ?? null, $societe['tiktok'] ?? null])),
         ],
         ['@type' => 'WebSite', '@id' => url('/').'#site', 'url' => $accueil, 'name' => 'Queen Park', 'inLanguage' => $langue, 'publisher' => ['@id' => $idLieu]],
     ];
@@ -84,6 +86,13 @@
     <meta name="geo.position" content="{{ $seo['geo']['lat'] }};{{ $seo['geo']['lng'] }}">
     <meta name="ICBM" content="{{ $seo['geo']['lat'] }}, {{ $seo['geo']['lng'] }}">
     <meta name="theme-color" content="#4b1f5c">
+    {{-- Connecteurs réglés dans l'administration (Site vitrine → Connecteurs & SEO) --}}
+    @if ($cx['google_verification'])<meta name="google-site-verification" content="{{ $cx['google_verification'] }}">@endif
+    @if ($cx['bing_verification'])<meta name="msvalidate.01" content="{{ $cx['bing_verification'] }}">@endif
+    @if ($cx['ga4'] && ! config('queenpark.vitrine.noindex'))
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $cx['ga4'] }}"></script>
+        <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', @js($cx['ga4']));</script>
+    @endif
     @vite(['resources/css/vitrine.css', 'resources/js/vitrine.js'])
     @livewireStyles
     <script type="application/ld+json">{!! $schema !!}</script>
@@ -166,7 +175,7 @@
             <div>
                 <h2 class="font-titre text-lg text-white">{{ __('vitrine.pied.liens') }}</h2>
                 <ul class="mt-4 space-y-2 text-sm">
-                    @foreach (array_merge($menu, ['devis']) as $cle)
+                    @foreach (array_merge($menu, $avecFaq ? ['faq', 'devis'] : ['devis']) as $cle)
                         <li><a href="{{ route("vitrine.$cle") }}" class="text-marque-200 transition hover:text-or-300">{{ __("vitrine.menu.$cle") }}</a></li>
                     @endforeach
                     <li><a href="{{ route('client.connexion') }}" class="text-marque-200 transition hover:text-or-300"><i class="bi bi-heart"></i> {{ __('vitrine.menu.espace_maries') }}</a></li>

@@ -27,6 +27,7 @@ Route::group(array_filter(['domain' => $domaine, 'as' => 'vitrine.']), function 
         Route::get('/services', [VitrineController::class, 'services'])->name('services');
         Route::get('/avis', [VitrineController::class, 'avis'])->name('avis');
         Route::get('/galerie', [VitrineController::class, 'galerie'])->name('galerie');
+        Route::get('/faq', [VitrineController::class, 'faq'])->name('faq');
         Route::livewire('/disponibilite', Vitrine\Disponibilite::class)->name('disponibilite');
         Route::livewire('/devis', Vitrine\Devis::class)->name('devis');
     });

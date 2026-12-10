@@ -5,6 +5,7 @@ namespace App\Services\Vitrine;
 use App\Models\Prospect;
 use App\Models\ProspectEchange;
 use App\Models\Salle;
+use App\Models\VitrineFaq;
 use App\Models\VitrinePhoto;
 use App\Models\VitrineSalle;
 use App\Models\VitrineTexte;
@@ -90,6 +91,13 @@ class SiteVitrine
     public function galerie(int $nombre = 0): Collection
     {
         return VitrinePhoto::whereNull('id_salle')->orderBy('ordre')->orderBy('id')->when($nombre, fn ($q) => $q->limit($nombre))->get();
+    }
+
+    /** Questions fréquentes publiées : visibles, avec au moins la question et la réponse en français. */
+    public function faq(): Collection
+    {
+        return VitrineFaq::where('visible', true)->whereNotNull('question_fr')->whereNotNull('reponse_fr')
+            ->orderBy('ordre')->orderBy('id')->get();
     }
 
     /** Photo de couverture du site : la 1re de la galerie, sinon celle d'une salle. */

@@ -7,7 +7,7 @@
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="qp-titre"><i class="bi bi-globe2 text-qp-600"></i> Site vitrine</h1>
-            <p class="text-sm text-gray-500">Ce que voient les visiteurs du site : fiches des salles, photos et textes, en français, arabe et anglais. Les prix ne sont jamais affichés (« sur devis »).</p>
+            <p class="text-sm text-gray-500">Ce que voient les visiteurs du site : fiches des salles, photos, textes et FAQ, en français, arabe et anglais ; et ses connecteurs Google et Bing. Les prix ne sont jamais affichés (« sur devis »).</p>
             <div class="mt-3 flex flex-wrap gap-2">
                 <a href="{{ $urlSite }}" target="_blank" rel="noopener" class="qp-bouton"><i class="bi bi-box-arrow-up-right"></i> Voir le site</a>
                 @can('crm')
@@ -110,6 +110,10 @@
         </div>
     @elseif ($onglet === 'galerie')
         @include('livewire.site-vitrine.photos', ['galerie' => true])
+    @elseif ($onglet === 'faq')
+        <livewire:site-vitrine.faq :key="'vitrine-faq'" />
+    @elseif ($onglet === 'connecteurs')
+        <livewire:site-vitrine.connecteurs :key="'vitrine-connecteurs'" />
     @else
         <form wire:submit="enregistrerTextes" class="space-y-4">
             <p class="text-sm text-gray-500"><i class="bi bi-info-circle"></i> Un champ laissé vide affiche le texte par défaut (en gris). Le français est utilisé si une traduction manque.</p>

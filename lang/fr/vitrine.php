@@ -7,7 +7,7 @@ return [
     'meta_description' => 'Queen Park, salles des fêtes à Mornag (Ben Arous) : mariages, fiançailles et soirées. Troupe, artistes, photographe et limousine. Vérifiez la disponibilité et demandez votre devis.',
 
     'menu' => [
-        'accueil' => 'Accueil', 'salles' => 'Nos salles', 'services' => 'Services', 'avis' => 'Avis', 'galerie' => 'Galerie',
+        'accueil' => 'Accueil', 'salles' => 'Nos salles', 'services' => 'Services', 'avis' => 'Avis', 'galerie' => 'Galerie', 'faq' => 'Questions fréquentes',
         'disponibilite' => 'Disponibilité', 'devis' => 'Demander un devis', 'espace_maries' => 'Espace mariés', 'ouvrir_menu' => 'Ouvrir le menu',
     ],
 
@@ -49,6 +49,7 @@ return [
 
     'avis' => [
         'titre' => 'Avis de nos mariés',
+        'google' => 'Laissez-nous un avis sur Google',
         'intro' => 'Ce que nos mariés disent de leur soirée, juste après la fête.',
         'note_salle' => 'Salle', 'note_service' => 'Service',
         'moyenne' => 'Note moyenne',
@@ -57,6 +58,8 @@ return [
         'visages' => [1 => 'Très mauvais', 2 => 'Mauvais', 3 => 'Moyen', 4 => 'Bien', 5 => 'Excellent'],
         'defaut' => 'Une soirée inoubliable, merci à toute l’équipe !',
     ],
+
+    'faq' => ['titre' => 'Questions fréquentes', 'intro' => 'Tout ce que les futurs mariés nous demandent avant de réserver.', 'vide' => 'Les questions fréquentes arrivent bientôt.', 'autre' => 'Une autre question ?', 'autre_texte' => 'Écrivez-nous sur WhatsApp : nous répondons rapidement.', 'devis' => 'Demander un devis'],
 
     'galerie' => ['titre' => 'Galerie', 'intro' => 'Quelques souvenirs de fêtes à Queen Park.', 'vide' => 'La galerie arrive bientôt.'],
 

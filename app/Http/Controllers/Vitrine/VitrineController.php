@@ -9,6 +9,7 @@ use App\Models\PackPhoto;
 use App\Models\Satisfaction;
 use App\Services\Satisfaction\SatisfactionService;
 use App\Services\Tarifs\PhotoArtiste;
+use App\Services\Vitrine\Connecteurs;
 use App\Services\Vitrine\SiteVitrine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,12 +77,17 @@ class VitrineController extends Controller
     {
         [$satisfaction, $nbAvis] = $this->site->satisfaction();
 
-        return view('vitrine.avis', ['avis' => $this->site->avis(30), 'satisfaction' => $satisfaction, 'nbAvis' => $nbAvis]);
+        return view('vitrine.avis', ['avis' => $this->site->avis(30), 'satisfaction' => $satisfaction, 'nbAvis' => $nbAvis, 'lienAvisGoogle' => Connecteurs::valeur('avis_google')]);
     }
 
     public function galerie(): View
     {
         return view('vitrine.galerie', ['photos' => $this->site->galerie()]);
+    }
+
+    public function faq(): View
+    {
+        return view('vitrine.faq', ['questions' => $this->site->faq()]);
     }
 
     /** Photo d'un avis : seulement si l'administration l'a choisie pour être montrée. */
@@ -131,13 +137,15 @@ class VitrineController extends Controller
             'satisfaction' => $satisfaction,
             'nbAvis' => $nbAvis,
             'fetes' => $this->site->fetesCelebrees(),
+            'faq' => $this->site->faq(),
+            'ficheGoogle' => Connecteurs::valeur('fiche_google'),
         ])->header('Content-Type', 'text/plain; charset=UTF-8');
     }
 
     /** sitemap.xml : chaque page dans ses trois langues, reliées entre elles (hreflang) pour Google. */
     public function sitemap(): Response
     {
-        $pages = collect(['accueil', 'salles', 'services', 'avis', 'galerie', 'disponibilite', 'devis'])
+        $pages = collect(['accueil', 'salles', 'services', 'avis', 'galerie', 'disponibilite', 'devis', ...($this->site->faq()->isNotEmpty() ? ['faq'] : [])])
             ->map(fn ($p) => fn ($l) => route("vitrine.$p", ['langue' => $l]));
         foreach ($this->site->salles() as $s) {
             $pages->push(fn ($l) => route('vitrine.salle', ['langue' => $l, 'slug' => $s->slug]));

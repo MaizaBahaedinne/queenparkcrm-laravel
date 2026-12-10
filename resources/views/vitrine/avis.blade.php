@@ -7,6 +7,10 @@
                     <span class="text-xs text-marque-100">{{ __('vitrine.accueil.chiffres.avis') }} · {{ __('vitrine.avis.sur', ['n' => $nbAvis]) }}</span></span>
             </p>
         @endif
+        @if ($lienAvisGoogle)
+            <p class="mt-6"><a href="{{ $lienAvisGoogle }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-marque-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-or-100">
+                <i class="bi bi-google text-or-500"></i> {{ __('vitrine.avis.google') }}</a></p>
+        @endif
     </x-vitrine.bandeau>
 
     <section class="py-20">

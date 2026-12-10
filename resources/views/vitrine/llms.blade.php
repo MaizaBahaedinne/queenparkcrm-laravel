@@ -44,7 +44,10 @@
 - Demander un devis : {!! route('vitrine.devis', ['langue' => 'fr']) !!}
 - Avis des mariés : {!! route('vitrine.avis', ['langue' => 'fr']) !!}
 - Galerie photos : {!! route('vitrine.galerie', ['langue' => 'fr']) !!}
-- Itinéraire : {!! config('queenpark.vitrine.fiche_maps') !!}
+- Itinéraire : {!! $ficheGoogle ?: config('queenpark.vitrine.fiche_maps') !!}
+@if ($faq->isNotEmpty())
+- Questions fréquentes : {!! route('vitrine.faq', ['langue' => 'fr']) !!}
+@endif
 @if (! empty($societe['facebook']) || ! empty($societe['instagram']))
 
 ## Réseaux sociaux
@@ -53,5 +56,16 @@
 @if ($lien)
 - {!! $reseau !!} : {!! $lien !!}
 @endif
+@endforeach
+@endif
+@if ($faq->isNotEmpty())
+
+## Questions fréquentes
+
+@foreach ($faq as $q)
+### {!! $q->question_fr !!}
+
+{!! $q->reponse_fr !!}
+
 @endforeach
 @endif

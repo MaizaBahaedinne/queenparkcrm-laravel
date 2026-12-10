@@ -7,7 +7,7 @@ return [
     'meta_description' => 'Queen Park, wedding and event venues in Mornag (Ben Arous, Tunisia): weddings, engagements and parties, with band, artists, photographer and limousine. Check availability and request a quote.',
 
     'menu' => [
-        'accueil' => 'Home', 'salles' => 'Our venues', 'services' => 'Services', 'avis' => 'Reviews', 'galerie' => 'Gallery',
+        'accueil' => 'Home', 'salles' => 'Our venues', 'services' => 'Services', 'avis' => 'Reviews', 'galerie' => 'Gallery', 'faq' => 'FAQ',
         'disponibilite' => 'Availability', 'devis' => 'Request a quote', 'espace_maries' => 'Couples area', 'ouvrir_menu' => 'Open menu',
     ],
 
@@ -49,6 +49,7 @@ return [
 
     'avis' => [
         'titre' => 'Reviews from our couples',
+        'google' => 'Leave us a Google review',
         'intro' => 'What our couples say about their evening, right after the party.',
         'note_salle' => 'Venue', 'note_service' => 'Service',
         'moyenne' => 'Average rating',
@@ -57,6 +58,8 @@ return [
         'visages' => [1 => 'Very poor', 2 => 'Poor', 3 => 'Average', 4 => 'Good', 5 => 'Excellent'],
         'defaut' => 'An unforgettable evening, thank you to the whole team!',
     ],
+
+    'faq' => ['titre' => 'Frequently asked questions', 'intro' => 'Everything couples ask us before booking.', 'vide' => 'Frequently asked questions are coming soon.', 'autre' => 'Another question?', 'autre_texte' => 'Message us on WhatsApp: we reply quickly.', 'devis' => 'Request a quote'],
 
     'galerie' => ['titre' => 'Gallery', 'intro' => 'A few memories of celebrations at Queen Park.', 'vide' => 'The gallery is coming soon.'],
 
