@@ -228,8 +228,8 @@ return [
 
     // Groupes du menu (sous-menus), dans l'ordre. Les modules hors groupe (tableau de bord) restent en haut.
     'menu' => [
-        'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'pre_reservations']],
         'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
+        'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'pre_reservations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
         'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'whatsapp', 'sms', 'emails', 'site_vitrine']],

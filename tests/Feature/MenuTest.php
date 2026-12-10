@@ -16,7 +16,7 @@ class MenuTest extends TestCase
     {
         $admin = Utilisateur::factory()->superAdmin()->create();
         $groupes = array_column(Modules::menu($admin), 'label');
-        $this->assertSame([null, 'CRM', 'Réservation', 'Finance', 'Statistique', 'Communication', 'Ressources humaines', 'Administration'], $groupes);
+        $this->assertSame([null, 'Réservation', 'CRM', 'Finance', 'Statistique', 'Communication', 'Ressources humaines', 'Administration'], $groupes);
         $this->actingAs($admin)->get(route('salles'))->assertOk()
             ->assertSee('Pré-réservations (devis)')->assertSee(route('crm.prospects'), false)
             ->assertSee(route('equipe', ['vue' => 'acces']), false)->assertSee(route('sms'), false);
