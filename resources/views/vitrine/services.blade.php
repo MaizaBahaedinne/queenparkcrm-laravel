@@ -52,6 +52,7 @@
                 <span class="flex size-14 items-center justify-center rounded-2xl bg-or-100 text-2xl text-or-600"><i class="bi bi-mic-fill"></i></span>
                 <h2 class="v-titre mt-5">{{ __('vitrine.services.artistes') }}</h2>
                 <p class="mt-5 text-lg leading-relaxed text-slate-600">{{ $site->texte('service_artistes', $l) }}</p>
+                <a href="{{ route('vitrine.artistes') }}" class="v-bouton mt-8"><i class="bi bi-play-circle"></i> {{ __('vitrine.artistes.titre') }}</a>
             </div>
         </div>
     </section>
@@ -63,6 +64,7 @@
                 <span class="flex size-14 items-center justify-center rounded-2xl bg-marque-50 text-2xl text-marque-700"><i class="bi bi-camera-fill"></i></span>
                 <h2 class="mt-6 font-titre text-3xl text-marque-900">{{ __('vitrine.services.photographe') }}</h2>
                 <p class="mt-4 leading-relaxed text-slate-600">{{ $site->texte('service_photographe', $l) }}</p>
+                <a href="{{ route('vitrine.photographe') }}" class="v-lien mt-6">{{ __('vitrine.luxe.decouvrir') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
                 @if ($packs->isNotEmpty())
                     <ul class="mt-6 flex flex-wrap gap-2">
                         @foreach ($packs as $pack)
@@ -77,9 +79,10 @@
                 <h2 class="relative mt-6 font-titre text-3xl">{{ __('vitrine.services.limousine') }}</h2>
                 <p class="relative mt-4 leading-relaxed text-marque-100">{{ $site->texte('service_limousine', $l) }}</p>
                 <p class="relative mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold"><span class="text-marque-200">{{ __('vitrine.services.voiture') }} :</span> {{ config('queenpark.limousine.voiture') }}</p>
+                <a href="{{ route('vitrine.limousine') }}" class="relative mt-6 flex w-max items-center gap-2 text-sm font-semibold text-or-300 hover:text-or-200">{{ __('vitrine.luxe.decouvrir') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
             </article>
         </div>
-        <p class="mt-14 text-center"><a href="{{ route('vitrine.devis') }}" class="v-bouton-or"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.menu.devis') }}</a></p>
+        <p class="mt-14 flex flex-wrap justify-center gap-3"><a href="{{ route('vitrine.programmer') }}" class="v-bouton-or"><i class="bi bi-stars"></i> {{ __('vitrine.menu.programmer') }}</a> <a href="{{ route('vitrine.devis') }}" class="v-bouton-clair"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.menu.devis') }}</a></p>
         <p class="mt-3 text-center text-sm text-slate-400">{{ __('vitrine.services.sur_devis') }}</p>
     </section>
 </x-vitrine.page>

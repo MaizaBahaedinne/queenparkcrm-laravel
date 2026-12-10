@@ -9,6 +9,7 @@ return [
     'menu' => [
         'accueil' => 'Home', 'salles' => 'Our venues', 'services' => 'Services', 'avis' => 'Reviews', 'galerie' => 'Gallery', 'faq' => 'FAQ',
         'disponibilite' => 'Availability', 'devis' => 'Request a quote', 'espace_maries' => 'Couples area', 'ouvrir_menu' => 'Open menu',
+        'artistes' => 'Artists', 'prestations' => 'Services', 'apropos' => 'About us', 'programmer' => 'Plan my wedding', 'troupe' => 'Live band', 'photographe' => 'Photographer', 'limousine' => 'Limousine',
     ],
 
     'accueil' => [
@@ -116,5 +117,120 @@ return [
         'service_photographe' => 'A photographer to capture every moment: photo and video packages.',
         'service_limousine' => 'Arrive like royalty: our limousine drives you on the big day.',
         'devis_texte' => 'A question about a venue or a service? Write to us, we reply quickly.',
+    ],
+
+    'luxe' => [
+        'marquee' => ['Weddings', 'Engagements', 'Henna nights', 'Parties', 'Receptions', 'Gala dinners'],
+        'decouvrir' => 'Discover',
+        'defiler' => 'Scroll',
+        'programmer_surtitre' => 'New',
+        'programmer_titre' => 'Imagine your wedding in 2 minutes',
+        'programmer_texte' => 'Answer a few questions: date, venue, moments, music, photos… An advisor calls you back with a tailor-made proposal.',
+        'artistes_titre' => 'The artists who bring your nights to life',
+        'espaces' => ['interieur' => 'Indoor venue', 'plein_air' => 'Outdoor', 'mixte' => 'Indoor & outdoor'],
+    ],
+
+    'demande' => [
+        'titre' => 'Request a quote',
+        'sous_titre' => 'Quick answer, no commitment.',
+        'sujet' => 'Your request: :sujet',
+        'message_aide' => 'Your wishes, your questions…',
+    ],
+
+    'artistes' => [
+        'titre' => 'Our artists',
+        'intro' => 'Singers, DJs and entertainers: discover them in photos and videos, and book the one who will get your guests dancing.',
+        'vide' => 'Our artists are coming to the website soon.',
+        'photos' => 'Photos', 'videos' => 'Videos',
+        'lire' => 'Play the video', 'voir_sur' => 'View on :reseau',
+        'autres' => 'Our other artists',
+        'devis' => 'Book :nom for your party',
+        'decouvrir' => 'See profile',
+    ],
+
+    'prestations' => [
+        'photographe' => [
+            'titre' => 'Photographer & video',
+            'intro' => 'Every glance, every tear of joy, every burst of laughter: we keep the most beautiful images of your day.',
+            'packs' => 'Our packages',
+            'devis' => 'Book the photographer',
+        ],
+        'limousine' => [
+            'titre' => 'Wedding limousine',
+            'intro' => 'An unforgettable arrival: our limousine and its chauffeur drive you in style on your big day.',
+            'voiture' => 'Our car',
+            'devis' => 'Book the limousine',
+            'atouts' => ['Professional chauffeur', 'Floral decoration', 'Tailor-made route'],
+        ],
+        'en_images' => 'In pictures',
+        'troupe_titre' => 'Live band',
+    ],
+
+    'apropos' => [
+        'titre' => 'About Queen Park',
+        'intro' => 'A celebration house in Mornag, designed to make your most beautiful day also the simplest.',
+        'histoire' => 'Our story',
+        'engagements_titre' => 'Our commitments',
+        'engagements' => [
+            ['bi-gem', 'Everything in one place', 'Venue, service, music, photos and limousine: a single contact for your whole celebration.'],
+            ['bi-people', 'A team by your side', 'From the first meeting to the last dance, our teams are with you at every step.'],
+            ['bi-stars', 'Attention to detail', 'Decoration, lighting, table service: every detail is prepared so your guests feel welcome.'],
+            ['bi-shield-check', 'Peace of mind on the day', 'A clear schedule and a manager on site all evening: all you have to do is enjoy.'],
+        ],
+        'lieu' => 'Visit us',
+        'lieu_texte' => 'Come and see our venues: book a visit by phone or on WhatsApp.',
+    ],
+
+    'programmer' => [
+        'titre' => 'Plan my wedding at Queen Park',
+        'intro' => 'A few questions to understand your project: an advisor calls you back with a tailor-made proposal.',
+        'commencer' => 'Start', 'duree' => 'About 2 minutes · no commitment',
+        'etape' => 'Step :n of :total', 'precedent' => 'Back', 'suivant' => 'Continue', 'passer' => 'Skip this question',
+        'quand' => [
+            'titre' => 'When do you dream of getting married?',
+            'date' => 'An exact date', 'periode' => 'A period', 'indecis' => 'Not decided yet',
+            'date_texte' => 'You already know the day', 'periode_texte' => 'A month, a season', 'indecis_texte' => 'Let’s talk about it',
+            'mois' => 'Month', 'annee' => 'Year',
+            'libre' => 'Good news: at least one venue is still free that day.',
+            'complet' => 'All our venues are already booked that day: try another date or choose a period.',
+        ],
+        'lieu' => [
+            'titre' => 'Indoors or outdoors?',
+            'interieur' => 'Indoor venue', 'interieur_texte' => 'Chandeliers, light and comfort in every season',
+            'plein_air' => 'Outdoors', 'plein_air_texte' => 'Under the stars, in the gardens',
+            'indifferent' => 'I like both', 'indifferent_texte' => 'Advise me',
+            'salle' => 'Already dreaming of a venue?', 'salle_aucune' => 'Let us advise you',
+        ],
+        'moments' => [
+            'titre' => 'Which moments do you want to live?', 'aide' => 'Several choices possible.',
+            'contrat' => 'Marriage contract table', 'contrat_texte' => 'Signing the contract in front of your loved ones',
+            'reception' => 'Reception', 'reception_texte' => 'Welcoming your guests',
+            'diner' => 'Dinner', 'diner_texte' => 'A seated dinner',
+            'soiree' => 'Evening party', 'soiree_texte' => 'Dancing until the end of the night',
+        ],
+        'invites' => ['titre' => 'How many guests?', 'aide' => 'An estimate is enough.', 'unite' => 'guests'],
+        'animation' => [
+            'titre' => 'What atmosphere for your evening?',
+            'troupe' => 'Live band', 'troupe_texte' => 'Live musicians and singers',
+            'artistes' => 'Artists & DJs', 'artistes_aide' => 'Choose your favourite artists (optional).',
+        ],
+        'extras' => [
+            'titre' => 'The final details',
+            'photographe' => 'Photographer', 'photographe_texte' => 'Photos and video of your day',
+            'limousine' => 'Limousine', 'limousine_texte' => 'The couple’s arrival',
+            'pack' => 'Preferred photo package', 'pack_conseil' => 'Advise me',
+        ],
+        'coordonnees' => ['titre' => 'How can we reach you?', 'aide' => 'An advisor will call you to finalise your quote.'],
+        'recap' => [
+            'titre' => 'Your wedding at a glance', 'modifier' => 'Edit', 'envoyer' => 'Send my project',
+            'date' => 'Date', 'lieu' => 'Setting', 'salle' => 'Venue', 'moments' => 'Moments', 'invites' => 'Guests', 'animation' => 'Atmosphere', 'extras' => 'Services',
+            'aucun' => 'Nothing yet', 'a_definir' => 'To be decided together',
+        ],
+        'merci' => [
+            'titre' => 'Your project is in good hands',
+            'texte' => 'A Queen Park advisor will call you very soon on :tel with a tailor-made quote.',
+            'recommencer' => 'Start again',
+        ],
+        'erreurs' => ['quand' => 'Choose a date or a period.', 'moments' => 'Choose at least one moment.', 'lieu' => 'Choose an option.'],
     ],
 ];

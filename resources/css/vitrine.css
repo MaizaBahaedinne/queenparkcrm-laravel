@@ -19,8 +19,10 @@
 @source '../js/vitrine.js';
 
 /*
- * 🌐 Site vitrine Queen Park : violet de la marque #4b1f5c, blanc, et l'or du logo.
- * Titres en Playfair Display (élégant), texte en Poppins ; en arabe, tout en Tajawal.
+ * 🌐 Site vitrine Queen Park : violet de la marque #4b1f5c, ivoire et l'or du logo, ambiance « maison de fête » haut de gamme.
+ * Titres en Playfair Display (l'italique doré souligne un mot), texte en Poppins ; en arabe, tout en Tajawal.
+ * Animations douces : apparition au défilement, rideau sur les photos, parallaxe, titres mot à mot, or qui scintille.
+ * Tout s'arrête si le visiteur a demandé moins d'animations (prefers-reduced-motion).
  */
 @theme {
     --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -37,24 +39,49 @@
     --color-marque-800: #4b1f5c;
     --color-marque-900: #3d184b;
     --color-marque-950: #260d30;
+    --color-nuit: #170819;
 
+    --color-or-50: #fcf8ec;
     --color-or-100: #f8f0d8;
+    --color-or-200: #f0e0b0;
     --color-or-300: #e6cd85;
     --color-or-400: #d9b65a;
     --color-or-500: #c9a13b;
     --color-or-600: #a8832a;
+    --color-or-700: #85661f;
     --color-creme: #fcfaf6;
+    --color-ivoire: #f6f1e8;
 
-    --animate-monte: v-monte 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-    --animate-zoom-lent: v-zoom 18s ease-in-out infinite alternate;
+    --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
+
+    --animate-monte: v-monte 1s var(--ease-luxe) both;
+    --animate-fondu: v-fondu 1.2s var(--ease-luxe) both;
+    --animate-zoom-lent: v-zoom 20s ease-in-out infinite alternate;
+    --animate-defile: v-defile 38s linear infinite;
+    --animate-flotte: v-flotte 6s ease-in-out infinite;
+    --animate-scintille: v-scintille 6s linear infinite;
 }
 
-@keyframes v-monte { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
-@keyframes v-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes v-monte { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+@keyframes v-fondu { from { opacity: 0; } to { opacity: 1; } }
+@keyframes v-zoom { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes v-defile { to { transform: translateX(-50%); } }
+@keyframes v-flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes v-scintille { to { background-position: 200% center; } }
+@keyframes v-mot { from { transform: translateY(110%) rotate(3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes v-ligne { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+@keyframes v-progression { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes v-parallaxe { from { transform: translateY(-7%) scale(1.14); } to { transform: translateY(7%) scale(1.14); } }
+
+/* Passage d'une page à l'autre en fondu (navigateurs qui le permettent) */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 0.35s ease both v-fondu reverse; }
+::view-transition-new(root) { animation: 0.5s var(--ease-luxe) both v-fondu; }
 
 @layer base {
     html { scroll-behavior: smooth; }
     body { @apply bg-creme font-sans text-slate-700 antialiased; }
+    ::selection { @apply bg-or-300 text-marque-950; }
     [dir='rtl'] body, [dir='rtl'] .font-titre { font-family: 'Tajawal', ui-sans-serif, system-ui, sans-serif; }
     [dir='rtl'] .font-titre { font-weight: 700; letter-spacing: 0; }
     [x-cloak] { display: none !important; }
@@ -62,24 +89,83 @@
 
 @layer components {
     .v-conteneur { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
-    .v-surtitre { @apply text-xs font-semibold tracking-[0.3em] text-or-600 uppercase; }
-    [dir='rtl'] .v-surtitre { @apply tracking-normal text-sm; }
-    .v-titre { @apply font-titre text-3xl leading-tight text-marque-900 sm:text-4xl lg:text-5xl; }
-    .v-bouton { @apply inline-flex items-center justify-center gap-2 rounded-full bg-marque-800 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-marque-900/20 transition duration-300 hover:-translate-y-0.5 hover:bg-marque-900 hover:shadow-xl focus-visible:ring-4 focus-visible:ring-marque-300 focus-visible:outline-none; }
-    .v-bouton-or { @apply inline-flex items-center justify-center gap-2 rounded-full bg-or-500 px-7 py-3.5 text-sm font-semibold text-marque-950 shadow-lg shadow-or-600/25 transition duration-300 hover:-translate-y-0.5 hover:bg-or-400 focus-visible:ring-4 focus-visible:ring-or-300 focus-visible:outline-none; }
-    .v-bouton-clair { @apply inline-flex items-center justify-center gap-2 rounded-full border border-marque-200 bg-white px-7 py-3.5 text-sm font-semibold text-marque-800 transition duration-300 hover:border-marque-400 hover:bg-marque-50 focus-visible:ring-4 focus-visible:ring-marque-200 focus-visible:outline-none; }
-    .v-carte { @apply overflow-hidden rounded-3xl bg-white shadow-[0_10px_40px_-12px_rgb(75_31_92/0.18)]; }
-    .v-champ { @apply block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-800 placeholder:text-slate-400 transition focus:border-marque-500 focus:ring-4 focus:ring-marque-100 focus:outline-none; }
+    .v-surtitre { @apply inline-flex items-center gap-3 text-[0.7rem] font-semibold tracking-[0.35em] text-or-600 uppercase; }
+    .v-surtitre::before { content: ''; @apply h-px w-8 bg-current opacity-60; }
+    [dir='rtl'] .v-surtitre { @apply text-sm tracking-normal; }
+    .v-titre { @apply font-titre text-3xl leading-[1.15] text-marque-900 sm:text-4xl lg:text-[3.25rem]; }
+    .v-titre em, .v-em { @apply font-normal text-or-600 italic; }
+    [dir='rtl'] .v-titre em, [dir='rtl'] .v-em { font-style: normal; }
+
+    /* Or qui scintille (titres, chiffres) */
+    .v-or { background: linear-gradient(100deg, #a8832a 0%, #e6cd85 25%, #c9a13b 45%, #f8f0d8 55%, #c9a13b 70%, #a8832a 100%); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; @apply animate-scintille; }
+
+    .v-bouton { @apply relative isolate inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-marque-800 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-marque-900/25 transition duration-500 ease-(--ease-luxe) hover:-translate-y-0.5 hover:bg-marque-900 hover:shadow-xl hover:shadow-marque-900/30 focus-visible:ring-4 focus-visible:ring-marque-300 focus-visible:outline-none disabled:opacity-60; }
+    .v-bouton-or { @apply relative isolate inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-or-600 via-or-400 to-or-600 bg-[length:200%_auto] px-7 py-3.5 text-sm font-semibold text-marque-950 shadow-lg shadow-or-600/30 transition-all duration-700 ease-(--ease-luxe) hover:-translate-y-0.5 hover:bg-right hover:shadow-xl hover:shadow-or-600/40 focus-visible:ring-4 focus-visible:ring-or-300 focus-visible:outline-none disabled:opacity-60; }
+    /* Reflet qui traverse les boutons au survol */
+    .v-bouton::after, .v-bouton-or::after { content: ''; @apply pointer-events-none absolute inset-y-0 -left-1/2 -z-10 w-1/3 -skew-x-12 bg-white/30 opacity-0 transition-all duration-700 ease-(--ease-luxe); }
+    .v-bouton:hover::after, .v-bouton-or:hover::after { @apply left-[120%] opacity-100; }
+    .v-bouton-clair { @apply inline-flex items-center justify-center gap-2 rounded-full border border-marque-200 bg-white/80 px-7 py-3.5 text-sm font-semibold text-marque-800 backdrop-blur transition duration-500 hover:border-or-400 hover:bg-white hover:text-marque-900 focus-visible:ring-4 focus-visible:ring-marque-200 focus-visible:outline-none; }
+    .v-bouton-verre { @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition duration-500 hover:border-or-300 hover:bg-white/15 focus-visible:ring-4 focus-visible:ring-white/30 focus-visible:outline-none; }
+    .v-lien { @apply inline-flex items-center gap-2 text-sm font-semibold text-marque-800 transition hover:text-or-600; }
+    .v-lien i { @apply transition-transform duration-500 ease-(--ease-luxe); }
+    .v-lien:hover i { @apply translate-x-1 rtl:-translate-x-1; }
+
+    .v-carte { @apply overflow-hidden rounded-[1.75rem] bg-white shadow-[0_18px_50px_-24px_rgb(75_31_92/0.28)] ring-1 ring-marque-900/5; }
+    /* Carte qui se soulève et prend un liseré doré au survol */
+    .v-carte-vivante { @apply transition duration-700 ease-(--ease-luxe) hover:-translate-y-2 hover:shadow-[0_30px_60px_-24px_rgb(75_31_92/0.45)] hover:ring-or-300/70; }
+
+    .v-champ { @apply block w-full rounded-2xl border border-marque-100 bg-white px-4 py-3.5 text-slate-800 shadow-sm shadow-marque-900/5 transition duration-300 placeholder:text-slate-400 focus:border-or-400 focus:ring-4 focus:ring-or-100 focus:outline-none aria-invalid:border-red-300; }
     .v-label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
     .v-erreur { @apply mt-1.5 text-sm text-red-600; }
-    .v-filet { @apply mx-auto mt-5 h-px w-24 bg-gradient-to-r from-transparent via-or-500 to-transparent; }
+    .v-filet { @apply mx-auto mt-6 flex w-40 items-center gap-3 text-or-500; }
+    .v-filet::before, .v-filet::after { content: ''; @apply h-px flex-1 bg-gradient-to-r from-transparent to-current; }
+    .v-filet::after { @apply bg-gradient-to-l; }
+    .v-puce { @apply inline-flex items-center gap-2 rounded-full border border-or-200 bg-or-50 px-4 py-1.5 text-xs font-semibold text-or-700; }
+
+    /* Choix en carte (simulateur, cases à cocher) */
+    .v-choix { @apply relative flex cursor-pointer flex-col gap-1 rounded-3xl border-2 border-marque-100 bg-white p-5 text-start transition duration-500 ease-(--ease-luxe) select-none hover:-translate-y-0.5 hover:border-or-300 hover:shadow-lg hover:shadow-marque-900/10 has-checked:border-or-500 has-checked:bg-gradient-to-br has-checked:from-or-50 has-checked:to-white has-checked:shadow-xl has-checked:shadow-or-600/15 has-focus-visible:ring-4 has-focus-visible:ring-or-200; }
+    .v-choix-coche { @apply absolute top-4 flex size-6 items-center justify-center rounded-full border-2 border-marque-200 text-xs text-transparent transition ltr:right-4 rtl:left-4; }
+    .v-choix:has(:checked) .v-choix-coche { @apply scale-110 border-or-500 bg-or-500 text-white; }
 }
 
-/* Apparition au défilement (resources/js/vitrine.js ajoute « visible ») */
-.js .v-revele { opacity: 0; transform: translateY(28px); transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+/* Titres qui montent mot à mot (composant x-vitrine.titre-anime) */
+.v-mots > span { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.v-mots > span > span { display: inline-block; animation: v-mot 1.1s var(--ease-luxe) both; animation-delay: calc(var(--i, 0) * 70ms + var(--d, 0ms)); }
+
+/* Apparition au défilement (resources/js/vitrine.js ajoute « visible ») ; délai : style="--d: 120ms" */
+.js .v-revele { opacity: 0; transform: translateY(36px); transition: opacity 1.1s var(--ease-luxe), transform 1.1s var(--ease-luxe); transition-delay: var(--d, 0ms); }
+.js .v-revele[data-effet='zoom'] { transform: scale(0.94); }
+.js .v-revele[data-effet='gauche'] { transform: translateX(-40px); }
+.js .v-revele[data-effet='droite'] { transform: translateX(40px); }
 .js .v-revele.visible { opacity: 1; transform: none; }
+/* Rideau : la photo se dévoile de bas en haut en se posant */
+.js .v-rideau { clip-path: inset(100% 0 0 0); transition: clip-path 1.4s var(--ease-luxe); transition-delay: var(--d, 0ms); }
+.js .v-rideau > img, .js .v-rideau > div { transform: scale(1.25); transition: transform 1.8s var(--ease-luxe); transition-delay: var(--d, 0ms); }
+.js .v-rideau.visible { clip-path: inset(0 0 0 0); }
+.js .v-rideau.visible > img, .js .v-rideau.visible > div { transform: none; }
+
+/* Parallaxe des grandes photos, au défilement (navigateurs récents) */
+@supports (animation-timeline: view()) {
+    .v-parallaxe { animation: v-parallaxe linear both; animation-timeline: view(); }
+    .v-barre-lecture { animation: v-progression linear both; animation-timeline: scroll(root); }
+}
+@supports not (animation-timeline: view()) {
+    .v-barre-lecture { display: none; }
+}
+
+/* Ligne qui descend sous « Défiler » */
+.v-ligne-defile::after { content: ''; position: absolute; inset: 0; background: currentColor; animation: v-ligne 2.4s var(--ease-luxe) infinite; }
+
+/* Bandeau de mots qui défile en continu */
+.v-defile { mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+[dir='rtl'] .v-defile > div { animation-direction: reverse; }
+
+/* Grain léger sur les fonds sombres */
+.v-grain::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0.06; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    .js .v-revele { opacity: 1; transform: none; }
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .js .v-revele, .js .v-rideau, .js .v-rideau > * { opacity: 1; transform: none; clip-path: none; }
+    .v-mots > span > span { opacity: 1; transform: none; }
 }

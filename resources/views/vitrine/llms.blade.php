@@ -42,6 +42,11 @@
 - Accueil : {!! route('vitrine.accueil', ['langue' => 'fr']) !!} (arabe : {!! route('vitrine.accueil', ['langue' => 'ar']) !!}, anglais : {!! route('vitrine.accueil', ['langue' => 'en']) !!})
 - Vérifier si une date est libre : {!! route('vitrine.disponibilite', ['langue' => 'fr']) !!}
 - Demander un devis : {!! route('vitrine.devis', ['langue' => 'fr']) !!}
+- Programmer son mariage (simulateur en quelques questions : date, salle, moments, musique, photographe, limousine) : {!! route('vitrine.programmer', ['langue' => 'fr']) !!}
+- Nos artistes (photos et vidéos) : {!! route('vitrine.artistes', ['langue' => 'fr']) !!}
+- Photographe : {!! route('vitrine.photographe', ['langue' => 'fr']) !!}
+- Limousine des mariés : {!! route('vitrine.limousine', ['langue' => 'fr']) !!}
+- À propos de Queen Park : {!! route('vitrine.apropos', ['langue' => 'fr']) !!}
 - Avis des mariés : {!! route('vitrine.avis', ['langue' => 'fr']) !!}
 - Galerie photos : {!! route('vitrine.galerie', ['langue' => 'fr']) !!}
 - Itinéraire : {!! $ficheGoogle ?: config('queenpark.vitrine.fiche_maps') !!}

@@ -2,14 +2,18 @@
 
 namespace App\Services\Vitrine;
 
+use App\Models\Artiste;
 use App\Models\Prospect;
 use App\Models\ProspectEchange;
 use App\Models\Salle;
+use App\Models\VitrineArtiste;
 use App\Models\VitrineFaq;
+use App\Models\VitrineMedia;
 use App\Models\VitrinePhoto;
 use App\Models\VitrineSalle;
 use App\Models\VitrineTexte;
 use App\Services\Salles\Disponibilite;
+use App\Services\Tarifs\PhotoArtiste;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +68,7 @@ class SiteVitrine
         $fiches = VitrineSalle::whereIn('id_salle', $salles->pluck('id'))->get()->keyBy('id_salle');
         foreach ($salles as $i => $s) {
             if (! $fiches->has($s->id)) {
-                $fiches[$s->id] = VitrineSalle::create(['id_salle' => $s->id, 'slug' => $this->slugLibre($s->nom, $s->id), 'ordre' => $i + 1, 'visible' => true]);
+                $fiches[$s->id] = VitrineSalle::create(['id_salle' => $s->id, 'slug' => $this->slugLibre(VitrineSalle::class, $s->nom, $s->id, 'salle'), 'ordre' => $i + 1, 'visible' => true]);
             }
             $fiches[$s->id]->setRelation('salle', $s);
         }
@@ -84,6 +88,44 @@ class SiteVitrine
     public function salle(string $slug): ?VitrineSalle
     {
         return $this->salles()->firstWhere('slug', $slug);
+    }
+
+    /** Une page publique pour chaque artiste (créée au besoin, visible par défaut), avec son artiste. */
+    public function fichesArtistes(): Collection
+    {
+        $artistes = Artiste::orderBy('ordre')->orderBy('id')->get();
+        $fiches = VitrineArtiste::whereIn('id_artiste', $artistes->pluck('id'))->get()->keyBy('id_artiste');
+        foreach ($artistes as $i => $a) {
+            if (! $fiches->has($a->id)) {
+                $fiches[$a->id] = VitrineArtiste::create(['id_artiste' => $a->id, 'slug' => $this->slugLibre(VitrineArtiste::class, $a->nom, $a->id, 'artiste'), 'ordre' => $i + 1, 'visible' => true]);
+            }
+            $fiches[$a->id]->setRelation('artiste', $a);
+        }
+
+        return $fiches->filter(fn ($f) => $f->relationLoaded('artiste'))->values()->sortBy([['ordre', 'asc'], ['id_artiste', 'asc']])->values();
+    }
+
+    /** Les artistes montrés aux visiteurs, avec leur portrait et leurs photos et vidéos. */
+    public function artistes(): Collection
+    {
+        $fiches = $this->fichesArtistes()->where('visible', true)->values();
+        $medias = VitrineMedia::whereIn('cible', $fiches->map->cible())->orderBy('ordre')->orderBy('id')->get()->groupBy('cible');
+
+        return $fiches->each(function (VitrineArtiste $f) use ($medias) {
+            $f->setRelation('medias', $medias->get($f->cible(), collect()));
+            $f->portrait = PhotoArtiste::urlOriginal($f->artiste->photo) ?? PhotoArtiste::url($f->artiste->photo) ?? $f->medias->firstWhere('type', 'photo')?->urlPhoto();
+        });
+    }
+
+    public function artiste(string $slug): ?VitrineArtiste
+    {
+        return $this->artistes()->firstWhere('slug', $slug);
+    }
+
+    /** Photos et vidéos d'une page (photographe, limousine). */
+    public function medias(string $cible): Collection
+    {
+        return VitrineMedia::where('cible', $cible)->orderBy('ordre')->orderBy('id')->get();
     }
 
     public function galerie(int $nombre = 0): Collection
@@ -191,7 +233,10 @@ class SiteVitrine
     /**
      * Demande de devis du site → prospect « nouveau » du CRM, avec le message en premier échange.
      *
-     * @param  array{nom: string, telephone: string, email?: ?string, evenement: string, date?: ?string, id_salle?: ?int, invites?: ?int, services?: list<string>, message?: ?string}  $d
+     * origine : d'où vient la demande (« Page de l'artiste Hamza DJ », « Simulateur Programmer mon mariage ») ;
+     * details : lignes de réponses à garder telles quelles (simulateur).
+     *
+     * @param  array{nom: string, telephone: string, email?: ?string, evenement: string, date?: ?string, id_salle?: ?int, invites?: ?int, services?: list<string>, message?: ?string, origine?: ?string, details?: list<string>}  $d
      */
     public function demanderDevis(array $d, string $langue): Prospect
     {
@@ -199,6 +244,8 @@ class SiteVitrine
             $evenement = (string) trans('vitrine.devis.evenements.'.$d['evenement'], [], 'fr');
             $services = collect($d['services'] ?? [])->map(fn ($s) => (string) trans("vitrine.services.$s", [], 'fr'))->join(', ');
             $notes = collect([
+                filled($d['origine'] ?? null) ? 'Origine : '.$d['origine'] : null,
+                ...($d['details'] ?? []),
                 $services ? "Services : $services" : null,
                 filled($d['message'] ?? null) ? 'Message : '.trim($d['message']) : null,
                 'Langue du site : '.trans('vitrine.langue', [], $langue),
@@ -219,16 +266,17 @@ class SiteVitrine
                 'cree_par' => self::SOURCE,
             ]);
             ProspectEchange::create(['id_prospect' => $p->id, 'type' => 'note', 'par' => self::SOURCE,
-                'texte' => mb_substr("Demande de devis reçue sur le site web.\n".$notes, 0, 2000)]);
+                'texte' => mb_substr((filled($d['origine'] ?? null) ? 'Demande reçue sur le site web ('.$d['origine'].").\n" : "Demande de devis reçue sur le site web.\n").$notes, 0, 2000)]);
 
             return $p;
         });
     }
 
-    private function slugLibre(string $nom, int $id): string
+    /** @param  class-string<VitrineSalle|VitrineArtiste>  $modele */
+    private function slugLibre(string $modele, string $nom, int $id, string $prefixe): string
     {
-        $slug = Str::slug($nom) ?: 'salle-'.$id;
+        $slug = Str::limit(Str::slug($nom), 70, '') ?: $prefixe.'-'.$id;
 
-        return VitrineSalle::where('slug', $slug)->exists() ? $slug.'-'.$id : $slug;
+        return $modele::where('slug', $slug)->exists() ? $slug.'-'.$id : $slug;
     }
 }

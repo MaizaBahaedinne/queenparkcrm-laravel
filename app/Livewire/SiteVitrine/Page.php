@@ -26,11 +26,14 @@ class Page extends Component
     use WithFileUploads;
 
     public const ONGLETS = [
-        'salles' => ['Salles', 'bi-building'], 'heros' => ['En-têtes des pages', 'bi-window-fullscreen'], 'galerie' => ['Galerie', 'bi-images'], 'textes' => ['Textes du site', 'bi-fonts'],
+        'salles' => ['Salles', 'bi-building'], 'artistes' => ['Artistes', 'bi-mic-fill'], 'prestations' => ['Photographe & limousine', 'bi-camera-fill'], 'heros' => ['En-têtes des pages', 'bi-window-fullscreen'], 'galerie' => ['Galerie', 'bi-images'], 'textes' => ['Textes du site', 'bi-fonts'],
         'faq' => ['FAQ', 'bi-question-circle'], 'connecteurs' => ['Connecteurs & SEO', 'bi-plug'],
     ];
 
     public const LANGUES = ['fr' => 'Français', 'ar' => 'العربية', 'en' => 'English'];
+
+    /** Type d'espace d'une salle (filtre « intérieur ou plein air » du simulateur). */
+    public const ESPACES = ['interieur' => 'Salle intérieure', 'plein_air' => 'En plein air', 'mixte' => 'Intérieur et plein air'];
 
     #[Url(except: 'salles')]
     public string $onglet = 'salles';
@@ -87,6 +90,7 @@ class Page extends Component
         $regles = [
             'fiche.slug' => ['required', 'max:80', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('vitrine_salles', 'slug')->ignore($f->id)],
             'fiche.capacite' => ['nullable', 'integer', 'min:1', 'max:5000'],
+            'fiche.espace' => ['nullable', Rule::in(array_keys(self::ESPACES))],
             'fiche.ordre' => ['required', 'integer', 'min:0', 'max:999'],
             'fiche.visible' => ['boolean'],
         ];
@@ -97,9 +101,9 @@ class Page extends Component
         $v = $this->validate($regles, [
             'fiche.slug.regex' => "L'adresse ne peut contenir que des lettres minuscules sans accent, des chiffres et des tirets (ex. : ellila-ersi).",
             'fiche.slug.unique' => 'Cette adresse est déjà prise par une autre salle.',
-        ], ['fiche.slug' => 'adresse de la page', 'fiche.capacite' => 'capacité', 'fiche.ordre' => 'ordre'])['fiche'];
+        ], ['fiche.slug' => 'adresse de la page', 'fiche.capacite' => 'capacité', 'fiche.ordre' => 'ordre', 'fiche.espace' => 'espace'])['fiche'];
 
-        $f->update(array_map(fn ($x) => is_string($x) ? (trim($x) === '' ? null : trim($x)) : $x, $v) + ['capacite' => null]);
+        $f->update(array_map(fn ($x) => is_string($x) ? (trim($x) === '' ? null : trim($x)) : $x, $v) + ['capacite' => null, 'espace' => null]);
         session()->flash('succes', 'Fiche « '.$f->salle?->nom.' » enregistrée.');
     }
 
@@ -221,7 +225,7 @@ class Page extends Component
     private function chargerFiche(): void
     {
         $f = $this->ficheOuverte();
-        $this->fiche = $f ? $f->only(['slug', 'capacite', 'ordre', 'visible', 'accroche_fr', 'accroche_ar', 'accroche_en', 'description_fr', 'description_ar', 'description_en']) : [];
+        $this->fiche = $f ? $f->only(['slug', 'capacite', 'espace', 'ordre', 'visible', 'accroche_fr', 'accroche_ar', 'accroche_en', 'description_fr', 'description_ar', 'description_en']) : [];
     }
 
     private function chargerTextes(): void

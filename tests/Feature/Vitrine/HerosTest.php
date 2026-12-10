@@ -56,7 +56,7 @@ class HerosTest extends TestCase
         Storage::disk('vitrine')->assertExists($h->photo);
 
         $this->get(route('vitrine.services', ['langue' => 'fr']))->assertSee('Tout pour votre fête')->assertSee('Une seule équipe, du début à la fin.')
-            ->assertSee($h->photo, false)->assertSee('opacity-20', false)
+            ->assertSee($h->photo, false)->assertSee('opacity-25', false)
             ->assertSee(__('vitrine.services.titre').' · Queen Park', false); // le titre de l'onglet (SEO) ne change pas
         $this->get(route('vitrine.services', ['langue' => 'ar']))->assertSee('كل شيء لحفلتكم');
         $this->get(route('vitrine.services', ['langue' => 'en']))->assertSee('Tout pour votre fête'); // pas de traduction : le français

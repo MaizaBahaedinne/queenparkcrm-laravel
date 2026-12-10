@@ -9,6 +9,7 @@ return [
     'menu' => [
         'accueil' => 'Accueil', 'salles' => 'Nos salles', 'services' => 'Services', 'avis' => 'Avis', 'galerie' => 'Galerie', 'faq' => 'Questions fréquentes',
         'disponibilite' => 'Disponibilité', 'devis' => 'Demander un devis', 'espace_maries' => 'Espace mariés', 'ouvrir_menu' => 'Ouvrir le menu',
+        'artistes' => 'Artistes', 'prestations' => 'Prestations', 'apropos' => 'À propos', 'programmer' => 'Programmer mon mariage', 'troupe' => 'Troupe musicale', 'photographe' => 'Photographe', 'limousine' => 'Limousine',
     ],
 
     'accueil' => [
@@ -116,5 +117,120 @@ return [
         'service_photographe' => 'Un photographe pour garder chaque instant : packs photo et vidéo.',
         'service_limousine' => 'Arrivez comme des rois : notre limousine vous conduit le jour J.',
         'devis_texte' => 'Une question sur une salle ou un service ? Écrivez-nous, nous vous répondons rapidement.',
+    ],
+
+    'luxe' => [
+        'marquee' => ['Mariages', 'Fiançailles', 'Henné', 'Soirées', 'Réceptions', 'Dîners de gala'],
+        'decouvrir' => 'Découvrir',
+        'defiler' => 'Défiler',
+        'programmer_surtitre' => 'Nouveau',
+        'programmer_titre' => 'Imaginez votre mariage en 2 minutes',
+        'programmer_texte' => 'Répondez à quelques questions : date, salle, moments, musique, photos… Un conseiller vous rappelle avec une proposition sur mesure.',
+        'artistes_titre' => 'Les artistes qui font vibrer vos soirées',
+        'espaces' => ['interieur' => 'Salle intérieure', 'plein_air' => 'Plein air', 'mixte' => 'Intérieur & plein air'],
+    ],
+
+    'demande' => [
+        'titre' => 'Demander un devis',
+        'sous_titre' => 'Réponse rapide, sans engagement.',
+        'sujet' => 'Votre demande : :sujet',
+        'message_aide' => 'Vos envies, vos questions…',
+    ],
+
+    'artistes' => [
+        'titre' => 'Nos artistes',
+        'intro' => 'Chanteurs, DJ et animateurs : découvrez-les en photos et en vidéos, et réservez celui qui fera danser vos invités.',
+        'vide' => 'Nos artistes arrivent bientôt sur le site.',
+        'photos' => 'Photos', 'videos' => 'Vidéos',
+        'lire' => 'Lire la vidéo', 'voir_sur' => 'Voir sur :reseau',
+        'autres' => 'Nos autres artistes',
+        'devis' => 'Réserver :nom pour votre fête',
+        'decouvrir' => 'Voir son profil',
+    ],
+
+    'prestations' => [
+        'photographe' => [
+            'titre' => 'Photographe & vidéo',
+            'intro' => 'Chaque regard, chaque larme de joie, chaque éclat de rire : nous gardons pour vous les plus belles images de votre jour.',
+            'packs' => 'Nos packs',
+            'devis' => 'Réserver le photographe',
+        ],
+        'limousine' => [
+            'titre' => 'Limousine des mariés',
+            'intro' => 'Une arrivée inoubliable : notre limousine et son chauffeur vous conduisent avec élégance le jour J.',
+            'voiture' => 'Notre voiture',
+            'devis' => 'Réserver la limousine',
+            'atouts' => ['Chauffeur professionnel', 'Décoration florale', 'Trajet sur mesure'],
+        ],
+        'en_images' => 'En images',
+        'troupe_titre' => 'Troupe musicale',
+    ],
+
+    'apropos' => [
+        'titre' => 'À propos de Queen Park',
+        'intro' => 'Une maison de fête à Mornag, pensée pour que votre plus beau jour soit aussi le plus simple.',
+        'histoire' => 'Notre histoire',
+        'engagements_titre' => 'Nos engagements',
+        'engagements' => [
+            ['bi-gem', 'Tout au même endroit', 'La salle, le service, la musique, les photos et la limousine : un seul interlocuteur pour toute votre fête.'],
+            ['bi-people', 'Une équipe à vos côtés', 'Du premier rendez-vous à la dernière danse, nos équipes vous accompagnent à chaque étape.'],
+            ['bi-stars', 'Le soin du détail', 'Décoration, lumière, service à table : chaque détail est préparé pour que vos invités se sentent attendus.'],
+            ['bi-shield-check', 'La sérénité le jour J', 'Un planning clair, un responsable présent toute la soirée : vous n’avez qu’à profiter.'],
+        ],
+        'lieu' => 'Nous rendre visite',
+        'lieu_texte' => 'Venez visiter nos salles : prenez rendez-vous par téléphone ou sur WhatsApp.',
+    ],
+
+    'programmer' => [
+        'titre' => 'Programmer mon mariage chez Queen Park',
+        'intro' => 'Quelques questions pour comprendre votre projet : un conseiller vous rappelle avec une proposition sur mesure.',
+        'commencer' => 'Commencer', 'duree' => 'Environ 2 minutes · sans engagement',
+        'etape' => 'Étape :n sur :total', 'precedent' => 'Retour', 'suivant' => 'Continuer', 'passer' => 'Passer cette question',
+        'quand' => [
+            'titre' => 'Quand rêvez-vous de vous marier ?',
+            'date' => 'Une date précise', 'periode' => 'Une période', 'indecis' => 'Pas encore décidé',
+            'date_texte' => 'Vous connaissez déjà le jour', 'periode_texte' => 'Un mois, une saison', 'indecis_texte' => 'On en parle ensemble',
+            'mois' => 'Mois', 'annee' => 'Année',
+            'libre' => 'Bonne nouvelle : au moins une salle est encore libre ce jour-là.',
+            'complet' => 'Toutes nos salles sont déjà réservées ce jour-là : essayez une autre date ou choisissez une période.',
+        ],
+        'lieu' => [
+            'titre' => 'Intérieur ou plein air ?',
+            'interieur' => 'Salle intérieure', 'interieur_texte' => 'Lustres, lumière et confort en toute saison',
+            'plein_air' => 'En plein air', 'plein_air_texte' => 'Sous les étoiles, au cœur des jardins',
+            'indifferent' => 'Les deux me plaisent', 'indifferent_texte' => 'Conseillez-moi',
+            'salle' => 'Une salle vous fait déjà rêver ?', 'salle_aucune' => 'Laissez-nous vous conseiller',
+        ],
+        'moments' => [
+            'titre' => 'Quels moments voulez-vous vivre ?', 'aide' => 'Plusieurs choix possibles.',
+            'contrat' => 'Table du contrat de mariage', 'contrat_texte' => 'La signature du contrat devant vos proches',
+            'reception' => 'Réception', 'reception_texte' => 'L’accueil de vos invités',
+            'diner' => 'Dîner', 'diner_texte' => 'Un repas servi à table',
+            'soiree' => 'Soirée', 'soiree_texte' => 'La fête jusqu’au bout de la nuit',
+        ],
+        'invites' => ['titre' => 'Combien d’invités ?', 'aide' => 'Une estimation suffit.', 'unite' => 'invités'],
+        'animation' => [
+            'titre' => 'Quelle ambiance pour votre soirée ?',
+            'troupe' => 'Troupe musicale', 'troupe_texte' => 'Musiciens et chanteurs en live',
+            'artistes' => 'Artistes & DJ', 'artistes_aide' => 'Choisissez vos artistes préférés (facultatif).',
+        ],
+        'extras' => [
+            'titre' => 'Les derniers détails',
+            'photographe' => 'Photographe', 'photographe_texte' => 'Photos et vidéo de votre journée',
+            'limousine' => 'Limousine', 'limousine_texte' => 'L’arrivée des mariés',
+            'pack' => 'Pack photo souhaité', 'pack_conseil' => 'Conseillez-moi',
+        ],
+        'coordonnees' => ['titre' => 'Comment vous joindre ?', 'aide' => 'Un conseiller vous appelle pour finaliser votre devis.'],
+        'recap' => [
+            'titre' => 'Votre mariage en résumé', 'modifier' => 'Modifier', 'envoyer' => 'Envoyer mon projet',
+            'date' => 'Date', 'lieu' => 'Lieu', 'salle' => 'Salle', 'moments' => 'Moments', 'invites' => 'Invités', 'animation' => 'Ambiance', 'extras' => 'Services',
+            'aucun' => 'Rien pour l’instant', 'a_definir' => 'À définir ensemble',
+        ],
+        'merci' => [
+            'titre' => 'Votre projet est entre de bonnes mains',
+            'texte' => 'Un conseiller Queen Park vous appelle très vite au :tel pour vous proposer un devis sur mesure.',
+            'recommencer' => 'Recommencer',
+        ],
+        'erreurs' => ['quand' => 'Choisissez une date ou une période.', 'moments' => 'Choisissez au moins un moment.', 'lieu' => 'Choisissez une option.'],
     ],
 ];

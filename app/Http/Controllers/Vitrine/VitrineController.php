@@ -41,12 +41,19 @@ class VitrineController extends Controller
             'avis' => $this->site->avis(6),
             'galerie' => $this->site->galerie(8),
             'couverture' => $this->site->couverture(),
-            'chiffres' => array_filter([
-                'salles' => $salles->count() ?: null,
-                'invites' => $salles->max('capacite') ?: null,
-                'avis' => $satisfaction !== null && $nbAvis >= 5 ? $satisfaction.' %' : null,
-                'evenements' => ($n = $this->site->fetesCelebrees()) ? number_format($n, 0, ',', ' ').'+' : null,
-            ]),
+            'artistes' => $this->site->artistes()->take(8),
+            'chiffres' => $this->chiffres($salles, $satisfaction, $nbAvis),
+        ]);
+    }
+
+    /** Les chiffres montrés (accueil, à propos) : seulement ceux qui sont flatteurs et sûrs. */
+    private function chiffres($salles, ?int $satisfaction, int $nbAvis): array
+    {
+        return array_filter([
+            'salles' => $salles->count() ?: null,
+            'invites' => $salles->max('capacite') ?: null,
+            'avis' => $satisfaction !== null && $nbAvis >= 5 ? $satisfaction.' %' : null,
+            'evenements' => ($n = $this->site->fetesCelebrees()) ? number_format($n, 0, ',', ' ').'+' : null,
         ]);
     }
 
@@ -70,6 +77,46 @@ class VitrineController extends Controller
             'chanteurs' => $avecPhoto(Chanteur::orderBy('ordre')->orderBy('id')->get(), Chanteur::COLONNE_NOM),
             'artistes' => $avecPhoto(Artiste::orderBy('ordre')->orderBy('id')->get(), Artiste::COLONNE_NOM),
             'packs' => PackPhoto::orderBy('ordre')->orderBy('id')->pluck(PackPhoto::COLONNE_NOM),
+        ]);
+    }
+
+    public function artistes(): View
+    {
+        return view('vitrine.artistes', ['artistes' => $this->site->artistes()]);
+    }
+
+    public function artiste(string $langue, string $slug): View
+    {
+        $artistes = $this->site->artistes();
+        $artiste = $artistes->firstWhere('slug', $slug) ?? abort(404);
+
+        return view('vitrine.artiste', ['artiste' => $artiste, 'autres' => $artistes->where('slug', '!=', $slug)->take(4)->values()]);
+    }
+
+    public function photographe(): View
+    {
+        return view('vitrine.prestation', [
+            'page' => 'photographe',
+            'medias' => $this->site->medias('photographe'),
+            'packs' => PackPhoto::orderBy('ordre')->orderBy('id')->get(['id', PackPhoto::COLONNE_NOM, 'couleur']),
+        ]);
+    }
+
+    public function limousine(): View
+    {
+        return view('vitrine.prestation', ['page' => 'limousine', 'medias' => $this->site->medias('limousine'), 'packs' => collect()]);
+    }
+
+    public function apropos(): View
+    {
+        [$satisfaction, $nbAvis] = $this->site->satisfaction();
+        $salles = $this->site->salles();
+
+        return view('vitrine.apropos', [
+            'galerie' => $this->site->galerie(6),
+            'couverture' => $this->site->couverture(),
+            'avis' => $this->site->avis(3),
+            'chiffres' => $this->chiffres($salles, $satisfaction, $nbAvis),
         ]);
     }
 
@@ -145,10 +192,13 @@ class VitrineController extends Controller
     /** sitemap.xml : chaque page dans ses trois langues, reliées entre elles (hreflang) pour Google. */
     public function sitemap(): Response
     {
-        $pages = collect(['accueil', 'salles', 'services', 'avis', 'galerie', 'disponibilite', 'devis', ...($this->site->faq()->isNotEmpty() ? ['faq'] : [])])
+        $pages = collect(['accueil', 'salles', 'artistes', 'services', 'photographe', 'limousine', 'apropos', 'programmer', 'avis', 'galerie', 'disponibilite', 'devis', ...($this->site->faq()->isNotEmpty() ? ['faq'] : [])])
             ->map(fn ($p) => fn ($l) => route("vitrine.$p", ['langue' => $l]));
         foreach ($this->site->salles() as $s) {
             $pages->push(fn ($l) => route('vitrine.salle', ['langue' => $l, 'slug' => $s->slug]));
+        }
+        foreach ($this->site->artistes() as $a) {
+            $pages->push(fn ($l) => route('vitrine.artiste', ['langue' => $l, 'slug' => $a->slug]));
         }
         $urls = [];
         foreach ($pages as $lien) {

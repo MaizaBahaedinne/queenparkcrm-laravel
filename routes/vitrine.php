@@ -25,6 +25,12 @@ Route::group(array_filter(['domain' => $domaine, 'as' => 'vitrine.']), function 
         Route::get('/salles', [VitrineController::class, 'salles'])->name('salles');
         Route::get('/salles/{slug}', [VitrineController::class, 'salle'])->where('slug', '[a-z0-9\-]+')->name('salle');
         Route::get('/services', [VitrineController::class, 'services'])->name('services');
+        Route::get('/artistes', [VitrineController::class, 'artistes'])->name('artistes');
+        Route::get('/artistes/{slug}', [VitrineController::class, 'artiste'])->where('slug', '[a-z0-9\-]+')->name('artiste');
+        Route::get('/photographe', [VitrineController::class, 'photographe'])->name('photographe');
+        Route::get('/limousine', [VitrineController::class, 'limousine'])->name('limousine');
+        Route::get('/a-propos', [VitrineController::class, 'apropos'])->name('apropos');
+        Route::livewire('/programmer-mon-mariage', Vitrine\Programmer::class)->name('programmer');
         Route::get('/avis', [VitrineController::class, 'avis'])->name('avis');
         Route::get('/galerie', [VitrineController::class, 'galerie'])->name('galerie');
         Route::get('/faq', [VitrineController::class, 'faq'])->name('faq');

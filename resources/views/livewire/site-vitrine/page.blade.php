@@ -66,7 +66,7 @@
                             @endif
                         </div>
 
-                        <div class="grid gap-4 sm:grid-cols-[1fr_9rem_7rem]">
+                        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_9rem_12rem_7rem]">
                             <div>
                                 <label for="f-slug" class="qp-label">Adresse de la page</label>
                                 <div class="flex items-center rounded-lg"><span class="me-1 text-sm whitespace-nowrap text-gray-400">…/salles/</span><input id="f-slug" type="text" wire:model="fiche.slug" class="qp-champ" dir="ltr"></div>
@@ -76,6 +76,14 @@
                                 <label for="f-cap" class="qp-label">Capacité (invités)</label>
                                 <input id="f-cap" type="number" min="1" wire:model="fiche.capacite" class="qp-champ" placeholder="—">
                                 @error('fiche.capacite')<p class="qp-erreur">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label for="f-espace" class="qp-label">Espace</label>
+                                <select id="f-espace" wire:model="fiche.espace" class="qp-champ">
+                                    <option value="">Non précisé</option>
+                                    @foreach (Page::ESPACES as $cle => $lib)<option value="{{ $cle }}">{{ $lib }}</option>@endforeach
+                                </select>
+                                @error('fiche.espace')<p class="qp-erreur">{{ $message }}</p>@enderror
                             </div>
                             <div>
                                 <label for="f-ordre" class="qp-label">Ordre</label>
@@ -110,6 +118,21 @@
         </div>
     @elseif ($onglet === 'galerie')
         @include('livewire.site-vitrine.photos', ['galerie' => true])
+    @elseif ($onglet === 'artistes')
+        <livewire:site-vitrine.artistes :key="'vitrine-artistes'" />
+    @elseif ($onglet === 'prestations')
+        <div class="grid gap-5 xl:grid-cols-2">
+            @foreach (\App\Services\Vitrine\MediasVitrine::PAGES as $pagePrestation)
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-lg font-bold text-qp-900"><i class="bi {{ $pagePrestation === 'photographe' ? 'bi-camera-fill' : 'bi-car-front-fill' }} text-qp-500"></i> Page {{ $pagePrestation === 'photographe' ? 'Photographe' : 'Limousine' }}</h2>
+                        <a href="{{ route('vitrine.'.$pagePrestation, ['langue' => 'fr']) }}" target="_blank" rel="noopener" class="text-sm font-semibold text-qp-700 hover:underline"><i class="bi bi-box-arrow-up-right"></i> Voir la page</a>
+                    </div>
+                    <p class="text-xs text-gray-500">Le texte de présentation se modifie dans « Textes du site » ({{ $pagePrestation === 'photographe' ? 'Service : photographe' : 'Service : limousine' }}).@if ($pagePrestation === 'photographe') Les packs viennent de « Tarifs & artistes ».@endif</p>
+                    <livewire:site-vitrine.medias :cible="$pagePrestation" :key="'medias-'.$pagePrestation" />
+                </div>
+            @endforeach
+        </div>
     @elseif ($onglet === 'heros')
         <livewire:site-vitrine.heros :key="'vitrine-heros'" />
     @elseif ($onglet === 'faq')
