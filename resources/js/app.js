@@ -26,3 +26,28 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.directive('compteur', compteur);
     window.Alpine.data('choixTheme', choixTheme);
 });
+
+// Écran d'accueil de la fiche contrat : affiche des mariés dessinée par public/js/affiche-maries.js (chargé à la demande).
+window.afficheEcran = (infos, script) => ({
+    ouvert: false, pret: false, toile: null,
+    ouvrir() { this.pret = false; this.ouvert = true; },
+    charger() {
+        if (window.QPAffiche) return Promise.resolve();
+        return window.qpAfficheScript ??= new Promise((ok, ko) => {
+            const s = document.createElement('script'); s.src = script; s.onload = ok; s.onerror = ko; document.head.appendChild(s);
+        });
+    },
+    async dessiner(toile) {
+        this.toile = toile;
+        await this.charger();
+        await window.QPAffiche.rendre(toile, infos, true);
+        this.pret = true;
+    },
+    telecharger() {
+        this.toile?.toBlob((image) => {
+            const lien = document.createElement('a');
+            lien.download = infos.fichier; lien.href = URL.createObjectURL(image); lien.click();
+            setTimeout(() => URL.revokeObjectURL(lien.href), 5000);
+        }, 'image/png');
+    },
+});

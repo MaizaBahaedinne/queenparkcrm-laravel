@@ -38,6 +38,22 @@ class FicheContratTest extends TestCase
             ->assertSee('7 000,000 TND');
     }
 
+    public function test_l_ecran_d_accueil_reprend_les_maries_la_salle_et_la_date(): void
+    {
+        $salle = Salle::create(['nom' => 'Salle Soltana']);
+        $this->contrat->update(['service_id' => $salle->id, 'noms_maries' => 'amira & karim ben ali']);
+
+        $this->actingAs($this->accueil)->get(route('contrats.fiche', $this->contrat))
+            ->assertOk()->assertSee("Écran d'accueil", false)->assertSee('affiche-maries.js', false);
+
+        $affiche = Livewire::actingAs($this->accueil)->test(FicheContrat::class, ['reservation' => $this->contrat])->instance()->affiche();
+        $date = today()->addMonth();
+        $this->assertSame('سلطانة', $affiche['salle']);
+        $this->assertSame(['Amira', 'Karim Ben Ali'], $affiche['noms']);
+        $this->assertSame([$date->format('d'), $date->format('Y')], [$affiche['jour'], $affiche['annee']]);
+        $this->assertSame('Salle_Soltana_'.$date->format('d_m_Y').'.png', $affiche['fichier']);
+    }
+
     public function test_acces_selon_les_permissions(): void
     {
         $this->actingAs(Utilisateur::factory()->avecPermissions('revenu')->create())->get(route('contrats.fiche', $this->contrat))->assertOk();

@@ -41,6 +41,7 @@
             <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold {{ $statut[1] }}"><i class="bi {{ $statut[2] }}"></i> {{ $statut[0] }}</span>
                 <span class="rounded-full bg-white/10 px-3 py-1 font-semibold ring-1 ring-white/20 tabular-nums">N° {{ $c->numero ?? $c->id }}</span>
+                <button type="button" x-on:click="$dispatch('ouvrir-affiche')" class="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-3 py-1 font-semibold text-gray-900 shadow-sm transition hover:bg-[#e6c45a]" title="Affiche des mariés pour l'écran de la salle"><i class="bi bi-image"></i> Écran d'accueil</button>
                 @if ($peutModifier)
                     <button type="button" wire:click="modifierEvenement" class="{{ $boutonHero }}" title="Modifier la salle, la date, le prix…"><i class="bi bi-pencil-square"></i> Modifier</button>
                 @endif
@@ -736,4 +737,27 @@
             </div>
         </div>
     @endif
+
+    {{-- ═══ Écran d'accueil : affiche des mariés (image couchée 1920 × 1080, l'écran de la salle est vertical) ═══ --}}
+    @once
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@400;700&family=Playfair+Display:wght@600;700&display=swap">
+    @endonce
+    <div wire:ignore x-data="afficheEcran(@js($this->affiche()), @js(asset('js/affiche-maries.js').'?v='.filemtime(public_path('js/affiche-maries.js'))))"
+         x-on:ouvrir-affiche.window="ouvrir()" x-on:keydown.escape.window="ouvert = false">
+        <template x-if="ouvert">
+            <div class="fixed inset-0 z-[70] flex items-center justify-center bg-marque-950/60 p-3 backdrop-blur-sm" x-on:click.self="ouvert = false"
+                 role="dialog" aria-modal="true" aria-labelledby="titre-affiche">
+                <div class="w-full max-w-[min(92vw,140vh)] overflow-hidden rounded-2xl bg-surface shadow-2xl">
+                    <div class="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-3">
+                        <h2 id="titre-affiche" class="font-bold text-gray-900"><i class="bi bi-image text-[#d4af37]"></i> Écran d'accueil</h2>
+                        <button type="button" x-on:click="telecharger()" x-bind:disabled="! pret" class="qp-bouton ms-auto"><i class="bi bi-cloud-arrow-down-fill"></i> Télécharger l'image</button>
+                        <button type="button" x-on:click="ouvert = false" class="qp-bouton-icone" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="bg-gray-300 p-3">
+                        <canvas x-init="dessiner($el)" width="1920" height="1080" class="block h-auto w-full bg-white" aria-label="Aperçu de l'affiche"></canvas>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
 </div>

@@ -427,6 +427,39 @@ class FicheContrat extends Component
         unset($this->contrat);
     }
 
+    /**
+     * Données de l'écran d'accueil (affiche des mariés pour l'écran vertical de la salle),
+     * comme l'ancien voir_contrat.php : nom arabe de la salle, deux prénoms au plus, date.
+     *
+     * @return array{prefixe: string, salle: string, noms: list<string>, jour: string, mois: string, annee: string, logo: string, fichier: string}
+     */
+    public function affiche(): array
+    {
+        $c = $this->contrat;
+        $nomSalle = (string) ($c->salle?->nom ?? 'Queen Park');
+        $salle = $nomSalle;
+        foreach (['Farhet' => 'فرحة العمر', 'Ellila' => 'الليلة عرسي', 'Soltana' => 'سلطانة'] as $fr => $ar) {
+            if (stripos($nomSalle, $fr) !== false) {
+                $salle = $ar;
+            }
+        }
+        $texte = html_entity_decode(trim((string) ($c->noms_maries ?: $c->nom_client ?: 'Événement')), ENT_QUOTES, 'UTF-8');
+        $noms = array_values(array_filter(array_map('trim', preg_split('/\s+(?:&|w|et|و|-)\s+/iu', $texte) ?: [])));
+        $date = $c->date_reservation;
+        $mois = ['JANVIER', 'FÉVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', 'AOÛT', 'SEPTEMBRE', 'OCTOBRE', 'NOVEMBRE', 'DÉCEMBRE'];
+
+        return [
+            'prefixe' => 'فضاء',
+            'salle' => $salle,
+            'noms' => array_map(fn ($n) => mb_convert_case($n, MB_CASE_TITLE, 'UTF-8'), array_slice($noms, 0, 2)),
+            'jour' => $date?->format('d') ?? '',
+            'mois' => $date ? $mois[$date->month - 1] : '',
+            'annee' => $date?->format('Y') ?? '',
+            'logo' => asset('images/logo.png'),
+            'fichier' => str_replace([' ', "'"], '_', $nomSalle).'_'.($date?->format('d_m_Y') ?? '').'.png',
+        ];
+    }
+
     /** L'équipe a vu la préparation du mariage remplie par le couple. */
     public function preparationVue(): void
     {
