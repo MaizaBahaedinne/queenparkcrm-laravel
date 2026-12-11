@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Exceptions\RegleMetier;
 use App\Http\Controllers\Controller;
-use App\Models\CompteClient;
+use App\Models\EspaceClient;
 use App\Models\FichierMessage;
 use App\Services\Messages\EnvoiFichiers;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +23,7 @@ class FichiersController extends Controller
 {
     private function idReservation(): int
     {
-        /** @var CompteClient $compte */
+        /** @var EspaceClient $compte */
         $compte = Auth::guard('client')->user();
 
         return (int) $compte->id_reservation;

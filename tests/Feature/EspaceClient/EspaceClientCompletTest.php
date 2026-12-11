@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\EspaceClient;
 
-use App\Livewire\Client\Accueil;
 use App\Livewire\Client\Limousine;
+use App\Livewire\Client\Messagerie;
 use App\Livewire\Client\Soiree;
-use App\Models\CompteClient;
+use App\Models\EspaceClient;
 use App\Models\FichierMessage;
 use App\Models\MessageClient;
 use App\Models\Reservation;
@@ -16,10 +16,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Concerns\EspaceClientTests;
 use Tests\TestCase;
 
 class EspaceClientCompletTest extends TestCase
 {
+    use EspaceClientTests;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -27,11 +29,6 @@ class EspaceClientCompletTest extends TestCase
         parent::setUp();
         Storage::fake('messages_clients');
         Storage::fake('satisfaction');
-    }
-
-    private function compte(Reservation $r): CompteClient
-    {
-        return CompteClient::factory()->create(['id_reservation' => $r->id]);
     }
 
     private function jpeg(): string
@@ -44,7 +41,7 @@ class EspaceClientCompletTest extends TestCase
     }
 
     /** Envoie une photo en deux morceaux ; retourne le jeton. */
-    private function televerser(CompteClient $compte, string $contenu, string $nom = 'photo.jpg'): string
+    private function televerser(EspaceClient $compte, string $contenu, string $nom = 'photo.jpg'): string
     {
         $d = $this->actingAs($compte, 'client')->postJson(route('client.televerser'), ['action' => 'debut', 'nom' => $nom, 'taille' => strlen($contenu)])
             ->assertJson(['ok' => true])->json();
@@ -69,14 +66,18 @@ class EspaceClientCompletTest extends TestCase
             'options_choisies' => json_encode(['voiture' => 'Chrysler', 'destinations' => ['Maison'], 'arrivee' => ''])]);
         MessageClient::create(['id_reservation' => $c->id, 'message' => 'Bienvenue chez nous', 'auteur' => 'admin', 'lu' => true, 'date_message' => now()]);
 
-        $this->actingAs($this->compte($c), 'client')->get(route('client.accueil'))->assertOk()
+        $compte = $this->compte($c);
+        $this->actingAs($compte, 'client')->get(route('client.accueil'))->assertOk()
+            ->assertSee('Temps restant avant la fête')->assertSee(route('client.contrat', $c->id))->assertSee('1 nouveau(x)');
+        $this->get(route('client.contrat', $c->id))->assertOk()
             ->assertSee('Décoration florale')->assertDontSee('Type: x')
             ->assertSee('9 500,000 TND')->assertSee('6 000,000 TND')
             ->assertSee('avant le '.today()->addDays(10)->format('d/m/Y'))
             ->assertSee('Chrysler')->assertSee('Limousine : envoyer ma localisation au chauffeur')
-            ->assertSee('Bienvenue chez nous')->assertSee('Temps restant avant la fête')
+            ->assertSee('Temps restant avant la fête')
             ->assertSee('wa.me/21654419959')
             ->assertDontSee('Votre soirée : équipe');
+        $this->get(route('client.messagerie'))->assertOk()->assertSee('Bienvenue chez nous');
         $this->assertNotNull(MessageClient::first()->date_vu_client);
     }
 
@@ -86,7 +87,7 @@ class EspaceClientCompletTest extends TestCase
         $compte = $this->compte($c);
         $jeton = $this->televerser($compte, $this->jpeg());
 
-        Livewire::actingAs($compte, 'client')->test(Accueil::class)
+        Livewire::actingAs($compte, 'client')->test(Messagerie::class)
             ->call('ecrire', '  ', [])->assertReturned(fn ($r) => $r['ok'] === false)
             ->call('ecrire', 'Voici la déco souhaitée', [$jeton])->assertReturned(['ok' => true])
             ->assertSee('Voici la déco souhaitée');
@@ -101,7 +102,7 @@ class EspaceClientCompletTest extends TestCase
         for ($i = 1; $i < 10; $i++) {
             MessageClient::create(['id_reservation' => $c->id, 'message' => "m$i", 'auteur' => 'client', 'lu' => false, 'date_message' => now()]);
         }
-        Livewire::actingAs($compte, 'client')->test(Accueil::class)
+        Livewire::actingAs($compte, 'client')->test(Messagerie::class)
             ->call('ecrire', 'Encore un', [])->assertReturned(fn ($r) => str_contains($r['erreur'], 'limite'));
     }
 
@@ -113,8 +114,8 @@ class EspaceClientCompletTest extends TestCase
 
         // B ne peut ni finir l'envoi de A, ni l'attacher, ni le voir
         $this->actingAs($b, 'client')->postJson(route('client.televerser'), ['action' => 'fin', 'jeton' => $jeton])->assertJson(['ok' => false, 'erreur' => 'Envoi introuvable.']);
-        Livewire::actingAs($b, 'client')->test(Accueil::class)->call('ecrire', '', [$jeton])->assertReturned(fn ($r) => $r['ok'] === false);
-        Livewire::actingAs($a, 'client')->test(Accueil::class)->call('ecrire', 'ok', [$jeton]);
+        Livewire::actingAs($b, 'client')->test(Messagerie::class)->call('ecrire', '', [$jeton])->assertReturned(fn ($r) => $r['ok'] === false);
+        Livewire::actingAs($a, 'client')->test(Messagerie::class)->call('ecrire', 'ok', [$jeton]);
         $this->actingAs($b, 'client')->get(route('client.fichier', FichierMessage::sole()))->assertNotFound();
 
         // un « .jpg » qui n'est pas une image, un format refusé
@@ -138,7 +139,7 @@ class EspaceClientCompletTest extends TestCase
         Storage::disk('satisfaction')->put('ecran.jpg', $this->jpeg());
         Satisfaction::create(['id_reservation' => $c->id, 'note_salle' => 5, 'note_service' => 4, 'nom_receptionnaire' => 'Rim', 'photo_client' => 'uploads/satisfaction/ecran.jpg', 'date_ajout' => now()]);
 
-        $this->actingAs($compte, 'client')->get(route('client.accueil'))->assertSee('Votre soirée : équipe');
+        $this->actingAs($compte, 'client')->get(route('client.accueil'))->assertSee('Votre soirée du');
         $this->get(route('client.soiree'))->assertOk()->assertSee('karim')->assertSee('Pièce montée')->assertSee('Envoyer mon avis');
         $this->get(route('client.soiree.decharge'))->assertOk()->assertSee('Rim');
         $this->get(route('client.soiree.photo'))->assertOk()->assertHeader('Content-Type', 'image/jpeg');

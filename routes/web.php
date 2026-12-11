@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccueilController;
 use App\Http\Controllers\Annulations\FeuilleController;
+use App\Http\Controllers\Client\DocumentsController as DocumentsClientController;
 use App\Http\Controllers\Client\FichiersController as FichiersClientController;
 use App\Http\Controllers\JourJ\DechargeController;
 use App\Http\Controllers\Limousine\EvenementsController as EvenementsLimousine;
@@ -29,6 +30,7 @@ use App\Livewire\Revenus;
 use App\Livewire\Salaires;
 use App\Livewire\Salles;
 use App\Livewire\Satisfaction;
+use App\Livewire\Sav;
 use App\Livewire\Serveur;
 use App\Livewire\ServicesLies;
 use App\Livewire\SiteVitrine;
@@ -136,6 +138,7 @@ Route::middleware('auth:web')->group(function () {
     // Messages clients : discussions depuis l'espace client, demandes importantes du jour J, photos et vidéos
     Route::livewire('/messages', Messages\Liste::class)->middleware('can:messages')->name('messages');
     Route::livewire('/messages/{reservation}', Messages\Discussion::class)->whereNumber('reservation')->middleware('can:messages')->name('messages.discussion');
+    Route::livewire('/sav', Sav\Page::class)->middleware('can:messages')->name('sav');
     Route::get('/messages/fichiers/{fichier}', FichierMessageController::class)->whereNumber('fichier')->middleware('can:messages')->name('messages.fichier');
 
     // WhatsApp : messages préparés tout seuls (clients, prestataires, administration, fêtes), envoyés d'un clic
@@ -183,6 +186,13 @@ Route::prefix('espace-client')->name('client.')->group(function () {
 
     Route::middleware(['auth:client', 'client.mot-de-passe'])->group(function () {
         Route::livewire('/', Client\Accueil::class)->name('accueil');
+        Route::livewire('/contrats/{contrat}', Client\Contrat::class)->whereNumber('contrat')->name('contrat');
+        Route::livewire('/messagerie', Client\Messagerie::class)->name('messagerie');
+        Route::livewire('/documents', Client\Documents::class)->name('documents');
+        Route::get('/documents/{reservation}/{document}', DocumentsClientController::class)->whereNumber('reservation')->whereAlpha('document')->name('document');
+        Route::livewire('/preparation', Client\Preparation::class)->name('preparation');
+        Route::livewire('/service-apres-vente', Client\Sav::class)->name('sav');
+        Route::livewire('/avis', Client\Avis::class)->name('avis');
         Route::livewire('/mot-de-passe', Client\MotDePasse::class)->name('mot-de-passe');
         Route::livewire('/soiree', Client\Soiree::class)->name('soiree');
         Route::get('/soiree/decharge', [DechargeController::class, 'client'])->name('soiree.decharge');

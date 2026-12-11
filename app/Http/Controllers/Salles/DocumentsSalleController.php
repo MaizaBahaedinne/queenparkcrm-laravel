@@ -22,9 +22,12 @@ class DocumentsSalleController extends Controller
 
     public function __invoke(Request $request, Reservation $reservation, string $document)
     {
-        /** @var Utilisateur $u */
-        $u = $request->user();
-        abort_unless(! $u->estServeur() && ! $u->estPartenaire() && $u->peutVoirUne(['salle', 'pre_reservation', 'revenu']), 403);
+        // Espace client : le contrôleur du client a déjà vérifié que ce contrat est le sien.
+        if (! $request->attributes->get('espace_client')) {
+            /** @var Utilisateur $u */
+            $u = $request->user();
+            abort_unless(! $u->estServeur() && ! $u->estPartenaire() && $u->peutVoirUne(['salle', 'pre_reservation', 'revenu']), 403);
+        }
         abort_unless($reservation->type_service === 'salle' && in_array($document, self::DOCUMENTS, true), 404);
         // Une facture n'a de sens que pour un contrat confirmé.
         abort_if($document === 'facture' && $reservation->estPreContrat(), 404);

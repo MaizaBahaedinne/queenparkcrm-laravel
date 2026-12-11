@@ -129,7 +129,7 @@ class JourJTest extends TestCase
         Livewire::actingAs($this->equipe)->test(JourJ::class, ['contratId' => $r->id])
             ->call('ouvrir', 'compte')->call('donnerAcces')
             ->assertSet('acces.tel', fn ($t) => str_contains((string) $t, '22123456'));
-        $this->assertDatabaseHas('clients_comptes', ['id_reservation' => $r->id, 'doit_changer' => 1]);
+        $this->assertDatabaseCount('clients_espaces', 0);
     }
 
     public function test_alerte_du_jour_j(): void

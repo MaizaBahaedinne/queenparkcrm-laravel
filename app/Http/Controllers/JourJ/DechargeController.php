@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\JourJ;
 
 use App\Http\Controllers\Controller;
-use App\Models\CompteClient;
+use App\Models\EspaceClient;
 use App\Models\Reservation;
 use App\Services\EspaceServeur\EspaceServeurService;
 use App\Services\JourJ\JourJService;
@@ -28,7 +28,7 @@ class DechargeController extends Controller
     /** Couple : /espace-client/soiree/decharge */
     public function client(JourJService $jourJ)
     {
-        /** @var CompteClient $compte */
+        /** @var EspaceClient $compte */
         $compte = Auth::guard('client')->user();
         $r = Reservation::findOrFail($compte->id_reservation);
         $e = $jourJ->evaluation($r) ?? abort(404);

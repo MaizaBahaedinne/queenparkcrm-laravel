@@ -24,5 +24,8 @@
         @if ($cle === 'messages' && ($nbMessages = \App\Services\Messages\MessagesClientsService::nombreNonLus()))
             <span class="qp-badge bg-amber-400 font-semibold text-amber-950 group-data-[etroit=true]/menu:absolute group-data-[etroit=true]/menu:-top-1 group-data-[etroit=true]/menu:-right-1 group-data-[etroit=true]/menu:px-1.5" title="Messages non lus">{{ $nbMessages }}</span>
         @endif
+        @if ($cle === 'sav' && ($nbSav = \App\Services\Sav\SavService::nombreNonLus()))
+            <span class="qp-badge bg-amber-400 font-semibold text-amber-950 group-data-[etroit=true]/menu:absolute group-data-[etroit=true]/menu:-top-1 group-data-[etroit=true]/menu:-right-1 group-data-[etroit=true]/menu:px-1.5" title="Demandes à traiter">{{ $nbSav }}</span>
+        @endif
     </a>
 @endif

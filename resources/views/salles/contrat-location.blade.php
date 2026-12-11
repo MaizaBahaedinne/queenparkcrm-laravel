@@ -100,7 +100,11 @@
 <body>
 
 <div class="barre flex flex-wrap items-center justify-between gap-2">
-    <a href="{{ route('contrats.fiche', $r) }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour au contrat</a>
+    @if ($espaceClient ?? false)
+        <a href="{{ route('client.documents') }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour à mon espace</a>
+    @else
+        <a href="{{ route('contrats.fiche', $r) }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour au contrat</a>
+    @endif
     <button type="button" onclick="window.print()" class="qp-bouton"><i class="bi bi-printer"></i> Imprimer (A4 paysage)</button>
     @if ($r->estAnnulee())
         <p class="w-full rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-800"><i class="bi bi-x-octagon"></i> Ce contrat est annulé.</p>

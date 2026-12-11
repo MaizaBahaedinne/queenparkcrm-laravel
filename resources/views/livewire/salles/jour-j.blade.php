@@ -1,7 +1,8 @@
 @php
     $c = $this->contrat;
     $peutModifier = $this->peutModifier();
-    $compte = $c->compteClient;
+    $ouvert = ! $c->espace_client_ferme;
+    $connectes = $comptes->filter(fn ($n) => $n['compte']?->derniere_connexion);
 @endphp
 <div>
     @if ($affichage === 'entete')
@@ -17,7 +18,7 @@
                     <span class="text-xs font-semibold text-white">Entrées du couple</span></button>
                 <button type="button" wire:click="ouvrir('compte')" class="{{ $tuile }} bg-white/[0.07] ring-white/15 hover:bg-white/15">
                     <span class="flex items-center justify-between text-white/80"><i class="bi bi-person-lock text-lg"></i>
-                        @if ($compte)<span class="text-[0.65rem] font-semibold text-emerald-300"><i class="bi bi-check-circle-fill"></i> Actif</span>@else<span class="text-[0.65rem] text-white/55">À créer</span>@endif</span>
+                        @if (! $ouvert)<span class="text-[0.65rem] font-semibold text-red-300"><i class="bi bi-lock-fill"></i> Fermé</span>@elseif ($connectes->isNotEmpty())<span class="text-[0.65rem] font-semibold text-emerald-300"><i class="bi bi-check-circle-fill"></i> Utilisé</span>@else<span class="text-[0.65rem] text-white/55">Jamais connecté</span>@endif</span>
                     <span class="text-xs font-semibold text-white">Espace client</span></button>
             @endif
             @if ($evaluation)
@@ -82,8 +83,9 @@
                     @if ($peutModifier)<button type="button" wire:click="ouvrir('compte')" class="text-xs font-semibold text-qp-700 hover:underline">Gérer</button>@endif
                 </div>
                 <p class="mt-0.5 text-gray-600">
-                    @if (! $compte) Pas encore de compte.
-                    @else Identifiant <b>{{ $compte->identifiant }}</b> · {{ $compte->actif ? ($compte->derniere_connexion ? 'dernière connexion '.$compte->derniere_connexion->format('d/m/Y H:i') : 'jamais connecté') : 'désactivé' }}
+                    @if (! $ouvert) Fermé pour ce contrat.
+                    @elseif ($comptes->isEmpty()) Aucun numéro valide sur le contrat.
+                    @else {{ $comptes->count() }} numéro{{ $comptes->count() > 1 ? 's' : '' }} · {{ $connectes->isNotEmpty() ? 'dernière connexion '.$connectes->max(fn ($n) => $n['compte']->derniere_connexion)->format('d/m/Y H:i') : 'jamais connecté' }}
                     @endif
                 </p>
             </li>
@@ -200,34 +202,53 @@
                 @elseif ($fenetre === 'compte')
                     <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Espace client du couple</h2>
                     <div class="mt-4 space-y-4 text-sm">
+                        @if (session('succes'))
+                            <p class="rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
+                        @endif
+                        <p class="text-gray-600">Le couple se connecte sur <b>{{ \App\Services\WhatsApp\AccesEspaceClient::url() }}</b> avec un des numéros du contrat : la première fois il reçoit un code, puis il choisit son mot de passe.</p>
+                        @if (! $ouvert)
+                            <p class="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-800"><i class="bi bi-lock-fill"></i> L'espace client est fermé pour ce contrat : il n'apparaît plus dans l'espace du couple.</p>
+                        @endif
+                        @if ($comptes->isEmpty())
+                            <p class="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">Aucun numéro tunisien valide sur le contrat : ajoutez un téléphone pour que le couple puisse se connecter.</p>
+                        @else
+                            <ul class="divide-y divide-gray-100 rounded-lg border border-gray-200">
+                                @foreach ($comptes as $n)
+                                    <li wire:key="compte-{{ $n['telephone'] }}" class="flex flex-wrap items-center gap-2 px-3 py-2">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="font-mono font-semibold">{{ chunk_split($n['telephone'], 2, ' ') }} <span class="font-sans text-xs font-normal text-gray-500">({{ $n['champ'] }})</span></p>
+                                            <p class="text-xs text-gray-500">
+                                                @if (! $n['compte']) Pas encore connecté.
+                                                @elseif (! $n['compte']->aUnMotDePasse()) Recevra un code à sa prochaine connexion.
+                                                @else Mot de passe choisi · {{ $n['compte']->derniere_connexion ? 'dernière connexion le '.$n['compte']->derniere_connexion->format('d/m/Y à H:i') : 'jamais connecté' }}
+                                                @endif
+                                                @if ($n['compte']?->estBloque()) · <b class="text-red-700">bloqué 15 min (trop d'essais)</b> @endif
+                                            </p>
+                                        </div>
+                                        @if ($n['compte']?->aUnMotDePasse() || $n['compte']?->estBloque())
+                                            <button type="button" wire:click="reinitialiserMotDePasse('{{ $n['telephone'] }}')" wire:confirm="Réinitialiser le mot de passe de ce numéro ? Il recevra un code à sa prochaine connexion." class="qp-bouton-clair text-xs"><i class="bi bi-arrow-counterclockwise"></i> Réinitialiser</button>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
                         @if ($acces)
                             <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                                <p class="font-semibold text-emerald-900">Accès à donner au couple (affichés une seule fois) :</p>
-                                <p class="mt-2">Adresse : <b>{{ \App\Services\WhatsApp\AccesEspaceClient::url() }}</b></p>
-                                <p>Identifiant : <b class="font-mono">{{ $acces['identifiant'] }}</b> · Mot de passe : <b class="font-mono">{{ $acces['mdp'] }}</b></p>
                                 @if ($acces['web'])
+                                    <p class="font-semibold text-emerald-900">Message prêt pour le {{ $acces['tel'] }} :</p>
                                     <div class="mt-3 flex flex-wrap gap-2">
                                         <a href="{{ $acces['web'] }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"><i class="bi bi-whatsapp"></i> Envoyer par WhatsApp Web</a>
                                         <a href="{{ $acces['app'] }}" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 px-3 py-1.5 font-semibold text-emerald-700 hover:bg-emerald-100"><i class="bi bi-phone"></i> Application</a>
                                     </div>
                                 @else
-                                    <p class="mt-2 text-amber-800">Pas de numéro WhatsApp valide sur le contrat : donnez les accès autrement.</p>
+                                    <p class="text-amber-800">Pas de numéro WhatsApp valide sur le contrat : donnez l'adresse autrement.</p>
                                 @endif
                             </div>
                         @endif
-                        @if ($compte)
-                            <p>Identifiant : <b>{{ $compte->identifiant }}</b> · {{ $compte->actif ? 'actif' : 'désactivé' }}
-                                · {{ $compte->derniere_connexion ? 'dernière connexion le '.$compte->derniere_connexion->format('d/m/Y à H:i') : 'jamais connecté' }}</p>
-                        @else
-                            <p class="text-gray-600">Le couple n'a pas encore de compte. Il en reçoit un tout seul avec le message WhatsApp du nouveau contrat ; vous pouvez aussi le créer ici.</p>
-                        @endif
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" wire:click="donnerAcces" wire:confirm="{{ $compte ? 'Donner un nouveau mot de passe ? L\'ancien ne marchera plus.' : 'Créer le compte de l\'espace client ?' }}" class="qp-bouton">
-                                <i class="bi bi-key"></i> {{ $compte ? 'Nouveau mot de passe' : 'Créer le compte' }}</button>
-                            @if ($compte)
-                                <button type="button" wire:click="activerCompte({{ $compte->actif ? 'false' : 'true' }})" class="qp-bouton-clair {{ $compte->actif ? 'text-red-700' : '' }}">
-                                    <i class="bi {{ $compte->actif ? 'bi-lock' : 'bi-unlock' }}"></i> {{ $compte->actif ? 'Désactiver' : 'Réactiver' }}</button>
-                            @endif
+                            <button type="button" wire:click="donnerAcces" class="qp-bouton"><i class="bi bi-whatsapp"></i> Envoyer l'invitation</button>
+                            <button type="button" wire:click="activerCompte({{ $ouvert ? 'false' : 'true' }})" @if ($ouvert) wire:confirm="Fermer l'espace client pour ce contrat ? Le couple ne le verra plus." @endif class="qp-bouton-clair {{ $ouvert ? 'text-red-700' : '' }}">
+                                <i class="bi {{ $ouvert ? 'bi-lock' : 'bi-unlock' }}"></i> {{ $ouvert ? 'Fermer l\'espace' : 'Rouvrir l\'espace' }}</button>
                             <button type="button" wire:click="fermer" class="qp-bouton-clair ms-auto">Fermer</button>
                         </div>
                     </div>

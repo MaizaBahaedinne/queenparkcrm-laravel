@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\CompteClient;
+use App\Models\EspaceClient;
 use App\Models\Utilisateur;
 
 /*
@@ -35,7 +35,7 @@ return [
         ],
         'clients' => [
             'driver' => 'eloquent',
-            'model' => CompteClient::class,
+            'model' => EspaceClient::class,
         ],
     ],
 

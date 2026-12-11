@@ -3,7 +3,6 @@
 namespace App\Livewire\Salles;
 
 use App\Exceptions\RegleMetier;
-use App\Models\CompteClient;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Historique;
@@ -76,7 +75,7 @@ class JourJ extends Component
     #[Computed]
     public function contrat(): Reservation
     {
-        return Reservation::with('compteClient')->findOrFail($this->contratId);
+        return Reservation::findOrFail($this->contratId);
     }
 
     private function moi(): Utilisateur
@@ -193,36 +192,43 @@ class JourJ extends Component
         $this->prevenirFiche();
     }
 
-    /** Crée le compte de l'espace client, ou donne un nouveau mot de passe ; prépare le message WhatsApp. */
-    public function donnerAcces(AccesEspaceClient $acces, FileMessages $file, Historique $historique): void
+    /** Prépare le message WhatsApp « accès à l'espace client » (adresse + connexion avec le numéro). */
+    public function donnerAcces(FileMessages $file, Historique $historique): void
     {
         $this->exigerModification();
         $r = $this->contrat;
-        $existait = $r->compteClient !== null;
-        [$identifiant, $mdp] = $acces->creerOuReinitialiser($r);
-        $bloc = AccesEspaceClient::bloc($identifiant, $mdp);
+        $bloc = AccesEspaceClient::bloc();
         $message = $file->texte('acces_client', ['client' => Notifications::nomClient($r), 'acces' => $bloc]) ?? trim($bloc);
         $tel = Telephone::whatsappAncien(Notifications::telClient($r));
-        $historique->noter($r, $this->moi(), ($existait ? 'Nouveau mot de passe espace client' : 'Compte espace client créé')." (identifiant : $identifiant).");
-        $this->acces = ['identifiant' => $identifiant, 'mdp' => $mdp, 'tel' => $tel,
-            'web' => $tel ? FileMessages::lien($tel, $message) : null, 'app' => $tel ? FileMessages::lien($tel, $message, 'app') : null];
-        unset($this->contrat);
+        $historique->noter($r, $this->moi(), 'Invitation à l\'espace client préparée.');
+        $this->acces = ['tel' => $tel, 'web' => $tel ? FileMessages::lien($tel, $message) : null, 'app' => $tel ? FileMessages::lien($tel, $message, 'app') : null];
+    }
+
+    /** Le numéro devra repasser par un code et choisir un nouveau mot de passe. */
+    public function reinitialiserMotDePasse(string $telephone, AccesEspaceClient $acces, Historique $historique): void
+    {
+        $this->exigerModification();
+        abort_unless($acces->comptes($this->contrat)->contains('telephone', $telephone), 404);
+        if ($acces->reinitialiser($telephone)) {
+            $historique->noter($this->contrat, $this->moi(), "Espace client : mot de passe du $telephone réinitialisé.");
+            session()->now('succes', "Le $telephone recevra un code à sa prochaine connexion et choisira un nouveau mot de passe.");
+        }
     }
 
     public function activerCompte(bool $actif, Historique $historique): void
     {
         $this->exigerModification();
-        $compte = CompteClient::where('id_reservation', $this->contratId)->firstOrFail();
-        $compte->forceFill(['actif' => $actif])->save();
-        $historique->noter($this->contrat, $this->moi(), $actif ? 'Espace client réactivé.' : 'Espace client désactivé.');
+        $this->contrat->forceFill(['espace_client_ferme' => ! $actif])->save();
+        $historique->noter($this->contrat, $this->moi(), $actif ? 'Espace client réactivé.' : 'Espace client fermé pour ce contrat.');
         unset($this->contrat);
     }
 
-    public function render(JourJService $jourJ)
+    public function render(JourJService $jourJ, AccesEspaceClient $acces)
     {
         $r = $this->contrat;
 
         return view('livewire.salles.jour-j', [
+            'comptes' => $acces->comptes($r),
             'equipe' => $jourJ->equipe($r),
             'entrees' => $jourJ->entrees($r),
             'evaluation' => $jourJ->evaluation($r),

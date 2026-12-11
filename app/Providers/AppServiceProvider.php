@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Utilisateur;
+use App\Services\EspaceClient\ContratsClient;
 use App\Support\Permissions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -12,7 +13,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Contrats d'un numéro : lus une fois par requête
+        $this->app->scoped(ContratsClient::class);
     }
 
     public function boot(): void

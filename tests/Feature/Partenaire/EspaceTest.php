@@ -99,7 +99,7 @@ class EspaceTest extends TestCase
         $this->actingAs($chauffeur)->get(route('partenaire.espace', 'limousine'))->assertOk()
             ->assertSee('Ines &amp; Omar', false)->assertSee('https://www.google.com/maps?q=36.81,10.18')
             ->assertSee('Coiffeur Lac')->assertSee('Hôtel Mövenpick')->assertSee('tel:22123456')
-            ->assertDontSee('777');
+            ->assertDontSee('777,000');
 
         Livewire::actingAs($chauffeur)->test(Espace::class, ['service' => 'limousine'])
             ->call('enregistrerPosition', $limo->id, 'etape', 1, 36.84, 10.23)

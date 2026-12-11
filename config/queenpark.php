@@ -239,6 +239,7 @@ return [
         'satisfaction' => ['label' => 'Satisfaction', 'icone' => 'bi-star-fill', 'permission' => 'satisfaction', 'route' => 'satisfaction', 'ancien' => 'index.php?page=satisfaction'],
         // Communication
         'messages' => ['label' => 'Messages clients', 'icone' => 'bi-chat-heart', 'permission' => 'messages', 'route' => 'messages', 'ancien' => 'messages_clients.php'],
+        'sav' => ['label' => 'Service après-vente', 'icone' => 'bi-life-preserver', 'permission' => 'messages', 'route' => 'sav'],
         'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp', 'permission' => 'whatsapp', 'route' => 'whatsapp', 'ancien' => 'whatsapp.php'],
         'sms' => ['label' => 'SMS', 'icone' => 'bi-chat-left-text-fill', 'permission' => 'whatsapp', 'route' => 'sms', 'ancien' => 'sms.php'],
         'emails' => ['label' => 'E-mails', 'icone' => 'bi-envelope-fill', 'permission' => 'email', 'route' => 'emails'],
@@ -259,7 +260,7 @@ return [
         'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'pre_reservations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
-        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'whatsapp', 'sms', 'emails', 'site_vitrine']],
+        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'emails', 'site_vitrine']],
         'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],
         'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'connexion_whatsapp', 'connexion_sms', 'connexion_email']],
     ],

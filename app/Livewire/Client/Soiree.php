@@ -3,7 +3,7 @@
 namespace App\Livewire\Client;
 
 use App\Exceptions\RegleMetier;
-use App\Models\CompteClient;
+use App\Models\EspaceClient;
 use App\Models\Reservation;
 use App\Services\EspaceClient\EspaceClientService;
 use App\Services\JourJ\JourJService;
@@ -40,7 +40,7 @@ class Soiree extends Component
     #[Computed]
     public function contrat(): Reservation
     {
-        /** @var CompteClient $compte */
+        /** @var EspaceClient $compte */
         $compte = Auth::guard('client')->user();
 
         return Reservation::with('salle')->findOrFail($compte->id_reservation);

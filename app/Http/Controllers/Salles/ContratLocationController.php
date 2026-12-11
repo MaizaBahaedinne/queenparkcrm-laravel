@@ -17,9 +17,12 @@ class ContratLocationController extends Controller
 {
     public function __invoke(Request $request, Reservation $reservation)
     {
-        /** @var Utilisateur $u */
-        $u = $request->user();
-        abort_unless(! $u->estServeur() && ! $u->estPartenaire() && $u->peutVoirUne(['salle', 'pre_reservation', 'revenu']), 403);
+        // Espace client : le contrôleur du client a déjà vérifié que ce contrat est le sien.
+        if (! $request->attributes->get('espace_client')) {
+            /** @var Utilisateur $u */
+            $u = $request->user();
+            abort_unless(! $u->estServeur() && ! $u->estPartenaire() && $u->peutVoirUne(['salle', 'pre_reservation', 'revenu']), 403);
+        }
         abort_unless($reservation->type_service === 'salle', 404);
         $r = $reservation->load('salle');
 

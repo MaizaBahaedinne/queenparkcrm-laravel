@@ -34,9 +34,14 @@
 <body>
 
 <div class="barre mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-2 py-4">
-    <a href="{{ route('limousine.fiche', $l) }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour à la limousine</a>
+    @if ($espaceClient ?? false)
+        <a href="{{ route('client.documents') }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour à mon espace</a>
+    @else
+        <a href="{{ route('limousine.fiche', $l) }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour à la limousine</a>
+    @endif
     <div class="flex gap-2">
-        @if ($document === 'contrat')
+        @if ($espaceClient ?? false)
+        @elseif ($document === 'contrat')
             <a href="{{ route('limousine.recu', $l) }}" class="qp-bouton-clair"><i class="bi bi-receipt"></i> Reçu de paiement</a>
         @else
             <a href="{{ route('limousine.contrat', $l) }}" class="qp-bouton-clair"><i class="bi bi-file-earmark-text"></i> Contrat</a>

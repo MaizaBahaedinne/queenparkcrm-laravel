@@ -2,15 +2,14 @@
 
 namespace App\Services\WhatsApp;
 
-use App\Models\CompteClient;
+use App\Models\EspaceClient;
 use App\Models\Reservation;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use App\Services\EspaceClient\ContratsClient;
+use Illuminate\Support\Collection;
 
 /**
- * Compte de l'espace client créé avec le contrat : l'identifiant et un mot de passe provisoire partent
- * dans le message WhatsApp « nouveau contrat » ({acces}) ; le client choisit son mot de passe à la première connexion.
+ * Accès à l'espace client : le client se connecte avec un des numéros du contrat (téléphone 1, 2, 3, WhatsApp).
+ * À la première connexion il reçoit un code et choisit son mot de passe : aucun identifiant ni mot de passe à envoyer.
  */
 class AccesEspaceClient
 {
@@ -22,57 +21,39 @@ class AccesEspaceClient
         return $u !== '' ? rtrim($u, '/').'/' : route('client.connexion');
     }
 
-    /** Crée le compte, ou donne un nouveau mot de passe. Renvoie [identifiant, mot de passe en clair]. */
-    public function creerOuReinitialiser(Reservation $r): array
-    {
-        $mdp = self::genererMotDePasse();
-        $compte = CompteClient::where('id_reservation', $r->id)->first();
-        if ($compte) {
-            $compte->forceFill(['mot_de_passe' => Hash::make($mdp), 'doit_changer' => true, 'tentatives' => 0, 'bloque_jusqu' => null, 'actif' => true])->save();
-            // Un message pas encore envoyé contient l'ancien mot de passe : on y met le nouveau
-            foreach (['whatsapp_messages', 'sms_messages'] as $table) {
-                DB::table($table)->where('id_reservation', $r->id)->whereNotIn('statut', ['envoye', 'ignore'])->where('message', 'like', '%Mot de passe : %')
-                    ->get(['id', 'message'])->each(fn ($m) => DB::table($table)->where('id', $m->id)
-                    ->update(['message' => preg_replace_callback('/(Mot de passe : )[^\r\n]*/u', fn ($x) => $x[1].$mdp, $m->message)]));
-            }
-            FileMessages::masquerMotDePasse();
-
-            return [$compte->identifiant, $mdp];
-        }
-        $identifiant = $this->identifiantLibre($r);
-        CompteClient::create(['id_reservation' => $r->id, 'identifiant' => $identifiant, 'mot_de_passe' => Hash::make($mdp)]);
-
-        return [$identifiant, $mdp];
-    }
-
     /** Texte {acces} des messages. */
-    public static function bloc(string $identifiant, string $mdp): string
+    public static function bloc(): string
     {
-        return "\n🔐 Votre espace client : ".self::url()."\n👤 Identifiant : $identifiant\n🔑 Mot de passe : $mdp\n(vous choisirez un nouveau mot de passe à la première connexion)";
+        return "\n🔐 Votre espace client : ".self::url()
+            ."\n📱 Connectez-vous avec votre numéro de téléphone : un code vous sera envoyé la première fois, puis vous choisirez votre mot de passe.";
     }
 
-    /** Mot de passe facile à lire (sans 0/O ni 1/l/I). */
-    public static function genererMotDePasse(int $longueur = 8): string
+    /**
+     * Numéros du contrat qui peuvent se connecter, avec leur compte s'il existe.
+     *
+     * @return Collection<int, array{telephone: string, champ: string, compte: ?EspaceClient}>
+     */
+    public function comptes(Reservation $r): Collection
     {
-        $alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $numeros = collect(['telephone' => 'Téléphone', 'telephone2' => 'Téléphone 2', 'telephone3' => 'Téléphone 3', 'whatsapp' => 'WhatsApp'])
+            ->map(fn ($libelle, $champ) => ['telephone' => ContratsClient::normaliser($r->getAttribute($champ)), 'champ' => $libelle])
+            ->filter(fn ($n) => $n['telephone'] !== null)
+            ->groupBy('telephone')
+            ->map(fn ($g, $tel) => ['telephone' => (string) $tel, 'champ' => $g->pluck('champ')->implode(', ')]);
+        $comptes = EspaceClient::whereIn('telephone', $numeros->keys())->get()->keyBy('telephone');
 
-        return collect(range(1, $longueur))->map(fn () => $alphabet[random_int(0, strlen($alphabet) - 1)])->implode('');
+        return $numeros->values()->map(fn ($n) => $n + ['compte' => $comptes[$n['telephone']] ?? null]);
     }
 
-    /** « Ahmed & Sarra » → « ahmed.sarra », puis « ahmed.sarra2 »… s'il est déjà pris. */
-    private function identifiantLibre(Reservation $r): string
+    /** Le client devra repasser par un code et choisir un nouveau mot de passe. */
+    public function reinitialiser(string $telephone): bool
     {
-        $slug = fn (string $t) => trim(preg_replace('/\.+/', '.', preg_replace('/[^a-z0-9]+/', '.', strtolower(Str::ascii(html_entity_decode($t, ENT_QUOTES, 'UTF-8'))))), '.');
-        $base = $slug((string) $r->noms_maries);
-        if (strlen($base) < 3) {
-            $base = $slug(trim($r->prenom_client.' '.$r->nom_client));
+        $compte = EspaceClient::firstWhere('telephone', $telephone);
+        if (! $compte) {
+            return false;
         }
-        $base = substr(strlen($base) < 3 ? 'client' : $base, 0, 60);
-        $id = $base;
-        for ($i = 2; CompteClient::where('identifiant', $id)->exists(); $i++) {
-            $id = $base.$i;
-        }
+        $compte->forceFill(['mot_de_passe' => null, 'tentatives' => 0, 'bloque_jusqu' => null])->save();
 
-        return $id;
+        return true;
     }
 }

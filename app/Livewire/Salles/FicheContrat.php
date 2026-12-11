@@ -4,6 +4,7 @@ namespace App\Livewire\Salles;
 
 use App\Exceptions\RegleMetier;
 use App\Exceptions\SalleOccupee;
+use App\Models\PreparationMariage;
 use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
@@ -70,7 +71,6 @@ class FicheContrat extends Component
             'paiements' => fn ($q) => $q->orderByDesc('date_paiement')->orderByDesc('id'),
             'historique' => fn ($q) => $q->orderByDesc('date_modification')->orderByDesc('id'),
             'services' => fn ($q) => $q->orderBy('date_reservation')->orderBy('heure_debut'),
-            'compteClient',
         ])->findOrFail($this->contratId);
     }
 
@@ -427,6 +427,12 @@ class FicheContrat extends Component
         unset($this->contrat);
     }
 
+    /** L'équipe a vu la préparation du mariage remplie par le couple. */
+    public function preparationVue(): void
+    {
+        PreparationMariage::where('id_reservation', $this->contratId)->whereNull('vu_equipe_a')->update(['vu_equipe_a' => now()]);
+    }
+
     public function render(JourJService $jourJ)
     {
         $c = $this->contrat;
@@ -435,6 +441,7 @@ class FicheContrat extends Component
         return view('livewire.salles.fiche-contrat', [
             'equipe' => $jourJActif ? $jourJ->equipe($c) : collect(),
             'evaluation' => $jourJActif ? $jourJ->evaluation($c) : null,
+            'preparation' => PreparationMariage::firstWhere('id_reservation', $c->id),
         ])
             ->title(($c->estPreContrat() ? 'Pré-réservation' : 'Contrat').' n° '.($c->numero ?? $c->id));
     }

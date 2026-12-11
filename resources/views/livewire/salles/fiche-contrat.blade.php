@@ -472,6 +472,43 @@
         </section>
     </div>
 
+    {{-- ═══ Préparation du mariage remplie par le couple dans son espace client ═══ --}}
+    @if ($preparation)
+        @php
+            $prep = (array) $preparation->donnees;
+            $faits = array_intersect_key(\App\Models\PreparationMariage::CHECKLIST, array_flip((array) ($prep['checklist'] ?? [])));
+        @endphp
+        <section class="qp-carte mt-5 border-t-4 border-t-pink-400 p-5" x-data="{ ouvert: {{ $preparation->vu_equipe_a ? 'false' : 'true' }} }" aria-labelledby="titre-preparation">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="titre-preparation" class="font-semibold text-qp-900"><i class="bi bi-clipboard-heart me-1 text-pink-500"></i> Préparation du mariage
+                    <span class="text-sm font-normal text-gray-500">· mise à jour le {{ $preparation->updated_at?->format('d/m/Y à H:i') }} · checklist {{ $preparation->avancement() }} %</span>
+                    @unless ($preparation->vu_equipe_a)<span class="qp-badge ms-1 bg-pink-100 text-pink-800">Nouveau</span>@endunless
+                </h2>
+                <div class="flex gap-2">
+                    @unless ($preparation->vu_equipe_a)
+                        <button type="button" wire:click="preparationVue" class="qp-bouton-clair text-xs"><i class="bi bi-eye"></i> Marquer comme vue</button>
+                    @endunless
+                    <button type="button" x-on:click="ouvert = ! ouvert" class="qp-bouton-clair text-xs" x-bind:aria-expanded="ouvert"><span x-text="ouvert ? 'Replier' : 'Voir'"></span></button>
+                </div>
+            </div>
+            <div x-show="ouvert" x-cloak class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (\App\Models\PreparationMariage::CHAMPS as $cle => [$libelle, $type])
+                    @continue(trim((string) ($prep[$cle] ?? '')) === '')
+                    <div @class(['sm:col-span-2 lg:col-span-3' => $type === 'long'])>
+                        <p class="text-xs font-semibold text-gray-500">{{ $libelle }}</p>
+                        <p class="whitespace-pre-line text-gray-900">{{ $prep[$cle] }}</p>
+                    </div>
+                @endforeach
+                @if ($faits)
+                    <div class="sm:col-span-2 lg:col-span-3">
+                        <p class="text-xs font-semibold text-gray-500">Déjà prêt</p>
+                        <p class="text-gray-900">@foreach ($faits as $l)<span class="me-1 mb-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800"><i class="bi bi-check2"></i> {{ $l }}</span>@endforeach</p>
+                    </div>
+                @endif
+            </div>
+        </section>
+    @endif
+
     {{-- ═══ Historique des modifications (replié) ═══ --}}
     <section class="mt-5" x-data="{ ouvert: false }" aria-labelledby="titre-historique">
         <div class="mb-3 flex items-center justify-between gap-3">

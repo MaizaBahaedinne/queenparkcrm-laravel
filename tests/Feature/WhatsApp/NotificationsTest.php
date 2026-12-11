@@ -2,12 +2,10 @@
 
 namespace Tests\Feature\WhatsApp;
 
-use App\Models\CompteClient;
 use App\Models\Reservation;
 use App\Services\WhatsApp\Fetes;
 use App\Services\WhatsApp\Notifications;
 use App\Services\WhatsApp\Parametres;
-use App\Support\MotDePasse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -50,13 +48,8 @@ class NotificationsTest extends TestCase
         $this->assertSame(['contrat_nouveau', '21622123456', 'en_attente', "client:{$r->id}"], [$m->type, $m->telephone, $m->statut, $m->source]);
         $this->assertStringContainsString('Bonjour Sami Ben Ali', $m->message);
         $this->assertStringContainsString('Total : 9 000,000 TND | Avance : 2 000,000 TND | Reste : 7 000,000 TND', $m->message);
-        $this->assertStringContainsString('Identifiant : sami.rim', $m->message);
-
-        // Le compte de l'espace client est créé avec le mot de passe du message
-        preg_match('/Mot de passe : (\S+)/u', $m->message, $mdp);
-        $compte = CompteClient::where('id_reservation', $r->id)->sole();
-        $this->assertTrue($compte->doit_changer);
-        $this->assertTrue(MotDePasse::verifier($mdp[1], $compte->mot_de_passe));
+        $this->assertStringContainsString('Connectez-vous avec votre numéro de téléphone', $m->message);
+        $this->assertDatabaseCount('clients_espaces', 0);
 
         $a = $this->message("admin_contrat:{$r->id}:$admin");
         $this->assertSame('21698000111', $a->telephone);

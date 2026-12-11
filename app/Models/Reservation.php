@@ -24,6 +24,7 @@ class Reservation extends Model
     {
         return [
             'date_reservation' => 'date',
+            'espace_client_ferme' => 'boolean',
             'date_delivrance' => 'date',
             'date_limite' => 'date',
             'date_creation' => 'datetime',

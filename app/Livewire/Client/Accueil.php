@@ -2,71 +2,61 @@
 
 namespace App\Livewire\Client;
 
-use App\Exceptions\RegleMetier;
-use App\Models\CompteClient;
+use App\Livewire\Client\Concerns\ContratOuvert;
+use App\Models\MessageClient;
+use App\Models\Reservation;
 use App\Services\EspaceClient\EspaceClientService;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Accueil de l'espace client (ancien espace_client/index.php) : toujours SON contrat.
- * Compte à rebours, lignes du contrat, paiements, discussion avec Queen Park (texte, photos, vidéos), contact.
+ * Accueil de l'espace client : tous les contrats du numéro (par salle, par service) et les modules
+ * (messagerie, documents & paiements, préparer mon mariage, service après-vente, avis, votre soirée).
  */
 #[Layout('layouts::client')]
-#[Title('Mon contrat')]
+#[Title('Mon espace')]
 class Accueil extends Component
 {
-    private function idContrat(): int
-    {
-        /** @var CompteClient $compte */
-        $compte = Auth::guard('client')->user();
-
-        return (int) $compte->id_reservation;
-    }
+    use ContratOuvert;
 
     /** @return array<string, mixed> */
     #[Computed]
-    public function donnees(): array
+    public function resume(): array
     {
-        return app(EspaceClientService::class)->contrat($this->idContrat());
+        $contrats = $this->mesContrats();
+        $ids = $contrats->pluck('id');
+        $tous = $ids->merge($contrats->flatMap(fn (Reservation $r) => $r->services->pluck('id')));
+        $actifs = $contrats->reject(fn (Reservation $r) => $r->estAnnulee());
+        $prochain = $actifs->filter(fn (Reservation $r) => $r->date_reservation->gte(today()))->sortBy('date_reservation')->first();
+
+        $reste = $actifs->sum(function (Reservation $r) {
+            return max(0, (float) $r->reste) + $r->services->reject(fn ($s) => $s->estAnnulee())->sum(fn ($s) => max(0, (float) $s->reste));
+        });
+
+        return [
+            'salles' => $contrats->where('type_service', 'salle')->values(),
+            'services' => $contrats->where('type_service', '!=', 'salle')->values(),
+            'prochain' => $prochain,
+            'debut' => $prochain ? EspaceClientService::debutFete($prochain) : null,
+            'messagesNonLus' => MessageClient::whereIn('id_reservation', $ids)->where('auteur', 'admin')->whereNull('date_vu_client')->count(),
+            'savOuvertes' => DB::table('sav_demandes')->whereIn('id_reservation', $tous)->whereIn('statut', ['ouverte', 'en_cours'])->count(),
+            'savReponses' => DB::table('sav_demandes')->whereIn('id_reservation', $tous)->where('lu_client', false)->count(),
+            'reste' => round($reste, 3),
+            'avisAttendus' => $actifs->filter(fn (Reservation $r) => $r->type_service === 'salle' && EspaceClientService::soireeFinie($r))
+                ->reject(fn (Reservation $r) => DB::table('clients_avis')->where('id_reservation', $r->id)->exists())->count(),
+            'soirees' => $actifs->filter(fn (Reservation $r) => EspaceClientService::jourJOuvert($r) && $r->date_reservation->gte(today()->subDays(2)))->values(),
+            'aPreparer' => $actifs->contains(fn (Reservation $r) => $r->type_service === 'salle' && $r->date_reservation->gte(today())),
+        ];
     }
 
-    #[Computed]
-    public function discussion(): Collection
+    public function ouvrirSoiree(int $id)
     {
-        return app(EspaceClientService::class)->discussion($this->idContrat());
-    }
+        abort_unless($this->compte()->ouvrirContrat($id), 404);
 
-    /** Limousines à venir du contrat : le couple peut donner sa localisation. */
-    #[Computed]
-    public function limousines(): Collection
-    {
-        $d = $this->donnees;
-        $lignes = $d['annule'] ? $d['services'] : $d['services']->concat([$d['contrat']]);
-
-        return $lignes->filter(fn ($l) => $l->type_service === 'limousine' && $l->date_reservation->gte(today()) && ! $l->estAnnulee())->values();
-    }
-
-    /**
-     * Appelé par le formulaire après l'envoi des fichiers.
-     *
-     * @param  list<string>  $jetons
-     * @return array{ok: bool, erreur?: string}
-     */
-    public function ecrire(string $texte, array $jetons = []): array
-    {
-        try {
-            app(EspaceClientService::class)->ecrire($this->idContrat(), $texte, array_values(array_filter(array_map('strval', $jetons))));
-        } catch (RegleMetier $e) {
-            return ['ok' => false, 'erreur' => $e->getMessage()];
-        }
-        unset($this->discussion);
-
-        return ['ok' => true];
+        return $this->redirectRoute('client.soiree', navigate: true);
     }
 
     public function render()

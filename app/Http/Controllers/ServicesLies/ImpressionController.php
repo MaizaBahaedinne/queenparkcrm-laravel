@@ -50,8 +50,11 @@ class ImpressionController extends Controller
     private function donnees(Request $request, Reservation $reservation): array
     {
         abort_unless(in_array($reservation->type_service, ServiceLieService::TYPES, true), 404);
-        $u = $request->user();
-        abort_unless(! $u->estPartenaire() && $u->peutVoirUne([$reservation->type_service, 'salle', 'annulation', 'revenu']), 403);
+        // Espace client : le contrôleur du client a déjà vérifié que ce contrat est le sien.
+        if (! $request->attributes->get('espace_client')) {
+            $u = $request->user();
+            abort_unless(! $u->estPartenaire() && $u->peutVoirUne([$reservation->type_service, 'salle', 'annulation', 'revenu']), 403);
+        }
 
         $s = $reservation->load('contratSalle.salle');
         $parent = $s->contratSalle;

@@ -40,9 +40,13 @@
 <body>
 
 <div class="barre mx-auto flex max-w-[210mm] flex-wrap items-center justify-between gap-2 py-4">
-    <a href="{{ route('contrats.fiche', $r) }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour au contrat</a>
+    @if ($espaceClient ?? false)
+        <a href="{{ route('client.documents') }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour à mon espace</a>
+    @else
+        <a href="{{ route('contrats.fiche', $r) }}" class="qp-bouton-clair"><i class="bi bi-arrow-left"></i> Retour au contrat</a>
+    @endif
     <div class="flex flex-wrap gap-2">
-        @foreach ($noms as $doc => $nom)
+        @foreach (($espaceClient ?? false) ? [] : $noms as $doc => $nom)
             @continue($doc === $document || ($doc === 'facture' && $r->estPreContrat()))
             <a href="{{ route('contrats.document', [$r, $doc]) }}" class="qp-bouton-clair">{{ $nom }}</a>
         @endforeach

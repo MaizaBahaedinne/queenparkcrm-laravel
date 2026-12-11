@@ -1,4 +1,6 @@
-@php($compte = auth('client')->user())
+@php
+    $compte = auth('client')->user();
+@endphp
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -22,19 +24,39 @@
             </div>
             @include('layouts.partials.choix-theme', ['classeBouton' => 'inline-flex size-10 items-center justify-center rounded-lg text-lg text-marque-100 transition hover:bg-white/10'])
             @if ($compte)
-                @unless ($compte->doit_changer)
-                    <a href="{{ route('client.mot-de-passe') }}" wire:navigate class="hidden rounded-lg px-3 py-2 text-sm text-marque-100 hover:bg-white/10 sm:inline-flex">
-                        <i class="bi bi-key me-1.5"></i> Mot de passe
-                    </a>
-                @endunless
+                <span class="hidden text-sm text-marque-200 md:inline"><i class="bi bi-phone"></i> {{ $compte->telephoneLisible() }}</span>
                 <form method="POST" action="{{ route('client.deconnexion') }}">
                     @csrf
-                    <button type="submit" class="rounded-lg px-3 py-2 text-sm text-marque-100 hover:bg-white/10">
-                        <i class="bi bi-box-arrow-right me-1.5"></i> Déconnexion
+                    <button type="submit" class="rounded-lg px-3 py-2 text-sm text-marque-100 hover:bg-white/10" aria-label="Déconnexion">
+                        <i class="bi bi-box-arrow-right sm:me-1.5"></i> <span class="hidden sm:inline">Déconnexion</span>
                     </button>
                 </form>
             @endif
         </div>
+        @if ($compte)
+            @php
+                $liens = [
+                    'client.accueil' => ['Accueil', 'bi-house-heart'],
+                    'client.messagerie' => ['Messagerie', 'bi-chat-heart'],
+                    'client.documents' => ['Documents', 'bi-file-earmark-text'],
+                    'client.preparation' => ['Préparation', 'bi-clipboard-heart'],
+                    'client.sav' => ['Après-vente', 'bi-life-preserver'],
+                    'client.avis' => ['Avis', 'bi-star'],
+                    'client.mot-de-passe' => ['Mot de passe', 'bi-key'],
+                ];
+            @endphp
+            <nav class="border-t border-white/10" aria-label="Espace client">
+                <ul class="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-2 py-1.5 text-sm [scrollbar-width:none]">
+                    @foreach ($liens as $route => [$libelle, $icone])
+                        @php $actif = request()->routeIs($route) || ($route === 'client.accueil' && request()->routeIs('client.contrat')); @endphp
+                        <li class="shrink-0">
+                            <a href="{{ route($route) }}" wire:navigate @class(['flex items-center gap-1.5 rounded-lg px-3 py-1.5 whitespace-nowrap transition', 'bg-white font-semibold text-qp-800' => $actif, 'text-marque-100 hover:bg-white/10' => ! $actif])
+                               @if ($actif) aria-current="page" @endif><i class="bi {{ $icone }}"></i> {{ $libelle }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
+        @endif
     </header>
     <main class="mx-auto max-w-4xl px-4 py-8">
         {{ $slot }}

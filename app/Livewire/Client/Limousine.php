@@ -3,7 +3,7 @@
 namespace App\Livewire\Client;
 
 use App\Exceptions\RegleMetier;
-use App\Models\CompteClient;
+use App\Models\EspaceClient;
 use App\Models\Reservation;
 use App\Services\EspaceClient\EspaceClientService;
 use App\Support\TrajetLimousine;
@@ -30,7 +30,7 @@ class Limousine extends Component
 
     private function idContrat(): int
     {
-        /** @var CompteClient $compte */
+        /** @var EspaceClient $compte */
         $compte = Auth::guard('client')->user();
 
         return (int) $compte->id_reservation;
