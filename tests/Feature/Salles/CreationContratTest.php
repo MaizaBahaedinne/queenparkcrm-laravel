@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -189,6 +190,14 @@ class CreationContratTest extends TestCase
 
         Livewire::actingAs($this->accueil)->test(NouveauContrat::class)
             ->set('cin', '09876543')
+            ->assertSet('nom_client', '')
+            ->assertSet('clientTrouve.nom_client', 'Gharbi')
+            ->assertSee('Client déjà connu')
+            ->assertSee('confirmerClient')
+            ->assertSee('98 765 432 (La mariée)')
+            ->call('confirmerClient')
+            ->assertSet('clientTrouve', null)
+            ->assertSet('messageCin', 'Client déjà connu : ses informations ont été remplies.')
             ->assertSet('nom_client', 'Gharbi')
             ->assertSet('prenom_client', 'Amel')
             ->assertSet('wilaya', 'Nabeul')
@@ -196,6 +205,32 @@ class CreationContratTest extends TestCase
             ->assertSet('telephones.1.nom', 'La mariée');
 
         $this->assertDatabaseHas('cin_recherches', ['id_utilisateur' => $this->accueil->id, 'cin' => '09876543', 'trouve' => 1]);
+    }
+
+    public function test_si_ce_n_est_pas_le_client_rien_n_est_rempli(): void
+    {
+        Reservation::factory()->create(['cin' => '09876543', 'nom_client' => 'Gharbi', 'prenom_client' => 'Amel']);
+
+        $composant = Livewire::actingAs($this->accueil)->test(NouveauContrat::class)
+            ->set('cin', '09876543')
+            ->assertSet('clientTrouve.prenom_client', 'Amel')
+            ->call('refuserClient')
+            ->assertSet('clientTrouve', null)
+            ->assertSet('nom_client', '')
+            ->assertSet('messageCin', null)
+            ->assertDontSee('Client déjà connu');
+
+        // La même CIN n'est pas cherchée une deuxième fois (sortie du champ après la saisie).
+        $composant->set('cin', '09876543')->assertSet('clientTrouve', null);
+        $this->assertSame(1, DB::table('cin_recherches')->count());
+    }
+
+    public function test_une_cin_inconnue_n_ouvre_pas_de_fenetre(): void
+    {
+        Livewire::actingAs($this->accueil)->test(NouveauContrat::class)
+            ->set('cin', '12345678')
+            ->assertSet('clientTrouve', null)
+            ->assertDontSee('Client déjà connu');
     }
 
     public function test_la_recherche_par_cin_est_limitee(): void

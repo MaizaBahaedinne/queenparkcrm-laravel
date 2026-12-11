@@ -179,7 +179,7 @@
 
     {{-- ═══ Ajouter un service ═══ --}}
     @unless ($annule)
-        @php $types = ['limousine' => 'Limousine', 'troupe' => 'Troupe', 'prestation' => 'Artiste / DJ', 'photographe' => 'Photographe']; @endphp
+        @php $types = ['limousine' => 'Limousine', 'troupe' => 'Troupe', 'prestation' => 'Artiste prestation', 'photographe' => 'Photographe']; @endphp
         <div class="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-trait bg-surface px-4 py-3 shadow-sm">
             <span class="me-2 text-sm font-semibold text-gray-500">Ajouter un service</span>
             @foreach ($types as $type => $libelle)
@@ -219,7 +219,7 @@
                                 $nomService = match ($s->type_service) {
                                     'limousine' => TrajetLimousine::depuis($s)->voiture,
                                     'troupe' => $o['nom_troupe'] ?? 'Troupe',
-                                    'prestation' => 'Artiste / DJ',
+                                    'prestation' => 'Artiste prestation',
                                     'photographe' => 'Photographe',
                                     default => $s->libelleService(),
                                 };

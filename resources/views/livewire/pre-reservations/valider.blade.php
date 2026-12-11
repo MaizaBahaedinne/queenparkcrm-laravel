@@ -171,4 +171,6 @@
             </div>
         </div>
     @endif
+
+    @include('livewire.partials.popup-client-cin')
 </div>

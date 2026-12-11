@@ -221,6 +221,20 @@ class ServicesLiesTest extends TestCase
         $this->assertSame('Nouveau', $s->fresh()->nom_client);
     }
 
+    public function test_cin_connue_dans_un_service_sans_salle_demande_confirmation(): void
+    {
+        Reservation::factory()->create(['cin' => '07654321', 'nom_client' => 'Mejri', 'prenom_client' => 'Hana', 'adresse' => 'Rue de Carthage']);
+
+        $this->nouveau('troupe')
+            ->set('cin', '07654321')
+            ->assertSet('nom_client', '')
+            ->assertSee('Client déjà connu')
+            ->call('confirmerClient')
+            ->assertSet('nom_client', 'Mejri')
+            ->assertSet('prenom_client', 'Hana')
+            ->assertSet('adresse', 'Rue de Carthage');
+    }
+
     public function test_partenaire_voit_son_planning_sans_montants(): void
     {
         $troupe = Utilisateur::factory()->avecPermissions('troupe')->create();
@@ -229,7 +243,7 @@ class ServicesLiesTest extends TestCase
             'options_choisies' => json_encode(['musiciens' => '7', 'chanteurs' => ['Zahra Lahmedi', 'Adel Ben Ali']]),
         ]);
 
-        $this->actingAs($troupe)->get(route('accueil'))->assertRedirect(route('troupe'));
+        $this->actingAs($troupe)->get(route('accueil'))->assertRedirect(route('partenaire.espace', 'troupe'));
         Livewire::actingAs($troupe)->withQueryParams(['vue' => 'avenir'])->test(Planning::class, ['type' => 'troupe'])
             ->assertSee('7 musiciens')->assertDontSee('Reste')->assertDontSee('Nouvelle réservation');
         $this->actingAs($troupe)->get(route('services.fiche', $s))->assertForbidden();

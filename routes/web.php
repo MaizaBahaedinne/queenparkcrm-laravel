@@ -22,6 +22,7 @@ use App\Livewire\Emails;
 use App\Livewire\Equipe;
 use App\Livewire\Limousine;
 use App\Livewire\Messages;
+use App\Livewire\Partenaire;
 use App\Livewire\Personnel;
 use App\Livewire\PreReservations;
 use App\Livewire\Revenus;
@@ -36,6 +37,7 @@ use App\Livewire\Statistiques;
 use App\Livewire\Tarifs;
 use App\Livewire\WhatsApp;
 use App\Services\ServicesLies\ServiceLieService;
+use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -143,6 +145,9 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/sms/connexion', Sms\Connexion::class)->middleware('can:connexions')->name('sms.connexion');
     Route::livewire('/emails', Emails\Page::class)->middleware('can:email')->name('emails');
     Route::livewire('/emails/connexion', Emails\Connexion::class)->middleware('can:connexions')->name('emails.connexion');
+
+    // Espace des partenaires (troupe, chauffeur de la limousine, photographe, artiste) : leur planning, comme l'ancienne application
+    Route::livewire('/espace/{service}', Partenaire\Espace::class)->whereIn('service', Permissions::SERVICES_PARTENAIRES)->name('partenaire.espace');
 
     // Espace des serveurs (comptes « serveur ») : leurs soirées, entrées / sorties, évaluation & décharge
     Route::prefix('serveur')->name('serveur.')->group(function () {

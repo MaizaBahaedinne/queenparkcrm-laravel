@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 /**
  * Page d'accueil du personnel : chacun est envoyé vers son écran.
  *  - serveur              → ses soirées (espace serveur)
- *  - compte partenaire    → le planning de son service
+ *  - compte partenaire    → l'espace partenaire de son service
  *  - permission dashboard → tableau de bord
  *  - sinon                → le premier module autorisé, ou « aucun accès »
  */
@@ -26,10 +26,10 @@ class AccueilController extends Controller
             return redirect()->route('serveur.accueil');
         }
         if ($utilisateur->estPartenaire()) {
-            // Son planning (limousine, troupe, artiste ou photographe), migré dans la nouvelle version.
+            // Son espace (limousine, troupe, artiste ou photographe) : le même écran que l'ancienne application.
             foreach (Permissions::SERVICES_PARTENAIRES as $service) {
                 if ($utilisateur->peutVoir($service)) {
-                    return redirect()->route($service);
+                    return redirect()->route('partenaire.espace', $service);
                 }
             }
 

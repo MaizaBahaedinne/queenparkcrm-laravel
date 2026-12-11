@@ -2,9 +2,8 @@
 
 namespace App\Livewire\Salles\Concerns;
 
-use App\Exceptions\RegleMetier;
+use App\Livewire\Concerns\ConfirmeClientParCin;
 use App\Models\Utilisateur;
-use App\Services\Clients\RechercheCin;
 use App\Support\Telephone;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -16,6 +15,8 @@ use InvalidArgumentException;
  */
 trait ChampsContratSalle
 {
+    use ConfirmeClientParCin;
+
     // Événement
     public string $type_evenement = '';
 
@@ -55,42 +56,20 @@ trait ChampsContratSalle
 
     public string $avance = '0';
 
-    public ?string $messageCin = null;
-
     abstract public function estPreContrat(): bool;
 
-    /** CIN tapée : si le client est déjà connu, ses informations sont remplies (recherche limitée, QA R05). */
+    /** CIN tapée : si le client est déjà connu, une fenêtre demande si c'est lui (recherche limitée, QA R05). */
     public function updatedCin(): void
     {
-        $this->messageCin = null;
-        $this->resetErrorBag('cin');
-        if ($this->estPreContrat() || trim($this->cin) === '') {
+        if ($this->estPreContrat()) {
             return;
         }
+        $this->chercherClientParCin();
+    }
 
-        try {
-            $client = app(RechercheCin::class)->chercher($this->utilisateur(), $this->cin, request()->ip());
-        } catch (RegleMetier $e) {
-            $this->addError('cin', $e->getMessage());
-
-            return;
-        }
-        if (! $client) {
-            return;
-        }
-
-        foreach (['date_delivrance', 'nom_client', 'prenom_client', 'adresse', 'wilaya'] as $champ) {
-            if (filled($client[$champ] ?? null)) {
-                $this->{$champ} = (string) $client[$champ];
-            }
-        }
-        foreach ([1 => 'telephone', 2 => 'telephone2', 3 => 'telephone3'] as $i => $champ) {
-            if (filled($client[$champ] ?? null)) {
-                [$numero, $nom] = Telephone::decouper($client[$champ]);
-                $this->telephones[$i] = ['numero' => $numero, 'nom' => $nom];
-            }
-        }
-        $this->messageCin = 'Client déjà connu : ses informations ont été remplies.';
+    protected function chercheurCin(): ?Utilisateur
+    {
+        return $this->utilisateur();
     }
 
     /**

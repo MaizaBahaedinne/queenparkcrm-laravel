@@ -53,6 +53,9 @@ class RechercheCin
                 'telephone' => $dernier->telephone, 'telephone2' => $dernier->telephone2, 'telephone3' => $dernier->telephone3,
                 'adresse' => $dernier->adresse, 'wilaya' => $dernier->wilaya,
             ], array_filter($trouve ?? [], fn ($v) => $v !== null));
+            // Pour reconnaître le client dans la fenêtre de confirmation.
+            $trouve['contrats'] = Reservation::where('cin', $cin)->count();
+            $trouve['dernier_evenement'] = $dernier->date_reservation?->toDateString();
         }
 
         DB::table('cin_recherches')->insert([

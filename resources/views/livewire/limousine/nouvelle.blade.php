@@ -100,4 +100,6 @@
     </form>
 
     @include('livewire.limousine.partials.carte')
+
+    @include('livewire.partials.popup-client-cin')
 </div>

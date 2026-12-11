@@ -61,7 +61,7 @@ class PermissionsTest extends TestCase
         $u = Utilisateur::factory()->avecPermissions('troupe')->create();
 
         $this->assertTrue($u->estPartenaire());
-        $this->actingAs($u)->get(route('accueil'))->assertRedirect(route('troupe'));
+        $this->actingAs($u)->get(route('accueil'))->assertRedirect(route('partenaire.espace', 'troupe'));
         $this->actingAs($u)->get(route('troupe'))->assertOk();
     }
 

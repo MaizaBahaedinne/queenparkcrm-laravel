@@ -74,4 +74,6 @@
             </button>
         </div>
     </form>
+
+    @include('livewire.partials.popup-client-cin')
 </div>

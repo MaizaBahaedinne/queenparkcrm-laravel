@@ -7,7 +7,7 @@
     </div>
     <div>
         <label for="cin" class="qp-label">CIN</label>
-        <input wire:model.blur="cin" id="cin" maxlength="20" class="qp-champ" placeholder="Tapez puis passez au champ suivant">
+        <input wire:model.blur="cin" id="cin" maxlength="20" x-on:input="if (/^\d{8}$/.test($el.value.trim())) $wire.set('cin', $el.value.trim())" inputmode="text" autocomplete="off" class="qp-champ" placeholder="8 chiffres : recherche automatique">
         <p wire:loading wire:target="cin" class="mt-1 text-xs text-gray-500">Recherche…</p>
         @if ($messageCin)<p class="mt-1 text-xs font-semibold text-emerald-700"><i class="bi bi-check-circle"></i> {{ $messageCin }}</p>@endif
         @error('cin') <p class="qp-erreur">{{ $message }}</p> @enderror

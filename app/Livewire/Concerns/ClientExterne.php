@@ -2,8 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
-use App\Exceptions\RegleMetier;
-use App\Services\Clients\RechercheCin;
+use App\Models\Utilisateur;
 use App\Support\Telephone;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -15,6 +14,8 @@ use InvalidArgumentException;
  */
 trait ClientExterne
 {
+    use ConfirmeClientParCin;
+
     public string $noms_maries = '';
 
     public string $cin = '';
@@ -34,38 +35,17 @@ trait ClientExterne
 
     public string $whatsapp_numero = '';
 
-    public ?string $messageCin = null;
-
-    /** CIN tapée : si le client est déjà connu, ses informations sont remplies. */
+    /** CIN tapée : si le client est déjà connu, une fenêtre demande si c'est lui. */
     public function updatedCin(): void
     {
-        $this->messageCin = null;
-        $this->resetErrorBag('cin');
-        if (trim($this->cin) === '') {
-            return;
-        }
-        try {
-            $client = app(RechercheCin::class)->chercher(Auth::user(), $this->cin, request()->ip());
-        } catch (RegleMetier $e) {
-            $this->addError('cin', $e->getMessage());
+        $this->chercherClientParCin();
+    }
 
-            return;
-        }
-        if (! $client) {
-            return;
-        }
-        foreach (['date_delivrance', 'nom_client', 'prenom_client', 'adresse'] as $champ) {
-            if (filled($client[$champ] ?? null)) {
-                $this->{$champ} = (string) $client[$champ];
-            }
-        }
-        foreach ([1 => 'telephone', 2 => 'telephone2', 3 => 'telephone3'] as $i => $champ) {
-            if (filled($client[$champ] ?? null)) {
-                [$numero, $nom] = Telephone::decouper($client[$champ]);
-                $this->telephones[$i] = ['numero' => $numero, 'nom' => $nom];
-            }
-        }
-        $this->messageCin = 'Client déjà connu : ses informations ont été remplies.';
+    protected function chercheurCin(): ?Utilisateur
+    {
+        $par = Auth::user();
+
+        return $par instanceof Utilisateur ? $par : null;
     }
 
     /** @return array<string, mixed> */
