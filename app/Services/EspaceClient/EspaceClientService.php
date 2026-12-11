@@ -52,6 +52,29 @@ class EspaceClientService
         ];
     }
 
+    /**
+     * Fiche d'UN contrat (salle ou service, même lié) : chaque contrat est affiché à part, avec ses propres paiements.
+     * parent = contrat de salle d'un service lié ; lies = services liés d'un contrat de salle.
+     */
+    public function fiche(int $id): array
+    {
+        $r = Reservation::with('salle')->findOrFail($id);
+        $parent = $r->id_contrat_salle ? Reservation::with('salle')->find($r->id_contrat_salle) : null;
+        $lies = $r->id_contrat_salle ? collect() : Reservation::where('id_contrat_salle', $r->id)
+            ->orderByRaw("FIELD(type_service, 'troupe', 'prestation', 'photographe', 'limousine')")->orderBy('id')->get();
+        $paiements = DB::table('paiements')->where('id_reservation', $r->id)->orderBy('date_paiement')->orderBy('id')->get(['montant', 'type_service', 'date_paiement']);
+        $annule = $r->estAnnulee();
+        $total = $annule ? 0.0 : round((float) $r->prix_total, 3);
+        $paye = round((float) $r->avance, 3);
+        $base = $parent ?? $r;
+
+        return [
+            'contrat' => $r, 'parent' => $parent, 'lies' => $lies, 'paiements' => $paiements, 'annule' => $annule,
+            'total' => $total, 'paye' => $paye, 'reste' => $annule ? 0.0 : max(0, round($total - $paye, 3)),
+            'date_limite' => $base->estPreContrat() && $base->date_limite ? Carbon::parse($base->date_limite) : $base->date_reservation->copy()->subDays(30),
+        ];
+    }
+
     /** « Votre soirée » : contrat de salle officiel, à partir du jour de l'événement (00:00), consultable ensuite. */
     public static function jourJOuvert(Reservation $c): bool
     {

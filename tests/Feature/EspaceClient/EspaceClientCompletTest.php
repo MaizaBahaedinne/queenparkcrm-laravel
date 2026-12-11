@@ -62,21 +62,28 @@ class EspaceClientCompletTest extends TestCase
     public function test_accueil_complet(): void
     {
         $c = Reservation::factory()->le(today()->addDays(40)->toDateString())->create(['prix_total' => 9000, 'avance' => 3000, 'reste' => 6000, 'options_choisies' => 'Décoration florale, Type: x']);
-        Reservation::factory()->service('limousine', $c)->le(today()->addDays(40)->toDateString())->create(['prix_total' => 500, 'avance' => 500, 'reste' => 0,
+        $limo = Reservation::factory()->service('limousine', $c)->le(today()->addDays(40)->toDateString())->create(['prix_total' => 500, 'avance' => 500, 'reste' => 0,
             'options_choisies' => json_encode(['voiture' => 'Chrysler', 'destinations' => ['Maison'], 'arrivee' => ''])]);
         MessageClient::create(['id_reservation' => $c->id, 'message' => 'Bienvenue chez nous', 'auteur' => 'admin', 'lu' => true, 'date_message' => now()]);
 
         $compte = $this->compte($c);
+        // Chaque contrat à part sur l'accueil, même le service lié au contrat de salle
         $this->actingAs($compte, 'client')->get(route('client.accueil'))->assertOk()
-            ->assertSee('Temps restant avant la fête')->assertSee(route('client.contrat', $c->id))->assertSee('1 nouveau(x)');
+            ->assertSee('Temps restant avant la fête')->assertSee(route('client.contrat', $c->id))->assertSee(route('client.contrat', $limo->id))
+            ->assertSee('Lié au contrat Salle N°')->assertSee('1 nouveau(x)');
+        // Le contrat de salle : ses détails et ses propres paiements ; le service lié n'y est qu'en lien
         $this->get(route('client.contrat', $c->id))->assertOk()
             ->assertSee('Décoration florale')->assertDontSee('Type: x')
-            ->assertSee('9 500,000 TND')->assertSee('6 000,000 TND')
+            ->assertSee('9 000,000 TND')->assertSee('6 000,000 TND')->assertDontSee('9 500,000 TND')
             ->assertSee('avant le '.today()->addDays(10)->format('d/m/Y'))
-            ->assertSee('Chrysler')->assertSee('Limousine : envoyer ma localisation au chauffeur')
+            ->assertSee('Services liés')->assertSee(route('client.contrat', $limo->id))
             ->assertSee('Temps restant avant la fête')
             ->assertSee('wa.me/21654419959')
             ->assertDontSee('Votre soirée : équipe');
+        // Le service lié a sa propre page : détails, itinéraire, localisation
+        $this->get(route('client.contrat', $limo->id))->assertOk()
+            ->assertSee('Contrat séparé, lié à votre contrat de salle')->assertSee('Chrysler')->assertSee('Étape 1')
+            ->assertSee('Envoyer ma localisation au chauffeur')->assertSee('500,000 TND')->assertDontSee('Décoration florale');
         $this->get(route('client.messagerie'))->assertOk()->assertSee('Bienvenue chez nous');
         $this->assertNotNull(MessageClient::first()->date_vu_client);
     }
@@ -154,6 +161,12 @@ class EspaceClientCompletTest extends TestCase
         // Même réclamation renvoyée : pas de second message
         Livewire::actingAs($compte, 'client')->test(Soiree::class)->assertSet('noteService', 3)->set('noteService', 4)->call('donnerAvis');
         $this->assertSame(1, MessageClient::where('id_reservation', $c->id)->count());
+
+        // Sur la page du contrat : entrées avec consommé / retour, et l'évaluation à chaud
+        DB::table('reservation_entrees')->where('id_reservation', $c->id)->update(['quantite_consommee' => '1', 'quantite_restante' => '1']);
+        $this->actingAs($compte, 'client')->get(route('client.contrat', $c->id))->assertOk()
+            ->assertSee('Entrées &amp; retours', false)->assertSee('Pièce montée')->assertSee('Consommé')->assertSee('Retour')
+            ->assertSee('Évaluation à chaud')->assertSee('Remplie par')->assertSee('Rim');
 
         // Aussi dans « Documents » et sur la page du contrat, avec sa photo
         $this->actingAs($compte, 'client')->get(route('client.documents'))->assertSee('Évaluation &amp; Décharge de Responsabilité', false)

@@ -38,7 +38,10 @@ class Accueil extends Component
 
         return [
             'salles' => $contrats->where('type_service', 'salle')->values(),
-            'services' => $contrats->where('type_service', '!=', 'salle')->values(),
+            // Chaque contrat à part : les services seuls et les services liés à un contrat de salle
+            'services' => $contrats->where('type_service', '!=', 'salle')
+                ->concat($contrats->flatMap(fn (Reservation $r) => $r->services->each(fn ($s) => $s->setRelation('contratSalle', $r))))
+                ->sortBy(fn ($r) => $r->date_reservation->toDateString().' '.$r->heure_debut)->values(),
             'prochain' => $prochain,
             'debut' => $prochain ? EspaceClientService::debutFete($prochain) : null,
             'messagesNonLus' => MessageClient::whereIn('id_reservation', $ids)->where('auteur', 'admin')->whereNull('date_vu_client')->count(),

@@ -4,7 +4,7 @@
     $r = $this->resume;
     $compte = auth('client')->user();
     $p = $r['prochain'];
-    $nom = fn ($c) => $c->noms_maries ?: (trim($c->prenom_client.' '.$c->nom_client) ?: 'Votre événement');
+    $nom = fn ($c) => $c->noms_maries ?: ($c->relationLoaded('contratSalle') && $c->getRelation('contratSalle')?->noms_maries ? $c->getRelation('contratSalle')->noms_maries : (trim($c->prenom_client.' '.$c->nom_client) ?: 'Votre événement'));
     $icones = ['salle' => 'bi-houses-fill', 'troupe' => 'bi-music-note-beamed', 'prestation' => 'bi-stars', 'photographe' => 'bi-camera-fill', 'limousine' => 'bi-car-front-fill'];
     $etat = function ($c) {
         if ($c->estAnnulee()) {
@@ -90,13 +90,10 @@
                             </div>
                             <p class="mt-2 text-sm text-gray-700"><i class="bi {{ $icones[$c->type_service] ?? 'bi-star' }} text-qp-700"></i> {{ $c->libelleService() }}</p>
                             <p class="text-sm text-gray-500"><i class="bi bi-calendar3"></i> {{ ucfirst(Format::date($c->date_reservation)) }} · {{ Format::heure($c->heure_debut) }}</p>
-                            @if ($c->services->isNotEmpty())
-                                <div class="mt-2 flex flex-wrap gap-1.5">
-                                    @foreach ($c->services as $s)
-                                        <span @class(['inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs', 'border-qp-200 bg-qp-50 text-qp-800' => ! $s->estAnnulee(), 'border-gray-200 text-gray-400 line-through' => $s->estAnnulee()])>
-                                            <i class="bi {{ $icones[$s->type_service] ?? 'bi-star' }}"></i> {{ Format::service($s->type_service) }}</span>
-                                    @endforeach
-                                </div>
+                            @if ($c->relationLoaded('contratSalle') && ($cs = $c->getRelation('contratSalle')))
+                                <p class="mt-2 text-xs text-gray-500"><i class="bi bi-link-45deg"></i> Lié au contrat {{ LienReservation::numero('salle', $cs->numero, $cs->id) }}</p>
+                            @elseif ($c->type_service === 'salle' && $c->services->isNotEmpty())
+                                <p class="mt-2 text-xs text-gray-500"><i class="bi bi-link-45deg"></i> {{ $c->services->count() }} service(s) lié(s), chacun dans son contrat ci-dessous</p>
                             @endif
                             <p class="mt-3 text-sm font-semibold text-qp-700">Voir le contrat <i class="bi bi-arrow-right"></i></p>
                         </a>
