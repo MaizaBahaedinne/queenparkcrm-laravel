@@ -52,6 +52,13 @@ class ModulesEspaceClientTest extends TestCase
         $this->actingAs($compte, 'client')->get(route('client.documents'))->assertOk()->assertSee(route('client.document', [$c->id, 'recu']));
         $this->get(route('client.document', [$c->id, 'recu']))->assertOk()->assertSee('Retour à mon espace')->assertDontSee(route('salles'));
         $this->get(route('client.document', [$c->id, 'inconnu']))->assertNotFound();
+
+        // Rangés par type de service puis par contrat : le service lié a son propre bloc et ses documents
+        $limo = Reservation::factory()->service('limousine', $c)->le(today()->addMonths(2)->toDateString())->create(['prix_total' => 500, 'avance' => 200, 'reste' => 300]);
+        app(ContratsClient::class)->oublier();
+        $this->get(route('client.documents'))->assertOk()
+            ->assertSeeInOrder(['id="type-salle"', route('client.document', [$c->id, 'recu']), 'id="type-limousine"', route('client.document', [$limo->id, 'contrat'])], false)
+            ->assertSee('lié au contrat')->assertSee('Reste à payer, tous contrats')->assertSee('6 300,000 TND');
         $this->get(route('client.document', [$autre->id, 'recu']))->assertNotFound();
     }
 
