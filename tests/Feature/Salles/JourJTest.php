@@ -4,6 +4,7 @@ namespace Tests\Feature\Salles;
 
 use App\Livewire\AlerteJourJ;
 use App\Livewire\Salles\JourJ;
+use App\Models\EspaceClient;
 use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Satisfaction;
@@ -129,7 +130,7 @@ class JourJTest extends TestCase
         Livewire::actingAs($this->equipe)->test(JourJ::class, ['contratId' => $r->id])
             ->call('ouvrir', 'compte')->call('donnerAcces')
             ->assertSet('acces.tel', fn ($t) => str_contains((string) $t, '22123456'));
-        $this->assertDatabaseCount('clients_espaces', 0);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', EspaceClient::firstWhere('telephone', '22123456')->code_acces);
     }
 
     public function test_alerte_du_jour_j(): void

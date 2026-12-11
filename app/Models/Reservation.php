@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\DetailsService;
 use App\Support\Format;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,17 @@ class Reservation extends Model
     protected $table = 'reservations';
 
     public const TYPES_SERVICE = ['salle', 'limousine', 'troupe', 'prestation', 'photographe'];
+
+    /** Espace client : chaque numéro d'un contrat reçoit son code d'accès dès l'enregistrement du contrat. */
+    protected static function booted(): void
+    {
+        static::saved(function (Reservation $r) {
+            $champs = AccesEspaceClient::CHAMPS;
+            if (($r->getAttributes()['id_contrat_salle'] ?? null) === null && ($r->wasRecentlyCreated || $r->wasChanged($champs))) {
+                AccesEspaceClient::creerComptes($r);
+            }
+        });
+    }
 
     protected function casts(): array
     {

@@ -143,12 +143,23 @@ class ModulesEspaceClientTest extends TestCase
         $equipe = Utilisateur::factory()->superAdmin()->create();
 
         $t = Livewire::actingAs($equipe)->test(JourJ::class, ['contratId' => $c->id])->call('ouvrir', 'compte')
-            ->assertSee('22 12 34 56')->assertSee('98 76 54 32')->assertSee('Téléphone, WhatsApp')
-            ->call('donnerAcces')->assertSet('acces.tel', fn ($t) => str_contains((string) $t, '22123456'));
+            ->assertSee('22 123 456')->assertSee('98 765 432')->assertSee('Téléphone, WhatsApp');
+        // Chaque numéro a son compte et l'équipe voit son code
+        $this->assertDatabaseCount('clients_espaces', 2);
+        $a = EspaceClient::firstWhere('telephone', '22123456');
+        $t->assertSee($a->code_acces)->assertSee(EspaceClient::firstWhere('telephone', '98765432')->code_acces);
 
-        $t->call('reinitialiserMotDePasse', '22123456');
-        $this->assertNull(EspaceClient::sole()->mot_de_passe);
-        $t->call('reinitialiserMotDePasse', '55000000')->assertNotFound();
+        // Invitation WhatsApp avec le numéro et son code
+        $t->call('donnerAcces')->assertSet('acces.tel', fn ($x) => str_contains((string) $x, '22123456'))
+            ->assertSet('acces.web', fn ($u) => str_contains(rawurldecode((string) $u), "Code d'accès : ".$a->code_acces));
+
+        // Nouveau code : l'ancien ne marche plus
+        $ancien = $a->code_acces;
+        do {
+            $t->call('nouveauCode', '22123456');
+        } while (EspaceClient::firstWhere('telephone', '22123456')->code_acces === $ancien);
+        $this->assertFalse(EspaceClient::firstWhere('telephone', '22123456')->verifierCode($ancien));
+        $t->call('nouveauCode', '55000000')->assertNotFound();
 
         Livewire::actingAs($equipe)->test(JourJ::class, ['contratId' => $c->id])->call('activerCompte', false);
         $this->assertTrue($c->fresh()->espace_client_ferme);

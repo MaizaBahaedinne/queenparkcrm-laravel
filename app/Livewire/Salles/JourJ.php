@@ -192,26 +192,28 @@ class JourJ extends Component
         $this->prevenirFiche();
     }
 
-    /** Prépare le message WhatsApp « accès à l'espace client » (adresse + connexion avec le numéro). */
-    public function donnerAcces(FileMessages $file, Historique $historique): void
+    /** Prépare le message WhatsApp « accès à l'espace client » : adresse, numéro et code d'accès de ce numéro. */
+    public function donnerAcces(AccesEspaceClient $acces, FileMessages $file, Historique $historique): void
     {
         $this->exigerModification();
         $r = $this->contrat;
-        $bloc = AccesEspaceClient::bloc();
+        $compte = $acces->comptePrincipal($r, Notifications::telClient($r));
+        $bloc = AccesEspaceClient::bloc($compte);
         $message = $file->texte('acces_client', ['client' => Notifications::nomClient($r), 'acces' => $bloc]) ?? trim($bloc);
         $tel = Telephone::whatsappAncien(Notifications::telClient($r));
-        $historique->noter($r, $this->moi(), 'Invitation à l\'espace client préparée.');
+        $historique->noter($r, $this->moi(), 'Invitation à l\'espace client préparée'.($compte ? ' (numéro '.$compte->telephone.').' : '.'));
         $this->acces = ['tel' => $tel, 'web' => $tel ? FileMessages::lien($tel, $message) : null, 'app' => $tel ? FileMessages::lien($tel, $message, 'app') : null];
     }
 
-    /** Le numéro devra repasser par un code et choisir un nouveau mot de passe. */
-    public function reinitialiserMotDePasse(string $telephone, AccesEspaceClient $acces, Historique $historique): void
+    /** Nouveau code d'accès pour un numéro du contrat (l'ancien ne marche plus). */
+    public function nouveauCode(string $telephone, AccesEspaceClient $acces, Historique $historique): void
     {
         $this->exigerModification();
         abort_unless($acces->comptes($this->contrat)->contains('telephone', $telephone), 404);
-        if ($acces->reinitialiser($telephone)) {
-            $historique->noter($this->contrat, $this->moi(), "Espace client : mot de passe du $telephone réinitialisé.");
-            session()->now('succes', "Le $telephone recevra un code à sa prochaine connexion et choisira un nouveau mot de passe.");
+        if ($acces->nouveauCode($telephone)) {
+            $historique->noter($this->contrat, $this->moi(), "Espace client : nouveau code d'accès pour le $telephone.");
+            $this->acces = null;
+            session()->now('succes', "Nouveau code créé pour le $telephone : l'ancien ne marche plus.");
         }
     }
 

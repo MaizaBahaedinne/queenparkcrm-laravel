@@ -2,6 +2,7 @@
 
 namespace App\Services\WhatsApp;
 
+use App\Models\Reservation;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -191,7 +192,7 @@ class Notifications
             if (! $c) {
                 continue;
             }
-            $vars = $this->varsClient($c, $this->ligneService($id)) + ['acces' => AccesEspaceClient::bloc()];
+            $vars = $this->varsClient($c, $this->ligneService($id)) + ['acces' => AccesEspaceClient::bloc($this->acces->comptePrincipal(Reservation::findOrFail($id), self::telClient($c)))];
             $msg = $this->file->texte('contrat_nouveau', $vars);
             if ($msg !== null && $this->file->enfiler("contrat:$id", 'contrat_nouveau', $id, self::nomClient($c), "client:$id", self::telClient($c), $msg, "creation:$id")) {
                 $n++;

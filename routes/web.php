@@ -4,6 +4,7 @@ use App\Http\Controllers\AccueilController;
 use App\Http\Controllers\Annulations\FeuilleController;
 use App\Http\Controllers\Client\DocumentsController as DocumentsClientController;
 use App\Http\Controllers\Client\FichiersController as FichiersClientController;
+use App\Http\Controllers\Invitation\CarteController as InvitationCarteController;
 use App\Http\Controllers\JourJ\DechargeController;
 use App\Http\Controllers\Limousine\EvenementsController as EvenementsLimousine;
 use App\Http\Controllers\Limousine\ImpressionController as ImpressionLimousine;
@@ -179,6 +180,9 @@ Route::middleware('auth:web')->group(function () {
 | Espace client
 |--------------------------------------------------------------------------
 */
+// Carte d'invitation en ligne partagée par le couple (lien secret, public)
+Route::get('/invitation/{jeton}', InvitationCarteController::class)->where('jeton', '[A-Za-z0-9]{32}')->middleware('throttle:120,1')->name('invitation');
+
 Route::prefix('espace-client')->name('client.')->group(function () {
     Route::middleware('guest:client')->group(function () {
         Route::livewire('/connexion', Client\Connexion::class)->name('connexion');
@@ -193,7 +197,7 @@ Route::prefix('espace-client')->name('client.')->group(function () {
         Route::livewire('/preparation', Client\Preparation::class)->name('preparation');
         Route::livewire('/service-apres-vente', Client\Sav::class)->name('sav');
         Route::livewire('/avis', Client\Avis::class)->name('avis');
-        Route::livewire('/mot-de-passe', Client\MotDePasse::class)->name('mot-de-passe');
+        Route::livewire('/invitations', Client\Invitations::class)->name('invitations');
         Route::livewire('/soiree', Client\Soiree::class)->name('soiree');
         Route::get('/soiree/decharge', [DechargeController::class, 'client'])->name('soiree.decharge');
         Route::get('/soiree/photo', [DechargeController::class, 'photoClient'])->name('soiree.photo');

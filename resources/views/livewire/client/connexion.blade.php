@@ -1,6 +1,5 @@
 @php
     $numeroLisible = $numero !== '' ? substr($numero, 0, 2).' '.substr($numero, 2, 3).' '.substr($numero, 5) : '';
-    $canaux = ['whatsapp' => 'par WhatsApp', 'sms' => 'par SMS', 'journal' => '(mode développement : voir le journal)'];
 @endphp
 <div class="mx-auto max-w-md">
     <div class="qp-carte overflow-hidden">
@@ -33,45 +32,20 @@
                     <button type="button" wire:click="changerDeNumero" class="font-semibold text-qp-700 hover:underline">Changer</button>
                 </div>
 
-                @if ($etape === 'mot_de_passe')
-                    <form wire:submit="connecter" class="space-y-5">
-                        <div>
-                            <label for="mot_de_passe" class="qp-label">Mot de passe</label>
-                            <input wire:model="mot_de_passe" id="mot_de_passe" type="password" autocomplete="current-password" autofocus required class="qp-champ">
-                            @error('mot_de_passe') <p class="qp-erreur">{{ $message }}</p> @enderror
-                        </div>
-                        <button type="submit" class="qp-bouton w-full" wire:loading.attr="disabled">Se connecter</button>
-                        <button type="button" wire:click="envoyerCode" class="w-full text-center text-sm font-semibold text-qp-700 hover:underline">Mot de passe oublié ? Recevoir un code</button>
-                    </form>
-                @elseif ($etape === 'code')
-                    <form wire:submit="verifierCode" class="space-y-5">
-                        <p class="text-sm text-gray-600"><i class="bi bi-shield-lock text-qp-700"></i> Un code à 6 chiffres vient de vous être envoyé {{ $canaux[$canal] ?? '' }}. Il est valable {{ \App\Services\EspaceClient\CodesConnexion::MINUTES_VALIDITE }} minutes.</p>
-                        <div>
-                            <label for="code" class="qp-label">Code reçu</label>
-                            <input wire:model="code" id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" autofocus required
-                                   class="qp-champ text-center font-mono text-2xl tracking-[0.5em]" placeholder="••••••">
-                            @error('code') <p class="qp-erreur">{{ $message }}</p> @enderror
-                        </div>
-                        <button type="submit" class="qp-bouton w-full" wire:loading.attr="disabled">Valider le code</button>
-                        <button type="button" wire:click="envoyerCode" class="w-full text-center text-sm font-semibold text-qp-700 hover:underline">Je n'ai rien reçu : renvoyer un code</button>
-                    </form>
-                @else
-                    <form wire:submit="choisirMotDePasse" class="space-y-5">
-                        <p class="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800"><i class="bi bi-check-circle"></i> Numéro vérifié. Choisissez votre mot de passe : vous l'utiliserez pour vos prochaines connexions.</p>
-                        <div>
-                            <label for="nouveau" class="qp-label">Mot de passe <span class="font-normal text-gray-400">(8 caractères minimum)</span></label>
-                            <input wire:model="nouveau" id="nouveau" type="password" autocomplete="new-password" minlength="8" autofocus required class="qp-champ">
-                            @error('nouveau') <p class="qp-erreur">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label for="nouveau_confirmation" class="qp-label">Confirmer le mot de passe</label>
-                            <input wire:model="nouveau_confirmation" id="nouveau_confirmation" type="password" autocomplete="new-password" required class="qp-champ">
-                        </div>
-                        <button type="submit" class="qp-bouton w-full" wire:loading.attr="disabled">Enregistrer et entrer</button>
-                    </form>
-                @endif
+                <form wire:submit="connecter" class="space-y-5">
+                    <div>
+                        <label for="code" class="qp-label">Votre code d'accès</label>
+                        <input wire:model="code" id="code" type="text" inputmode="numeric" autocomplete="off" maxlength="7" autofocus required
+                               class="qp-champ text-center font-mono text-2xl tracking-[0.5em]" placeholder="••••••">
+                        <p class="mt-1 text-xs text-gray-500">Le code à 6 chiffres donné par Queen Park (dans le message WhatsApp de votre contrat).</p>
+                        @error('code') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    </div>
+                    <button type="submit" class="qp-bouton w-full" wire:loading.attr="disabled">Se connecter</button>
+                    <p class="text-center text-sm text-gray-600">Pas de code, ou code perdu ?
+                        <a href="https://wa.me/{{ $societe['whatsapp'] }}" target="_blank" rel="noopener" class="font-semibold text-qp-700 hover:underline"><i class="bi bi-whatsapp"></i> Demandez-le à Queen Park</a></p>
+                </form>
             @endif
         </div>
     </div>
-    <p class="mt-4 text-center text-xs text-gray-500"><i class="bi bi-lock"></i> Queen Park ne vous demandera jamais votre code par téléphone.</p>
+    <p class="mt-4 text-center text-xs text-gray-500"><i class="bi bi-lock"></i> Ne communiquez votre code d'accès à personne.</p>
 </div>

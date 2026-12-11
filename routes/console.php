@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Salles\PreReservationService;
+use App\Services\WhatsApp\AccesEspaceClient;
 use App\Services\WhatsApp\CloudApi;
 use App\Services\WhatsApp\Notifications;
 use App\Services\WhatsApp\Sms;
@@ -27,3 +28,11 @@ Artisan::command('queenpark:notifications', function (Notifications $notificatio
 })->purpose('Prépare les messages WhatsApp qui manquent');
 
 Schedule::command('queenpark:notifications')->everyFiveMinutes()->withoutOverlapping();
+
+// Espace client : un code d'accès pour chaque numéro de contrat qui n'en a pas (anciens clients,
+// contrats ajoutés directement en base). Les nouveaux contrats ont leur code dès l'enregistrement.
+Artisan::command('queenpark:codes-espace-client', function () {
+    $this->info(AccesEspaceClient::creerPourTous().' code(s) d\'accès créé(s).');
+})->purpose('Crée les codes d\'accès de l\'espace client qui manquent');
+
+Schedule::command('queenpark:codes-espace-client')->hourly()->withoutOverlapping();

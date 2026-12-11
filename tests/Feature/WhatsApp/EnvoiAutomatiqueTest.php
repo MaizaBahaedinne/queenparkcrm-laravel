@@ -75,7 +75,7 @@ class EnvoiAutomatiqueTest extends TestCase
         $s = DB::table('sms_messages')->where('cle', "contrat:{$r->id}")->sole();
         $this->assertSame(['envoye', 'API'], [$s->statut, $s->envoye_par]);
         $this->assertStringNotContainsString('📅', $s->message); // sans émojis
-        $this->assertStringContainsString('Connectez-vous avec votre numéro', $s->message);
+        $this->assertStringContainsString("Code d'accès : ••••••", $s->message); // masqué une fois envoyé
         Http::assertSent(fn (Request $q) => str_contains($q->url(), 'key=SECRET42') && str_contains($q->url(), 'to=21622123456') && str_contains($q->url(), 'from=Queen%20Park'));
 
         $this->assertSame('Bonjour Sami', Sms::texte('*Bonjour* 👋 Sami'));

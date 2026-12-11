@@ -2,12 +2,9 @@
 
 namespace App\Livewire\Client;
 
-use App\Exceptions\RegleMetier;
 use App\Models\EspaceClient;
-use App\Services\EspaceClient\CodesConnexion;
 use App\Services\EspaceClient\ContratsClient;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -16,44 +13,30 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Connexion à l'espace client avec le numéro de téléphone :
+ * Connexion à l'espace client :
  *  1. le numéro (celui d'un contrat : téléphone 1, 2, 3 ou WhatsApp) ;
- *  2. le mot de passe ; ou, la première fois (et « mot de passe oublié »), un code reçu par WhatsApp / SMS ;
- *  3. après le code : le client choisit son mot de passe.
+ *  2. le code d'accès à 6 chiffres de ce numéro, donné par Queen Park (message du contrat, ou l'équipe le lit sur la fiche).
  */
 #[Layout('layouts::client')]
 #[Title('Espace client')]
 class Connexion extends Component
 {
-    /** telephone | mot_de_passe | code | nouveau */
+    /** telephone | code */
     #[Locked]
     public string $etape = 'telephone';
 
     #[Locked]
     public string $numero = '';
 
-    /** Le code a été vérifié : le client peut choisir son mot de passe. */
-    #[Locked]
-    public bool $codeVerifie = false;
-
-    #[Locked]
-    public string $canal = '';
-
     public string $telephone = '';
-
-    public string $mot_de_passe = '';
 
     public string $code = '';
 
-    public string $nouveau = '';
-
-    public string $nouveau_confirmation = '';
-
-    private function limiter(string $cle, int $max): void
+    private function limiter(string $cle, int $max, string $champ): void
     {
         $cle = 'espace-client:'.$cle.':'.request()->ip();
         if (RateLimiter::tooManyAttempts($cle, $max)) {
-            throw ValidationException::withMessages([$this->etape === 'telephone' ? 'telephone' : 'code' => 'Trop d\'essais. Réessayez dans '.max(1, (int) ceil(RateLimiter::availableIn($cle) / 60)).' minute(s).']);
+            throw ValidationException::withMessages([$champ => 'Trop d\'essais. Réessayez dans '.max(1, (int) ceil(RateLimiter::availableIn($cle) / 60)).' minute(s).']);
         }
         RateLimiter::hit($cle, 600);
     }
@@ -62,7 +45,7 @@ class Connexion extends Component
     public function continuer(ContratsClient $contrats): void
     {
         $this->validate(['telephone' => 'required|string|max:30'], [], ['telephone' => 'numéro de téléphone']);
-        $this->limiter('numero', 20);
+        $this->limiter('numero', 20, 'telephone');
         $numero = ContratsClient::normaliser($this->telephone);
         if ($numero === null) {
             throw ValidationException::withMessages(['telephone' => 'Tapez un numéro tunisien à 8 chiffres.']);
@@ -70,94 +53,31 @@ class Connexion extends Component
         if (! $contrats->existe($numero)) {
             throw ValidationException::withMessages(['telephone' => "Ce numéro n'est lié à aucun contrat Queen Park. Utilisez le numéro donné lors de la réservation, ou contactez-nous."]);
         }
+        // Le compte (et son code) existe dès maintenant : l'équipe peut le lire et le donner au client
+        EspaceClient::pourTelephone($numero);
         $this->numero = $numero;
-        $compte = EspaceClient::firstWhere('telephone', $numero);
-        if ($compte?->aUnMotDePasse()) {
-            $this->etape = 'mot_de_passe';
-
-            return;
-        }
-        $this->envoyerCode();
-    }
-
-    /** Première connexion ou mot de passe oublié : un code part par WhatsApp / SMS. */
-    public function envoyerCode(): void
-    {
-        abort_if($this->numero === '', 400);
-        try {
-            $this->canal = app(CodesConnexion::class)->envoyer($this->numero, request()->ip());
-        } catch (RegleMetier $e) {
-            $this->etape === 'telephone'
-                ? $this->addError('telephone', $e->getMessage())
-                : $this->addError('code', $e->getMessage());
-
-            return;
-        }
-        $this->reset('code');
-        $this->resetErrorBag();
         $this->etape = 'code';
+        $this->resetErrorBag();
     }
 
-    /** Étape 2 : le mot de passe. */
+    /** Étape 2 : le code d'accès. */
     public function connecter()
     {
         abort_if($this->numero === '', 400);
-        $this->validate(['mot_de_passe' => 'required|string'], [], ['mot_de_passe' => 'mot de passe']);
-        $compte = EspaceClient::firstWhere('telephone', $this->numero);
+        $this->validate(['code' => 'required|string|max:10'], [], ['code' => 'code d\'accès']);
+        $this->limiter('code', 30, 'code');
+        $compte = EspaceClient::firstWhere('telephone', $this->numero) ?? abort(400);
 
-        if ($compte?->estBloque()) {
+        if ($compte->estBloque()) {
             $minutes = max(1, (int) ceil(now()->diffInSeconds($compte->bloque_jusqu) / 60));
-            throw ValidationException::withMessages(['mot_de_passe' => "Trop de tentatives. Réessayez dans {$minutes} minute(s), ou demandez un code."]);
+            throw ValidationException::withMessages(['code' => "Trop de tentatives. Réessayez dans {$minutes} minute(s), ou contactez Queen Park."]);
         }
-        if (! $compte || ! $compte->aUnMotDePasse() || ! Hash::check($this->mot_de_passe, (string) $compte->mot_de_passe)) {
-            $compte?->enregistrerEchec();
-            $this->reset('mot_de_passe');
-            throw ValidationException::withMessages(['mot_de_passe' => 'Mot de passe incorrect.']);
+        if (! $compte->verifierCode($this->code)) {
+            $compte->enregistrerEchec();
+            $this->reset('code');
+            throw ValidationException::withMessages(['code' => 'Code incorrect.']);
         }
 
-        return $this->ouvrirSession($compte);
-    }
-
-    /** Étape 2 bis : le code reçu. */
-    public function verifierCode(): void
-    {
-        abort_if($this->numero === '', 400);
-        $this->validate(['code' => 'required|string|max:10'], [], ['code' => 'code']);
-        $this->limiter('code', 30);
-        try {
-            app(CodesConnexion::class)->verifier($this->numero, $this->code);
-        } catch (RegleMetier $e) {
-            $this->addError('code', $e->getMessage());
-
-            return;
-        }
-        $this->codeVerifie = true;
-        $this->etape = 'nouveau';
-        $this->resetErrorBag();
-    }
-
-    /** Étape 3 : le mot de passe choisi, puis connexion. */
-    public function choisirMotDePasse()
-    {
-        abort_unless($this->codeVerifie && $this->numero !== '', 403);
-        $this->validate(['nouveau' => 'required|string|min:8|max:100|confirmed'], [
-            'nouveau.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
-            'nouveau.confirmed' => 'Les deux mots de passe ne sont pas identiques.',
-        ], ['nouveau' => 'mot de passe']);
-
-        $compte = EspaceClient::firstOrNew(['telephone' => $this->numero]);
-        $compte->forceFill(['mot_de_passe' => Hash::make($this->nouveau)])->save();
-
-        return $this->ouvrirSession($compte);
-    }
-
-    public function changerDeNumero(): void
-    {
-        $this->reset();
-    }
-
-    private function ouvrirSession(EspaceClient $compte)
-    {
         $compte->enregistrerConnexion();
         Auth::guard('client')->login($compte);
         session()->regenerate();
@@ -165,8 +85,13 @@ class Connexion extends Component
         return $this->redirectRoute('client.accueil');
     }
 
+    public function changerDeNumero(): void
+    {
+        $this->reset();
+    }
+
     public function render()
     {
-        return view('livewire.client.connexion');
+        return view('livewire.client.connexion', ['societe' => config('queenpark.societe')]);
     }
 }

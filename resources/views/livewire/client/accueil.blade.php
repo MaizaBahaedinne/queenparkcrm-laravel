@@ -20,6 +20,7 @@
         ['route' => 'client.messagerie', 'icone' => 'bi-chat-heart-fill', 'titre' => 'Messagerie', 'texte' => 'Écrire à Queen Park, photos et vidéos', 'badge' => $r['messagesNonLus'] ? $r['messagesNonLus'].' nouveau(x)' : null],
         ['route' => 'client.documents', 'icone' => 'bi-file-earmark-text-fill', 'titre' => 'Documents & paiements', 'texte' => $r['reste'] > 0 ? 'Reste à payer : '.Format::montant($r['reste']) : 'Contrats, reçus, factures', 'badge' => null],
         ['route' => 'client.preparation', 'icone' => 'bi-clipboard-heart-fill', 'titre' => 'Préparer mon mariage', 'texte' => 'Horaires, musique, invités, demandes', 'badge' => $r['aPreparer'] ? 'À compléter' : null],
+        ['route' => 'client.invitations', 'icone' => 'bi-envelope-heart-fill', 'titre' => 'Mes invitations', 'texte' => 'Votre carte en ligne à partager à vos invités', 'badge' => null],
         ['route' => 'client.sav', 'icone' => 'bi-life-preserver', 'titre' => 'Service après-vente', 'texte' => 'Une question ou un souci après la fête', 'badge' => $r['savReponses'] ? 'Réponse reçue' : ($r['savOuvertes'] ? $r['savOuvertes'].' en cours' : null)],
         ['route' => 'client.avis', 'icone' => 'bi-star-fill', 'titre' => 'Mon avis', 'texte' => 'Notez la salle et le service', 'badge' => $r['avisAttendus'] ? 'En attente' : null],
     ];

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\WhatsApp;
 
+use App\Models\EspaceClient;
 use App\Models\Reservation;
 use App\Services\WhatsApp\Fetes;
 use App\Services\WhatsApp\Notifications;
@@ -48,8 +49,10 @@ class NotificationsTest extends TestCase
         $this->assertSame(['contrat_nouveau', '21622123456', 'en_attente', "client:{$r->id}"], [$m->type, $m->telephone, $m->statut, $m->source]);
         $this->assertStringContainsString('Bonjour Sami Ben Ali', $m->message);
         $this->assertStringContainsString('Total : 9 000,000 TND | Avance : 2 000,000 TND | Reste : 7 000,000 TND', $m->message);
-        $this->assertStringContainsString('Connectez-vous avec votre numéro de téléphone', $m->message);
-        $this->assertDatabaseCount('clients_espaces', 0);
+        // Le compte du numéro est créé et son code d'accès est dans le message
+        $compte = EspaceClient::sole();
+        $this->assertSame('22123456', $compte->telephone);
+        $this->assertStringContainsString("📱 Numéro : 22 123 456\n🔑 Code d'accès : ".$compte->code_acces, $m->message);
 
         $a = $this->message("admin_contrat:{$r->id}:$admin");
         $this->assertSame('21698000111', $a->telephone);

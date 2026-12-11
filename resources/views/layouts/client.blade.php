@@ -15,6 +15,8 @@
     @livewireStyles
 </head>
 <body class="min-h-screen bg-qp-50/50 text-gray-800 antialiased">
+    {{-- Page de connexion : pas de barre en haut, seulement la carte de connexion --}}
+    @unless (request()->routeIs('client.connexion'))
     <header class="bg-marque-800 text-white">
         <div class="mx-auto flex max-w-4xl items-center gap-3 px-4 py-4">
             <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-10 w-auto">
@@ -40,9 +42,9 @@
                     'client.messagerie' => ['Messagerie', 'bi-chat-heart'],
                     'client.documents' => ['Documents', 'bi-file-earmark-text'],
                     'client.preparation' => ['Préparation', 'bi-clipboard-heart'],
+                    'client.invitations' => ['Invitations', 'bi-envelope-heart'],
                     'client.sav' => ['Après-vente', 'bi-life-preserver'],
                     'client.avis' => ['Avis', 'bi-star'],
-                    'client.mot-de-passe' => ['Mot de passe', 'bi-key'],
                 ];
             @endphp
             <nav class="border-t border-white/10" aria-label="Espace client">
@@ -58,7 +60,8 @@
             </nav>
         @endif
     </header>
-    <main class="mx-auto max-w-4xl px-4 py-8">
+    @endunless
+    <main @class(["mx-auto max-w-4xl px-4", "py-8" => ! request()->routeIs("client.connexion"), "flex min-h-screen flex-col justify-center py-10" => request()->routeIs("client.connexion")])>
         {{ $slot }}
     </main>
     @livewireScripts

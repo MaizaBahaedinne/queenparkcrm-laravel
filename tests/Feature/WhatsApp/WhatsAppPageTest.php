@@ -35,13 +35,14 @@ class WhatsAppPageTest extends TestCase
         $this->actingAs($this->equipe)->get(route('whatsapp'))->assertOk()->assertSee('Nouveau contrat')->assertSee('web.whatsapp.com/send?phone=21622123456', false);
 
         $m = DB::table('whatsapp_messages')->where('cle', "contrat:{$r->id}")->sole();
-        $this->assertStringContainsString('Connectez-vous avec votre numéro', $m->message);
+        $this->assertStringContainsString("Code d'accès : ", $m->message);
 
         Livewire::actingAs($this->equipe)->test(Page::class)
             ->call('marquerEnvoye', $m->id)
             ->call('choisirOnglet', 'historique')->assertSee('Sonia');
         $m = DB::table('whatsapp_messages')->find($m->id);
         $this->assertSame(['envoye', 'Sonia'], [$m->statut, $m->envoye_par]);
+        $this->assertStringContainsString("Code d'accès : ••••••", $m->message); // masqué une fois envoyé
 
         Livewire::actingAs($this->equipe)->test(Page::class)->call('remettre', $m->id);
         $this->assertSame('en_attente', DB::table('whatsapp_messages')->find($m->id)->statut);

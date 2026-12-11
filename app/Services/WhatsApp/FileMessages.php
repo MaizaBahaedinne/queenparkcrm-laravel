@@ -67,18 +67,21 @@ class FileMessages
     }
 
     /**
-     * Le mot de passe provisoire du client ne reste pas dans les messages enregistrés.
+     * Le code d'accès (ou l'ancien mot de passe provisoire) du client ne reste pas dans les messages enregistrés.
      * Sans contrat : messages déjà envoyés ou ignorés. Avec un contrat : tous ses messages.
      */
     public static function masquerMotDePasse(?int $idReservation = null): int
     {
         $n = 0;
         foreach (['whatsapp_messages', 'sms_messages'] as $table) {
-            DB::table($table)->where('message', 'like', '%Mot de passe : %')->where('message', 'not like', '%Mot de passe : ••••••••%')
+            DB::table($table)->where(fn ($q) => $q->where('message', 'like', '%Mot de passe : %')->orWhere('message', 'like', "%Code d'accès : %"))
                 ->when($idReservation, fn ($q) => $q->where('id_reservation', $idReservation), fn ($q) => $q->whereIn('statut', ['envoye', 'ignore']))
                 ->select('id', 'message')->orderBy('id')->each(function ($m) use ($table, &$n) {
-                    DB::table($table)->where('id', $m->id)->update(['message' => preg_replace('/(Mot de passe : )[^\r\n]*/u', '$1••••••••', $m->message)]);
-                    $n++;
+                    $masque = preg_replace('/((?:Mot de passe|Code d\'accès) : )(?!••••••)[^\r\n]*/u', '$1••••••', $m->message);
+                    if ($masque !== $m->message) {
+                        DB::table($table)->where('id', $m->id)->update(['message' => $masque]);
+                        $n++;
+                    }
                 });
         }
 

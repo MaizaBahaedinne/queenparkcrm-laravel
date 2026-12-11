@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * 📱 Espace client par numéro de téléphone :
  *  - clients_espaces : un compte par numéro (8 chiffres) ; il voit tous les contrats où ce numéro figure
- *    (téléphones 1, 2, 3 ou WhatsApp). Pas de mot de passe tant que le client ne s'est pas connecté une première fois ;
- *  - clients_codes : codes à 6 chiffres envoyés par WhatsApp / SMS (première connexion, mot de passe oublié), gardés hachés ;
+ *    (téléphones 1, 2, 3 ou WhatsApp). Le client se connecte avec son numéro et son code d'accès à 6 chiffres,
+ *    tiré au hasard et gardé chiffré (l'équipe peut le lire sur la fiche du contrat et en donner un nouveau) ;
  *  - sav_demandes / sav_messages : service après-vente (demande, échanges avec l'équipe, statut) ;
  *  - preparations_mariage : « Préparer mon mariage » (horaires, musique, invités, demandes, checklist), une par contrat ;
  *  - reservations.espace_client_ferme : l'équipe peut fermer l'espace d'un contrat.
@@ -23,24 +23,11 @@ return new class extends Migration
             Schema::create('clients_espaces', function (Blueprint $t) {
                 $t->id();
                 $t->char('telephone', 8)->unique();
-                $t->string('mot_de_passe')->nullable();
+                $t->text('code_acces'); // chiffré (APP_KEY)
                 $t->unsignedTinyInteger('tentatives')->default(0);
                 $t->dateTime('bloque_jusqu')->nullable();
                 $t->dateTime('derniere_connexion')->nullable();
                 $t->timestamps();
-            });
-        }
-        if (! Schema::hasTable('clients_codes')) {
-            Schema::create('clients_codes', function (Blueprint $t) {
-                $t->id();
-                $t->char('telephone', 8)->index();
-                $t->string('code');
-                $t->string('canal', 20)->nullable();
-                $t->unsignedTinyInteger('essais')->default(0);
-                $t->dateTime('expire_a');
-                $t->dateTime('utilise_a')->nullable();
-                $t->string('ip', 45)->nullable();
-                $t->timestamp('created_at')->useCurrent();
             });
         }
         if (! Schema::hasTable('sav_demandes')) {
@@ -83,10 +70,6 @@ return new class extends Migration
             });
         }
 
-        DB::table('whatsapp_modeles')->insertOrIgnore([
-            ['code' => 'code_connexion', 'titre' => 'Client : code de connexion à l\'espace client', 'actif' => 1,
-                'texte' => 'Queen Park : votre code de connexion est {code}. Il expire dans 10 minutes. Ne le communiquez à personne.'],
-        ]);
         // Les accès ne sont plus un identifiant + mot de passe : le client se connecte avec son numéro.
         DB::table('whatsapp_modeles')->where('code', 'acces_client')
             ->where('texte', "Bonjour {client},\nVoici vos accès à votre espace client Queen Park (contrat, paiements, messages) :\n{acces}\nQueen Park")
@@ -98,11 +81,9 @@ return new class extends Migration
         Schema::dropIfExists('sav_messages');
         Schema::dropIfExists('sav_demandes');
         Schema::dropIfExists('preparations_mariage');
-        Schema::dropIfExists('clients_codes');
         Schema::dropIfExists('clients_espaces');
         if (Schema::hasColumn('reservations', 'espace_client_ferme')) {
             Schema::table('reservations', fn (Blueprint $t) => $t->dropColumn('espace_client_ferme'));
         }
-        DB::table('whatsapp_modeles')->where('code', 'code_connexion')->delete();
     }
 };

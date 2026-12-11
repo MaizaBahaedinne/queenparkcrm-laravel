@@ -9,8 +9,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Compte de l'espace client (table `clients_espaces`) : un compte par numéro de téléphone, qui voit tous ses contrats.
- * Sans mot de passe tant que le client n'a pas fait sa première connexion (code reçu par WhatsApp / SMS).
- * Après 5 essais ratés, le compte est bloqué 15 minutes.
+ * Connexion avec le numéro et un code d'accès à 6 chiffres tiré au hasard, gardé chiffré : l'équipe le lit sur la fiche
+ * du contrat et peut en donner un nouveau. Après 5 essais ratés, le compte est bloqué 15 minutes.
  *
  * `id_reservation` = le contrat ouvert en ce moment (choisi dans la session), pour les pages d'un contrat.
  */
@@ -28,11 +28,11 @@ class EspaceClient extends Model implements AuthenticatableContract
 
     protected $table = 'clients_espaces';
 
-    protected $hidden = ['mot_de_passe'];
+    protected $hidden = ['code_acces'];
 
     protected function casts(): array
     {
-        return ['tentatives' => 'integer', 'bloque_jusqu' => 'datetime', 'derniere_connexion' => 'datetime'];
+        return ['code_acces' => 'encrypted', 'tentatives' => 'integer', 'bloque_jusqu' => 'datetime', 'derniere_connexion' => 'datetime'];
     }
 
     public function getRememberTokenName(): string
@@ -42,12 +42,41 @@ class EspaceClient extends Model implements AuthenticatableContract
 
     public function getAuthPasswordName(): string
     {
-        return 'mot_de_passe';
+        return 'code_acces';
     }
 
-    public function aUnMotDePasse(): bool
+    /** Code d'accès à 6 chiffres, au hasard. */
+    public static function genererCode(): string
     {
-        return filled($this->mot_de_passe);
+        return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    }
+
+    /** Le compte d'un numéro, créé avec son code s'il n'existe pas encore. */
+    public static function pourTelephone(string $telephone): self
+    {
+        return self::firstOrCreate(['telephone' => $telephone], ['code_acces' => self::genererCode()]);
+    }
+
+    public function verifierCode(string $saisi): bool
+    {
+        $saisi = preg_replace('/\D+/', '', $saisi);
+
+        return strlen((string) $saisi) === 6 && hash_equals((string) $this->code_acces, (string) $saisi);
+    }
+
+    /** Nouveau code (l'ancien ne marche plus) ; débloque le compte. */
+    public function nouveauCode(): string
+    {
+        $code = self::genererCode();
+        $this->forceFill(['code_acces' => $code, 'tentatives' => 0, 'bloque_jusqu' => null])->save();
+
+        return $code;
+    }
+
+    /** « 123 456 » */
+    public function codeLisible(): string
+    {
+        return substr((string) $this->code_acces, 0, 3).' '.substr((string) $this->code_acces, 3);
     }
 
     public function estBloque(): bool

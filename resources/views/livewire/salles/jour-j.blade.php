@@ -85,7 +85,11 @@
                 <p class="mt-0.5 text-gray-600">
                     @if (! $ouvert) Fermé pour ce contrat.
                     @elseif ($comptes->isEmpty()) Aucun numéro valide sur le contrat.
-                    @else {{ $comptes->count() }} numéro{{ $comptes->count() > 1 ? 's' : '' }} · {{ $connectes->isNotEmpty() ? 'dernière connexion '.$connectes->max(fn ($n) => $n['compte']->derniere_connexion)->format('d/m/Y H:i') : 'jamais connecté' }}
+                    @else
+                        @foreach ($comptes as $n)
+                            <span class="me-3 inline-block whitespace-nowrap">{{ $n['compte']->telephoneLisible() }}@if ($peutModifier) · code <b class="font-mono text-qp-800">{{ $n['compte']->code_acces }}</b>@endif</span>
+                        @endforeach
+                        <span class="block text-xs text-gray-500">{{ $connectes->isNotEmpty() ? 'Dernière connexion '.$connectes->max(fn ($n) => $n['compte']->derniere_connexion)->format('d/m/Y H:i') : 'Jamais connecté' }}</span>
                     @endif
                 </p>
             </li>
@@ -205,7 +209,7 @@
                         @if (session('succes'))
                             <p class="rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
                         @endif
-                        <p class="text-gray-600">Le couple se connecte sur <b>{{ \App\Services\WhatsApp\AccesEspaceClient::url() }}</b> avec un des numéros du contrat : la première fois il reçoit un code, puis il choisit son mot de passe.</p>
+                        <p class="text-gray-600">Le couple se connecte sur <b>{{ \App\Services\WhatsApp\AccesEspaceClient::url() }}</b> avec un des numéros du contrat et le <b>code d'accès</b> de ce numéro.</p>
                         @if (! $ouvert)
                             <p class="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-800"><i class="bi bi-lock-fill"></i> L'espace client est fermé pour ce contrat : il n'apparaît plus dans l'espace du couple.</p>
                         @endif
@@ -216,18 +220,17 @@
                                 @foreach ($comptes as $n)
                                     <li wire:key="compte-{{ $n['telephone'] }}" class="flex flex-wrap items-center gap-2 px-3 py-2">
                                         <div class="min-w-0 flex-1">
-                                            <p class="font-mono font-semibold">{{ chunk_split($n['telephone'], 2, ' ') }} <span class="font-sans text-xs font-normal text-gray-500">({{ $n['champ'] }})</span></p>
+                                            <p class="font-semibold text-gray-900 tabular-nums"><i class="bi bi-phone text-qp-600"></i> {{ $n['compte']->telephoneLisible() }} <span class="text-xs font-normal text-gray-500">({{ $n['champ'] }})</span></p>
                                             <p class="text-xs text-gray-500">
-                                                @if (! $n['compte']) Pas encore connecté.
-                                                @elseif (! $n['compte']->aUnMotDePasse()) Recevra un code à sa prochaine connexion.
-                                                @else Mot de passe choisi · {{ $n['compte']->derniere_connexion ? 'dernière connexion le '.$n['compte']->derniere_connexion->format('d/m/Y à H:i') : 'jamais connecté' }}
-                                                @endif
-                                                @if ($n['compte']?->estBloque()) · <b class="text-red-700">bloqué 15 min (trop d'essais)</b> @endif
+                                                {{ $n['compte']->derniere_connexion ? 'Dernière connexion le '.$n['compte']->derniere_connexion->format('d/m/Y à H:i') : 'Jamais connecté' }}
+                                                @if ($n['compte']->estBloque()) · <b class="text-red-700">bloqué 15 min (trop d'essais)</b> @endif
                                             </p>
                                         </div>
-                                        @if ($n['compte']?->aUnMotDePasse() || $n['compte']?->estBloque())
-                                            <button type="button" wire:click="reinitialiserMotDePasse('{{ $n['telephone'] }}')" wire:confirm="Réinitialiser le mot de passe de ce numéro ? Il recevra un code à sa prochaine connexion." class="qp-bouton-clair text-xs"><i class="bi bi-arrow-counterclockwise"></i> Réinitialiser</button>
-                                        @endif
+                                        <div class="text-end">
+                                            <p class="text-[0.65rem] font-semibold tracking-wider text-gray-500 uppercase">Code d'accès</p>
+                                            <p class="font-mono text-xl font-bold tracking-widest text-qp-800 select-all">{{ $n['compte']->code_acces }}</p>
+                                        </div>
+                                        <button type="button" wire:click="nouveauCode('{{ $n['telephone'] }}')" wire:confirm="Créer un nouveau code pour ce numéro ? L'ancien ne marchera plus." class="qp-bouton-clair text-xs" title="Nouveau code"><i class="bi bi-arrow-repeat"></i> Nouveau code</button>
                                     </li>
                                 @endforeach
                             </ul>
