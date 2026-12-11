@@ -5,6 +5,7 @@ namespace App\Livewire\Client;
 use App\Livewire\Client\Concerns\ContratOuvert;
 use App\Models\Reservation;
 use App\Services\EspaceClient\EspaceClientService;
+use App\Services\JourJ\JourJService;
 use App\Support\Format;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -56,6 +57,9 @@ class Documents extends Component
             }
             if ((float) $c->avance > 0) {
                 $ajouter($c, 'recu', 'Reçu de paiement (salle)', 'bi-receipt');
+            }
+            if (app(JourJService::class)->evaluation($c)) {
+                $ajouter($c, 'decharge', 'Évaluation & Décharge de Responsabilité', 'bi-clipboard-check');
             }
         }
         foreach ($lignes->concat($d['services']) as $s) {

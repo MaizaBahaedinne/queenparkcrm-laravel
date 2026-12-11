@@ -155,9 +155,18 @@ class EspaceClientCompletTest extends TestCase
         Livewire::actingAs($compte, 'client')->test(Soiree::class)->assertSet('noteService', 3)->set('noteService', 4)->call('donnerAvis');
         $this->assertSame(1, MessageClient::where('id_reservation', $c->id)->count());
 
+        // Aussi dans « Documents » et sur la page du contrat, avec sa photo
+        $this->actingAs($compte, 'client')->get(route('client.documents'))->assertSee('Évaluation &amp; Décharge de Responsabilité', false)
+            ->assertSee(route('client.document', [$c->id, 'decharge']));
+        $this->get(route('client.contrat', $c->id))->assertSee(route('client.document', [$c->id, 'decharge']));
+        $this->get(route('client.document', [$c->id, 'decharge']))->assertOk()->assertSee('Rim')->assertSee(route('client.document.photo', $c->id));
+        $this->get(route('client.document.photo', $c->id))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
         // Un autre couple ne voit pas cette décharge
         $autre = $this->compte(Reservation::factory()->le(today()->toDateString())->create());
         $this->actingAs($autre, 'client')->get(route('client.soiree.decharge'))->assertNotFound();
+        $this->get(route('client.document', [$c->id, 'decharge']))->assertNotFound();
+        $this->get(route('client.document.photo', $c->id))->assertNotFound();
     }
 
     public function test_avis_refuse_avant_la_fin_de_la_soiree(): void

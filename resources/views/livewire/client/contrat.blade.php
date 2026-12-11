@@ -57,6 +57,10 @@
                 <a href="{{ route('client.soiree') }}" wire:navigate class="mt-6 inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-2.5 font-bold text-qp-800 shadow-sm hover:bg-qp-50">
                     <i class="bi bi-stars"></i> Votre soirée : équipe, entrées, avis</a>
             @endif
+            @if ($c->type_service === 'salle' && app(\App\Services\JourJ\JourJService::class)->evaluation($c))
+                <a href="{{ route('client.document', [$c->id, 'decharge']) }}" target="_blank" class="mt-6 ms-2 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 font-bold text-white shadow-sm hover:bg-emerald-600">
+                    <i class="bi bi-clipboard-check"></i> Évaluation &amp; Décharge de Responsabilité</a>
+            @endif
         </div>
     </section>
 

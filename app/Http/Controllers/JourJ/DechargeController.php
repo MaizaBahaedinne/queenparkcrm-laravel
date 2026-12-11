@@ -36,6 +36,23 @@ class DechargeController extends Controller
         return $this->page($r, $jourJ, $e->photo_client ? route('client.soiree.photo') : null, route('client.soiree'));
     }
 
+    /** Couple, depuis « Documents » : /espace-client/documents/{reservation}/decharge (contrat déjà vérifié). */
+    public function clientContrat(Reservation $r, JourJService $jourJ)
+    {
+        $e = $jourJ->evaluation($r) ?? abort(404);
+
+        return $this->page($r, $jourJ, $e->photo_client ? route('client.document.photo', $r) : null, route('client.documents'));
+    }
+
+    /** Photo de la décharge d'un contrat du couple (contrat déjà vérifié). */
+    public function photoContrat(Reservation $r, JourJService $jourJ, SatisfactionService $satisfaction)
+    {
+        $e = $jourJ->evaluation($r) ?? abort(404);
+        [$contenu, $mime] = $satisfaction->photo($e) ?? abort(404);
+
+        return response($contenu, 200, ['Content-Type' => $mime, 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
     /** Photo de la décharge, pour le couple (jamais celle d'un autre contrat). */
     public function photoClient(JourJService $jourJ, SatisfactionService $satisfaction)
     {

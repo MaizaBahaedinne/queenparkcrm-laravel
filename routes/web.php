@@ -193,6 +193,7 @@ Route::prefix('espace-client')->name('client.')->group(function () {
         Route::livewire('/contrats/{contrat}', Client\Contrat::class)->whereNumber('contrat')->name('contrat');
         Route::livewire('/messagerie', Client\Messagerie::class)->name('messagerie');
         Route::livewire('/documents', Client\Documents::class)->name('documents');
+        Route::get('/documents/{reservation}/decharge/photo', [DocumentsClientController::class, 'photo'])->whereNumber('reservation')->name('document.photo');
         Route::get('/documents/{reservation}/{document}', DocumentsClientController::class)->whereNumber('reservation')->whereAlpha('document')->name('document');
         Route::livewire('/preparation', Client\Preparation::class)->name('preparation');
         Route::livewire('/service-apres-vente', Client\Sav::class)->name('sav');
