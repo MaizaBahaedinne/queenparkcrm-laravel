@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Services\Limousine;
+
+use App\Support\TrajetLimousine;
+use App\Support\Tunisie;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
+/**
+ * Itinéraire de la limousine : distance (km) et durée.
+ *  - aller  : Queen Park → étapes (chaque arrêt compte jusqu'à 30 min) → arrivée → Queen Park ;
+ *  - retour : Queen Park → salle (heure de départ du transfert) → lieu du retour → Queen Park.
+ * Les trajets depuis et vers Queen Park sont comptés mais jamais affichés comme des étapes.
+ *
+ * Position d'un lieu : son point sur la carte, sinon sa ville (OpenStreetMap), sinon le centre du gouvernorat.
+ * Distance par la route avec OSRM ; sans réponse, estimation (vol d'oiseau × détour, vitesse moyenne).
+ * Seules des coordonnées et des noms de villes sont envoyés : jamais le nom ni l'adresse du client.
+ */
+class CalculItineraire
+{
+    /**
+     * @param  string|null  $coordsArrivee  position imposée de l'arrivée (salle de Queen Park), sinon celle du lieu d'arrivée
+     * @return array{complet: bool, manquants: list<string>, aller: ?array, retour: ?array, km: float, minutes: int, estime: bool, approx: bool}
+     */
+    public function calculer(TrajetLimousine $t, ?string $coordsArrivee = null, ?string $heureDepart = null): array
+    {
+        $qp = (string) config('queenpark.limousine.itineraire.queen_park');
+        $manquants = [];
+        $approx = false;
+
+        $points = [];
+        foreach ($t->etapes as $i => $e) {
+            if (trim($e['nom'] ?? '') === '' && trim($e['ville'] ?? '') === '') {
+                continue;
+            }
+            $p = $this->localiser($e);
+            if ($p === null) {
+                $manquants[] = 'étape '.($i + 1);
+
+                continue;
+            }
+            $approx = $approx || $p['approx'];
+            $points[] = $p['coords'];
+        }
+        if ($points === [] && $manquants === []) {
+            $manquants[] = 'première étape';
+        }
+
+        $arrivee = $coordsArrivee;
+        if ($arrivee === null) {
+            if (str_contains(mb_strtolower($t->arrivee), 'queen park')) {
+                $arrivee = $qp;
+            } elseif ($p = $this->localiser($t->arriveeLieu)) {
+                $arrivee = $p['coords'];
+                $approx = $approx || $p['approx'];
+            } else {
+                $manquants[] = 'arrivée';
+            }
+        }
+
+        $retour = null;
+        if ($t->aRetour) {
+            $p = $this->localiser($t->retour);
+            if ($p === null) {
+                $manquants[] = 'lieu du retour';
+            } else {
+                $retour = $p['coords'];
+                $approx = $approx || $p['approx'];
+            }
+        }
+
+        $vide = ['complet' => false, 'manquants' => $manquants, 'aller' => null, 'retour' => null, 'km' => 0.0, 'minutes' => 0, 'estime' => false, 'approx' => $approx];
+        if ($manquants !== []) {
+            return $vide;
+        }
+
+        $estime = false;
+        $route = $this->route([$qp, ...$points, $arrivee, $qp]);
+        $estime = $estime || $route['estime'];
+        $arrets = count($points) * (int) config('queenpark.limousine.itineraire.arret_minutes');
+        $aller = [
+            'km' => $route['km'], 'conduite' => $route['minutes'], 'arrets' => $arrets, 'nb_arrets' => count($points),
+            'total' => $route['minutes'] + $arrets, 'depart' => $this->heure($heureDepart), 'fin' => $this->ajouter($heureDepart, $route['minutes'] + $arrets),
+        ];
+
+        $leRetour = null;
+        if ($t->aRetour) {
+            $route = $this->route([$qp, $arrivee, $retour, $qp]);
+            $estime = $estime || $route['estime'];
+            $leRetour = [
+                'km' => $route['km'], 'conduite' => $route['minutes'], 'arrets' => 0, 'nb_arrets' => 0, 'total' => $route['minutes'],
+                'depart' => $this->heure($t->heureTransfert), 'fin' => $this->ajouter($t->heureTransfert, $route['minutes']),
+            ];
+        }
+
+        return [
+            'complet' => true, 'manquants' => [],
+            'aller' => $aller, 'retour' => $leRetour,
+            'km' => round($aller['km'] + ($leRetour['km'] ?? 0), 1),
+            'minutes' => $aller['total'] + ($leRetour['total'] ?? 0),
+            'estime' => $estime, 'approx' => $approx,
+        ];
+    }
+
+    /** Résumé gardé dans la réservation (options_choisies.itineraire). */
+    public function resume(array $calcul): ?array
+    {
+        if (! $calcul['complet']) {
+            return null;
+        }
+
+        return [
+            'km' => $calcul['km'], 'minutes' => $calcul['minutes'],
+            'aller_km' => $calcul['aller']['km'], 'aller_minutes' => $calcul['aller']['total'], 'arrets' => $calcul['aller']['nb_arrets'],
+            'retour_km' => $calcul['retour']['km'] ?? null, 'retour_minutes' => $calcul['retour']['total'] ?? null,
+            'estime' => $calcul['estime'] || $calcul['approx'], 'calcule_le' => now()->toDateTimeString(),
+        ];
+    }
+
+    /** 95 → « 1 h 35 min » */
+    public static function duree(int $minutes): string
+    {
+        $h = intdiv($minutes, 60);
+        $m = $minutes % 60;
+
+        return $h > 0 ? $h.' h'.($m ? ' '.str_pad((string) $m, 2, '0', STR_PAD_LEFT).' min' : '') : $m.' min';
+    }
+
+    /**
+     * @param  array<string, string>  $lieu  coords, ville, gouvernorat
+     * @return array{coords: string, approx: bool}|null
+     */
+    public function localiser(array $lieu): ?array
+    {
+        $coords = (string) ($lieu['coords'] ?? '');
+        if (Tunisie::contient($coords)) {
+            return ['coords' => $coords, 'approx' => false];
+        }
+        $gouvernorat = (string) ($lieu['gouvernorat'] ?? '');
+        $ville = (string) ($lieu['ville'] ?? '');
+        if (Tunisie::villeValide($gouvernorat, $ville) && ($c = $this->geocoder($ville, $gouvernorat))) {
+            return ['coords' => $c, 'approx' => true];
+        }
+        if ($c = Tunisie::centre($gouvernorat)) {
+            return ['coords' => $c, 'approx' => true];
+        }
+
+        return null;
+    }
+
+    /** Centre d'une ville (OpenStreetMap), gardé en cache. */
+    private function geocoder(string $ville, string $gouvernorat): ?string
+    {
+        $url = rtrim((string) config('queenpark.limousine.itineraire.geocodage_url'), '/');
+        if ($url === '') {
+            return null;
+        }
+        $cle = 'itineraire:ville:'.md5($ville.'|'.$gouvernorat);
+        if (Cache::has($cle)) {
+            return Cache::get($cle) ?: null;
+        }
+        try {
+            $r = Http::timeout(5)->withHeaders(['User-Agent' => 'QueenPark-CRM/1.0'])->get($url.'/search', [
+                'q' => $ville.', '.$gouvernorat.', Tunisie', 'format' => 'json', 'limit' => 1, 'countrycodes' => 'tn',
+            ]);
+            $premier = $r->successful() ? ($r->json()[0] ?? null) : null;
+        } catch (Throwable) {
+            return null; // pas de cache : on réessaiera
+        }
+        $coords = $premier ? sprintf('%.6f,%.6f', (float) $premier['lat'], (float) $premier['lon']) : '';
+        $coords = Tunisie::contient($coords) ? $coords : '';
+        Cache::forever($cle, $coords);
+
+        return $coords ?: null;
+    }
+
+    /**
+     * @param  list<string>  $points  « lat,lng »
+     * @return array{km: float, minutes: int, estime: bool}
+     */
+    private function route(array $points): array
+    {
+        $url = rtrim((string) config('queenpark.limousine.itineraire.osrm_url'), '/');
+        if ($url !== '') {
+            $chemin = implode(';', array_map(function ($p) {
+                [$lat, $lng] = explode(',', $p);
+
+                return ((float) $lng).','.((float) $lat);
+            }, $points));
+            $cle = 'itineraire:route:'.md5($chemin);
+            if ($trouve = Cache::get($cle)) {
+                return $trouve;
+            }
+            try {
+                $r = Http::timeout(6)->withHeaders(['User-Agent' => 'QueenPark-CRM/1.0'])->get($url.'/route/v1/driving/'.$chemin, ['overview' => 'false']);
+                $route = $r->successful() && $r->json('code') === 'Ok' ? $r->json('routes.0') : null;
+                if ($route) {
+                    $resultat = ['km' => round($route['distance'] / 1000, 1), 'minutes' => (int) ceil($route['duration'] / 60), 'estime' => false];
+                    Cache::put($cle, $resultat, now()->addDays(30));
+
+                    return $resultat;
+                }
+            } catch (Throwable) {
+                // estimation ci-dessous
+            }
+        }
+
+        return $this->estimation($points);
+    }
+
+    /** Vol d'oiseau × détour, à la vitesse moyenne. */
+    private function estimation(array $points): array
+    {
+        $km = 0.0;
+        for ($i = 1; $i < count($points); $i++) {
+            $km += $this->volOiseau($points[$i - 1], $points[$i]);
+        }
+        $km *= (float) config('queenpark.limousine.itineraire.facteur_detour');
+
+        return ['km' => round($km, 1), 'minutes' => (int) ceil($km / (float) config('queenpark.limousine.itineraire.vitesse_kmh') * 60), 'estime' => true];
+    }
+
+    private function volOiseau(string $a, string $b): float
+    {
+        [$lat1, $lng1] = array_map('deg2rad', array_map('floatval', explode(',', $a)));
+        [$lat2, $lng2] = array_map('deg2rad', array_map('floatval', explode(',', $b)));
+        $h = sin(($lat2 - $lat1) / 2) ** 2 + cos($lat1) * cos($lat2) * sin(($lng2 - $lng1) / 2) ** 2;
+
+        return 6371 * 2 * asin(min(1, sqrt($h)));
+    }
+
+    private function heure(?string $h): ?string
+    {
+        return $h && preg_match('/^\d{2}:\d{2}/', $h) ? substr($h, 0, 5) : null;
+    }
+
+    private function ajouter(?string $h, int $minutes): ?string
+    {
+        return ($h = $this->heure($h)) ? Carbon::createFromFormat('H:i', $h)->addMinutes($minutes)->format('H:i') : null;
+    }
+}

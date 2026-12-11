@@ -81,12 +81,22 @@
                         <li class="relative">
                             <span class="absolute -left-[33px] inline-flex size-6 items-center justify-center rounded-full bg-sky-600 text-xs text-white"><i class="bi bi-arrow-return-left"></i></span>
                             <p class="font-medium text-gray-900">Retour : {{ $t->retour['nom'] ?: 'à préciser' }}</p>
+                            @if ($t->heureTransfert)
+                                <p class="text-sm font-semibold text-amber-700"><i class="bi bi-clock"></i> Départ du transfert à {{ $t->heureTransfert }}</p>
+                            @endif
                             @if ($lien = TrajetLimousine::lien($t->retour['coords']))
                                 <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
                             @endif
                         </li>
                     @endif
                 </ol>
+                @if ($it = $t->itineraire)
+                    <div class="mt-5 flex flex-wrap items-center gap-2 rounded-lg bg-marque-50 px-4 py-3 text-sm text-marque-950">
+                        <i class="bi bi-speedometer2 text-marque-700"></i>
+                        <span><b class="tabular-nums">{{ number_format((float) $it['km'], 1, ',', ' ') }} km</b> · <b>{{ \App\Services\Limousine\CalculItineraire::duree((int) $it['minutes']) }}</b> au total</span>
+                        <span class="text-gray-500">(aller {{ number_format((float) $it['aller_km'], 1, ',', ' ') }} km, {{ \App\Services\Limousine\CalculItineraire::duree((int) $it['aller_minutes']) }} avec {{ $it['arrets'] }} arrêt(s)@if ($it['retour_km'] !== null) · retour {{ number_format((float) $it['retour_km'], 1, ',', ' ') }} km, {{ \App\Services\Limousine\CalculItineraire::duree((int) $it['retour_minutes']) }}@endif — départ et retour à Queen Park compris{{ ! empty($it['estime']) ? ', estimation' : '' }})</span>
+                    </div>
+                @endif
                 @if ($peutModifier)
                     <button type="button" wire:click="modifierTrajet" class="qp-bouton-clair mt-5"><i class="bi bi-pencil"></i> Modifier {{ $parent ? "l'heure" : 'la date, l\'heure' }}, le trajet, le prix…</button>
                 @endif

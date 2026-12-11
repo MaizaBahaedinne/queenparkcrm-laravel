@@ -1,42 +1,37 @@
 {{--
-    Trajet de la limousine. Variables : $arriveeFixe (nom de la salle quand la limousine suit un contrat, sinon null),
+    Trajet de la limousine (toujours en Tunisie). Variables : $arriveeFixe (nom de la salle quand la limousine suit un contrat, sinon null),
     $prefixeId (pour des id uniques quand le formulaire est dans une fenêtre).
+    Le départ et le retour de la voiture à Queen Park ne sont pas des étapes : ils sont seulement comptés dans le calcul.
 --}}
-@php $p = $prefixeId ?? ''; @endphp
-<datalist id="{{ $p }}lieux-enregistres">
+@php
+    use App\Services\Limousine\CalculItineraire;
+    $p = $prefixeId ?? '';
+    $listeLieux = $p.'lieux-enregistres';
+    $calcul = $this->itineraire;
+    $duree = fn (int $m) => CalculItineraire::duree($m);
+@endphp
+<datalist id="{{ $listeLieux }}">
     @foreach ($this->lieux as $l)<option value="{{ $l->nom_lieu }}"></option>@endforeach
 </datalist>
 
-<div class="space-y-5">
+<div class="space-y-6">
+    {{-- Itinéraire --}}
     <div>
         <p class="qp-label">Itinéraire <span class="text-red-600">*</span></p>
-        <p class="mb-2 text-xs text-gray-500">Où passer prendre les mariés (maison, coiffeur, photographe…), dans l'ordre. Le point sur la carte donne un lien Google Maps au chauffeur.</p>
-        <ol class="space-y-2">
+        <p class="mb-3 text-xs text-gray-500">Où passer prendre les mariés, dans l'ordre : type de lieu, adresse, gouvernorat et ville. Le point sur la carte (facultatif) donne un lien Google Maps au chauffeur et un calcul plus précis.</p>
+        <ol class="space-y-3">
             @foreach ($etapes as $i => $e)
-                <li class="flex items-start gap-2" wire:key="{{ $p }}etape{{ $i }}">
+                <li class="flex items-start gap-2 rounded-xl border border-qp-100 bg-qp-50/40 p-3" wire:key="{{ $p }}etape{{ $i }}">
                     <span class="mt-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-marque-800 text-xs font-bold text-white">{{ $i + 1 }}</span>
                     <div class="min-w-0 flex-1">
-                        <label for="{{ $p }}etape{{ $i }}" class="sr-only">Adresse {{ $i + 1 }}</label>
-                        <div class="flex gap-2">
-                            <input wire:model.blur="etapes.{{ $i }}.nom" id="{{ $p }}etape{{ $i }}" list="{{ $p }}lieux-enregistres" maxlength="255"
-                                   placeholder="{{ $i === 0 ? 'Ex. maison de la mariée, Ennasr 2' : 'Étape suivante' }}" class="qp-champ" @if ($i === 0) required @endif>
-                            <button type="button" class="qp-bouton-clair shrink-0 px-3" title="Choisir sur la carte" aria-label="Choisir l'adresse {{ $i + 1 }} sur la carte"
-                                    x-on:click="$dispatch('ouvrir-carte', { cible: 'etape.{{ $i }}', nom: $wire.etapes[{{ $i }}].nom, coords: $wire.etapes[{{ $i }}].coords })">
-                                <i class="bi bi-geo-alt"></i>
-                            </button>
-                            @if (count($etapes) > 1)
-                                <button type="button" wire:click="retirerEtape({{ $i }})" class="shrink-0 rounded-lg px-2 text-gray-400 hover:bg-red-50 hover:text-red-700" aria-label="Retirer l'adresse {{ $i + 1 }}"><i class="bi bi-x-lg"></i></button>
-                            @endif
-                        </div>
-                        @if (\App\Support\TrajetLimousine::coordsValides($e['coords'] ?? ''))
-                            <p class="mt-1 text-xs text-emerald-700">
-                                <i class="bi bi-pin-map-fill"></i> Point placé sur la carte
-                                · <a href="{{ \App\Support\TrajetLimousine::lien($e['coords']) }}" target="_blank" rel="noopener" class="underline">voir</a>
-                                · <button type="button" wire:click="retirerPoint('etape.{{ $i }}')" class="underline">retirer</button>
-                            </p>
-                        @endif
-                        @error("etapes.$i.nom") <p class="qp-erreur">{{ $message }}</p> @enderror
+                        @include('livewire.limousine.partials.champ-lieu', [
+                            'modele' => "etapes.$i", 'cible' => "etape.$i", 'lieu' => $e, 'id' => $p.'etape'.$i, 'libelle' => 'étape '.($i + 1),
+                            'exemple' => $i === 0 ? 'Ex. Rue des Jasmins, résidence Les Pins' : 'Adresse', 'requis' => true,
+                        ])
                     </div>
+                    @if (count($etapes) > 1)
+                        <button type="button" wire:click="retirerEtape({{ $i }})" class="mt-1.5 shrink-0 rounded-lg px-2 py-1 text-gray-400 hover:bg-red-50 hover:text-red-700" aria-label="Retirer l'étape {{ $i + 1 }}"><i class="bi bi-x-lg"></i></button>
+                    @endif
                 </li>
             @endforeach
         </ol>
@@ -45,41 +40,84 @@
         @endif
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2">
-        <div>
-            <label for="{{ $p }}arrivee" class="qp-label">Arrivée @unless ($arriveeFixe)<span class="text-red-600">*</span>@endunless</label>
-            @if ($arriveeFixe)
-                <p class="rounded-lg bg-qp-50 px-3 py-2.5 text-sm font-semibold text-qp-900"><i class="bi bi-building"></i> {{ $arriveeFixe }} <span class="font-normal text-gray-500">(la salle du contrat)</span></p>
-            @else
-                <input wire:model="arrivee" id="{{ $p }}arrivee" list="{{ $p }}lieux-enregistres" maxlength="255" placeholder="Salle des fêtes, hôtel…" required class="qp-champ">
-                @error('arrivee') <p class="qp-erreur">{{ $message }}</p> @enderror
-            @endif
-        </div>
-        <div>
-            <p class="qp-label">Retour</p>
-            <label class="inline-flex items-center gap-2 py-2.5 text-sm">
-                <input type="checkbox" wire:model.live="a_retour" class="size-4 rounded border-gray-300 text-qp-800 focus:ring-qp-300">
-                Ramener les mariés après la fête
-            </label>
-        </div>
+    {{-- Arrivée --}}
+    <div>
+        <p class="qp-label">Arrivée @unless ($arriveeFixe)<span class="text-red-600">*</span>@endunless</p>
+        @if ($arriveeFixe)
+            <p class="rounded-lg bg-qp-50 px-3 py-2.5 text-sm font-semibold text-qp-900"><i class="bi bi-building"></i> {{ $arriveeFixe }} <span class="font-normal text-gray-500">(la salle du contrat)</span></p>
+        @else
+            <div class="rounded-xl border border-qp-100 bg-qp-50/40 p-3">
+                @include('livewire.limousine.partials.champ-lieu', [
+                    'modele' => 'arrivee_lieu', 'cible' => 'arrivee', 'lieu' => $arrivee_lieu, 'id' => $p.'arrivee', 'libelle' => 'arrivée',
+                    'exemple' => 'Salle des fêtes, hôtel…', 'requis' => true,
+                ])
+            </div>
+        @endif
     </div>
 
-    @if ($a_retour)
-        <div>
-            <label for="{{ $p }}retour" class="qp-label">Lieu du retour <span class="text-red-600">*</span></label>
-            <div class="flex gap-2">
-                <input wire:model.blur="retour.nom" id="{{ $p }}retour" list="{{ $p }}lieux-enregistres" maxlength="255" placeholder="Où ramener les mariés ?" class="qp-champ">
-                <button type="button" class="qp-bouton-clair shrink-0 px-3" title="Choisir sur la carte" aria-label="Choisir le lieu du retour sur la carte"
-                        x-on:click="$dispatch('ouvrir-carte', { cible: 'retour', nom: $wire.retour.nom, coords: $wire.retour.coords })">
-                    <i class="bi bi-geo-alt"></i>
-                </button>
+    {{-- Retour des mariés --}}
+    <div>
+        <label class="inline-flex items-center gap-2 text-sm font-semibold text-gray-800">
+            <input type="checkbox" wire:model.live="a_retour" class="size-4 rounded border-gray-300 text-qp-800 focus:ring-qp-300">
+            Ramener les mariés après la fête
+        </label>
+        @if ($a_retour)
+            <div class="mt-3 space-y-3 rounded-xl border border-qp-100 bg-qp-50/40 p-3">
+                <div class="max-w-xs">
+                    <label for="{{ $p }}heure_transfert" class="qp-label">Heure de départ du transfert <span class="text-red-600">*</span></label>
+                    <input wire:model.live.debounce.500ms="heure_transfert" id="{{ $p }}heure_transfert" type="time" class="qp-champ" required>
+                    @error('heure_transfert') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                <p class="qp-label mb-0">Lieu du retour <span class="text-red-600">*</span></p>
+                @include('livewire.limousine.partials.champ-lieu', [
+                    'modele' => 'retour', 'cible' => 'retour', 'lieu' => $retour, 'id' => $p.'retour', 'libelle' => 'lieu du retour',
+                    'exemple' => 'Où ramener les mariés ?', 'requis' => true,
+                ])
             </div>
-            @if (\App\Support\TrajetLimousine::coordsValides($retour['coords'] ?? ''))
-                <p class="mt-1 text-xs text-emerald-700"><i class="bi bi-pin-map-fill"></i> Point placé sur la carte
-                    · <a href="{{ \App\Support\TrajetLimousine::lien($retour['coords']) }}" target="_blank" rel="noopener" class="underline">voir</a>
-                    · <button type="button" wire:click="retirerPoint('retour')" class="underline">retirer</button></p>
-            @endif
-            @error('retour.nom') <p class="qp-erreur">{{ $message }}</p> @enderror
-        </div>
-    @endif
+        @endif
+    </div>
+
+    {{-- Calcul de l'itinéraire --}}
+    <section class="rounded-xl border border-marque-200 bg-white p-4 shadow-sm" aria-live="polite" wire:loading.class="opacity-60">
+        <h3 class="flex items-center gap-2 font-bold text-marque-900"><i class="bi bi-speedometer2"></i> Calcul de l'itinéraire</h3>
+        @if (! $calcul['complet'])
+            <p class="mt-2 text-sm text-gray-500"><i class="bi bi-info-circle"></i> Choisissez le gouvernorat et la ville ({{ implode(', ', $calcul['manquants']) }}) pour calculer la distance et la durée.</p>
+        @else
+            <div class="mt-3 grid gap-3 sm:grid-cols-{{ $calcul['retour'] ? '3' : '2' }}">
+                <div class="rounded-lg bg-marque-50 p-3">
+                    <p class="text-xs font-bold tracking-wide text-marque-700 uppercase">Aller</p>
+                    <p class="mt-1 text-2xl font-extrabold text-marque-950 tabular-nums">{{ number_format($calcul['aller']['km'], 1, ',', ' ') }} km</p>
+                    <p class="text-sm font-semibold text-gray-800">{{ $duree($calcul['aller']['total']) }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Route {{ $duree($calcul['aller']['conduite']) }} + {{ $calcul['aller']['nb_arrets'] }} arrêt(s) × {{ config('queenpark.limousine.itineraire.arret_minutes') }} min</p>
+                    @if ($calcul['aller']['depart'])
+                        <p class="mt-1 text-xs text-gray-500">Départ {{ $calcul['aller']['depart'] }} · voiture libre vers {{ $calcul['aller']['fin'] }}</p>
+                    @endif
+                </div>
+                @if ($calcul['retour'])
+                    <div class="rounded-lg bg-amber-50 p-3">
+                        <p class="text-xs font-bold tracking-wide text-amber-800 uppercase">Retour des mariés</p>
+                        <p class="mt-1 text-2xl font-extrabold text-amber-950 tabular-nums">{{ number_format($calcul['retour']['km'], 1, ',', ' ') }} km</p>
+                        <p class="text-sm font-semibold text-gray-800">{{ $duree($calcul['retour']['total']) }}</p>
+                        @if ($calcul['retour']['depart'])
+                            <p class="mt-1 text-xs text-gray-500">Transfert à {{ $calcul['retour']['depart'] }} · voiture libre vers {{ $calcul['retour']['fin'] }}</p>
+                        @else
+                            <p class="mt-1 text-xs text-amber-700">Indiquez l'heure de départ du transfert.</p>
+                        @endif
+                    </div>
+                @endif
+                <div class="rounded-lg bg-marque-800 p-3 text-white">
+                    <p class="text-xs font-bold tracking-wide text-white/70 uppercase">Total</p>
+                    <p class="mt-1 text-2xl font-extrabold tabular-nums">{{ number_format($calcul['km'], 1, ',', ' ') }} km</p>
+                    <p class="text-sm font-semibold">{{ $duree($calcul['minutes']) }}</p>
+                </div>
+            </div>
+            <p class="mt-2 text-xs text-gray-500">
+                <i class="bi bi-info-circle"></i> Départ et retour de la voiture à Queen Park compris.
+                @if ($calcul['estime'] || $calcul['approx'])
+                    <span class="font-semibold text-amber-700">Estimation :</span>
+                    {{ $calcul['approx'] ? 'certains lieux sont placés au centre de leur ville — placez-les sur la carte pour plus de précision.' : 'distance à vol d\'oiseau corrigée (service de calcul routier indisponible).' }}
+                @endif
+            </p>
+        @endif
+    </section>
 </div>

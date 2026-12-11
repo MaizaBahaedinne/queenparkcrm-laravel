@@ -146,6 +146,11 @@ class Fiche extends Component
         return app(LimousineService::class)->coursesDuJour($this->date_reservation, $this->limoId);
     }
 
+    protected function arriveeALaSalle(): bool
+    {
+        return (bool) $this->limo->id_contrat_salle;
+    }
+
     public function enregistrerTrajet(LimousineService $service): void
     {
         abort_unless($this->peutModifier(), 403);

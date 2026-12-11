@@ -126,6 +126,11 @@ class Nouvelle extends Component
             : $this->redirectRoute('limousine.fiche', $limo, navigate: true);
     }
 
+    protected function arriveeALaSalle(): bool
+    {
+        return $this->contratId !== null;
+    }
+
     private function utilisateur(): Utilisateur
     {
         return Auth::user();

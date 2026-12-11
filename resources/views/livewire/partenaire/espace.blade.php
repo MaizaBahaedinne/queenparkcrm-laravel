@@ -216,9 +216,12 @@
                                     @php($lienArrivee = $trajet->lienArrivee())
                                     <a @if ($lienArrivee) href="{{ $lienArrivee }}" target="_blank" rel="noopener" title="Ouvrir dans Maps" @endif class="{{ $badge }} bg-marque-950 text-white"><i class="bi bi-flag-fill text-amber-300"></i> {{ $trajet->arrivee ?: 'Queen Park' }}</a>
                                 </div>
+                                @if ($it = $trajet->itineraire)
+                                    <p class="mt-2 text-xs font-semibold text-marque-800"><i class="bi bi-speedometer2"></i> {{ number_format((float) $it['km'], 1, ',', ' ') }} km · {{ \App\Services\Limousine\CalculItineraire::duree((int) $it['minutes']) }} (départ et retour à Queen Park compris)</p>
+                                @endif
                                 @if ($trajet->aRetour && $trajet->retour['nom'] !== '')
                                     <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-qp-100 pt-2">
-                                        <span class="text-xs font-bold text-gray-500">Retour :</span>
+                                        <span class="text-xs font-bold text-gray-500">Retour{{ $trajet->heureTransfert ? ' à '.$trajet->heureTransfert : '' }} :</span>
                                         @if ($lien = TrajetLimousine::lien($trajet->retour['coords']))
                                             <a href="{{ $lien }}" target="_blank" rel="noopener" class="{{ $badge }} bg-amber-300 text-amber-950 shadow-sm hover:bg-amber-400"><i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}</a>
                                         @else

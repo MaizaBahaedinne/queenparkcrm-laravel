@@ -12,6 +12,7 @@ use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -44,8 +45,10 @@ class LimousineTest extends TestCase
             ->set('noms_maries', 'Amine & Ines')
             ->set('nom_client', 'Ghariani')->set('prenom_client', 'Amine')
             ->set('telephones.1.numero', '22123456')->set('telephones.1.nom', 'Le marié')
-            ->set('etapes.0.nom', 'Maison de la mariée')->set('etapes.0.coords', '36.8,10.18')
-            ->set('arrivee', 'Hôtel Laico')
+            ->set('etapes.0.type', 'maison_mariee')->set('etapes.0.adresse', 'Rue des Jasmins')
+            ->set('etapes.0.gouvernorat', 'Ariana')->set('etapes.0.ville', 'Ennasr')->set('etapes.0.coords', '36.8,10.18')
+            ->set('arrivee_lieu.type', 'hotel')->set('arrivee_lieu.adresse', 'Hôtel Laico')
+            ->set('arrivee_lieu.gouvernorat', 'Tunis')->set('arrivee_lieu.ville', 'Les Berges du Lac')
             ->set('prix_total', '600')->set('avance', '200');
     }
 
@@ -54,13 +57,19 @@ class LimousineTest extends TestCase
         return Reservation::factory()->service('limousine', $contrat)->create($attributs + [
             'date_reservation' => $this->date, 'heure_debut' => '15:00:00', 'heure_fin' => '15:00:00',
             'prix_total' => 600, 'avance' => 200, 'reste' => 400, 'ajoute_par' => 'Sonia',
-            'options_choisies' => json_encode(['voiture' => 'Porsche Cayenne Limousine', 'destinations' => ['Ennasr|36.86,10.16'], 'arrivee' => 'Hôtel Laico', 'a_retour' => 0, 'lieu_retour' => '']),
+            'options_choisies' => json_encode(['voiture' => 'Porsche Cayenne Limousine', 'destinations' => ['Ennasr|36.86,10.16'], 'arrivee' => 'Hôtel Laico', 'a_retour' => 0, 'lieu_retour' => '',
+                'etapes_details' => [['type' => 'maison_mariee', 'adresse' => 'Ennasr', 'ville' => 'Ennasr', 'gouvernorat' => 'Ariana']],
+                'arrivee_details' => ['type' => 'hotel', 'adresse' => 'Hôtel Laico', 'ville' => 'Les Berges du Lac', 'gouvernorat' => 'Tunis', 'coords' => '']]),
         ]);
     }
 
     public function test_reserver_pour_un_client_externe(): void
     {
-        $this->remplir($this->nouvelle())->set('a_retour', true)->set('retour.nom', 'Ennasr')
+        $this->remplir($this->nouvelle())->set('a_retour', true)
+            ->call('enregistrer')->assertHasErrors(['heure_transfert', 'retour.adresse', 'retour.ville']);
+        $this->remplir($this->nouvelle())->set('a_retour', true)->set('heure_transfert', '01:30')
+            ->set('retour.type', 'maison_marie')->set('retour.adresse', 'Cité Olympique')
+            ->set('retour.gouvernorat', 'Ariana')->set('retour.ville', 'Ennasr')
             ->call('enregistrer')->assertHasNoErrors();
 
         $l = Reservation::deType('limousine')->sole();
@@ -72,10 +81,16 @@ class LimousineTest extends TestCase
         $this->assertSame('Sonia', $l->ajoute_par);
         $this->assertEquals(400, (float) $l->reste);
         $options = json_decode($l->options_choisies, true);
-        $this->assertSame(['Maison de la mariée|36.8,10.18'], $options['destinations']);
-        $this->assertSame('Hôtel Laico', $options['arrivee']);
+        $this->assertSame(['Maison de la mariée — Rue des Jasmins, Ennasr|36.8,10.18'], $options['destinations']);
+        $this->assertSame([['type' => 'maison_mariee', 'adresse' => 'Rue des Jasmins', 'ville' => 'Ennasr', 'gouvernorat' => 'Ariana']], $options['etapes_details']);
+        $this->assertSame("Hôtel / Maison d'hôte — Hôtel Laico, Les Berges du Lac", $options['arrivee']);
+        $this->assertSame('Tunis', $options['arrivee_details']['gouvernorat']);
         $this->assertSame(1, $options['a_retour']);
-        $this->assertSame('Ennasr', $options['lieu_retour']);
+        $this->assertSame('Maison du marié — Cité Olympique, Ennasr', $options['lieu_retour']);
+        $this->assertSame('01:30', $options['heure_transfert']);
+        $this->assertGreaterThan(0, $options['itineraire']['km']);
+        $this->assertGreaterThan(30, $options['itineraire']['aller_minutes']); // un arrêt compte 30 min
+        $this->assertNotNull($options['itineraire']['retour_km']);
         $this->assertEquals(200, (float) Paiement::where('id_reservation', $l->id)->where('type_service', 'Limousine')->sum('montant'));
     }
 
@@ -105,8 +120,9 @@ class LimousineTest extends TestCase
         $this->nouvelle(['contrat' => $contrat->id])
             ->assertSet('date_reservation', $this->date)
             ->set('heure_debut', '18:00')
-            ->set('etapes.0.nom', 'Coiffeur Lac 2')
-            ->set('arrivee', 'Ailleurs') // ignoré : l'arrivée est la salle du contrat
+            ->set('etapes.0.type', 'coiffeur')->set('etapes.0.adresse', 'Coiffeur Lac 2')
+            ->set('etapes.0.gouvernorat', 'Tunis')->set('etapes.0.ville', 'Les Berges du Lac')
+            ->set('arrivee_lieu.adresse', 'Ailleurs') // ignoré : l'arrivée est la salle du contrat
             ->set('prix_total', '500')->set('avance', '0')
             ->call('enregistrer')
             ->assertHasNoErrors()
@@ -131,12 +147,14 @@ class LimousineTest extends TestCase
 
         $fiche = Livewire::actingAs($this->gerant)->test(Fiche::class, ['reservation' => $l->fresh()])->call('modifierTrajet')
             ->assertSet('heure_debut', '18:00')
-            ->assertSet('etapes.0.coords', '36.86,10.16');
+            ->assertSet('etapes.0.coords', '36.86,10.16')
+            ->assertSet('etapes.0.adresse', 'Ennasr')->assertSet('etapes.0.gouvernorat', 'Ariana')
+            ->assertSet('arrivee_lieu.ville', 'Les Berges du Lac');
 
         $fiche->set('heure_debut', '13:00')->call('enregistrerTrajet')->assertHasErrors('heure_debut');
         $this->assertSame('18:00:00', $l->fresh()->heure_debut);
 
-        $fiche->set('heure_debut', '16:00')->set('etapes.0.nom', 'Ennasr 2')->call('enregistrerTrajet')->assertHasNoErrors();
+        $fiche->set('heure_debut', '16:00')->set('etapes.0.adresse', 'Ennasr 2')->call('enregistrerTrajet')->assertHasNoErrors();
         $this->assertSame('16:00:00', $l->fresh()->heure_debut);
         $h = HistoriqueModification::where('id_reservation', $l->id)->where('action', 'Limousine modifiée.')->sole();
         $this->assertStringContainsString('Départ : 18h00', (string) $h->details_ancien);
@@ -198,12 +216,13 @@ class LimousineTest extends TestCase
     public function test_lieu_choisi_sur_la_carte_est_enregistre_et_reproposé(): void
     {
         $t = $this->nouvelle()->call('placerSurCarte', 'etape.0', 'Coiffeur Lac', '36.832100,10.233400', true)
-            ->assertSet('etapes.0.nom', 'Coiffeur Lac')
+            ->assertSet('etapes.0.adresse', 'Coiffeur Lac')
             ->assertSet('etapes.0.coords', '36.832100,10.233400');
         $this->assertSame(1, LieuSauvegarde::where('nom_lieu', 'Coiffeur Lac')->count());
 
-        $t->call('ajouterEtape')->set('etapes.1.nom', 'coiffeur lac')->assertSet('etapes.1.coords', '36.8321,10.2334');
-        $t->call('placerSurCarte', 'etape.0', 'Piège', 'pas,des,coords')->assertSet('etapes.0.nom', 'Coiffeur Lac');
+        $t->call('ajouterEtape')->set('etapes.1.adresse', 'coiffeur lac')->assertSet('etapes.1.coords', '36.8321,10.2334');
+        $t->call('placerSurCarte', 'etape.0', 'Piège', 'pas,des,coords')->assertSet('etapes.0.coords', '36.832100,10.233400');
+        $t->call('placerSurCarte', 'etape.0', 'Paris', '48.856600,2.352200')->assertSet('etapes.0.coords', '36.832100,10.233400'); // hors de Tunisie
     }
 
     public function test_partenaire_voit_le_planning_sans_ouvrir_les_fiches(): void
@@ -226,5 +245,70 @@ class LimousineTest extends TestCase
         // Le personnel voit l'alerte « pas encore payé ».
         $json = $this->actingAs($this->gerant)->getJson(route('limousine.evenements', ['start' => today()->toDateString(), 'end' => today()->addMonth()->toDateString()]))->json();
         $this->assertTrue($json[0]['extendedProps']['impaye']);
+    }
+
+    public function test_la_ville_suit_le_gouvernorat_et_reste_en_tunisie(): void
+    {
+        $this->remplir($this->nouvelle())
+            ->set('etapes.0.gouvernorat', 'Sousse')->assertSet('etapes.0.ville', '') // Ennasr n'est pas à Sousse
+            ->set('etapes.0.ville', 'Ennasr')->call('enregistrer')->assertHasErrors('etapes.0.ville')
+            ->set('etapes.0.gouvernorat', 'Paris')->call('enregistrer')->assertHasErrors('etapes.0.gouvernorat');
+    }
+
+    public function test_calcul_de_l_itineraire_depart_et_retour_a_queen_park(): void
+    {
+        config([
+            'queenpark.limousine.itineraire.osrm_url' => 'https://osrm.test',
+            'queenpark.limousine.itineraire.geocodage_url' => 'https://geo.test',
+        ]);
+        Http::fake([
+            'geo.test/*' => Http::response([['lat' => '36.8780', 'lon' => '10.3247']]),
+            // aller avec 2 étapes : 5 points (Queen Park, 2 étapes, arrivée, Queen Park) ; retour : 4 points
+            'osrm.test/route/v1/driving/*' => fn ($r) => substr_count(explode('driving/', $r->url())[1], ';') === 4
+                ? Http::response(['code' => 'Ok', 'routes' => [['distance' => 42300, 'duration' => 3000]]])
+                : Http::response(['code' => 'Ok', 'routes' => [['distance' => 18000, 'duration' => 1500]]]),
+        ]);
+
+        $t = $this->remplir($this->nouvelle())
+            ->call('ajouterEtape')->set('etapes.1.type', 'coiffeur')->set('etapes.1.adresse', 'Salon Rania')
+            ->set('etapes.1.gouvernorat', 'Tunis')->set('etapes.1.ville', 'La Marsa')
+            ->set('a_retour', true)->set('heure_transfert', '01:30')
+            ->set('retour.type', 'hotel')->set('retour.adresse', 'Hôtel Mövenpick')->set('retour.gouvernorat', 'Tunis')->set('retour.ville', 'Les Berges du Lac');
+
+        $calcul = $t->get('itineraire');
+        $this->assertTrue($calcul['complet']);
+        $this->assertSame(42.3, $calcul['aller']['km']);
+        $this->assertSame(50 + 2 * 30, $calcul['aller']['total']); // 50 min de route + 2 arrêts de 30 min
+        $this->assertSame('16:50', $calcul['aller']['fin']);
+        $this->assertSame(['km' => 18.0, 'conduite' => 25, 'arrets' => 0, 'nb_arrets' => 0, 'total' => 25, 'depart' => '01:30', 'fin' => '01:55'], $calcul['retour']);
+        $this->assertSame(60.3, $calcul['km']);
+        $this->assertTrue($calcul['approx']); // La Marsa : position de la ville
+        $t->assertSee('60,3 km')->assertSee('2 h 15 min')->assertDontSee('Salon Rania|');
+
+        // Queen Park est le départ et la fin de l'aller ; le retour part aussi de Queen Park et y revient.
+        $qp = '10.270139,36.705756';
+        Http::assertSent(fn ($r) => str_contains($r->url(), "driving/$qp;10.18,36.8;10.3247,36.878;10.2"));
+        Http::assertSent(fn ($r) => str_starts_with(explode('driving/', $r->url())[1] ?? '', $qp) && str_contains($r->url(), ";$qp"));
+        Http::assertNotSent(fn ($r) => str_contains(urldecode($r->url()), 'Salon Rania') || str_contains(urldecode($r->url()), 'Ghariani'));
+    }
+
+    public function test_sans_service_de_route_l_itineraire_est_estime(): void
+    {
+        $calcul = $this->remplir($this->nouvelle())->get('itineraire');
+
+        $this->assertTrue($calcul['complet']);
+        $this->assertTrue($calcul['estime']);
+        $this->assertGreaterThan(5, $calcul['aller']['km']);
+        $this->assertSame(1, $calcul['aller']['nb_arrets']);
+    }
+
+    public function test_une_ancienne_reservation_sans_ville_garde_son_nom_comme_adresse(): void
+    {
+        $l = $this->limousine(['options_choisies' => json_encode(['voiture' => 'X', 'destinations' => ['Coiffeur Lac|36.83,10.23'], 'arrivee' => 'Hôtel Laico'])]);
+
+        Livewire::actingAs($this->gerant)->test(Fiche::class, ['reservation' => $l->fresh()])->call('modifierTrajet')
+            ->assertSet('etapes.0.adresse', 'Coiffeur Lac')->assertSet('etapes.0.gouvernorat', '')
+            ->assertSet('arrivee_lieu.adresse', 'Hôtel Laico')
+            ->call('enregistrerTrajet')->assertHasErrors(['etapes.0.gouvernorat', 'etapes.0.ville', 'arrivee_lieu.ville']);
     }
 }

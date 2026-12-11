@@ -22,8 +22,8 @@
                 <p class="text-xs text-gray-500"><i class="bi bi-hand-index"></i> Cliquez sur la carte pour placer le point.</p>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>
-                        <label for="nom-lieu-carte" class="qp-label">Nom du lieu</label>
-                        <input x-model="nom" id="nom-lieu-carte" maxlength="255" class="qp-champ" placeholder="Ex. maison de la mariée">
+                        <label for="nom-lieu-carte" class="qp-label">Adresse du lieu</label>
+                        <input x-model="nom" id="nom-lieu-carte" maxlength="255" class="qp-champ" placeholder="Ex. Rue des Jasmins, Ennasr">
                     </div>
                     <div>
                         <p class="qp-label">Point</p>

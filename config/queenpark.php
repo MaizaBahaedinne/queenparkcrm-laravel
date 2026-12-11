@@ -93,6 +93,27 @@ return [
         'secondes_verrou' => 15,
         // Lien de Queen Park : arrivée quand la fête est dans une de nos salles.
         'lien_queen_park' => 'https://www.google.com/maps/place/Queen+Park+Tunisie/@36.7057573,10.2694948,19z/data=!3m1!4b1!4m6!3m5!1s0x12fd49df504cd76f:0xd6efaaa4983278ad!8m2!3d36.7057562!4d10.2701385!16s%2Fg%2F11g22zxrmc',
+        // Calcul de l'itinéraire : la voiture part de Queen Park et y revient (trajets comptés, jamais affichés au client).
+        'itineraire' => [
+            'queen_park' => '36.705756,10.270139',
+            'arret_minutes' => 30, // temps prévu à chaque point d'arrêt
+            // Distance et durée par la route (OSRM). Vide : estimation à vol d'oiseau × détour, à la vitesse moyenne.
+            'osrm_url' => env('QP_OSRM_URL', 'https://router.project-osrm.org'),
+            // Position d'une ville sans point sur la carte (Nominatim / OpenStreetMap). Vide : centre du gouvernorat.
+            'geocodage_url' => env('QP_GEOCODAGE_URL', 'https://nominatim.openstreetmap.org'),
+            'facteur_detour' => 1.35,
+            'vitesse_kmh' => 55,
+        ],
+        // Types de lieux du trajet
+        'types_lieux' => [
+            'maison_marie' => 'Maison du marié',
+            'maison_mariee' => 'Maison de la mariée',
+            'coiffeur' => 'Coiffeur / Coiffeuse',
+            'shooting' => 'Point shooting',
+            'hotel' => "Hôtel / Maison d'hôte",
+            'salle' => 'Salle des fêtes',
+            'autre' => 'Autre lieu',
+        ],
         'categories_depenses' => [
             'Essence' => ['Essence', 'وقود / بنزين', 'bi-fuel-pump'],
             'Chauffeur' => ['Chauffeur', 'أجرة السائق', 'bi-person-badge'],

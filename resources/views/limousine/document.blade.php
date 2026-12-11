@@ -94,7 +94,7 @@
                 <li>Étape {{ $i + 1 }} : {{ $e['nom'] }}</li>
             @endforeach
             <li><b>Arrivée :</b> {{ $trajet->arrivee ?: 'Queen Park' }}</li>
-            @if ($trajet->aRetour)<li><b>Retour :</b> oui ({{ $trajet->retour['nom'] ?: 'lieu à préciser' }})</li>@endif
+            @if ($trajet->aRetour)<li><b>Retour :</b> oui ({{ $trajet->retour['nom'] ?: 'lieu à préciser' }}){{ $trajet->heureTransfert ? ', départ du transfert à '.$trajet->heureTransfert : '' }}</li>@endif
         </ul>
 
         <h3>ARTICLE 3 – DATE ET HEURE</h3>

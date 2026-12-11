@@ -6,6 +6,9 @@
  * ouvrir({ cible, nom, coords }) → l'utilisateur cherche une adresse (OpenStreetMap / Nominatim, Tunisie)
  * ou clique sur la carte → valider() appelle $wire.placerSurCarte(cible, nom, 'lat,lng', enregistrer).
  */
+const TUNISIE = [[30.2, 7.4], [37.6, 11.7]];
+const dansTunisie = (lat, lng) => lat >= TUNISIE[0][0] && lat <= TUNISIE[1][0] && lng >= TUNISIE[0][1] && lng <= TUNISIE[1][1];
+
 export function carte({ centre }) {
     let L = null;
     let instance = null;
@@ -37,7 +40,16 @@ export function carte({ centre }) {
                     maxZoom: 19,
                     attribution: '&copy; OpenStreetMap',
                 }).addTo(instance);
-                instance.on('click', (e) => this.placer(e.latlng.lat, e.latlng.lng));
+                // Toujours en Tunisie : la carte ne sort pas du pays, un clic ailleurs est refusé.
+                instance.setMaxBounds(TUNISIE).setMinZoom(6);
+                instance.on('click', (e) => {
+                    if (!dansTunisie(e.latlng.lat, e.latlng.lng)) {
+                        this.erreur = 'Choisissez un endroit en Tunisie.';
+                        return;
+                    }
+                    this.erreur = '';
+                    this.placer(e.latlng.lat, e.latlng.lng);
+                });
             }
             setTimeout(() => {
                 instance.invalidateSize();
@@ -86,6 +98,10 @@ export function carte({ centre }) {
         choisirResultat(r) {
             const lat = Number(r.lat);
             const lng = Number(r.lon);
+            if (!dansTunisie(lat, lng)) {
+                this.erreur = 'Choisissez un endroit en Tunisie.';
+                return;
+            }
             this.placer(lat, lng);
             instance.setView([lat, lng], 16);
             if (!this.nom.trim()) this.nom = String(r.display_name).split(',').slice(0, 2).join(',').trim();
