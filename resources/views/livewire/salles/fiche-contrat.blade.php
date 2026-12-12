@@ -46,9 +46,9 @@
                     <button type="button" wire:click="modifierEvenement" class="{{ $boutonHero }}" title="Modifier la salle, la date, le prix…"><i class="bi bi-pencil-square"></i> Modifier</button>
                 @endif
                 @if ($annule && ! $c->estPreContrat() && auth()->user()->peutVoir('annulation'))
-                    <a href="{{ route('annulations.feuille', $c) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js("Feuille d'annulation"), url: $el.href })" class="{{ $boutonHero }} text-red-200" title="Feuille d'annulation (à signer)"><i class="bi bi-file-earmark-x"></i> Feuille d'annulation</a>
+                    <a href="{{ route('annulations.feuille', $c) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js("Feuille d'annulation"), url: $el.href })" class="{{ $boutonHero }} text-[#fecaca]" title="Feuille d'annulation (à signer)"><i class="bi bi-file-earmark-x"></i> Feuille d'annulation</a>
                 @elseif ($this->peutAnnuler())
-                    <button type="button" wire:click="ouvrirAnnulation" class="{{ $boutonHero }} text-red-200 hover:!bg-red-500/30" title="Annuler le contrat"><i class="bi bi-x-octagon"></i> Annuler</button>
+                    <button type="button" wire:click="ouvrirAnnulation" class="{{ $boutonHero }} text-[#fecaca] hover:!bg-red-500/30" title="Annuler le contrat"><i class="bi bi-x-octagon"></i> Annuler</button>
                 @endif
             </div>
         </div>
@@ -84,7 +84,7 @@
                     <div class="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
                         <span class="text-[0.65rem] font-semibold tracking-wider text-white/55 uppercase"><i class="bi bi-ui-checks"></i> Options</span>
                         @forelse ($c->optionsSalle() as $opt)
-                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-300/30"><i class="bi bi-check2"></i> {{ $opt }}</span>
+                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-xs font-semibold text-[#a7f3d0] ring-1 ring-emerald-300/30"><i class="bi bi-check2"></i> {{ $opt }}</span>
                         @empty
                             <span class="text-xs text-white/50">Aucune option</span>
                         @endforelse
@@ -372,7 +372,7 @@
             </div>
             <div class="grid flex-1 grid-cols-2 gap-2.5">
                 {{-- Contrat de location --}}
-                <div class="{{ $tuileDoc }} {{ $contratPret ? 'bg-gray-900 text-white ring-gray-900' : 'bg-gray-50 ring-gray-200' }}">
+                <div class="{{ $tuileDoc }} {{ $contratPret ? 'bg-marque-900 text-white ring-marque-900' : 'bg-gray-50 ring-gray-200' }}">
                     <div class="flex items-start gap-2.5">
                         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg {{ $contratPret ? 'bg-white/10 text-amber-300' : 'bg-gray-200 text-gray-500' }}"><i class="bi {{ $contratPret ? 'bi-file-earmark-text' : 'bi-lock' }} text-lg"></i></span>
                         <div class="min-w-0">
@@ -393,7 +393,7 @@
                 </div>
 
                 @foreach ($docs as $doc => [$nom, $icone, $couleur, $sousTitre, $dispo])
-                    <div class="{{ $tuileDoc }} {{ $dispo ? 'bg-white ring-gray-200' : 'bg-gray-50 ring-gray-200' }}" wire:key="doc-{{ $doc }}">
+                    <div class="{{ $tuileDoc }} {{ $dispo ? 'bg-surface ring-gray-200' : 'bg-gray-50 ring-gray-200' }}" wire:key="doc-{{ $doc }}">
                         <div class="flex items-start gap-2.5">
                             <span class="flex size-9 shrink-0 items-center justify-center rounded-lg {{ $dispo ? $couleur : 'bg-gray-200 text-gray-500' }}"><i class="bi {{ $dispo ? $icone : 'bi-lock' }} text-lg"></i></span>
                             <div class="min-w-0">
@@ -403,7 +403,7 @@
                         </div>
                         @if ($dispo)
                             <div class="flex flex-wrap gap-1.5">
-                                <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc, 'imprimer' => 1]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js($nom), url: @js(route('contrats.document', ['reservation' => $c, 'document' => $doc])), imprimer: true })" class="{{ $actionDoc }} bg-qp-700 text-white hover:bg-qp-800" title="Imprimer : {{ mb_strtolower($nom) }}"><i class="bi bi-printer"></i> Imprimer</a>
+                                <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc, 'imprimer' => 1]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js($nom), url: @js(route('contrats.document', ['reservation' => $c, 'document' => $doc])), imprimer: true })" class="{{ $actionDoc }} bg-marque-700 text-white hover:bg-marque-800" title="Imprimer : {{ mb_strtolower($nom) }}"><i class="bi bi-printer"></i> Imprimer</a>
                                 <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js($nom), url: $el.href })" class="{{ $actionDoc }} text-qp-700 hover:bg-qp-50"><i class="bi bi-eye"></i> Aperçu</a>
                             </div>
                         @endif

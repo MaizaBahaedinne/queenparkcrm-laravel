@@ -67,7 +67,7 @@
                             <p class="mt-1 truncate" x-text="f.nom"></p>
                             <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100"><div class="h-full bg-marque-700 transition-all" :style="`width: ${f.progression}%`"></div></div>
                             <p x-show="f.erreur" class="mt-1 text-red-700" x-text="f.erreur"></p>
-                            <button type="button" x-show="!envoi" x-on:click="retirer(i)" class="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-gray-800 text-white" :aria-label="`Retirer ${f.nom}`"><i class="bi bi-x"></i></button>
+                            <button type="button" x-show="!envoi" x-on:click="retirer(i)" class="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-marque-900 text-white" :aria-label="`Retirer ${f.nom}`"><i class="bi bi-x"></i></button>
                         </li>
                     </template>
                 </ul>

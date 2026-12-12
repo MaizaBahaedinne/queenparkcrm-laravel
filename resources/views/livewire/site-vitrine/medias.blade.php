@@ -36,7 +36,7 @@
         <ul class="mt-5 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             @foreach ($medias as $m)
                 @php $v = $m->video(); @endphp
-                <li wire:key="media-{{ $m->id }}" class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+                <li wire:key="media-{{ $m->id }}" class="overflow-hidden rounded-xl border border-gray-200 bg-surface">
                     <div class="relative aspect-[4/3] bg-gray-100">
                         @if ($v)
                             <a href="{{ $v['lien'] }}" target="_blank" rel="noopener" class="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-marque-800 to-marque-950 text-white">

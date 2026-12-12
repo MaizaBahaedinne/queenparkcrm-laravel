@@ -23,7 +23,7 @@
     @else
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             @foreach ($album as $p)
-                <li wire:key="photo-{{ $p->id }}" class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+                <li wire:key="photo-{{ $p->id }}" class="overflow-hidden rounded-xl border border-gray-200 bg-surface">
                     <div class="relative aspect-[4/3] bg-gray-100">
                         <img src="{{ $p->url() }}" alt="" loading="lazy" class="size-full object-cover">
                         @if ($loop->first)<span class="absolute top-2 start-2 rounded-full bg-marque-800/90 px-2 py-0.5 text-xs font-semibold text-white"><i class="bi bi-star-fill"></i> Couverture</span>@endif

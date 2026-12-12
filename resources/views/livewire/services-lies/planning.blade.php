@@ -28,6 +28,7 @@
     @if ($vue === 'calendrier')
         <div class="qp-carte p-4 sm:p-6" wire:ignore wire:key="calendrier-{{ $type }}"
              x-data="calendrier({ source: @js(route($type.'.evenements')), ouvrir: @js($partenaire ? null : url('/services').'/'), creer: @js(auth()->user()->can('gerer')) })">
+            <x-qp.aller-date />
             <div x-ref="zone"></div>
         </div>
         @unless ($partenaire)

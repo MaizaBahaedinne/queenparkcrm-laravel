@@ -33,7 +33,7 @@
         <div class="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-white/5"></div>
         <div class="pointer-events-none absolute -bottom-20 -left-10 size-56 rounded-full bg-white/5"></div>
         <h1 class="relative text-2xl font-bold">Bienvenue, {{ ucfirst(auth()->user()->nom) }} 👋</h1>
-        <p class="relative mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-300/10 px-4 py-1.5 text-sm font-semibold text-amber-200">
+        <p class="relative mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-300/10 px-4 py-1.5 text-sm font-semibold text-[#fde68a]">
             <i class="bi bi-star-fill"></i> Partenaire Queen Park
         </p>
     </header>

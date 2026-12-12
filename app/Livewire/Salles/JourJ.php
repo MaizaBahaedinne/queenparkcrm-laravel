@@ -235,7 +235,7 @@ class JourJ extends Component
             'entrees' => $jourJ->entrees($r),
             'evaluation' => $jourJ->evaluation($r),
             'avis' => DB::table('clients_avis')->where('id_reservation', $r->id)->first(),
-            'tousServeurs' => $this->fenetre === 'equipe' ? DB::table('serveurs')->orderBy('nom')->get(['id', 'nom', 'poste', 'type_employe']) : collect(),
+            'tousServeurs' => $this->fenetre === 'equipe' ? DB::table('serveurs')->orderBy('nom')->get(['id', 'nom', 'photo', 'poste', 'type_employe']) : collect(),
         ]);
     }
 }

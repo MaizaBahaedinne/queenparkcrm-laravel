@@ -113,6 +113,35 @@ class JourJService
         });
     }
 
+    /**
+     * Compte serveur : ajoute des entrées sans toucher à celles déjà enregistrées (ni modification ni suppression).
+     * Une ligne sans quantité ni nature est ignorée. Renvoie le nombre d'entrées ajoutées.
+     *
+     * @param  list<array{quantite?: ?string, nature?: ?string, moment?: ?string}>  $lignes
+     */
+    public function ajouterEntrees(Reservation $r, array $lignes, Utilisateur $par): int
+    {
+        return DB::transaction(function () use ($r, $lignes, $par) {
+            $n = 0;
+            foreach ($lignes as $l) {
+                $qte = mb_substr(trim((string) ($l['quantite'] ?? '')), 0, 50);
+                $nature = mb_substr(trim((string) ($l['nature'] ?? '')), 0, 255);
+                if ($qte === '' || $nature === '') {
+                    continue;
+                }
+                DB::table('reservation_entrees')->insert(['id_reservation' => $r->id, 'quantite' => $qte, 'nature' => $nature,
+                    'moment' => mb_substr(trim((string) ($l['moment'] ?? '')), 0, 50),
+                    'ajoute_par' => mb_substr($par->nom ?: $par->email, 0, 100), 'date_ajout' => now()]);
+                $n++;
+            }
+            if ($n > 0) {
+                $this->historique->noter($r, $par, $n === 1 ? 'Ajout d\'une entrée.' : "Ajout de {$n} entrées.");
+            }
+
+            return $n;
+        });
+    }
+
     /** Le compte de fin de soirée est fait dès qu'une entrée a son reste (les serveurs ne modifient plus les entrées). */
     public static function clotureFaite(Collection $entrees): bool
     {

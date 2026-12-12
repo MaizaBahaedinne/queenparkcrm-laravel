@@ -78,7 +78,7 @@
     </div>
 
     {{-- Calcul de l'itinéraire --}}
-    <section class="rounded-xl border border-marque-200 bg-white p-4 shadow-sm" aria-live="polite" wire:loading.class="opacity-60">
+    <section class="rounded-xl border border-marque-200 bg-surface p-4 shadow-sm" aria-live="polite" wire:loading.class="opacity-60">
         <h3 class="flex items-center gap-2 font-bold text-marque-900"><i class="bi bi-speedometer2"></i> Calcul de l'itinéraire</h3>
         @if (! $calcul['complet'])
             <p class="mt-2 text-sm text-gray-500"><i class="bi bi-info-circle"></i> Choisissez le gouvernorat et la ville ({{ implode(', ', $calcul['manquants']) }}) pour calculer la distance et la durée.</p>

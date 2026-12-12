@@ -15,7 +15,7 @@
 @else
     <a href="{{ Modules::url($cle) }}" wire:navigate @class([
         'relative flex items-center gap-3 rounded-lg px-3 py-2 tracking-wide transition duration-200 group-data-[etroit=true]/menu:justify-center',
-        'bg-white font-semibold text-qp-800 shadow-md shadow-marque-950/25' => $actif,
+        'bg-white font-semibold text-marque-800 shadow-md shadow-marque-950/25' => $actif,
         'text-marque-100 hover:bg-white/10 hover:text-white' => ! $actif,
     ]) @if ($actif) aria-current="page" @endif aria-label="{{ $module['label'] }}"
         x-on:mouseenter="{{ $survol }}" x-on:mouseleave="bulle.texte = ''">

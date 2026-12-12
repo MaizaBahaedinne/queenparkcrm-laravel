@@ -5,10 +5,12 @@
  *
  * - clic sur un événement → fiche du contrat (ouvrir: null → rien, ex. compte partenaire)
  * - clic sur un jour à venir → $wire.choisirDate('YYYY-MM-DD') (fenêtre « contrat ou pré-contrat »)
+ * - « Aller à » (<x-qp.aller-date />) : saute au mois de la date choisie et la surligne, comme l'ancien planning
  */
 export function calendrier({ source, ouvrir, creer = false }) {
     return {
         instance: null,
+        recherche: '',
 
         async init() {
             const [{ Calendar }, dayGrid, interaction, { default: fr }] = await Promise.all([
@@ -30,6 +32,7 @@ export function calendrier({ source, ouvrir, creer = false }) {
                 dayMaxEvents: 4,
                 headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
                 events: source,
+                dayCellClassNames: (info) => (this.recherche && this.jour(info.date) === this.recherche ? ['jour-recherche'] : []),
                 eventDidMount: (info) => {
                     if (info.event.extendedProps.description) {
                         info.el.setAttribute('title', info.event.extendedProps.description);
@@ -49,6 +52,23 @@ export function calendrier({ source, ouvrir, creer = false }) {
 
         aller(date) {
             if (this.instance && date) this.instance.gotoDate(date);
+        },
+
+        /** Date locale au format YYYY-MM-DD. */
+        jour(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        },
+
+        chercher(date) {
+            this.recherche = date || '';
+            if (!this.instance) return;
+            if (date) this.instance.gotoDate(date);
+            this.$refs.zone.querySelectorAll('.jour-recherche').forEach((el) => el.classList.remove('jour-recherche'));
+            const cellule = date && this.$refs.zone.querySelector(`.fc-day[data-date="${date}"]`);
+            if (cellule) {
+                cellule.classList.add('jour-recherche');
+                cellule.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         },
 
         destroy() {

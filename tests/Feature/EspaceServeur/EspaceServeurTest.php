@@ -128,6 +128,28 @@ class EspaceServeurTest extends TestCase
             ->set('lignes', [['id' => null, 'quantite' => '1', 'nature' => 'Triche', 'moment' => '']])->call('enregistrerEntrees')->assertForbidden();
     }
 
+    public function test_le_serveur_ajoute_des_entrees_sans_modifier_ni_supprimer_les_anciennes(): void
+    {
+        $r = Reservation::factory()->le(today()->toDateString())->create();
+        [$u, $id] = $this->compte('karim');
+        $this->affecter($r, $id);
+        $jus = DB::table('reservation_entrees')->insertGetId(['id_reservation' => $r->id, 'quantite' => '50', 'nature' => 'Jus', 'moment' => '', 'ajoute_par' => 'Accueil', 'date_ajout' => now()]);
+
+        $t = Livewire::actingAs($u)->test(Soiree::class, ['reservation' => $r])->call('ouvrir', 'entrees')
+            ->assertSet('lignes', [['id' => null, 'quantite' => '', 'nature' => '', 'moment' => '']])
+            ->assertSee('non modifiables');
+
+        // Rien de rempli → erreur, rien n'est touché
+        $t->call('enregistrerEntrees')->assertHasErrors('lignes.0.nature');
+
+        // Une ligne qui reprend l'id d'une entrée existante est ajoutée, pas mise à jour ; l'ancienne reste
+        $t->set('lignes', [['id' => $jus, 'quantite' => '1', 'nature' => 'Triche', 'moment' => ''], ['id' => null, 'quantite' => '2', 'nature' => 'Gâteau', 'moment' => '']])
+            ->call('enregistrerEntrees')->assertHasNoErrors();
+
+        $this->assertSame(['50 Jus', '1 Triche', '2 Gâteau'], DB::table('reservation_entrees')->where('id_reservation', $r->id)->orderBy('id')->get()
+            ->map(fn ($e) => $e->quantite.' '.$e->nature)->all());
+    }
+
     public function test_la_soiree_montre_l_equipe_les_options_et_les_demandes_importantes(): void
     {
         $r = Reservation::factory()->le(today()->toDateString())->create(['noms_maries' => 'Sami & Rim', 'options_choisies' => 'Cuisine, Table contrat, Type: Mariage']);

@@ -4,7 +4,7 @@
         class="relative flex size-10 items-center justify-center rounded-full transition {{ $aFaire->isNotEmpty() ? 'animate-pulse bg-red-600 shadow-sm text-white hover:bg-red-700' : 'text-slate-500 hover:bg-qp-100/70 hover:text-qp-800' }}"
         aria-label="Demandes importantes d'aujourd'hui{{ $aFaire->isNotEmpty() ? ' : '.$aFaire->count() : '' }}" title="Demandes importantes d'aujourd'hui">
         <i class="bi bi-pin-angle-fill text-lg"></i>
-        @if ($aFaire->isNotEmpty())<span class="absolute -right-1 -top-1 rounded-full border-2 border-white bg-gray-900 px-1.5 text-xs font-bold text-white">{{ $aFaire->count() }}</span>@endif
+        @if ($aFaire->isNotEmpty())<span class="absolute -right-1 -top-1 rounded-full border-2 border-white bg-marque-900 px-1.5 text-xs font-bold text-white">{{ $aFaire->count() }}</span>@endif
     </button>
 
     <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 max-h-[70vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">

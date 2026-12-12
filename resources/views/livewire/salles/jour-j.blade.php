@@ -45,7 +45,20 @@
                     <span class="font-semibold text-gray-700"><i class="bi bi-people-fill text-qp-600"></i> Équipe des serveurs</span>
                     @if ($peutModifier)<button type="button" wire:click="ouvrir('equipe')" class="text-xs font-semibold text-qp-700 hover:underline">Choisir</button>@endif
                 </div>
-                <p class="mt-0.5 text-gray-600">{{ $equipe->isEmpty() ? 'Pas encore choisie.' : $equipe->pluck('nom')->map(fn ($n) => ucfirst($n))->join(', ') }}</p>
+                @if ($equipe->isEmpty())
+                    <p class="mt-0.5 text-gray-600">Pas encore choisie.</p>
+                @else
+                    <ul class="mt-1.5 flex flex-wrap gap-1.5">
+                        @foreach ($equipe as $srv)
+                            @php $photo = \App\Services\Equipe\PersonnelService::urlPhoto($srv->photo); @endphp
+                            <li wire:key="eq-resume-{{ $srv->id }}" class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 py-0.5 ps-0.5 pe-2.5 text-xs font-medium text-gray-700">
+                                @if ($photo)<img src="{{ $photo }}" alt="" class="size-6 rounded-full object-cover">
+                                @else<span class="flex size-6 items-center justify-center rounded-full bg-marque-600 text-[0.6rem] font-bold text-white uppercase" aria-hidden="true">{{ mb_substr($srv->nom, 0, 2) }}</span>@endif
+                                {{ ucfirst($srv->nom) }}
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </li>
             <li>
                 <div class="flex items-center justify-between gap-2">
@@ -107,15 +120,22 @@
                 @if ($fenetre === 'equipe')
                     <h2 id="titre-jour-j" class="text-lg font-bold text-qp-900">Équipe de service</h2>
                     <form wire:submit="enregistrerEquipe" class="mt-4">
-                        <div class="max-h-96 space-y-4 overflow-y-auto">
+                        <div class="max-h-[60vh] space-y-4 overflow-y-auto pe-1">
                             @forelse (\App\Services\JourJ\JourJService::parCategorie($tousServeurs) as $categorie => $groupe)
                                 <fieldset wire:key="cat-{{ $categorie }}">
                                     <legend class="mb-1 text-xs font-semibold tracking-wider text-gray-500 uppercase">{{ $categorie }} <span class="font-normal">({{ $groupe->count() }})</span></legend>
-                                    <div class="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+                                    <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
                                         @foreach ($groupe as $s)
-                                            <label wire:key="srv-{{ $s->id }}" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-qp-50">
-                                                <input type="checkbox" wire:model="serveurs" value="{{ $s->id }}" class="size-4 rounded border-gray-300 text-qp-700">
-                                                <span class="capitalize">{{ $s->nom }}</span>
+                                            @php $photo = \App\Services\Equipe\PersonnelService::urlPhoto($s->photo); @endphp
+                                            <label wire:key="srv-{{ $s->id }}" class="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-transparent bg-gray-50 px-1.5 pt-3 pb-2 text-center text-sm transition select-none hover:bg-qp-50 has-checked:border-qp-600 has-checked:bg-qp-50 has-focus-visible:ring-2 has-focus-visible:ring-qp-400">
+                                                <input type="checkbox" wire:model="serveurs" value="{{ $s->id }}" class="peer absolute top-2 left-2 size-4 rounded border-gray-300 text-qp-700">
+                                                @if ($photo)
+                                                    <img src="{{ $photo }}" alt="" loading="lazy" class="size-14 rounded-full object-cover shadow ring-2 ring-white grayscale-[35%] transition peer-checked:grayscale-0 peer-checked:ring-qp-600">
+                                                @else
+                                                    <span class="flex size-14 items-center justify-center rounded-full bg-marque-600 text-lg font-bold text-white uppercase shadow ring-2 ring-white transition peer-checked:ring-qp-600" aria-hidden="true">{{ mb_substr($s->nom, 0, 2) }}</span>
+                                                @endif
+                                                <span class="line-clamp-2 leading-tight font-medium text-gray-800 capitalize">{{ $s->nom }}</span>
+                                                <i class="bi bi-check-circle-fill absolute top-1.5 right-1.5 hidden text-qp-700 peer-checked:block" aria-hidden="true"></i>
                                             </label>
                                         @endforeach
                                     </div>

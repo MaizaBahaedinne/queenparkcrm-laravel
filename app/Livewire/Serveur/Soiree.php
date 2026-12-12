@@ -92,8 +92,8 @@ class Soiree extends Component
             default => abort(404),
         };
         if ($fenetre === 'entrees') {
-            $this->lignes = $entrees->map(fn ($e) => ['id' => $e->id, 'quantite' => (string) $e->quantite, 'nature' => (string) $e->nature, 'moment' => (string) $e->moment])
-                ->push(['id' => null, 'quantite' => '', 'nature' => '', 'moment' => ''])->all();
+            // Les serveurs ajoutent seulement : les entrées déjà enregistrées restent affichées en lecture seule.
+            $this->lignes = [['id' => null, 'quantite' => '', 'nature' => '', 'moment' => '']];
         } elseif ($fenetre === 'sorties') {
             $this->restes = $entrees->mapWithKeys(fn ($e) => [$e->id => ''])->all();
         } elseif ($fenetre === 'evaluation') {
@@ -133,8 +133,13 @@ class Soiree extends Component
                 return;
             }
         }
-        $jourJ->enregistrerEntrees($this->soiree, $this->lignes, $this->moi());
-        session()->now('succes', 'Entrées enregistrées.');
+        $n = $jourJ->ajouterEntrees($this->soiree, $this->lignes, $this->moi());
+        if ($n === 0) {
+            $this->addError('lignes.0.nature', 'Ajoutez au moins une entrée (quantité et nature).');
+
+            return;
+        }
+        session()->now('succes', $n === 1 ? 'Entrée ajoutée.' : "{$n} entrées ajoutées.");
         $this->fermer();
     }
 

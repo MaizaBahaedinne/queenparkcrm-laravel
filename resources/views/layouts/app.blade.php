@@ -51,7 +51,7 @@
 
         <nav class="qp-defilement flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 py-4 text-sm" aria-label="Menu principal">
             @if ($utilisateur?->estServeur())
-                <a href="{{ route('serveur.accueil') }}" wire:navigate class="mb-2 flex items-center gap-3 rounded-lg bg-emerald-500/20 px-3 py-2 font-medium text-emerald-100 ring-1 ring-emerald-300/30 transition hover:bg-emerald-500/30 group-data-[etroit=true]/menu:justify-center" aria-label="Mon espace serveur">
+                <a href="{{ route('serveur.accueil') }}" wire:navigate class="mb-2 flex items-center gap-3 rounded-lg bg-emerald-500/20 px-3 py-2 font-medium text-[#d1fae5] ring-1 ring-emerald-300/30 transition hover:bg-emerald-500/30 group-data-[etroit=true]/menu:justify-center" aria-label="Mon espace serveur">
                     <i class="bi bi-person-badge text-base"></i> <span class="group-data-[etroit=true]/menu:hidden">Mon espace serveur</span>
                 </a>
             @endif

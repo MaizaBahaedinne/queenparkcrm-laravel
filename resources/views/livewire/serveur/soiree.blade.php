@@ -144,7 +144,17 @@
                 @endif
 
                 @if ($fenetre === 'entrees')
-                    <h2 id="titre-fenetre" class="text-lg font-bold text-qp-900">Entrées <span class="text-sm font-normal text-gray-500">(ce que le couple apporte)</span></h2>
+                    <h2 id="titre-fenetre" class="text-lg font-bold text-qp-900">Ajouter des entrées <span class="text-sm font-normal text-gray-500">(ce que le couple apporte)</span></h2>
+                    @if ($entrees->isNotEmpty())
+                        <div class="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                            <p class="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-gray-600"><i class="bi bi-lock-fill"></i> Déjà enregistrées : non modifiables (demandez à l'accueil pour une correction)</p>
+                            <ul class="space-y-1 text-sm text-gray-800">
+                                @foreach ($entrees as $e)
+                                    <li wire:key="deja-{{ $e->id }}" class="flex flex-wrap gap-x-2"><span class="font-semibold tabular-nums">{{ $e->quantite }}</span> {{ $e->nature }} @if ($e->moment)<span class="text-gray-500">· {{ $e->moment }}</span>@endif</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                     <form wire:submit="enregistrerEntrees" class="mt-4 space-y-2">
                         <div class="hidden grid-cols-[6rem_1fr_10rem_2rem] gap-2 text-xs font-semibold text-gray-600 sm:grid"><span>Quantité</span><span>Nature</span><span>Moment</span><span></span></div>
                         @foreach ($lignes as $i => $l)
@@ -162,7 +172,7 @@
                             </div>
                         @endforeach
                         <button type="button" wire:click="ajouterLigne" class="qp-bouton-clair py-1.5 text-sm"><i class="bi bi-plus-lg"></i> Ajouter une ligne</button>
-                        <div class="mt-5 flex justify-end gap-2"><button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button><button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer</button></div>
+                        <div class="mt-5 flex justify-end gap-2"><button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button><button type="submit" class="qp-bouton"><i class="bi bi-plus-lg"></i> Ajouter</button></div>
                     </form>
 
                 @elseif ($fenetre === 'sorties')

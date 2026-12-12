@@ -378,3 +378,12 @@ main :is(div, section) > .qp-carte:nth-child(n + 6) { animation-delay: 250ms; }
 @keyframes qp-clignote {
     50% { box-shadow: 0 0 0 3px rgb(220 38 38 / 0.55); }
 }
+
+/* Jour cherché avec « Aller à » dans les calendriers (comme l'ancien planning) */
+.fc .fc-daygrid-day.jour-recherche {
+    background-color: #fef08a;
+    box-shadow: inset 0 0 0 3px #eab308;
+}
+.dark .fc .fc-daygrid-day.jour-recherche {
+    background-color: rgb(234 179 8 / 0.25);
+}

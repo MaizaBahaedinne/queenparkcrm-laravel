@@ -42,7 +42,7 @@
                         <button type="button" wire:click="ouvrir({{ $f->id_salle }})" class="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-start text-sm font-semibold {{ $f->id_salle === $ouverte ? 'text-qp-900' : 'text-gray-700 hover:text-qp-800' }}" @if ($f->id_salle === $ouverte) aria-current="true" @endif>
                             <i class="bi bi-building text-qp-500"></i>
                             <span class="truncate">{{ $f->salle?->nom }}</span>
-                            <span class="ms-auto rounded-full bg-white px-2 py-0.5 text-xs font-medium text-gray-500 tabular-nums" title="Photos">{{ $comptes[$f->id_salle] ?? 0 }} <i class="bi bi-image"></i></span>
+                            <span class="ms-auto rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-gray-500 tabular-nums" title="Photos">{{ $comptes[$f->id_salle] ?? 0 }} <i class="bi bi-image"></i></span>
                         </button>
                         <button type="button" wire:click="basculerVisible({{ $f->id_salle }})" class="qp-bouton-icone me-1 {{ $f->visible ? 'text-emerald-600' : 'text-gray-400' }}"
                             title="{{ $f->visible ? 'Visible sur le site : cliquer pour masquer' : 'Masquée : cliquer pour afficher' }}" aria-label="{{ $f->visible ? 'Masquer' : 'Afficher' }} {{ $f->salle?->nom }}">

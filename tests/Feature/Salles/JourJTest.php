@@ -52,7 +52,7 @@ class JourJTest extends TestCase
 
         $t = Livewire::actingAs($this->equipe)->test(JourJ::class, ['contratId' => $r->id])
             ->call('ouvrir', 'equipe')->set('serveurs', [(string) $ali, (string) $sami])->call('enregistrerEquipe')
-            ->assertSee('Ali, Sami');
+            ->assertSeeInOrder(['Ali', 'Sami']);
         $this->assertSame(2, DB::table('reservation_serveurs')->where('id_reservation', $r->id)->count());
 
         $t->call('ouvrir', 'entrees')

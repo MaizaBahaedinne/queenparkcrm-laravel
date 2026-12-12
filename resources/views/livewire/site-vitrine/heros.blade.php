@@ -26,7 +26,7 @@
                 <div class="flex items-center gap-2">
                     <div class="inline-flex rounded-lg bg-gray-100 p-0.5 text-xs font-semibold">
                         @foreach (['fr' => 'FR', 'ar' => 'ع', 'en' => 'EN'] as $l => $code)
-                            <button type="button" wire:click="$set('apercu', '{{ $l }}')" class="rounded-md px-2.5 py-1 {{ $apercu === $l ? 'bg-white text-qp-800 shadow-sm' : 'text-gray-500' }}">{{ $code }}</button>
+                            <button type="button" wire:click="$set('apercu', '{{ $l }}')" class="rounded-md px-2.5 py-1 {{ $apercu === $l ? 'bg-surface text-qp-800 shadow-sm' : 'text-gray-500' }}">{{ $code }}</button>
                         @endforeach
                     </div>
                     <a href="{{ $lienPage }}" target="_blank" rel="noopener" class="text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-box-arrow-up-right"></i> Voir la page</a>
