@@ -375,6 +375,11 @@ main :is(div, section) > .qp-carte:nth-child(n + 6) { animation-delay: 250ms; }
 .fc .evt-impaye {
     animation: qp-clignote 1.4s ease-in-out infinite;
 }
+/* Pré-réservation d'un service : rayures, sans avance */
+.fc .evt-pre {
+    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.18) 0 6px, transparent 6px 12px);
+    border-style: dashed;
+}
 @keyframes qp-clignote {
     50% { box-shadow: 0 0 0 3px rgb(220 38 38 / 0.55); }
 }

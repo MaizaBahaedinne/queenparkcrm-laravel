@@ -29,7 +29,7 @@ class EvenementsController extends Controller
         $limiteImpaye = $aujourdhui->addDays((int) config('queenpark.salles.jours_delai_paiement'));
 
         $evenements = Reservation::with('contratSalle.salle')
-            ->deType('limousine')->actives()
+            ->deType('limousine')->actives()->nonExpirees()
             ->where('date_reservation', '>=', $debut->toDateString())
             ->where('date_reservation', '<', $fin->toDateString())
             ->orderBy('date_reservation')->orderBy('heure_debut')
@@ -41,20 +41,24 @@ class EvenementsController extends Controller
                 $description = 'Trajet : '.$t->resume()."\nTél : ".($r->telephone ?: $r->contratSalle?->telephone ?: 'Non renseigné');
 
                 $reste = max(0, round((float) $r->prix_total - (float) $r->avance, 3));
-                $impaye = ! $partenaire && $reste > 0 && $r->date_reservation->betweenIncluded($aujourdhui, $limiteImpaye);
+                $pre = $r->estPreContrat();
+                $impaye = ! $pre && ! $partenaire && $reste > 0 && $r->date_reservation->betweenIncluded($aujourdhui, $limiteImpaye);
                 if ($impaye) {
                     $description = '⚠️ Pas encore payé : reste '.Format::montant($reste)."\n".$description;
+                }
+                if ($pre) {
+                    $description = '⏳ Pré-réservation'.($r->date_limite ? ', à payer avant le '.$r->date_limite->format('d/m/Y') : '')."\n".$description;
                 }
 
                 return [
                     'id' => $r->id,
-                    'title' => ltrim(substr((string) $r->heure_debut, 0, 2), '0').'h '.$voiture.' ('.$maries.')',
+                    'title' => ($pre ? '⏳ ' : '').ltrim(substr((string) $r->heure_debut, 0, 2), '0').'h '.$voiture.' ('.$maries.')',
                     'start' => $r->date_reservation->toDateString().'T'.$r->heure_debut,
                     'backgroundColor' => $r->id_contrat_salle ? '#4b1f5c' : '#475569',
                     'borderColor' => $r->id_contrat_salle ? '#3d184b' : '#334155',
                     'textColor' => '#ffffff',
                     'display' => 'block',
-                    'classNames' => $impaye ? ['evt-impaye'] : [],
+                    'classNames' => $impaye ? ['evt-impaye'] : ($pre ? ['evt-pre'] : []),
                     'extendedProps' => ['description' => $description, 'impaye' => $impaye],
                 ];
             });

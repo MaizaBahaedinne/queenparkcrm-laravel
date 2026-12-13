@@ -1,8 +1,10 @@
-{{-- Client d'un service réservé sans contrat de salle (trait App\Livewire\Concerns\ClientExterne). --}}
+{{-- Client d'un service réservé sans contrat de salle (trait App\Livewire\Concerns\ClientExterne).
+     $pre : pré-réservation → noms des mariés et prénom facultatifs. --}}
+@php $pre = $pre ?? false; @endphp
 <div class="grid gap-4 sm:grid-cols-2">
     <div class="sm:col-span-2">
-        <label for="noms_maries" class="qp-label">Noms des mariés <span class="text-red-600">*</span></label>
-        <input wire:model="noms_maries" id="noms_maries" maxlength="150" required class="qp-champ" placeholder="Ex. Ahmed &amp; Sarra">
+        <label for="noms_maries" class="qp-label">Noms des mariés / célébrants @if ($pre)<span class="font-normal text-gray-500">(facultatif)</span>@else<span class="text-red-600">*</span>@endif</label>
+        <input wire:model="noms_maries" id="noms_maries" maxlength="150" @required(! $pre) class="qp-champ" placeholder="Ex. Ahmed &amp; Sarra">
         @error('noms_maries') <p class="qp-erreur">{{ $message }}</p> @enderror
     </div>
     <div>
@@ -23,8 +25,8 @@
         @error('nom_client') <p class="qp-erreur">{{ $message }}</p> @enderror
     </div>
     <div>
-        <label for="prenom_client" class="qp-label">Prénom <span class="text-red-600">*</span></label>
-        <input wire:model="prenom_client" id="prenom_client" maxlength="100" required class="qp-champ">
+        <label for="prenom_client" class="qp-label">Prénom @if ($pre)<span class="font-normal text-gray-500">(facultatif)</span>@else<span class="text-red-600">*</span>@endif</label>
+        <input wire:model="prenom_client" id="prenom_client" maxlength="100" @required(! $pre) class="qp-champ">
         @error('prenom_client') <p class="qp-erreur">{{ $message }}</p> @enderror
     </div>
     <div class="sm:col-span-2">

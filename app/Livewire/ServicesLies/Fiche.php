@@ -3,6 +3,7 @@
 namespace App\Livewire\ServicesLies;
 
 use App\Exceptions\RegleMetier;
+use App\Livewire\Concerns\ConfirmationPreService;
 use App\Livewire\Concerns\EditionClientService;
 use App\Livewire\Concerns\FicheEnFenetre;
 use App\Livewire\ServicesLies\Concerns\ChampsDetails;
@@ -27,7 +28,7 @@ use Livewire\Component;
  */
 class Fiche extends Component
 {
-    use ChampsDetails, EditionClientService, FicheEnFenetre;
+    use ChampsDetails, ConfirmationPreService, EditionClientService, FicheEnFenetre;
 
     #[Locked]
     public int $serviceId;
@@ -220,6 +221,16 @@ class Fiche extends Component
     {
         $this->edition = null;
         $this->resetErrorBag();
+    }
+
+    protected function reservationFiche(): Reservation
+    {
+        return $this->service;
+    }
+
+    protected function oublierReservationFiche(): void
+    {
+        unset($this->service);
     }
 
     private function utilisateur(): Utilisateur

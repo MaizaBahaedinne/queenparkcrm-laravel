@@ -31,6 +31,10 @@ class NouveauContrat extends Component
     #[Url(as: 'date')]
     public string $date_reservation = '';
 
+    /** dispo : ouvert depuis la page Disponibilité → on y revient après une pré-réservation (confirmation + fiche à imprimer). */
+    #[Url(as: 'retour', except: '')]
+    public string $retour = '';
+
     public string $heure_debut = '';
 
     public string $heure_fin = '';
@@ -189,6 +193,9 @@ class NouveauContrat extends Component
             app(ProspectsService::class)->lierReservation($this->prospect, $contrat, $this->utilisateur());
         }
         session()->flash('succes', $this->estPreContrat() ? 'Pré-réservation enregistrée.' : 'Contrat enregistré.');
+        if ($this->estPreContrat() && $this->retour === 'dispo') {
+            return $this->redirectRoute('disponibilite', ['service' => 'salle', 'date' => $contrat->date_reservation->toDateString(), 'ok' => $contrat->id], navigate: true);
+        }
 
         return $this->redirectRoute('contrats.fiche', $contrat, navigate: true);
     }

@@ -2,6 +2,7 @@
     use App\Support\{Format, Telephone};
     $services = $this->services;
     $rep = $this->reponse;
+    $ok = $this->confirmation;
     $jour = $rep ? Format::date(\Illuminate\Support\Carbon::parse($date)) : '';
     $peutReserver = $this->peutReserver();
     $horaire = $this->horaire();
@@ -16,6 +17,40 @@
         <h1 class="qp-titre"><i class="bi bi-calendar-check text-qp-600"></i> Disponibilité</h1>
         <p class="text-sm text-gray-500">Choisissez un service, une date et l'horaire.</p>
     </div>
+
+    {{-- Pré-réservation tout juste enregistrée : récapitulatif + fiche à imprimer --}}
+    @if ($ok)
+        @php
+            $fiche = $this->lienFicheImprimable($ok);
+            $okHeures = match ($ok->type_service) {
+                'photographe' => 'toute la journée',
+                'limousine' => 'départ à '.Format::heure($ok->heure_debut),
+                'prestation' => 'entrée à '.Format::heure($ok->heure_debut),
+                default => 'de '.Format::heure($ok->heure_debut).' à '.Format::heure($ok->heure_fin),
+            };
+        @endphp
+        <section class="mb-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 p-4 sm:p-5" role="status" wire:key="ok-{{ $ok->id }}">
+            <div class="flex items-start gap-3">
+                <i class="bi bi-check-circle-fill text-3xl text-emerald-700" aria-hidden="true"></i>
+                <div class="min-w-0 flex-1">
+                    <h2 class="text-lg font-bold text-emerald-900">Pré-réservation N° {{ $ok->numero ?? $ok->id }} enregistrée</h2>
+                    <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                        <dt class="text-gray-500">Service</dt><dd class="font-semibold break-words text-gray-900">{{ $ok->libelleService() }}</dd>
+                        <dt class="text-gray-500">Date</dt><dd class="font-semibold text-gray-900"><span class="first-letter:uppercase">{{ Format::date($ok->date_reservation) }}</span>, {{ $okHeures }}</dd>
+                        <dt class="text-gray-500">Client</dt><dd class="font-semibold break-words text-gray-900">{{ $ok->nom_complet ?: '—' }}@if ($ok->telephone) · {{ Telephone::decouper($ok->telephone)[0] }}@endif</dd>
+                        <dt class="text-gray-500">Prix</dt><dd class="font-semibold text-gray-900">{{ Format::montant($ok->prix_total) }}</dd>
+                        <dt class="text-gray-500">Payer avant</dt><dd class="font-bold text-red-700">{{ $ok->date_limite?->format('d/m/Y') ?? '—' }}</dd>
+                    </dl>
+                </div>
+                <button type="button" wire:click="fermerConfirmation" class="shrink-0 rounded-lg p-1 text-emerald-800 hover:bg-emerald-100" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="mt-4 grid gap-2 sm:grid-cols-2">
+                <a href="{{ $fiche }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Fiche de pré-réservation'), url: $el.href, imprimer: true })"
+                   class="qp-bouton min-h-12 w-full"><i class="bi bi-printer"></i> Imprimer la fiche</a>
+                <a href="{{ $this->lienFiche($ok) }}" wire:navigate class="qp-bouton-clair min-h-12 w-full"><i class="bi bi-folder2-open"></i> Ouvrir la pré-réservation</a>
+            </div>
+        </section>
+    @endif
 
     <div class="qp-carte p-3 sm:p-5">
         {{-- Services --}}
@@ -107,19 +142,12 @@
                 </section>
             @endforeach
 
-            {{-- Créer --}}
-            @if ($peutReserver)
-                @if ($service === 'salle')
-                    @if ($rep['etat'] === 'libre')
-                        <div class="mt-4 grid gap-2 sm:grid-cols-2">
-                            <a href="{{ $this->lienCreer('pre_contrat') }}" wire:navigate class="qp-bouton min-h-12 w-full"><i class="bi bi-hourglass-split"></i> Pré-réserver</a>
-                            <a href="{{ $this->lienCreer('contrat') }}" wire:navigate class="qp-bouton-clair min-h-12 w-full"><i class="bi bi-file-earmark-check"></i> Contrat officiel</a>
-                        </div>
-                    @endif
-                @elseif ($rep['etat'] === 'libre' || $service === 'photographe')
-                    <a href="{{ $this->lienCreer() }}" wire:navigate class="qp-bouton mt-4 min-h-12 w-full">
-                        <i class="bi bi-plus-lg"></i> {{ $rep['etat'] === 'libre' ? 'Réserver' : 'Réserver quand même' }}</a>
-                @endif
+            {{-- Créer : pré-réservation (sans avance, date limite) ou contrat direct --}}
+            @if ($peutReserver && ($rep['etat'] === 'libre' || $service === 'photographe'))
+                <div class="mt-4 grid gap-2 sm:grid-cols-2">
+                    <a href="{{ $this->lienCreer('pre_contrat') }}" wire:navigate class="qp-bouton min-h-12 w-full"><i class="bi bi-hourglass-split"></i> {{ $rep['etat'] === 'libre' ? 'Pré-réserver' : 'Pré-réserver quand même' }}</a>
+                    <a href="{{ $this->lienCreer('contrat') }}" wire:navigate class="qp-bouton-clair min-h-12 w-full"><i class="bi bi-file-earmark-check"></i> {{ $service === 'salle' ? 'Contrat officiel' : 'Réserver (contrat)' }}</a>
+                </div>
             @endif
 
             {{-- Détail --}}

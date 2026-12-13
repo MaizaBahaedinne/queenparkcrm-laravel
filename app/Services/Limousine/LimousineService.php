@@ -48,14 +48,16 @@ class LimousineService
      * Nouvelle réservation. Liée à un contrat de salle : date, client et arrivée viennent du contrat.
      *
      * @param  array<string, mixed>  $d  heure_debut, trajet (TrajetLimousine), prix_total, avance, et pour un client externe :
-     *                                   date_reservation, nom_client, prenom_client, cin, date_delivrance, adresse, noms_maries, telephone…, whatsapp
+     *                                   date_reservation, nom_client, prenom_client, cin, date_delivrance, adresse, noms_maries, telephone…, whatsapp,
+     *                                   type_contrat « pre_contrat » + date_limite (pré-réservation : pas d'avance)
      *
      * @throws RegleMetier
      */
     public function creer(array $d, Utilisateur $par, ?Reservation $contrat = null): Reservation
     {
+        $pre = ! $contrat && ($d['type_contrat'] ?? null) === 'pre_contrat';
         $prix = round((float) $d['prix_total'], 3);
-        $avance = round((float) ($d['avance'] ?? 0), 3);
+        $avance = $pre ? 0.0 : round((float) ($d['avance'] ?? 0), 3);
         if ($prix < 0 || $avance < 0 || round($avance - $prix, 3) > 0) {
             throw new RegleMetier("L'avance (".Format::montant($avance).') ne peut pas dépasser le prix total ('.Format::montant($prix).').', 'avance');
         }
@@ -70,12 +72,12 @@ class LimousineService
 
         $date = $contrat ? $contrat->date_reservation->toDateString() : $d['date_reservation'];
 
-        return $this->sousVerrou($date, function () use ($d, $par, $contrat, $date, $prix, $avance) {
+        return $this->sousVerrou($date, function () use ($d, $par, $contrat, $date, $prix, $avance, $pre) {
             if ($occupee = $this->conflit($date, $d['heure_debut'])) {
                 throw $this->erreurConflit($occupee);
             }
 
-            return DB::transaction(function () use ($d, $par, $contrat, $date, $prix, $avance) {
+            return DB::transaction(function () use ($d, $par, $contrat, $date, $prix, $avance, $pre) {
                 /** @var TrajetLimousine $trajet */
                 $trajet = $d['trajet'];
                 if ($contrat) {
@@ -96,7 +98,8 @@ class LimousineService
                     'prix_total' => $prix,
                     'avance' => $avance,
                     'reste' => max(0, round($prix - $avance, 3)),
-                    'type_contrat' => $contrat ? null : 'contrat',
+                    'type_contrat' => $contrat ? null : ($pre ? 'pre_contrat' : 'contrat'),
+                    'date_limite' => $pre ? $d['date_limite'] : null,
                     'statut' => 'valide',
                     'ajoute_par' => $par->nom,
                     'date_creation' => now(),

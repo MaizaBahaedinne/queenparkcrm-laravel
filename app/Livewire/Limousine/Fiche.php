@@ -3,6 +3,7 @@
 namespace App\Livewire\Limousine;
 
 use App\Exceptions\RegleMetier;
+use App\Livewire\Concerns\ConfirmationPreService;
 use App\Livewire\Concerns\EditionClientService;
 use App\Livewire\Concerns\FicheEnFenetre;
 use App\Livewire\Limousine\Concerns\ChampsTrajet;
@@ -29,7 +30,7 @@ use RuntimeException;
  */
 class Fiche extends Component
 {
-    use ChampsTrajet, EditionClientService, FicheEnFenetre;
+    use ChampsTrajet, ConfirmationPreService, EditionClientService, FicheEnFenetre;
 
     #[Locked]
     public int $limoId;
@@ -233,6 +234,16 @@ class Fiche extends Component
     {
         $this->edition = null;
         $this->resetErrorBag();
+    }
+
+    protected function reservationFiche(): Reservation
+    {
+        return $this->limo;
+    }
+
+    protected function oublierReservationFiche(): void
+    {
+        unset($this->limo);
     }
 
     private function utilisateur(): Utilisateur

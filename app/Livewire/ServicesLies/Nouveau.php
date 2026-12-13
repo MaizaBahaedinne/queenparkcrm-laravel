@@ -4,6 +4,7 @@ namespace App\Livewire\ServicesLies;
 
 use App\Exceptions\RegleMetier;
 use App\Livewire\Concerns\ClientExterne;
+use App\Livewire\Concerns\ModePreReservation;
 use App\Livewire\ServicesLies\Concerns\ChampsDetails;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
@@ -21,7 +22,7 @@ use Livewire\Component;
  */
 class Nouveau extends Component
 {
-    use ChampsDetails, ClientExterne;
+    use ChampsDetails, ClientExterne, ModePreReservation;
 
     #[Url(as: 'date')]
     public string $date_reservation = '';
@@ -71,6 +72,7 @@ class Nouveau extends Component
                 }
             }
         }
+        $this->normaliserModePre();
     }
 
     #[Computed]
@@ -94,9 +96,12 @@ class Nouveau extends Component
     {
         $this->authorize('gerer');
         $contrat = $this->contrat;
-        $regles = $this->reglesDetails($contrat !== null) + ['avance' => ['required', 'numeric', 'min:0', 'lte:prix_total']];
+        $regles = $this->reglesDetails($contrat !== null) + ($this->estPreReservation() ? [] : ['avance' => ['required', 'numeric', 'min:0', 'lte:prix_total']]);
         if (! $contrat) {
             $regles += ['date_reservation' => ['required', 'date_format:Y-m-d', 'after_or_equal:today']] + $this->reglesClientExterne();
+        }
+        if ($this->estPreReservation()) {
+            $regles = $this->reglesPre() + $regles;
         }
         $this->validate($regles, $this->messagesDetails(), $this->nomsChampsDetails() + $this->nomsChampsClient());
 
@@ -106,7 +111,7 @@ class Nouveau extends Component
             'heure_fin' => $this->heure_fin,
             'prix_total' => $this->prix_total,
             'avance' => $this->avance,
-        ];
+        ] + $this->donneesPre();
         if (! $contrat) {
             $client = $this->donneesClientExterne();
             if ($client === null) {
@@ -123,6 +128,11 @@ class Nouveau extends Component
             return null;
         }
 
+        if ($this->estPreReservation()) {
+            session()->flash('succes', 'Pré-réservation enregistrée : '.config("queenpark.services_lies.{$this->type}.titre").'.');
+
+            return $this->retourVers === 'dispo' ? $this->retourDisponibilite($s) : $this->redirectRoute('services.fiche', $s, navigate: true);
+        }
         session()->flash('succes', config("queenpark.services_lies.{$this->type}.titre").' enregistré(e).');
 
         return $contrat
@@ -137,6 +147,6 @@ class Nouveau extends Component
 
     public function render()
     {
-        return view('livewire.services-lies.nouveau')->title('Nouvelle réservation · '.config("queenpark.services_lies.{$this->type}.titre"));
+        return view('livewire.services-lies.nouveau')->title(($this->estPreReservation() ? 'Pré-réservation · ' : 'Nouvelle réservation · ').config("queenpark.services_lies.{$this->type}.titre"));
     }
 }

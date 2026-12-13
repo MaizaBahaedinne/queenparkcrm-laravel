@@ -37,7 +37,7 @@ class EvenementsController extends Controller
         })->mapWithKeys(fn ($c, $nom) => [mb_strtolower(trim($nom)) => $c]);
 
         $evenements = Reservation::with('contratSalle.salle')
-            ->deType($type)->actives()
+            ->deType($type)->actives()->nonExpirees()
             ->where('date_reservation', '>=', $debut->toDateString())
             ->where('date_reservation', '<', $fin->toDateString())
             ->orderBy('date_reservation')->orderBy('heure_debut')
@@ -56,21 +56,25 @@ class EvenementsController extends Controller
                 $description = $maries.' · '.$d->lieuAffiche($r->contratSalle);
 
                 $reste = max(0, round((float) $r->prix_total - (float) $r->avance, 3));
-                $impaye = ! $partenaire && $reste > 0 && $r->date_reservation->betweenIncluded($aujourdhui, $limiteImpaye);
+                $pre = $r->estPreContrat();
+                $impaye = ! $pre && ! $partenaire && $reste > 0 && $r->date_reservation->betweenIncluded($aujourdhui, $limiteImpaye);
                 if ($impaye) {
                     $description = '⚠️ Pas encore payé : reste '.Format::montant($reste)."\n".$description;
+                }
+                if ($pre) {
+                    $description = '⏳ Pré-réservation'.($r->date_limite ? ', à payer avant le '.$r->date_limite->format('d/m/Y') : '')."\n".$description;
                 }
 
                 return [
                     'id' => $r->id,
-                    'title' => $titre,
+                    'title' => ($pre ? '⏳ ' : '').$titre,
                     'start' => $type === 'troupe' ? $r->date_reservation->toDateString().'T'.$r->heure_debut : $r->date_reservation->toDateString(),
                     'allDay' => $type !== 'troupe',
                     'backgroundColor' => $couleur ?: $defaut['fond'],
                     'borderColor' => $couleur ?: $defaut['bord'],
                     'textColor' => $couleur ? self::texteLisible($couleur) : $defaut['texte'],
                     'display' => 'block',
-                    'classNames' => $impaye ? ['evt-impaye'] : [],
+                    'classNames' => $impaye ? ['evt-impaye'] : ($pre ? ['evt-pre'] : []),
                     'extendedProps' => ['description' => $description, 'impaye' => $impaye],
                 ];
             });

@@ -1,4 +1,4 @@
-@php use App\Support\Format; $c = $this->contrat; $devise = config('queenpark.devise'); @endphp
+@php use App\Support\Format; $c = $this->contrat; $devise = config('queenpark.devise'); $pre = $this->estPreReservation(); @endphp
 <div class="w-full">
     @if ($c)
         <a href="{{ route('contrats.fiche', $c) }}" wire:navigate class="text-sm text-qp-700 hover:underline"><i class="bi bi-arrow-left"></i> Contrat n° {{ $c->numero ?? $c->id }}</a>
@@ -7,7 +7,8 @@
     @endif
 
     <div class="mt-2 mb-6">
-        <h1 class="qp-titre">Nouvelle réservation limousine</h1>
+        <h1 class="qp-titre">{{ $pre ? 'Pré-réservation limousine' : 'Nouvelle réservation limousine' }}</h1>
+        @if ($pre)<p class="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900"><i class="bi bi-hourglass-split"></i> Pré-réservation : sans avance, annulée après la date limite</p>@endif
         <p class="text-sm text-gray-500"><i class="bi bi-car-front-fill"></i> {{ config('queenpark.limousine.voiture') }} · au moins {{ config('queenpark.limousine.ecart_minutes') / 60 }} heures entre deux courses le même jour.</p>
     </div>
 
@@ -54,7 +55,7 @@
         {{-- 2. Client externe --}}
         @unless ($c)
             <x-qp.section titre="2. Le client" icone="bi-person-vcard">
-                @include('livewire.partials.client-externe')
+                @include('livewire.partials.client-externe', ['pre' => $pre])
             </x-qp.section>
         @endunless
 
@@ -64,13 +65,16 @@
         </x-qp.section>
 
         {{-- 4. Prix --}}
-        <x-qp.section :titre="($c ? '3' : '4').'. Prix et avance'" icone="bi-cash-coin" x-data="{ prix: $wire.entangle('prix_total'), avance: $wire.entangle('avance') }">
+        <x-qp.section :titre="($c ? '3' : '4').($pre ? '. Prix et date limite' : '. Prix et avance')" icone="bi-cash-coin" x-data="{ prix: $wire.entangle('prix_total'), avance: $wire.entangle('avance') }">
             <div class="grid gap-4 sm:grid-cols-3">
                 <div>
                     <label for="prix_total" class="qp-label">Prix total ({{ $devise }}) <span class="text-red-600">*</span></label>
                     <input x-model="prix" id="prix_total" type="number" step="0.001" min="0" required class="qp-champ font-semibold">
                     @error('prix_total') <p class="qp-erreur">{{ $message }}</p> @enderror
                 </div>
+                @if ($pre)
+                <div class="sm:col-span-2">@include('livewire.partials.date-limite-pre')</div>
+                @else
                 <div>
                     <label for="avance" class="qp-label">Avance payée ({{ $devise }}) <span class="text-red-600">*</span></label>
                     <input x-model="avance" id="avance" type="number" step="0.001" min="0" required class="qp-champ font-semibold">
@@ -82,6 +86,7 @@
                        :class="(+avance || 0) > (+prix || 0) ? 'bg-red-50 text-red-700' : 'bg-qp-50 text-qp-900'"
                        x-text="(+avance || 0) > (+prix || 0) ? 'L\'avance dépasse le prix' : (Math.max(0, (+prix || 0) - (+avance || 0))).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' {{ $devise }}'"></p>
                 </div>
+                @endif
             </div>
         </x-qp.section>
 
@@ -93,7 +98,7 @@
             <a href="{{ $c ? route('contrats.fiche', $c) : route('limousine') }}" wire:navigate class="qp-bouton-clair">Annuler</a>
             <button type="submit" class="qp-bouton" wire:loading.attr="disabled" wire:target="enregistrer">
                 <i class="bi bi-check2-circle"></i>
-                <span wire:loading.remove wire:target="enregistrer">Réserver la limousine</span>
+                <span wire:loading.remove wire:target="enregistrer">{{ $pre ? 'Enregistrer la pré-réservation' : 'Réserver la limousine' }}</span>
                 <span wire:loading wire:target="enregistrer">Enregistrement…</span>
             </button>
         </div>

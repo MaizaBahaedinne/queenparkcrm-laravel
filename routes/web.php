@@ -9,6 +9,7 @@ use App\Http\Controllers\JourJ\DechargeController;
 use App\Http\Controllers\Limousine\EvenementsController as EvenementsLimousine;
 use App\Http\Controllers\Limousine\ImpressionController as ImpressionLimousine;
 use App\Http\Controllers\Messages\FichierController as FichierMessageController;
+use App\Http\Controllers\PreReservations\FicheController as FichePreReservation;
 use App\Http\Controllers\Salaires\RecuAvanceController;
 use App\Http\Controllers\Salles\ContratLocationController;
 use App\Http\Controllers\Salles\DocumentsSalleController;
@@ -93,6 +94,7 @@ Route::middleware('auth:web')->group(function () {
     });
     Route::livewire('/pre-reservations', PreReservations\Liste::class)->middleware('can:pre_reservation')->name('pre-reservations');
     Route::livewire('/pre-reservations/{reservation}', PreReservations\Valider::class)->whereNumber('reservation')->name('pre-reservations.valider');
+    Route::get('/pre-reservations/{reservation}/fiche', FichePreReservation::class)->whereNumber('reservation')->name('pre-reservations.fiche');
 
     // Annulations : liste, feuille à signer, reprogrammation d'un contrat annulé
     Route::livewire('/annulations', Annulations\Liste::class)->middleware('can:annulation')->name('annulations');

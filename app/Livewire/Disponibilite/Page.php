@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Disponibilite;
 
+use App\Http\Controllers\PreReservations\FicheController;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Disponibilite\DisponibiliteJour;
@@ -16,7 +17,8 @@ use Livewire\Component;
  * 📅 Disponibilité (ancien disponibilite.php), pensée pour le téléphone : un service, une date et un horaire
  * (de … à … ; limousine : heure de départ ; photographe : la journée) → disponible ou non.
  * Chacun voit seulement les services de ses permissions ; un partenaire n'y a pas accès (il voit son planning).
- * Libre → lien vers le formulaire de pré-réservation (salle) ou de réservation (autres services), date et heures déjà remplies.
+ * Libre → formulaire de pré-réservation du service (ou contrat direct), date et heures déjà remplies.
+ * Après une pré-réservation, on revient ici (?ok=ID) : confirmation et petite fiche à imprimer.
  */
 #[Title('Disponibilité')]
 class Page extends Component
@@ -32,6 +34,10 @@ class Page extends Component
 
     #[Url]
     public string $fin = '';
+
+    /** Pré-réservation tout juste enregistrée (retour du formulaire). */
+    #[Url(except: '')]
+    public string $ok = '';
 
     public function mount(): void
     {
@@ -86,7 +92,26 @@ class Page extends Component
         $this->service = $service;
         $this->horaireParDefaut(true);
         $this->resetValidation();
-        unset($this->reponse);
+        $this->ok = '';
+        unset($this->reponse, $this->confirmation);
+    }
+
+    /** La pré-réservation de ?ok=…, si elle est bien une pré-réservation de ce service que l'utilisateur peut voir. */
+    #[Computed]
+    public function confirmation(): ?Reservation
+    {
+        if (! ctype_digit($this->ok)) {
+            return null;
+        }
+        $r = Reservation::with('salle')->preContrats()->actives()->deType($this->service)->find((int) $this->ok);
+
+        return $r && FicheController::peutVoir($this->utilisateur(), $r) ? $r : null;
+    }
+
+    public function fermerConfirmation(): void
+    {
+        $this->ok = '';
+        unset($this->confirmation);
     }
 
     public function verifier(): void
@@ -115,7 +140,8 @@ class Page extends Component
     {
         if (in_array($champ, ['date', 'debut', 'fin'], true)) {
             $this->resetValidation($champ);
-            unset($this->reponse);
+            $this->ok = '';
+            unset($this->reponse, $this->confirmation);
         }
     }
 
@@ -151,17 +177,26 @@ class Page extends Component
         return $this->aVenir() && $this->utilisateur()->can('gerer');
     }
 
-    /** Lien du formulaire de création, date et heures remplies. Salle : pré-réservation ou contrat, salle choisie ou non. */
+    /**
+     * Lien du formulaire de création du service, date et heures remplies : pré-réservation (retour ici ensuite)
+     * ou contrat. Salle : la salle choisie dans la liste, s'il y en a une.
+     */
     public function lienCreer(string $type = 'pre_contrat', ?int $salle = null): string
     {
         $heures = array_filter(['debut' => $this->debut, 'fin' => $this->horaire() === 'debut_fin' ? $this->fin : '']);
+        $mode = $type === 'pre_contrat' ? ['type' => 'pre_contrat', 'retour' => 'dispo'] : ['type' => 'contrat'];
 
         return match ($this->service) {
-            'salle' => route('salles.nouveau', ['date' => $this->date, 'type' => $type] + $heures + array_filter(['salle' => $salle])),
-            'limousine' => route('limousine.nouvelle', ['date' => $this->date] + $heures),
-            'photographe' => route('photographe.nouveau', ['date' => $this->date]),
-            default => route($this->service.'.nouveau', ['date' => $this->date] + $heures),
+            'salle' => route('salles.nouveau', ['date' => $this->date] + $mode + $heures + array_filter(['salle' => $salle])),
+            'limousine' => route('limousine.nouvelle', ['date' => $this->date] + $mode + $heures),
+            'photographe' => route('photographe.nouveau', ['date' => $this->date] + $mode),
+            default => route($this->service.'.nouveau', ['date' => $this->date] + $mode + $heures),
         };
+    }
+
+    public function lienFicheImprimable(Reservation $r): string
+    {
+        return route('pre-reservations.fiche', $r);
     }
 
     public function lienFiche(Reservation $r): string

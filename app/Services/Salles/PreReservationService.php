@@ -32,6 +32,22 @@ class PreReservationService
             ->update(['statut' => 'annule', 'motif_annulation' => self::MOTIF_EXPIRATION]);
     }
 
+    /**
+     * Une pré-réservation de limousine, troupe, artiste ou photographe devient une réservation ferme
+     * (la salle a sa propre page de validation : PreReservations\Valider).
+     *
+     * @throws RegleMetier
+     */
+    public function confirmerService(Reservation $pre, Utilisateur $par): void
+    {
+        if ($pre->type_service === 'salle') {
+            throw new RegleMetier('Une pré-réservation de salle se valide sur sa page de validation.');
+        }
+        $this->verifierOuverte($pre);
+        $pre->forceFill(['type_contrat' => 'contrat', 'date_limite' => null])->save();
+        $this->historique->noter($pre, $par, 'Pré-réservation confirmée : réservation ferme.');
+    }
+
     /** @throws RegleMetier */
     public function changerDateLimite(Reservation $pre, string $date, Utilisateur $par): void
     {

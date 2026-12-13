@@ -123,7 +123,7 @@ class DisponibiliteTest extends TestCase
 
         $this->actingAs($this->accueil)->get(route('disponibilite', ['service' => 'salle', 'date' => $this->jour, 'debut' => '18:00', 'fin' => '23:00']))->assertOk()
             ->assertSee('de 18h00 à 23h00')->assertSee('Sami Ben Ali')->assertSee('tel:22123456', false)->assertSee('Le marié')
-            ->assertSee(route('salles.nouveau', ['date' => $this->jour, 'type' => 'pre_contrat', 'debut' => '18:00', 'fin' => '23:00', 'salle' => $s->id]));
+            ->assertSee(route('salles.nouveau', ['date' => $this->jour, 'type' => 'pre_contrat', 'retour' => 'dispo', 'debut' => '18:00', 'fin' => '23:00', 'salle' => $s->id]));
 
         // Même salle le matin : prise
         $this->actingAs($this->accueil)->get(route('disponibilite', ['service' => 'salle', 'date' => $this->jour, 'debut' => '09:00', 'fin' => '12:00']))
@@ -132,7 +132,7 @@ class DisponibiliteTest extends TestCase
         Livewire::actingAs($this->accueil)->test(Page::class)
             ->call('choisirService', 'limousine')->assertSet('debut', '18:00')->assertSet('fin', '')
             ->set('date', $this->jour)->set('debut', '15:30')->call('verifier')
-            ->assertSee('Disponible à 15h30')->assertSee(route('limousine.nouvelle', ['date' => $this->jour, 'debut' => '15:30']))
+            ->assertSee('Disponible à 15h30')->assertSee(route('limousine.nouvelle', ['date' => $this->jour, 'type' => 'pre_contrat', 'retour' => 'dispo', 'debut' => '15:30']))
             ->set('date', '2026-02-30')->call('verifier')->assertHasErrors('date');
 
         Livewire::actingAs($this->accueil)->test(Page::class)->set('date', $this->jour)

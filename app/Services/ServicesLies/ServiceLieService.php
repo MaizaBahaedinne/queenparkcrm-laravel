@@ -32,15 +32,17 @@ class ServiceLieService
 
     /**
      * @param  array<string, mixed>  $d  details (DetailsService), heure_debut, heure_fin, prix_total, avance,
-     *                                   et pour un client externe : date_reservation, noms_maries, nom_client…
+     *                                   et pour un client externe : date_reservation, noms_maries, nom_client…,
+     *                                   type_contrat « pre_contrat » + date_limite (pré-réservation : pas d'avance)
      *
      * @throws RegleMetier
      */
     public function creer(string $type, array $d, Utilisateur $par, ?Reservation $contrat = null): Reservation
     {
         abort_unless(in_array($type, self::TYPES, true), 404);
+        $pre = ! $contrat && ($d['type_contrat'] ?? null) === 'pre_contrat';
         $prix = round((float) $d['prix_total'], 3);
-        $avance = round((float) ($d['avance'] ?? 0), 3);
+        $avance = $pre ? 0.0 : round((float) ($d['avance'] ?? 0), 3);
         if ($prix < 0 || $avance < 0 || round($avance - $prix, 3) > 0) {
             throw new RegleMetier("L'avance (".Format::montant($avance).') ne peut pas dépasser le prix total ('.Format::montant($prix).').', 'avance');
         }
@@ -56,7 +58,7 @@ class ServiceLieService
         }
         [$debut, $fin] = $this->heures($type, $d);
 
-        return DB::transaction(function () use ($type, $d, $par, $contrat, $prix, $avance, $debut, $fin) {
+        return DB::transaction(function () use ($type, $d, $par, $contrat, $prix, $avance, $debut, $fin, $pre) {
             /** @var DetailsService $details */
             $details = $d['details'];
             $client = $contrat
@@ -73,7 +75,8 @@ class ServiceLieService
                 'prix_total' => $prix,
                 'avance' => $avance,
                 'reste' => max(0, round($prix - $avance, 3)),
-                'type_contrat' => $contrat ? null : 'contrat',
+                'type_contrat' => $contrat ? null : ($pre ? 'pre_contrat' : 'contrat'),
+                'date_limite' => $pre ? $d['date_limite'] : null,
                 'statut' => 'valide',
                 'ajoute_par' => $par->nom,
                 'date_creation' => now(),

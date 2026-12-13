@@ -22,6 +22,11 @@
             <i class="bi bi-check-circle me-1"></i> {{ session('succes') }}
         </div>
     @endif
+    @if (session('erreur'))
+        <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i> {{ session('erreur') }}
+        </div>
+    @endif
 
     {{-- En-tête --}}
     <header class="mt-4 overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
@@ -50,6 +55,7 @@
                 @endif
             </div>
         @endif
+        @include('livewire.partials.bandeau-pre-reservation', ['r' => $l])
     </header>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">

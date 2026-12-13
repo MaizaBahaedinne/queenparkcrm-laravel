@@ -4,6 +4,7 @@ namespace App\Livewire\Limousine;
 
 use App\Exceptions\RegleMetier;
 use App\Livewire\Concerns\ClientExterne;
+use App\Livewire\Concerns\ModePreReservation;
 use App\Livewire\Limousine\Concerns\ChampsTrajet;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
@@ -24,7 +25,7 @@ use RuntimeException;
 #[Title('Nouvelle réservation limousine')]
 class Nouvelle extends Component
 {
-    use ChampsTrajet, ClientExterne;
+    use ChampsTrajet, ClientExterne, ModePreReservation;
 
     #[Url(as: 'date')]
     public string $date_reservation = '';
@@ -67,6 +68,7 @@ class Nouvelle extends Component
                 $this->heure_debut = (string) request()->query('debut');
             }
         }
+        $this->normaliserModePre();
     }
 
     #[Computed]
@@ -90,9 +92,12 @@ class Nouvelle extends Component
     {
         $this->authorize('gerer');
         $contrat = $this->contrat;
-        $regles = $this->reglesTrajet($contrat !== null) + ['avance' => ['required', 'numeric', 'min:0', 'lte:prix_total']];
+        $regles = $this->reglesTrajet($contrat !== null) + ($this->estPreReservation() ? [] : ['avance' => ['required', 'numeric', 'min:0', 'lte:prix_total']]);
         if (! $contrat) {
             $regles += ['date_reservation' => ['required', 'date_format:Y-m-d', 'after_or_equal:today']] + $this->reglesClientExterne();
+        }
+        if ($this->estPreReservation()) {
+            $regles = $this->reglesPre() + $regles;
         }
         $this->validate($regles, [], $this->nomsChampsTrajet() + $this->nomsChampsClient());
 
@@ -101,7 +106,7 @@ class Nouvelle extends Component
             'trajet' => $this->trajet(),
             'prix_total' => $this->prix_total,
             'avance' => $this->avance,
-        ];
+        ] + $this->donneesPre();
         if (! $contrat) {
             $client = $this->donneesClientExterne();
             if ($client === null) {
@@ -123,6 +128,11 @@ class Nouvelle extends Component
             return null;
         }
 
+        if ($this->estPreReservation()) {
+            session()->flash('succes', 'Pré-réservation limousine enregistrée : départ à '.substr($this->heure_debut, 0, 5).'.');
+
+            return $this->retourVers === 'dispo' ? $this->retourDisponibilite($limo) : $this->redirectRoute('limousine.fiche', $limo, navigate: true);
+        }
         session()->flash('succes', 'Limousine réservée : départ à '.substr($this->heure_debut, 0, 5).'.');
 
         return $contrat
