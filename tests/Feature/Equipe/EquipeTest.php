@@ -40,6 +40,18 @@ class EquipeTest extends TestCase
         $this->actingAs($this->gerant)->get(route('equipe', ['vue' => 'acces']))->assertOk()->assertSee('Nouveau compte');
     }
 
+    public function test_la_liste_des_comptes_montre_la_photo_de_profil(): void
+    {
+        Storage::fake('avatars');
+        Storage::disk('avatars')->put('photo-karim.jpg', 'x');
+        Utilisateur::factory()->create(['nom' => 'Karim', 'role' => 'admin', 'photo' => 'photo-karim.jpg']);
+        Utilisateur::factory()->create(['nom' => 'Zied', 'role' => 'admin', 'photo' => 'disparue.jpg']);
+
+        $this->actingAs($this->gerant)->get(route('equipe', ['vue' => 'acces', 'onglet' => 'admin']))->assertOk()
+            ->assertSee('uploads/avatars/photo-karim.jpg?v=', false)
+            ->assertDontSee('uploads/avatars/disparue.jpg', false);
+    }
+
     public function test_personnel_groupe_par_categorie_avec_recherche(): void
     {
         foreach ([['yassine', 'serveur', 'serveur'], ['zineb', 'femme_menage', 'serveur'], ['walid', 'securite', 'serveur'], ['mehdi', 'maintenance', 'serveur'], ['lina', 'animation', 'serveur'], ['xavier', null, 'serveur']] as [$nom, $poste, $type]) {

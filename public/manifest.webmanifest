@@ -1,0 +1,24 @@
+{
+    "id": "/accueil",
+    "name": "Queen Park",
+    "short_name": "Queen Park",
+    "description": "Gestion des réservations Queen Park : salles, services, disponibilités, équipe.",
+    "lang": "fr",
+    "dir": "ltr",
+    "start_url": "/accueil?source=app",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#ffffff",
+    "theme_color": "#4b1f5c",
+    "categories": ["business", "productivity"],
+    "icons": [
+        { "src": "/images/pwa/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/images/pwa/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/images/pwa/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Disponibilité", "url": "/disponibilite?source=app", "icons": [{ "src": "/images/pwa/icone-192.png", "sizes": "192x192" }] },
+        { "name": "Planning des salles", "url": "/salles?source=app", "icons": [{ "src": "/images/pwa/icone-192.png", "sizes": "192x192" }] }
+    ]
+}

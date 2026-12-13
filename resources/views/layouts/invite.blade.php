@@ -6,6 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    @include('layouts.partials.pwa')
     @include('layouts.partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles

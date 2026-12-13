@@ -1,0 +1,19 @@
+{
+    "id": "/espace-client/",
+    "name": "Queen Park · Espace client",
+    "short_name": "Queen Park",
+    "description": "Votre espace Queen Park : contrats, paiements, préparation du mariage, messages.",
+    "lang": "fr",
+    "dir": "ltr",
+    "start_url": "/espace-client/?source=app",
+    "scope": "/espace-client/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#ffffff",
+    "theme_color": "#4b1f5c",
+    "icons": [
+        { "src": "/images/pwa/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/images/pwa/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/images/pwa/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

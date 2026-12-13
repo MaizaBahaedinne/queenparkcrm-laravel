@@ -142,7 +142,11 @@
                                 <tr wire:key="compte-{{ $u->id }}">
                                     <td class="px-5 py-3">
                                         <div class="flex items-center gap-3">
-                                            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full font-bold text-white" style="background: {{ $t['couleur'] }}" aria-hidden="true">{{ mb_strtoupper(mb_substr($u->nom, 0, 1)) }}</span>
+                                            @if ($avatar = $u->urlAvatar())
+                                                <img src="{{ $avatar }}" alt="" loading="lazy" class="size-9 shrink-0 rounded-full object-cover ring-2" style="--tw-ring-color: {{ $t['couleur'] }}">
+                                            @else
+                                                <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full font-bold text-white" style="background: {{ $t['couleur'] }}" aria-hidden="true">{{ mb_strtoupper(mb_substr($u->nom, 0, 1)) }}</span>
+                                            @endif
                                             <div>
                                                 <p class="font-semibold text-gray-900">{{ $u->nom }}
                                                     @if ($u->estSuperAdmin())<span class="ms-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">Super admin</span>@endif

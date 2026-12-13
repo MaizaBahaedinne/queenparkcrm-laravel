@@ -15,6 +15,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    @include('layouts.partials.pwa')
     @include('layouts.partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -111,6 +112,7 @@
             @if (\App\Livewire\Barre\MessagesClients::visible($utilisateur))
                 <livewire:barre.messages-clients :key="'messages-clients'" />
             @endif
+            @include('layouts.partials.installer-app')
             @include('layouts.partials.choix-theme')
             <livewire:barre.profil :key="'profil'" />
         </header>

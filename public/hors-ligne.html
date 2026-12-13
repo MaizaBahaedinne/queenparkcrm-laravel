@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#4b1f5c">
+    <title>Hors ligne · Queen Park</title>
+    <style>
+        html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #4b1f5c; color: #fff; }
+        main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; box-sizing: border-box; }
+        img { width: 96px; height: 96px; border-radius: 22px; }
+        h1 { margin: 6px 0 0; font-size: 22px; }
+        p { margin: 0; max-width: 340px; color: #e9d5f0; line-height: 1.5; }
+        button { margin-top: 10px; border: 0; border-radius: 12px; padding: 12px 22px; font-size: 16px; font-weight: 700; background: #efd098; color: #2e1238; cursor: pointer; }
+    </style>
+</head>
+<body>
+<main>
+    <img src="/images/pwa/icone-192.png" alt="">
+    <h1>Pas de connexion internet</h1>
+    <p>Queen Park a besoin d'internet pour afficher les réservations à jour. Vérifiez le Wi-Fi ou les données mobiles, puis réessayez.</p>
+    <button type="button" onclick="location.reload()">Réessayer</button>
+</main>
+<script>window.addEventListener('online', () => location.reload());</script>
+</body>
+</html>

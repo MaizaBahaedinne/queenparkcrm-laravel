@@ -7,6 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    @include('layouts.partials.pwa')
     @include('layouts.partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -27,6 +28,7 @@
                     <i class="bi bi-grid me-1.5"></i> Autres pages
                 </a>
             @endif
+            @include('layouts.partials.installer-app', ['classeBouton' => 'inline-flex size-10 items-center justify-center rounded-lg text-lg text-marque-100 transition hover:bg-white/10'])
             @include('layouts.partials.choix-theme', ['classeBouton' => 'inline-flex size-10 items-center justify-center rounded-lg text-lg text-marque-100 transition hover:bg-white/10'])
             <form method="POST" action="{{ route('deconnexion') }}">
                 @csrf

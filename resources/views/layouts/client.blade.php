@@ -10,6 +10,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    @include('layouts.partials.pwa', ['manifeste' => 'espace-client.webmanifest'])
     @include('layouts.partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -24,6 +25,7 @@
                 <p class="font-bold tracking-wide">Queen Park</p>
                 <p class="text-xs text-marque-200">Espace client</p>
             </div>
+            @include('layouts.partials.installer-app', ['classeBouton' => 'inline-flex size-10 items-center justify-center rounded-lg text-lg text-marque-100 transition hover:bg-white/10'])
             @include('layouts.partials.choix-theme', ['classeBouton' => 'inline-flex size-10 items-center justify-center rounded-lg text-lg text-marque-100 transition hover:bg-white/10'])
             @if ($compte)
                 <span class="hidden text-sm text-marque-200 md:inline"><i class="bi bi-phone"></i> {{ $compte->telephoneLisible() }}</span>
