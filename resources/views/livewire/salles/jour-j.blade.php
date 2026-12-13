@@ -42,7 +42,7 @@
         <ul class="space-y-3 text-sm">
             <li>
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-semibold text-gray-700"><i class="bi bi-people-fill text-qp-600"></i> Équipe des serveurs</span>
+                    <span class="font-semibold text-gray-700"><i class="bi bi-people-fill text-qp-600"></i> Équipe de service</span>
                     @if ($peutModifier)<button type="button" wire:click="ouvrir('equipe')" class="text-xs font-semibold text-qp-700 hover:underline">Choisir</button>@endif
                 </div>
                 @if ($equipe->isEmpty())

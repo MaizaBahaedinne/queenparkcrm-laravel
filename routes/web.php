@@ -20,6 +20,7 @@ use App\Http\Controllers\ServicesLies\ImpressionController as ImpressionServices
 use App\Livewire\Annulations;
 use App\Livewire\Client;
 use App\Livewire\Crm;
+use App\Livewire\Disponibilite;
 use App\Livewire\Emails;
 use App\Livewire\Equipe;
 use App\Livewire\Limousine;
@@ -69,6 +70,9 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/tableau-de-bord', Personnel\TableauDeBord::class)
         ->middleware('can:dashboard')
         ->name('tableau-de-bord');
+
+    // 📅 Disponibilité d'un service à une date (ancien disponibilite.php) : les droits sont vérifiés dans la page
+    Route::livewire('/disponibilite', Disponibilite\Page::class)->name('disponibilite');
 
     // Salles : planning, nouveau contrat, fiche du contrat
     Route::middleware('can:salle')->group(function () {

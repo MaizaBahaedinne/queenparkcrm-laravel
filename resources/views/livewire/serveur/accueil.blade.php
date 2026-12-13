@@ -135,10 +135,10 @@
                             <i class="bi bi-check-circle-fill absolute end-2 top-2 hidden text-xl text-emerald-600 peer-checked:block"></i>
                             <span class="mx-auto block w-fit">{!! $avatar($s, 'size-16 text-xl') !!}</span>
                             <span class="mt-2 block text-sm font-bold capitalize">{{ $s->nom }}</span>
-                            @if ($s->poste)<span class="block text-xs text-gray-500">{{ $s->poste }}</span>@endif
+                            @if ($s->poste)<span class="block text-xs text-gray-500">{{ config('queenpark.types_comptes.'.$s->poste.'.label', $s->poste) }}</span>@endif
                         </label>
                     @empty
-                        <p class="col-span-full text-sm text-gray-500">Aucun serveur enregistré.</p>
+                        <p class="col-span-full text-sm text-gray-500">Aucun membre de l'équipe de service enregistré.</p>
                     @endforelse
                 </div>
                 <div class="mt-5 flex justify-end gap-2">

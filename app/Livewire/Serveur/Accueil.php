@@ -10,7 +10,6 @@ use App\Services\EspaceServeur\EspaceServeurService;
 use App\Services\JourJ\JourJService;
 use App\Services\Messages\MessagesClientsService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -94,7 +93,7 @@ class Accueil extends Component
                 ['date' => today(), 'libelle' => "Aujourd'hui", 'liste' => $messages->demandesDuJour(today()->toDateString())->whereNull('date_regle')],
                 ['date' => today()->addDay(), 'libelle' => 'Demain', 'liste' => $messages->demandesDuJour(today()->addDay()->toDateString())->whereNull('date_regle')],
             ] : [],
-            'tousServeurs' => $chef && $this->equipePour ? DB::table('serveurs')->orderBy('nom')->get(['id', 'nom', 'photo', 'poste']) : collect(),
+            'tousServeurs' => $chef && $this->equipePour ? JourJService::personnelDeService() : collect(),
         ])->title('Mes soirées');
     }
 }

@@ -25,7 +25,7 @@ class MenuTest extends TestCase
         $u = Utilisateur::factory()->avecPermissions(['salle', 'revenu'])->create(['role' => 'admin']);
         $menu = Modules::menu($u);
         $this->assertSame(['Réservation', 'Finance'], array_column($menu, 'label'));
-        $this->assertSame(['salles'], array_keys($menu[0]['modules']));
+        $this->assertSame(['disponibilite', 'salles'], array_keys($menu[0]['modules']));
 
         // « Comptes & accès » : la permission ET un compte de l'administration
         $troupe = Utilisateur::factory()->avecPermissions(['utilisateur'])->create(['role' => 'troupe']);

@@ -1,0 +1,122 @@
+@php
+    use App\Support\{Format, Telephone};
+    $services = $this->services;
+    $rep = $this->reponse;
+    $jour = $rep ? Format::date(\Illuminate\Support\Carbon::parse($date)) : '';
+    $peutReserver = $this->peutReserver();
+@endphp
+<div class="mx-auto max-w-2xl">
+    <div class="mb-4 text-center">
+        <h1 class="qp-titre"><i class="bi bi-calendar-check text-qp-600"></i> Disponibilité</h1>
+        <p class="text-sm text-gray-500">Choisissez un service et une date.</p>
+    </div>
+
+    <div class="qp-carte p-3 sm:p-5">
+        {{-- Services --}}
+        <nav class="grid grid-cols-6 gap-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none" aria-label="Service">
+            @foreach ($services as $cle => [$label, $icone])
+                <button type="button" wire:click="choisirService('{{ $cle }}')" wire:key="srv-{{ $cle }}" @if ($cle === $service) aria-current="page" @endif
+                    @class([
+                        'flex min-h-17 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-sm font-semibold transition sm:min-h-20',
+                        'col-span-3' => $loop->index < 2 && count($services) > 3,
+                        'col-span-2' => $loop->index >= 2 || count($services) <= 3,
+                        'border-marque-800 bg-marque-800 text-white' => $cle === $service,
+                        'border-gray-200 text-qp-800 hover:border-qp-400' => $cle !== $service,
+                    ])>
+                    <i class="bi {{ $icone }} text-xl leading-none {{ $cle === $service ? 'text-[#efd098]' : '' }}"></i>{{ $label }}
+                </button>
+            @endforeach
+        </nav>
+
+        {{-- Date --}}
+        <form wire:submit="verifier" class="mt-4">
+            <label for="dispo-date" class="qp-label">Date</label>
+            <div class="flex gap-2">
+                <input wire:model.live="date" id="dispo-date" type="date" required class="qp-champ h-12 min-w-0 flex-1 text-base">
+                <button type="submit" class="qp-bouton h-12 px-5">Vérifier</button>
+            </div>
+            @error('date') <p class="qp-erreur">{{ $message }}</p> @enderror
+        </form>
+    </div>
+
+    <div wire:loading.delay.class="opacity-50" wire:target="date,choisirService,verifier">
+        @if ($rep)
+            {{-- Réponse --}}
+            <div @class(['mt-4 rounded-2xl border p-5 text-center', 'border-emerald-200 bg-emerald-50 text-emerald-800' => $rep['etat'] === 'libre', 'border-red-200 bg-red-50 text-red-700' => $rep['etat'] === 'pris']) role="status">
+                <i class="bi {{ $rep['etat'] === 'libre' ? 'bi-check-circle-fill' : 'bi-x-circle-fill' }} text-3xl" aria-hidden="true"></i>
+                <p class="mt-2 text-2xl font-bold break-words">{{ $rep['titre'] }}</p>
+                <p class="mt-1 text-sm text-gray-700">{{ $services[$service][0] }} · <span class="first-letter:uppercase">{{ $jour }}</span></p>
+                @if ($rep['note'] !== '')<p class="mt-1 text-sm text-gray-700">{{ $rep['note'] }}</p>@endif
+            </div>
+            @if ($rep['alerte'] !== '')
+                <p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"><i class="bi bi-exclamation-triangle-fill"></i> {{ $rep['alerte'] }}</p>
+            @endif
+            @if (! $this->aVenir())
+                <p class="mt-3 text-center text-sm text-gray-500"><i class="bi bi-clock-history"></i> Date passée : consultation seulement.</p>
+            @endif
+
+            {{-- Pré-réservations du jour --}}
+            @foreach ($rep['pre'] as $r)
+                <section wire:key="pre-{{ $r->id }}" class="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-bold text-amber-900"><i class="bi bi-hourglass-split"></i> Pré-réservation</h2>
+                            <p class="mt-1 font-semibold break-words text-gray-900">{{ $r->nom_complet ?: 'Client' }}</p>
+                            <p class="text-sm text-gray-700">
+                                {{ $r->type_service === 'salle' ? ($r->salle?->nom ?? 'Salle').' · de '.Format::heure($r->heure_debut).' à '.Format::heure($r->heure_fin) : $r->libelleService() }}
+                            </p>
+                            <p class="text-sm font-bold text-amber-900">{{ $r->date_limite ? "Valable jusqu'au ".$r->date_limite->format('d/m/Y') : 'Sans date limite' }}</p>
+                        </div>
+                        <a href="{{ $this->lienFiche($r) }}" wire:navigate class="qp-bouton-clair shrink-0 px-3 py-1.5 text-sm">Ouvrir</a>
+                    </div>
+                    @foreach (['telephone', 'telephone2'] as $champ)
+                        @php [$num, $aQui] = Telephone::decouper($r->{$champ}); $chiffres = preg_replace('/[^\d+]/', '', $num); @endphp
+                        @if (strlen($chiffres) >= 8)
+                            <a href="tel:{{ $chiffres }}" class="mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-emerald-700 bg-surface px-4 py-2 font-bold text-emerald-800">
+                                <i class="bi bi-telephone-fill"></i>
+                                <span class="min-w-0 break-words">Appeler le {{ $num }}@if ($aQui !== '')<small class="block font-normal text-gray-500">{{ $aQui }}</small>@endif</span>
+                            </a>
+                        @endif
+                    @endforeach
+                </section>
+            @endforeach
+
+            {{-- Créer --}}
+            @if ($peutReserver)
+                @if ($service === 'salle')
+                    @if ($rep['etat'] === 'libre')
+                        <div class="mt-4 grid gap-2 sm:grid-cols-2">
+                            <a href="{{ $this->lienCreer('pre_contrat') }}" wire:navigate class="qp-bouton min-h-12 w-full"><i class="bi bi-hourglass-split"></i> Pré-réserver</a>
+                            <a href="{{ $this->lienCreer('contrat') }}" wire:navigate class="qp-bouton-clair min-h-12 w-full"><i class="bi bi-file-earmark-check"></i> Contrat officiel</a>
+                        </div>
+                    @endif
+                @elseif ($rep['etat'] === 'libre' || in_array($service, ['limousine', 'photographe'], true))
+                    <a href="{{ $this->lienCreer() }}" wire:navigate class="qp-bouton mt-4 min-h-12 w-full">
+                        <i class="bi bi-plus-lg"></i> {{ $rep['etat'] === 'libre' ? 'Réserver' : ($service === 'limousine' ? 'Réserver à une autre heure' : 'Réserver quand même') }}</a>
+                @endif
+            @endif
+
+            {{-- Détail --}}
+            @if ($rep['lignes'])
+                <ul class="qp-carte mt-4 divide-y divide-gray-200 overflow-hidden">
+                    @foreach ($rep['lignes'] as $l)
+                        <li wire:key="ligne-{{ $loop->index }}" class="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
+                            <div class="min-w-0">
+                                <p class="font-semibold break-words text-gray-900">{{ $l['nom'] }}</p>
+                                @if ($l['detail'] !== '')<p class="text-sm text-gray-500">{{ $l['detail'] }}</p>@endif
+                            </div>
+                            @if ($service === 'salle' && $l['libre'] && $peutReserver)
+                                <div class="flex shrink-0 flex-col items-end gap-1">
+                                    <span class="text-xs font-semibold text-emerald-700">{{ $l['etiquette'] }}</span>
+                                    <a href="{{ $this->lienCreer('pre_contrat') }}" wire:navigate class="qp-bouton px-3 py-1.5 text-sm" aria-label="Pré-réserver {{ $l['nom'] }}">Pré-réserver</a>
+                                </div>
+                            @else
+                                <span @class(['shrink-0 text-sm font-semibold', 'text-emerald-700' => $l['libre'], 'text-red-700' => ! $l['libre']])>{{ $l['etiquette'] }}</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        @endif
+    </div>
+</div>

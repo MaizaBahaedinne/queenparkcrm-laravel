@@ -146,7 +146,7 @@ class JourJ extends Component
     {
         $this->exigerModification();
         $jourJ->affecter($this->contrat, array_map('intval', $this->serveurs), $this->moi())
-            ? session()->now('succes', "L'équipe des serveurs est enregistrée.") : session()->now('succes', 'Équipe inchangée.');
+            ? session()->now('succes', "L'équipe de service est enregistrée.") : session()->now('succes', 'Équipe inchangée.');
         $this->fermer();
         $this->prevenirFiche();
     }
@@ -235,7 +235,7 @@ class JourJ extends Component
             'entrees' => $jourJ->entrees($r),
             'evaluation' => $jourJ->evaluation($r),
             'avis' => DB::table('clients_avis')->where('id_reservation', $r->id)->first(),
-            'tousServeurs' => $this->fenetre === 'equipe' ? DB::table('serveurs')->orderBy('nom')->get(['id', 'nom', 'photo', 'poste', 'type_employe']) : collect(),
+            'tousServeurs' => $this->fenetre === 'equipe' ? JourJService::personnelDeService() : collect(),
         ]);
     }
 }

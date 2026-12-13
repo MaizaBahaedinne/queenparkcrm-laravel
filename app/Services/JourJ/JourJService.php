@@ -36,22 +36,35 @@ class JourJService
     public function equipe(Reservation $r): Collection
     {
         return DB::table('reservation_serveurs as rs')->join('serveurs as s', 's.id', '=', 'rs.id_serveur')
-            ->where('rs.id_reservation', $r->id)->orderBy('s.nom')->get(['s.id', 's.nom', 's.photo', 's.poste']);
+            ->where('rs.id_reservation', $r->id)->orderBy('s.nom')->get(['s.id', 's.nom', 's.photo', 's.poste', 's.type_employe']);
     }
 
     /**
-     * Personnel regroupé par catégorie (poste) : les serveurs d'abord, puis les autres postes dans l'ordre
-     * de « types_comptes », puis « Autres » (poste vide ou inconnu). Clé : libellé de la catégorie.
+     * Personnel qu'on peut mettre dans l'équipe d'une soirée : serveurs, femmes de ménage, sécurité, maintenance,
+     * animation soirée (config « equipe_service »). Une ancienne fiche sans poste compte comme serveur.
+     */
+    public static function personnelDeService(): Collection
+    {
+        $postes = config('queenpark.equipe_service');
+
+        return DB::table('serveurs')
+            ->where(fn ($q) => $q->whereIn('poste', $postes)->orWhere(fn ($q) => $q->where(fn ($q) => $q->whereNull('poste')->orWhere('poste', ''))->where('type_employe', 'serveur')))
+            ->orderBy('nom')->get(['id', 'nom', 'photo', 'poste', 'type_employe']);
+    }
+
+    /**
+     * Personnel regroupé par catégorie (poste) : d'abord l'équipe de service dans l'ordre de « equipe_service »,
+     * puis les autres postes dans l'ordre de « types_comptes », puis « Autres » (poste vide ou inconnu). Clé : libellé de la catégorie.
      *
      * @return Collection<string, Collection<int, object>>
      */
     public static function parCategorie(Collection $personnes): Collection
     {
         $types = config('queenpark.types_comptes');
-        $ordre = array_flip(array_merge(['serveur'], array_keys($types)));
+        $ordre = array_flip(array_values(array_unique(array_merge(config('queenpark.equipe_service'), array_keys($types)))));
 
         return $personnes
-            ->groupBy(fn ($p) => array_key_exists((string) $p->poste, $types) ? $p->poste : '')
+            ->groupBy(fn ($p) => array_key_exists((string) $p->poste, $types) ? $p->poste : (($p->type_employe ?? null) === 'serveur' && (string) $p->poste === '' ? 'serveur' : ''))
             ->sortBy(fn ($groupe, $poste) => $ordre[$poste] ?? PHP_INT_MAX)
             ->mapWithKeys(fn ($groupe, $poste) => [
                 $poste === '' ? 'Autres' : ($poste === 'serveur' ? 'Serveurs' : $types[$poste]['label']) => $groupe->values(),
@@ -61,7 +74,7 @@ class JourJService
     /** @param list<int> $ids */
     public function affecter(Reservation $r, array $ids, Utilisateur $par): bool
     {
-        $ids = DB::table('serveurs')->whereIn('id', array_map('intval', $ids))->orderBy('id')->pluck('id')->all();
+        $ids = self::personnelDeService()->whereIn('id', array_map('intval', $ids))->sortBy('id')->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
         $avant = DB::table('reservation_serveurs')->where('id_reservation', $r->id)->orderBy('id_serveur')->pluck('id_serveur')->map(fn ($v) => (int) $v)->all();
         if ($avant === $ids) {
             return false;

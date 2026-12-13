@@ -9,7 +9,8 @@ use App\Models\Utilisateur;
  * et leur rangement en sous-menus (config queenpark.menu).
  *
  * Un module : label, icone, permission (null = aucune, seulement « roles »), route (null = pas encore développé),
- * parametres (paramètres de l'adresse), roles (réservé à ces types de compte), ancien (page de l'ancienne application).
+ * parametres (paramètres de l'adresse), roles (réservé à ces types de compte), ancien (page de l'ancienne application),
+ * sans_partenaire (caché aux comptes partenaires).
  */
 final class Modules
 {
@@ -32,6 +33,9 @@ final class Modules
             return false;
         }
         if (isset($module['roles']) && ! in_array($utilisateur->role, $module['roles'], true)) {
+            return false;
+        }
+        if (! empty($module['sans_partenaire']) && $utilisateur->estPartenaire()) {
             return false;
         }
 

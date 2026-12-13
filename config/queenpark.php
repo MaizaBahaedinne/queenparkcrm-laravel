@@ -136,11 +136,16 @@ return [
         'serveur' => ['label' => 'Serveur', 'icone' => 'bi-person-badge', 'couleur' => '#198754', 'defaut' => [], 'propre_espace' => true],
         'femme_menage' => ['label' => 'Femme de ménage', 'icone' => 'bi-stars', 'couleur' => '#0891b2', 'defaut' => [], 'propre_espace' => true],
         'securite' => ['label' => 'Sécurité', 'icone' => 'bi-shield-check', 'couleur' => '#495057', 'defaut' => [], 'propre_espace' => true],
+        'maintenance' => ['label' => 'Maintenance', 'icone' => 'bi-tools', 'couleur' => '#b45309', 'defaut' => [], 'propre_espace' => true],
+        'animation' => ['label' => 'Animation soirée', 'icone' => 'bi-balloon-heart-fill', 'couleur' => '#db2777', 'defaut' => [], 'propre_espace' => true],
         'troupe' => ['label' => 'Troupe', 'icone' => 'bi-music-note-beamed', 'couleur' => '#dc3545', 'defaut' => ['troupe'], 'propre_espace' => false],
         'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'couleur' => '#6c757d', 'defaut' => ['photographe'], 'propre_espace' => false],
         'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'couleur' => '#fd7e14', 'defaut' => ['prestation'], 'propre_espace' => false],
         'limousine' => ['label' => 'Voiture', 'icone' => 'bi-car-front-fill', 'couleur' => '#6610f2', 'defaut' => ['limousine', 'caisse_limousine'], 'propre_espace' => false],
     ],
+
+    // Équipe de service d'une soirée (fenêtre « Équipe de service » de la fiche contrat), dans cet ordre.
+    'equipe_service' => ['serveur', 'femme_menage', 'securite', 'maintenance', 'animation'],
 
     // Masrouf serveurs (total payé à l'équipe de serveurs) par événement de salle, en TND (statistiques) :
     // journée (début à partir de 12h et fin avant 20h) en priorité, sinon soirée avec ou sans cuisine.
@@ -230,6 +235,7 @@ return [
         'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'permission' => 'prestation', 'route' => 'prestation', 'ancien' => 'index.php?page=prestation'],
         'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'permission' => 'photographe', 'route' => 'photographe', 'ancien' => 'index.php?page=photographe'],
         'annulations' => ['label' => 'Annulations', 'icone' => 'bi-x-octagon', 'permission' => 'annulation', 'route' => 'annulations', 'ancien' => 'index.php?page=annulations'],
+        'disponibilite' => ['label' => 'Disponibilité', 'icone' => 'bi-calendar-check', 'permission' => ['salle', 'limousine', 'troupe', 'prestation', 'photographe'], 'route' => 'disponibilite', 'ancien' => 'disponibilite.php', 'sans_partenaire' => true],
         // Finance
         'revenus' => ['label' => 'Revenus', 'icone' => 'bi-cash-stack', 'permission' => 'revenu', 'route' => 'revenus', 'ancien' => 'index.php?page=revenus'],
         'caisse_limousine' => ['label' => 'Caisse limousine', 'icone' => 'bi-wallet2', 'permission' => 'caisse_limousine', 'route' => 'limousine.caisse', 'ancien' => 'index.php?page=caisse_limousine'],
@@ -256,7 +262,7 @@ return [
 
     // Groupes du menu (sous-menus), dans l'ordre. Les modules hors groupe (tableau de bord) restent en haut.
     'menu' => [
-        'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
+        'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['disponibilite', 'salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
         'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'pre_reservations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],

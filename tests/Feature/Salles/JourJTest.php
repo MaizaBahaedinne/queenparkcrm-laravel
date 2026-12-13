@@ -81,16 +81,23 @@ class JourJTest extends TestCase
             DB::table('serveurs')->insertGetId(['nom' => 'walid', 'poste' => 'securite', 'type_employe' => 'personnel']),
             DB::table('serveurs')->insertGetId(['nom' => 'yassine', 'poste' => 'serveur', 'type_employe' => 'serveur']),
             DB::table('serveurs')->insertGetId(['nom' => 'xavier', 'poste' => null, 'type_employe' => 'serveur']),
+            DB::table('serveurs')->insertGetId(['nom' => 'mehdi', 'poste' => 'maintenance', 'type_employe' => 'personnel']),
+            DB::table('serveurs')->insertGetId(['nom' => 'lina', 'poste' => 'animation', 'type_employe' => 'personnel']),
         ];
         DB::table('reservation_serveurs')->insert(array_map(fn ($id) => ['id_reservation' => $r->id, 'id_serveur' => $id], $ids));
+        $directeur = DB::table('serveurs')->insertGetId(['nom' => 'omar', 'poste' => 'directeur', 'type_employe' => 'personnel']);
 
-        $this->assertSame(['Serveurs', 'Femme de ménage', 'Sécurité', 'Autres'],
+        $this->assertSame(['Serveurs', 'Femme de ménage', 'Sécurité', 'Maintenance', 'Animation soirée'],
             JourJService::parCategorie(app(JourJService::class)->equipe($r))->keys()->all());
 
         $this->actingAs($this->equipe)->get(route('contrats.fiche', $r))->assertOk()
-            ->assertSeeInOrder(['Serveurs', 'Yassine', 'Femme de ménage', 'Zineb', 'Sécurité', 'Walid', 'Autres', 'Xavier']);
+            ->assertSeeInOrder(['Serveurs', 'Xavier', 'Yassine', 'Femme de ménage', 'Zineb', 'Sécurité', 'Walid', 'Maintenance', 'Mehdi', 'Animation soirée', 'Lina']);
+
+        // La fenêtre ne propose que l'équipe de service (pas le directeur) ; on ne peut pas l'y ajouter en forçant l'id
         Livewire::actingAs($this->equipe)->test(JourJ::class, ['contratId' => $r->id])->call('ouvrir', 'equipe')
-            ->assertSeeInOrder(['Serveurs', 'yassine', 'zineb', 'walid', 'Autres', 'xavier']);
+            ->assertSeeInOrder(['Serveurs', 'xavier', 'yassine', 'zineb', 'walid', 'mehdi', 'lina'])->assertDontSee('omar')
+            ->set('serveurs', [$ids[0], $directeur])->call('enregistrerEquipe');
+        $this->assertSame([$ids[0]], DB::table('reservation_serveurs')->where('id_reservation', $r->id)->pluck('id_serveur')->map(fn ($v) => (int) $v)->all());
     }
 
     public function test_evaluation_avec_photo_puis_decharge_imprimable(): void

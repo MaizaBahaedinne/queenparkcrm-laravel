@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Compte du personnel (table historique `utilisateurs`).
  *
- * Rôles : super_admin, admin, serveur, femme_menage, securite, et les comptes partenaires
+ * Rôles : super_admin, admin, serveur, femme_menage, securite, maintenance, animation, et les comptes partenaires
  * (troupe, photographe, prestation, limousine). Les pages ouvertes dépendent de `autorisations`
  * (et de l'ancienne colonne `permissions`, toujours lue).
  */
