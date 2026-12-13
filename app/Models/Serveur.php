@@ -10,9 +10,31 @@ class Serveur extends Model
 {
     protected $table = 'serveurs';
 
+    /** Types de contrat (Tunisie). */
+    public const CONTRATS = [
+        'cdi' => 'CDI',
+        'cdd' => 'CDD',
+        'sivp' => 'SIVP (stage d\'initiation)',
+        'saisonnier' => 'Saisonnier',
+        'extra' => 'Extra / occasionnel',
+        'stage' => 'Stage',
+    ];
+
+    /** Informations RH de la fiche (toutes facultatives). */
+    public const CHAMPS_RH = ['telephone', 'cin', 'date_naissance', 'adresse', 'date_embauche', 'date_fin_contrat', 'contrat', 'cnss', 'rib', 'urgence_nom', 'urgence_telephone', 'notes_rh'];
+
     protected function casts(): array
     {
-        return ['salaire' => 'decimal:3', 'avance' => 'decimal:3', 'date_ajout' => 'datetime'];
+        return [
+            'salaire' => 'decimal:3', 'avance' => 'decimal:3', 'date_ajout' => 'datetime',
+            'date_naissance' => 'date', 'date_embauche' => 'date', 'date_fin_contrat' => 'date',
+        ];
+    }
+
+    /** Fiche RH à compléter : il manque le téléphone, la CIN ou la date d'embauche. */
+    public function rhIncomplet(): bool
+    {
+        return blank($this->telephone) || blank($this->cin) || $this->date_embauche === null;
     }
 
     public function utilisateur(): BelongsTo

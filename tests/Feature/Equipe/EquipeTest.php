@@ -76,7 +76,7 @@ class EquipeTest extends TestCase
             ->set('mot_de_passe', 'abc')->call('enregistrerEmploye')->assertHasErrors(['poste', 'salaire', 'mot_de_passe'])
             ->set('poste', 'securite')->set('salaire', '1200')->set('type_acces', 'permanent')->set('mot_de_passe', 'secret12')
             ->set('photo', UploadedFile::fake()->image('moi.png', 200, 200))
-            ->call('enregistrerEmploye')->assertHasNoErrors()->assertSet('onglet', 'personnel')
+            ->call('enregistrerEmploye')->assertHasNoErrors()->assertSet('onglet', 'tous')
             ->assertSee('mohamedali2@queenpark.tn');
 
         $e = Serveur::where('nom', 'Mohamed Ali')->sole();
@@ -225,6 +225,50 @@ class EquipeTest extends TestCase
         $this->assertNull($e->fresh()->id_utilisateur);
         $this->assertModelExists($compte);
         $this->assertSame($e->id, $compte->fresh()->fichePersonnel()?->id); // son écran retrouve sa fiche par le nom
+    }
+
+    public function test_onglets_tout_le_personnel_et_tous_les_comptes(): void
+    {
+        Serveur::create(['nom' => 'Walid', 'type_employe' => 'serveur', 'poste' => 'serveur']);
+        Serveur::create(['nom' => 'Hatem', 'type_employe' => 'personnel', 'poste' => 'securite', 'salaire' => 900]);
+        Utilisateur::factory()->superAdmin()->create(['nom' => 'Hatem Chef']);
+        Utilisateur::factory()->create(['nom' => 'Mouna', 'role' => 'directeur']);
+
+        // Par défaut : tout le personnel, payés par jour et par mois
+        Livewire::actingAs($this->gerant)->test(Page::class)->assertSet('onglet', 'tous')
+            ->assertSee('Tout le personnel')->assertSee('Walid')->assertSee('Hatem')
+            ->call('choisirOnglet', 'serveurs')->assertSee('Walid')->assertDontSee('Hatem');
+
+        // Comptes : tous les types par défaut ; une recherche cherche partout
+        $t = Livewire::actingAs($this->gerant)->test(Page::class, ['vue' => 'acces'])->assertSet('onglet', 'tous')
+            ->assertSee('Tous les comptes')->assertSee('Hatem Chef')->assertSee('Mouna')
+            ->call('choisirOnglet', 'super_admin')->assertDontSee('Mouna')
+            ->set('recherche', 'mouna')->assertSet('onglet', 'tous')->assertSee('Mouna')->assertDontSee('Hatem Chef');
+    }
+
+    public function test_informations_rh_de_la_fiche(): void
+    {
+        $e = Serveur::create(['nom' => 'Nizar', 'type_employe' => 'serveur', 'poste' => 'serveur']);
+
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)->assertSee('Fiche RH à compléter')
+            ->call('modifierEmploye', $e->id)->assertSet('rh.telephone', '')
+            ->set('rh.telephone', '12')->set('rh.cin', '12-34')->set('rh.rib', '123')->set('rh.date_naissance', now()->subYears(5)->toDateString())
+            ->set('rh.contrat', 'cdd')->set('rh.date_embauche', '2026-06-01')->set('rh.date_fin_contrat', '2026-01-01')
+            ->call('enregistrerEmploye')->assertHasErrors(['rh.telephone', 'rh.cin', 'rh.rib', 'rh.date_naissance', 'rh.date_fin_contrat'])
+            ->set('rh.telephone', '22 123 456')->set('rh.cin', '09876543')->set('rh.rib', '08 006 0123456789012 34')
+            ->set('rh.date_naissance', '1995-04-12')->set('rh.date_fin_contrat', now()->addDays(10)->toDateString())
+            ->set('rh.cnss', '1234567-89')->set('rh.urgence_nom', 'Sa mère')->set('rh.urgence_telephone', '+216 55 000 111')
+            ->call('enregistrerEmploye')->assertHasNoErrors()
+            ->assertSee('22123456')->assertSee('depuis 06/2026')->assertSee('Contrat se termine le')->assertDontSee('Fiche RH à compléter');
+
+        $e->refresh();
+        $this->assertSame(['22123456', '09876543', '08006012345678901234', '+21655000111', '1995-04-12', 'cdd'],
+            [$e->telephone, $e->cin, $e->rib, $e->urgence_telephone, $e->date_naissance->toDateString(), $e->contrat]);
+
+        // Recherche par téléphone ou CIN ; une modification sans toucher aux infos RH les garde
+        $t->set('recherche', '0987654')->assertSee('Nizar')->set('recherche', '')
+            ->call('modifierEmploye', $e->id)->assertSet('rh.cin', '09876543')->set('nom', 'Nizar B.')->call('enregistrerEmploye')->assertHasNoErrors();
+        $this->assertSame('09876543', $e->fresh()->cin);
     }
 
     public function test_creer_un_compte_avec_ses_pages(): void

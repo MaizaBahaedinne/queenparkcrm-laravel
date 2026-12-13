@@ -32,7 +32,7 @@ class Page extends Component
     #[Url]
     public string $vue = '';
 
-    /** Personnel : serveurs | personnel. Comptes : un type de compte. */
+    /** Personnel : « tous » (par défaut), serveurs | personnel. Comptes : « tous » (par défaut) ou un type de compte. */
     #[Url(except: '')]
     public string $onglet = '';
 
@@ -62,6 +62,9 @@ class Page extends Component
 
     /** Employé : lui créer un compte (équipe de service). */
     public bool $avec_compte = true;
+
+    /** Informations RH de la fiche (Serveur::CHAMPS_RH). @var array<string, string> */
+    public array $rh = [];
 
     /** Employé sans compte : le relier à un compte qui existe déjà (numéro du compte, vide = non). Réservé à « Comptes & accès ». */
     public string $compte_existant = '';
@@ -115,14 +118,14 @@ class Page extends Component
             $this->onglet = '';
         }
         $this->vue = $vue;
-        $valides = $vue === 'personnel' ? ['serveurs', 'personnel'] : array_keys(ComptesService::types());
+        $valides = $vue === 'personnel' ? ['tous', 'serveurs', 'personnel'] : ['tous', ...array_keys(ComptesService::types())];
         $this->onglet = in_array($this->onglet, $valides, true) ? $this->onglet : $valides[0];
         $this->fermer();
     }
 
     public function choisirOnglet(string $onglet): void
     {
-        $valides = $this->vue === 'personnel' ? ['serveurs', 'personnel'] : array_keys(ComptesService::types());
+        $valides = $this->vue === 'personnel' ? ['tous', 'serveurs', 'personnel'] : ['tous', ...array_keys(ComptesService::types())];
         $this->onglet = in_array($onglet, $valides, true) ? $onglet : $valides[0];
     }
 
@@ -151,7 +154,7 @@ class Page extends Component
 
         return Serveur::orderByRaw("type_acces = 'permanent' DESC")->orderBy('nom')->get()
             ->each(fn ($e) => $e->setAttribute('email_compte', $e->id_utilisateur ? ($emails[$e->id_utilisateur] ?? null) : null))
-            ->filter(fn ($e) => $this->correspond([$e->nom, $e->email_compte, $types[$e->poste]['label'] ?? ($e->poste === null || $e->poste === '' ? '' : $e->poste)]))
+            ->filter(fn ($e) => $this->correspond([$e->nom, $e->email_compte, $e->telephone, $e->cin, $types[$e->poste]['label'] ?? ($e->poste === null || $e->poste === '' ? '' : $e->poste)]))
             ->groupBy(fn ($e) => $e->type_employe === 'personnel' ? 'personnel' : 'serveurs');
     }
 
@@ -178,6 +181,10 @@ class Page extends Component
 
     public function updatedRecherche(): void
     {
+        // Une recherche cherche dans tout le personnel / tous les types de comptes.
+        if (trim($this->recherche) !== '') {
+            $this->onglet = 'tous';
+        }
         unset($this->employes, $this->comptes);
     }
 
@@ -204,6 +211,10 @@ class Page extends Component
         $this->type_acces = $e->type_acces === 'permanent' ? 'permanent' : 'affecte';
         $this->salaire = $e->type_employe === 'personnel' ? (string) (float) $e->salaire : '';
         $this->avec_compte = false;
+        foreach (Serveur::CHAMPS_RH as $champ) {
+            $v = $e->{$champ};
+            $this->rh[$champ] = $v instanceof \DateTimeInterface ? $v->format('Y-m-d') : (string) $v;
+        }
         // Super admin : il peut changer l'e-mail de connexion du compte relié.
         $this->email = $this->moi()->estSuperAdmin() && $e->id_utilisateur ? (string) Utilisateur::whereKey($e->id_utilisateur)->value('email') : '';
     }
@@ -227,8 +238,24 @@ class Page extends Component
             'salaire' => [$this->type_employe === 'personnel' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:999999'],
             'mot_de_passe' => [$nouveauCompte ? 'required' : 'nullable', 'string', 'min:'.ComptesService::MOT_DE_PASSE_MIN, 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'rh' => ['array'],
+            'rh.telephone' => ['nullable', 'string', 'regex:/^[+0-9 .\-]{8,20}$/'],
+            'rh.urgence_telephone' => ['nullable', 'string', 'regex:/^[+0-9 .\-]{8,20}$/'],
+            'rh.cin' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9]+$/'],
+            'rh.date_naissance' => ['nullable', 'date', 'before:-14 years', 'after:1900-01-01'],
+            'rh.adresse' => ['nullable', 'string', 'max:255'],
+            'rh.date_embauche' => ['nullable', 'date', 'after:1950-01-01'],
+            'rh.date_fin_contrat' => ['nullable', 'date', 'after_or_equal:rh.date_embauche'],
+            'rh.contrat' => ['nullable', Rule::in(array_keys(Serveur::CONTRATS))],
+            'rh.cnss' => ['nullable', 'string', 'max:30'],
+            'rh.rib' => ['nullable', 'string', 'regex:/^(\d\s*){20}$/'],
+            'rh.urgence_nom' => ['nullable', 'string', 'max:255'],
+            'rh.notes_rh' => ['nullable', 'string', 'max:2000'],
         ], ['poste.required' => "Choisissez ce que fait l'employé (« Il fait quoi ? »).", 'photo.max' => 'Image trop volumineuse (5 Mo maximum).'],
-            ['poste' => 'il fait quoi', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès']);
+            ['poste' => 'il fait quoi', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès',
+                'rh.telephone' => 'téléphone', 'rh.urgence_telephone' => 'téléphone à prévenir', 'rh.cin' => 'CIN', 'rh.date_naissance' => 'date de naissance',
+                'rh.date_embauche' => "date d'embauche", 'rh.date_fin_contrat' => 'fin de contrat', 'rh.rib' => 'RIB', 'rh.cnss' => 'n° CNSS']);
+        $d['rh'] ??= [];
 
         $d['avec_compte'] = $nouveauCompte;
         try {
@@ -260,7 +287,9 @@ class Page extends Component
 
             return;
         }
-        $this->onglet = $e->type_employe === 'personnel' ? 'personnel' : 'serveurs';
+        if ($this->onglet !== 'tous') {
+            $this->onglet = $e->type_employe === 'personnel' ? 'personnel' : 'serveurs';
+        }
         $this->apres($message);
     }
 
@@ -382,7 +411,9 @@ class Page extends Component
 
             return;
         }
-        $this->onglet = ComptesService::roleValide($u->role);
+        if ($this->onglet !== 'tous') {
+            $this->onglet = ComptesService::roleValide($u->role);
+        }
         $this->apres($message);
     }
 
@@ -418,7 +449,7 @@ class Page extends Component
 
     public function fermer(): void
     {
-        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'compte_existant', 'photo', 'email', 'role', 'pages', 'personne');
+        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'compte_existant', 'rh', 'photo', 'email', 'role', 'pages', 'personne');
         $this->resetValidation();
     }
 

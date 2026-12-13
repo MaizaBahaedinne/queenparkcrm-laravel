@@ -140,7 +140,26 @@ class PersonnelService
             'type_employe' => $parMois ? 'personnel' : 'serveur',
             'type_acces' => $d['type_acces'] === 'permanent' ? 'permanent' : 'affecte',
             'salaire' => $parMois ? max(0, round((float) ($d['salaire'] ?? 0), 3)) : 0,
-        ];
+        ] + self::valeursRh($d['rh'] ?? null);
+    }
+
+    /** Informations RH nettoyées (vide → null). Absentes ($rh null) : on ne touche à rien. */
+    private static function valeursRh(?array $rh): array
+    {
+        if ($rh === null) {
+            return [];
+        }
+        $v = [];
+        foreach (Serveur::CHAMPS_RH as $champ) {
+            $texte = trim((string) ($rh[$champ] ?? ''));
+            $v[$champ] = $texte === '' ? null : match ($champ) {
+                'telephone', 'urgence_telephone', 'rib' => preg_replace('/[^0-9+]/', '', $texte),
+                'contrat' => array_key_exists($texte, Serveur::CONTRATS) ? $texte : null,
+                default => $texte,
+            };
+        }
+
+        return $v;
     }
 
     private function enregistrerPhoto(UploadedFile $photo): string

@@ -54,16 +54,16 @@
         {{-- ───────────── Personnel & serveurs ───────────── --}}
         @php $listes = $this->employes; @endphp
         <div class="mb-4 flex flex-wrap gap-2">
-            @foreach (['serveurs' => ['Serveurs par jour', 'bi-clock-history'], 'personnel' => ['Salariés par mois', 'bi-calendar-check']] as $cle => [$libelle, $icone])
+            @foreach (['tous' => ['Tout le personnel', 'bi-people-fill'], 'serveurs' => ['Serveurs par jour', 'bi-clock-history'], 'personnel' => ['Salariés par mois', 'bi-calendar-check']] as $cle => [$libelle, $icone])
                 <button type="button" wire:click="choisirOnglet('{{ $cle }}')" aria-pressed="{{ $onglet === $cle ? 'true' : 'false' }}"
                     class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $onglet === $cle ? 'border-marque-800 bg-marque-800 text-white' : 'border-qp-200 bg-surface text-qp-800 hover:bg-qp-50' }}">
-                    <i class="bi {{ $icone }}"></i> {{ $libelle }} <span class="ms-1 rounded-full px-2 text-xs {{ $onglet === $cle ? 'bg-white/20' : 'bg-qp-50' }}">{{ ($listes[$cle] ?? collect())->count() }}</span></button>
+                    <i class="bi {{ $icone }}"></i> {{ $libelle }} <span class="ms-1 rounded-full px-2 text-xs {{ $onglet === $cle ? 'bg-white/20' : 'bg-qp-50' }}">{{ $cle === 'tous' ? $listes->flatten()->count() : ($listes[$cle] ?? collect())->count() }}</span></button>
             @endforeach
         </div>
-        @php $liste = $listes[$onglet] ?? collect(); @endphp
+        @php $liste = $onglet === 'tous' ? $listes->flatten() : ($listes[$onglet] ?? collect()); @endphp
         @if ($liste->isEmpty())
             <div class="qp-carte py-14 text-center text-gray-500"><i class="bi bi-person-x mb-2 block text-4xl text-gray-300"></i>
-                @if (trim($recherche) !== '') Aucun résultat pour « {{ $recherche }} ». @else {{ $onglet === 'personnel' ? 'Aucun salarié par mois.' : 'Aucun serveur par jour.' }} @endif</div>
+                @if (trim($recherche) !== '') Aucun résultat pour « {{ $recherche }} ». @else {{ ['tous' => 'Aucune personne dans le personnel.', 'personnel' => 'Aucun salarié par mois.'][$onglet] ?? 'Aucun serveur par jour.' }} @endif</div>
         @else
             <div class="space-y-6">
             @foreach (JourJService::parCategorie($liste) as $categorie => $groupe)
@@ -93,10 +93,26 @@
                             @else
                                 <span class="rounded-full border border-gray-200 px-2.5 py-0.5 text-gray-600">Occasionnel</span>
                             @endif
+                            @if ($e->type_employe !== 'personnel' && $onglet === 'tous')
+                                <span class="rounded-full border border-gray-200 px-2.5 py-0.5 text-gray-600"><i class="bi bi-clock-history"></i> Par jour</span>
+                            @endif
                             @if ($e->type_employe === 'personnel')
                                 <span class="rounded-full bg-marque-800 px-2.5 py-0.5 text-white">{{ \App\Support\Format::montant($e->salaire) }}</span>
                             @endif
                         </div>
+                        @if ($e->telephone || $e->contrat)
+                            <p class="mt-2 text-xs text-gray-600">
+                                @if ($e->telephone)<a href="tel:{{ $e->telephone }}" class="hover:underline"><i class="bi bi-telephone"></i> {{ $e->telephone }}</a>@endif
+                                @if ($e->telephone && $e->contrat) · @endif
+                                @if ($e->contrat){{ \App\Models\Serveur::CONTRATS[$e->contrat] ?? $e->contrat }}@if ($e->date_embauche) depuis {{ $e->date_embauche->format('m/Y') }}@endif @endif
+                            </p>
+                        @endif
+                        @if ($e->date_fin_contrat && $e->date_fin_contrat->lte(now()->addDays(30)))
+                            <p class="mt-1 text-xs font-semibold {{ $e->date_fin_contrat->isPast() ? 'text-red-600' : 'text-amber-700' }}"><i class="bi bi-hourglass-split"></i> Contrat {{ $e->date_fin_contrat->isPast() ? 'terminé le' : 'se termine le' }} {{ $e->date_fin_contrat->format('d/m/Y') }}</p>
+                        @endif
+                        @if ($e->rhIncomplet())
+                            <p class="mt-1 text-xs text-amber-700"><i class="bi bi-clipboard-x"></i> Fiche RH à compléter</p>
+                        @endif
                         <p class="mt-2 text-xs break-all text-gray-500">
                             @if ($e->email_compte)<i class="bi bi-key"></i> {{ $e->email_compte }}@else<span class="text-gray-400"><i class="bi bi-person-dash"></i> Sans compte (ne se connecte pas)</span>@endif
                         </p>
@@ -128,6 +144,10 @@
                 {{ $c['sans_fiche'] }} {{ $c['sans_fiche'] > 1 ? 'comptes du personnel ne sont reliés à aucune personne' : "compte du personnel n'est relié à aucune personne" }} (marqués « Sans fiche »). Ouvrez « Modifier » pour choisir sa fiche ou la créer.</p>
         @endif
         <div class="mb-4 flex flex-wrap gap-2">
+            <button type="button" wire:click="choisirOnglet('tous')" aria-pressed="{{ $onglet === 'tous' ? 'true' : 'false' }}"
+                class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $onglet === 'tous' ? 'border-marque-800 bg-marque-800 text-white' : 'border-qp-200 bg-surface text-qp-800 hover:bg-qp-50' }}">
+                <i class="bi bi-people-fill"></i> Tous les comptes
+                <span class="ms-1 rounded-full px-2 text-xs {{ $onglet === 'tous' ? 'bg-white/20' : 'bg-qp-50' }}">{{ $comptes->flatten()->count() }}</span></button>
             @foreach ($types as $cle => $t)
                 <button type="button" wire:click="choisirOnglet('{{ $cle }}')" aria-pressed="{{ $onglet === $cle ? 'true' : 'false' }}"
                     class="rounded-full border px-4 py-1.5 text-sm font-semibold transition {{ $onglet === $cle ? 'border-marque-800 bg-marque-800 text-white' : 'border-qp-200 bg-surface text-qp-800 hover:bg-qp-50' }}">
@@ -140,7 +160,11 @@
                 <button type="button" wire:click="choisirVue('personnel')" class="font-semibold text-qp-700 underline">Personnel & serveurs</button> (photo, salaire, chef d'équipe).</p>
         @endif
         <section class="qp-carte overflow-hidden">
-            @php $liste = $comptes[$onglet] ?? collect(); $t = $types[$onglet]; @endphp
+            @php
+                $liste = $onglet === 'tous'
+                    ? $comptes->flatten()->sortBy(fn ($u) => [$u->role === 'super_admin' ? 0 : 1, mb_strtolower((string) $u->nom)])->values()
+                    : ($comptes[$onglet] ?? collect());
+            @endphp
             @if ($liste->isEmpty())
                 <div class="py-14 text-center text-gray-500"><i class="bi bi-person-x mb-2 block text-4xl text-gray-300"></i>@if (trim($recherche) !== '') Aucun résultat pour « {{ $recherche }} ». @else Aucun compte de ce type. @endif</div>
             @else
@@ -149,7 +173,7 @@
                         <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500"><tr><th class="px-5 py-3">Compte</th><th class="px-4 py-3">Pages autorisées</th><th class="px-5 py-3"></th></tr></thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($liste as $u)
-                                @php $protege = ! ComptesService::peutGerer($moi, $u); $perms = array_values(array_intersect(Permissions::cles(), Permissions::analyser($u->autorisations))); @endphp
+                                @php $t = $types[ComptesService::roleValide($u->role)]; $protege = ! ComptesService::peutGerer($moi, $u); $perms = array_values(array_intersect(Permissions::cles(), Permissions::analyser($u->autorisations))); @endphp
                                 <tr wire:key="compte-{{ $u->id }}">
                                     <td class="px-5 py-3">
                                         <div class="flex items-center gap-3">
@@ -165,6 +189,7 @@
                                                     @if ($u->is($moi))<span class="ms-1 rounded-full bg-gray-500 px-2 py-0.5 text-xs text-white">Vous</span>@endif
                                                 </p>
                                                 <p class="text-xs text-gray-500">{{ $u->email }}</p>
+                                                @if ($onglet === 'tous' && ! $u->estSuperAdmin())<p class="text-xs font-semibold" style="color: {{ $t['couleur'] }}"><i class="bi {{ $t['icone'] }}"></i> {{ $t['label'] }}</p>@endif
                                                 @if ($fiche)
                                                     @if ($fiche->nom !== $u->nom)<p class="text-xs text-emerald-700"><i class="bi bi-person-vcard"></i> {{ $fiche->nom }}</p>@endif
                                                 @elseif (ComptesService::doitAvoirFiche($u))

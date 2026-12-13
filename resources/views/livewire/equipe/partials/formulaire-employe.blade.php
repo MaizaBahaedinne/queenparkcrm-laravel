@@ -127,6 +127,94 @@
         </fieldset>
     @endif
 
+    @php
+        $rhRempli = collect($rh)->filter(fn ($v) => trim((string) $v) !== '')->isNotEmpty();
+    @endphp
+    <details class="group rounded-xl border border-gray-200 p-4" @if ($rhRempli || $errors->has('rh.*')) open @endif>
+        <summary class="cursor-pointer list-none text-xs font-semibold tracking-wide text-gray-500 uppercase">
+            <i class="bi bi-chevron-right inline-block transition group-open:rotate-90"></i> 4. Informations RH <span class="font-normal normal-case text-gray-400">(facultatif : contact, contrat, CNSS, RIB…)</span>
+        </summary>
+        <div class="mt-4 space-y-4">
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label for="rh-tel" class="qp-label"><i class="bi bi-telephone"></i> Téléphone</label>
+                    <input wire:model="rh.telephone" id="rh-tel" type="tel" inputmode="tel" maxlength="20" placeholder="22 123 456" class="qp-champ">
+                    @error('rh.telephone') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="rh-cin" class="qp-label"><i class="bi bi-person-vcard"></i> N° CIN</label>
+                    <input wire:model="rh.cin" id="rh-cin" maxlength="20" placeholder="12345678" class="qp-champ">
+                    @error('rh.cin') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="rh-naissance" class="qp-label">Date de naissance</label>
+                    <input wire:model="rh.date_naissance" id="rh-naissance" type="date" class="qp-champ">
+                    @error('rh.date_naissance') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="rh-adresse" class="qp-label">Adresse</label>
+                    <input wire:model="rh.adresse" id="rh-adresse" maxlength="255" class="qp-champ">
+                    @error('rh.adresse') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-3">
+                <div>
+                    <label for="rh-contrat" class="qp-label"><i class="bi bi-file-earmark-text"></i> Contrat</label>
+                    <select wire:model.live="rh.contrat" id="rh-contrat" class="qp-champ">
+                        <option value="">—</option>
+                        @foreach (\App\Models\Serveur::CONTRATS as $cle => $libelle)<option value="{{ $cle }}">{{ $libelle }}</option>@endforeach
+                    </select>
+                    @error('rh.contrat') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="rh-embauche" class="qp-label">Date d'embauche</label>
+                    <input wire:model="rh.date_embauche" id="rh-embauche" type="date" class="qp-champ">
+                    @error('rh.date_embauche') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                @if (in_array($rh['contrat'] ?? '', ['cdd', 'sivp', 'saisonnier', 'stage'], true))
+                    <div>
+                        <label for="rh-fin" class="qp-label">Fin du contrat</label>
+                        <input wire:model="rh.date_fin_contrat" id="rh-fin" type="date" class="qp-champ">
+                        @error('rh.date_fin_contrat') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    </div>
+                @endif
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label for="rh-cnss" class="qp-label"><i class="bi bi-shield-plus"></i> N° CNSS</label>
+                    <input wire:model="rh.cnss" id="rh-cnss" maxlength="30" class="qp-champ">
+                    @error('rh.cnss') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="rh-rib" class="qp-label"><i class="bi bi-bank"></i> RIB <span class="font-normal text-gray-400">(20 chiffres)</span></label>
+                    <input wire:model="rh.rib" id="rh-rib" inputmode="numeric" maxlength="30" class="qp-champ font-mono">
+                    @error('rh.rib') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label for="rh-urgence" class="qp-label"><i class="bi bi-heart-pulse"></i> Personne à prévenir</label>
+                    <input wire:model="rh.urgence_nom" id="rh-urgence" maxlength="255" placeholder="Nom et lien (ex. : sa mère)" class="qp-champ">
+                    @error('rh.urgence_nom') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="rh-urgence-tel" class="qp-label">Son téléphone</label>
+                    <input wire:model="rh.urgence_telephone" id="rh-urgence-tel" type="tel" inputmode="tel" maxlength="20" class="qp-champ">
+                    @error('rh.urgence_telephone') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div>
+                <label for="rh-notes" class="qp-label">Notes RH</label>
+                <textarea wire:model="rh.notes_rh" id="rh-notes" rows="2" maxlength="2000" class="qp-champ"></textarea>
+                @error('rh.notes_rh') <p class="qp-erreur">{{ $message }}</p> @enderror
+            </div>
+        </div>
+    </details>
+
     <fieldset x-data="appareilPhoto('photo')">
         <legend class="{{ $etape }}">Photo <span class="font-normal normal-case text-gray-400">(facultatif)</span></legend>
         <div class="flex flex-wrap items-center gap-3">
