@@ -33,11 +33,14 @@ if (-not (Test-Path $sumatra)) {
 }
 Write-Host 'OK' -ForegroundColor Green
 
-# 2. Edge
-Write-Titre '2. Microsoft Edge'
-$edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $edge) { Write-Host 'Microsoft Edge est introuvable.' -ForegroundColor Red; Read-Host 'Entree pour fermer'; exit 1 }
-Write-Host "OK : $edge" -ForegroundColor Green
+# 2. Google Chrome
+Write-Titre '2. Google Chrome'
+$chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $chrome) {
+    Write-Host 'Google Chrome est introuvable. Installez-le (https://www.google.com/chrome), puis relancez l installation.' -ForegroundColor Red
+    Read-Host 'Entree pour fermer'; exit 1
+}
+Write-Host "OK : $chrome" -ForegroundColor Green
 
 # 3. Site et cle
 Write-Titre '3. Site et cle du PC'
@@ -73,7 +76,7 @@ $imprimante = $imprimantes[[int]$choix - 1].Name
 Write-Host "OK : $imprimante" -ForegroundColor Green
 
 # 5. Configuration
-@{ site = $site; imprimante = $imprimante; sumatra = $sumatra; reglages = 'noscale' } | ConvertTo-Json | Set-Content (Join-Path $Dossier 'config.json') -Encoding ASCII
+@{ site = $site; imprimante = $imprimante; sumatra = $sumatra; navigateur = $chrome; reglages = 'noscale' } | ConvertTo-Json | Set-Content (Join-Path $Dossier 'config.json') -Encoding ASCII
 Write-Host 'config.json enregistre.' -ForegroundColor Green
 
 # 6. Tache planifiee : a l ouverture de session, puis chaque minute, sans fenetre

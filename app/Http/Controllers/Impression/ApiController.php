@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
  *  - GET  /api/impression/a-imprimer?imprimante=ok → fiches à imprimer (prises par ce PC), chacune avec un lien signé.
  *    imprimante=hors_ligne|introuvable|erreur : le PC signale son imprimante, ne prend rien (les fiches attendent).
  *  - POST /api/impression/{impression}/resultat → { ok: true } ou { ok: false, erreur: "…" }
- * La fiche elle-même s'ouvre par le lien signé (Edge en mode sans fenêtre ne peut pas envoyer la clé).
+ * La fiche elle-même s'ouvre par le lien signé (Chrome en mode sans fenêtre ne peut pas envoyer la clé).
  */
 class ApiController extends Controller
 {

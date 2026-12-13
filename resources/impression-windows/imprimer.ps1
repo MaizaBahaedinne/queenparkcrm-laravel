@@ -2,7 +2,7 @@
 # Lance chaque minute par la tache planifiee "Queen Park Impression" (voir installer.ps1).
 #  1. verifie l'imprimante et le signale au site ;
 #  2. recupere les fiches a imprimer (API, cle du poste) ;
-#  3. Edge (sans fenetre) transforme chaque fiche en PDF, SumatraPDF l'imprime ;
+#  3. Google Chrome (sans fenetre) transforme chaque fiche en PDF, SumatraPDF l'imprime ;
 #  4. donne le resultat au site, efface le PDF.
 # Fichier en ASCII volontairement (PowerShell 5.1).
 
@@ -59,7 +59,7 @@ try {
     $rep = Invoke-RestMethod -Method Get -Uri "$site/api/impression/a-imprimer?imprimante=$etat" -Headers $entetes -TimeoutSec 30
     if ($etat -ne 'ok') { Write-Journal "Imprimante '$($cfg.imprimante)' : $etat. Rien n'est pris."; exit 0 }
 
-    $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $chrome = if ($cfg.navigateur -and (Test-Path $cfg.navigateur)) { $cfg.navigateur } else { @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
     $sumatra = if ($cfg.sumatra) { $cfg.sumatra } else { Join-Path $Dossier 'SumatraPDF.exe' }
     $tmp = Join-Path $Dossier 'tmp'
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
@@ -67,16 +67,16 @@ try {
     foreach ($f in @($rep.fiches)) {
         $pdf = Join-Path $tmp $f.fichier
         try {
-            if (-not $edge) { throw 'Microsoft Edge introuvable sur ce PC.' }
+            if (-not $chrome) { throw 'Google Chrome introuvable sur ce PC.' }
             if (-not (Test-Path $sumatra)) { throw "SumatraPDF introuvable : $sumatra" }
 
-            # 3a. La fiche en PDF (Edge sans fenetre ; profil a part pour ne pas gener l'Edge de l'utilisateur)
+            # 3a. La fiche en PDF (Chrome sans fenetre ; profil a part pour ne pas gener le Chrome de l'utilisateur)
             Remove-Item $pdf -Force -ErrorAction SilentlyContinue
-            $argsEdge = @('--headless=new', '--disable-gpu', '--no-first-run', '--no-pdf-header-footer',
+            $argsChrome = @('--headless=new', '--disable-gpu', '--no-first-run', '--no-pdf-header-footer',
                 '--run-all-compositor-stages-before-draw', '--virtual-time-budget=8000',
-                "--user-data-dir=`"$(Join-Path $Dossier 'edge-profil')`"", "--print-to-pdf=`"$pdf`"", "`"$($f.url)`"")
-            $code = Invoke-Programme $edge $argsEdge 60
-            if (-not (Test-Path $pdf) -or (Get-Item $pdf).Length -lt 2000) { throw "PDF non cree par Edge (code $code)." }
+                "--user-data-dir=`"$(Join-Path $Dossier 'chrome-profil')`"", "--print-to-pdf=`"$pdf`"", "`"$($f.url)`"")
+            $code = Invoke-Programme $chrome $argsChrome 60
+            if (-not (Test-Path $pdf) -or (Get-Item $pdf).Length -lt 2000) { throw "PDF non cree par Chrome (code $code)." }
 
             # 3b. Impression (taille reelle : la page est deja au format du papier)
             $reglages = if ($cfg.reglages) { $cfg.reglages } else { 'noscale' }
