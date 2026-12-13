@@ -35,11 +35,17 @@
         .fiche .limite b { font-size: 8.5pt; }
         @media screen { .fiche { zoom: 2; } }
         @media screen and (max-width: 640px) { .fiche { zoom: 1.4; } }
+        @if (($papier ?? 'A7') === 'A4')
+            /* Papier A4 (PC d'impression) : la fiche en taille réelle en haut à gauche, contour pointillé pour la découper. */
+            @page { size: A4 portrait; margin: 0; }
+            html, body { background: #fff; margin: 0; }
+            .fiche { zoom: 1 !important; margin: 8mm 0 0 8mm; box-shadow: none; outline: .3mm dashed #9ca3af; outline-offset: 0; }
+        @endif
         @media print {
-            @page { size: 74mm 105mm; margin: 0; }
+            @page { size: {{ ($papier ?? 'A7') === 'A4' ? 'A4 portrait' : '74mm 105mm' }}; margin: 0; }
             html, body { background: #fff; margin: 0; }
             .barre { display: none !important; }
-            .fiche { margin: 0; box-shadow: none; }
+            .fiche { margin: {{ ($papier ?? 'A7') === 'A4' ? '8mm 0 0 8mm' : '0' }}; box-shadow: none; }
         }
     </style>
 </head>

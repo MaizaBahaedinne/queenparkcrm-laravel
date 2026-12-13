@@ -66,6 +66,14 @@ class Page extends Component
         $this->montrerCle($poste, $impressions->nouvelleCle($poste));
     }
 
+    public function changerPapier(int $id, string $papier): void
+    {
+        $this->authorize('connexions');
+        abort_unless(array_key_exists($papier, ImpressionPoste::PAPIERS), 422);
+        ImpressionPoste::whereKey($id)->update(['papier' => $papier]);
+        unset($this->postes);
+    }
+
     public function basculer(int $id): void
     {
         $this->authorize('connexions');

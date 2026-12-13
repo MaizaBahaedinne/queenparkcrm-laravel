@@ -12,7 +12,8 @@ use Illuminate\Http\Request;
 
 /**
  * 🖨️ API du PC d'impression (script de la tâche planifiée Windows).
- *  - GET  /api/impression/a-imprimer          → fiches à imprimer (prises par ce PC), chacune avec un lien signé
+ *  - GET  /api/impression/a-imprimer?imprimante=ok → fiches à imprimer (prises par ce PC), chacune avec un lien signé.
+ *    imprimante=hors_ligne|introuvable|erreur : le PC signale son imprimante, ne prend rien (les fiches attendent).
  *  - POST /api/impression/{impression}/resultat → { ok: true } ou { ok: false, erreur: "…" }
  * La fiche elle-même s'ouvre par le lien signé (Edge en mode sans fenêtre ne peut pas envoyer la clé).
  */
@@ -21,11 +22,12 @@ class ApiController extends Controller
     public function aImprimer(Request $request, ImpressionService $impressions): JsonResponse
     {
         $poste = $this->poste($request);
+        $etat = (string) $request->query('imprimante', 'ok');
+        $etat = array_key_exists($etat, ImpressionPoste::ETATS_IMPRIMANTE) ? $etat : 'erreur';
+        $poste->forceFill(['etat_imprimante' => $etat])->save();
+        $fiches = $etat === 'ok' ? $impressions->prendre($poste)->map(fn (Impression $i) => $impressions->pourPoste($i, $poste))->values() : [];
 
-        return response()->json([
-            'poste' => $poste->nom,
-            'fiches' => $impressions->prendre($poste)->map(fn (Impression $i) => $impressions->pourPoste($i))->values(),
-        ]);
+        return response()->json(['poste' => $poste->nom, 'papier' => $poste->papier, 'fiches' => $fiches]);
     }
 
     public function resultat(Request $request, Impression $impression, ImpressionService $impressions): JsonResponse
@@ -39,11 +41,12 @@ class ApiController extends Controller
     }
 
     /** Lien signé, valable quelques minutes, et seulement tant que la fiche est en cours d'impression. */
-    public function fiche(Impression $impression)
+    public function fiche(Request $request, Impression $impression)
     {
         abort_unless($impression->etat === 'en_cours', 410, 'Cette fiche n\'est plus à imprimer.');
 
-        return FicheController::vue($impression->reservation()->with('salle')->firstOrFail(), pourPoste: true);
+        return FicheController::vue($impression->reservation()->with('salle')->firstOrFail(), pourPoste: true,
+            papier: $request->query('papier') === 'A7' ? 'A7' : 'A4');
     }
 
     private function poste(Request $request): ImpressionPoste

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Impression\OutilsController;
 use App\Livewire\Impression\Page;
 use App\Livewire\ServicesLies\Fiche;
 use App\Models\Impression;
@@ -160,5 +161,44 @@ class ImpressionAutomatiqueTest extends TestCase
         $fiche->call('$refresh')->assertSee('Imprimée le')->assertSee('Réimprimer')->call('reimprimerPre');
         $this->assertSame(['imprimee', 'en_attente'], Impression::orderBy('id')->pluck('etat')->all());
         $this->assertSame('Sonia', Impression::latest('id')->first()->demandee_par);
+    }
+
+    public function test_papier_a4_et_imprimante_hors_ligne(): void
+    {
+        [$poste, $cle] = $this->poste();
+        $this->assertSame('A4', $poste->fresh()->papier);
+        $this->pre();
+
+        // Imprimante éteinte : rien n'est pris, la fiche attend ; le PC est en ligne mais pas prêt
+        $this->api($cle, 'GET', '/api/impression/a-imprimer?imprimante=hors_ligne')->assertOk()->assertJsonPath('fiches', []);
+        $this->assertSame('en_attente', Impression::sole()->etat);
+        $this->assertSame([true, false, 'Imprimante hors ligne'], [$poste->fresh()->enLigne(), $poste->fresh()->pret(), $poste->fresh()->libelleImprimante()]);
+        $this->assertFalse(ImpressionService::pret());
+
+        // Imprimante prête : la page est déjà au format A4 (fiche A7 en haut à gauche)
+        $f = $this->api($cle, 'GET', '/api/impression/a-imprimer?imprimante=ok')->json('fiches.0');
+        $this->assertSame('A4', $f['papier']);
+        $this->get($f['url'])->assertOk()->assertSee('size: A4 portrait', false);
+        $this->assertTrue(ImpressionService::pret());
+
+        // Papier A7 : page de la taille de la fiche ; changer le papier dans l'URL casse la signature
+        $poste->update(['papier' => 'A7']);
+        Impression::sole()->update(['etat' => 'en_attente']);
+        $f = $this->api($cle)->json('fiches.0');
+        $this->get($f['url'])->assertOk()->assertSee('size: 74mm 105mm', false)->assertDontSee('size: A4 portrait', false);
+        $this->get(str_replace('papier=A7', 'papier=A4', $f['url']))->assertForbidden();
+    }
+
+    public function test_scripts_windows_a_telecharger(): void
+    {
+        $this->actingAs($this->admin)->get(route('impression.outil', 'installer.ps1'))->assertOk()->assertDownload('installer.ps1');
+        $this->actingAs($this->admin)->get('/impression/outils/config.json')->assertNotFound();
+        $this->actingAs(Utilisateur::factory()->avecPermissions(['dashboard', 'salle'])->create(['role' => 'directeur']))
+            ->get(route('impression.outil', 'imprimer.ps1'))->assertForbidden();
+
+        // Scripts en ASCII pur : PowerShell 5.1 lit mal les accents d'un fichier sans BOM
+        foreach (OutilsController::FICHIERS as $fichier) {
+            $this->assertMatchesRegularExpression('/^[\x00-\x7F]*$/', file_get_contents(resource_path('impression-windows/'.$fichier)), $fichier);
+        }
     }
 }

@@ -24,7 +24,7 @@ class FicheController extends Controller
     }
 
     /** La fiche A7 (aussi servie au PC d'impression automatique, par un lien signé). */
-    public static function vue(Reservation $r, bool $imprimer = false, bool $pourPoste = false)
+    public static function vue(Reservation $r, bool $imprimer = false, bool $pourPoste = false, string $papier = 'A7')
     {
         $details = $r->type_service === 'salle' ? [] : (json_decode((string) $r->options_choisies, true) ?: []);
 
@@ -33,6 +33,7 @@ class FicheController extends Controller
             'details' => is_array($details) ? $details : [],
             'imprimer' => $imprimer,
             'pourPoste' => $pourPoste,
+            'papier' => $papier,
             'societe' => config('queenpark.societe'),
         ]);
     }

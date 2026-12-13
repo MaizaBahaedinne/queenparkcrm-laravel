@@ -55,6 +55,9 @@
                             <span class="ms-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800"><i class="bi bi-circle-fill text-[8px]"></i> Hors ligne</span>
                         @endif
                     </p>
+                    @if ($p->enLigne() && $p->libelleImprimante())
+                        <p @class(['text-sm font-semibold', 'text-emerald-700' => $p->pret(), 'text-red-700' => ! $p->pret()])><i class="bi bi-printer"></i> {{ $p->libelleImprimante() }}</p>
+                    @endif
                     <p class="text-sm text-gray-500">
                         {{ $p->vu_le ? 'Dernier contact : '.$p->vu_le->diffForHumans().' ('.$p->vu_le->format('d/m/Y H:i').')' : 'Jamais connecté' }}
                         @if ($p->ip) · {{ $p->ip }} @endif
@@ -62,7 +65,13 @@
                         · {{ $p->imprimees_count }} fiche(s) imprimée(s)
                     </p>
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="sr-only" for="papier-{{ $p->id }}">Papier</label>
+                    <select id="papier-{{ $p->id }}" x-on:change="$wire.changerPapier({{ $p->id }}, $event.target.value)" class="qp-champ w-auto py-1.5 text-sm">
+                        @foreach (\App\Models\ImpressionPoste::PAPIERS as $code => $libelle)
+                            <option value="{{ $code }}" @selected($p->papier === $code)>Papier {{ $libelle }}</option>
+                        @endforeach
+                    </select>
                     <button type="button" wire:click="nouvelleCle({{ $p->id }})" wire:confirm="Créer une nouvelle clé ? L'ancienne ne marchera plus : il faudra mettre la nouvelle sur le PC." class="qp-bouton-clair px-3 py-1.5 text-sm"><i class="bi bi-key"></i> Nouvelle clé</button>
                     <button type="button" wire:click="basculer({{ $p->id }})" class="qp-bouton-clair px-3 py-1.5 text-sm">{{ $p->actif ? 'Désactiver' : 'Activer' }}</button>
                     <button type="button" wire:click="supprimer({{ $p->id }})" wire:confirm="Supprimer ce PC ? Sa clé ne marchera plus." class="rounded-lg px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"><i class="bi bi-trash"></i></button>
@@ -80,6 +89,22 @@
             </div>
             <button type="submit" class="qp-bouton"><i class="bi bi-plus-lg"></i> Ajouter</button>
         </form>
+    </x-qp.section>
+
+    {{-- Installation sur le PC --}}
+    <x-qp.section titre="Installer un PC (Windows 10 / 11)" icone="bi-windows">
+        <ol class="list-decimal space-y-1 ps-5 text-sm text-gray-700">
+            <li>Sur le PC relié à l'imprimante, créez le dossier <code class="font-mono">C:\QueenParkImpression</code>.</li>
+            <li>Téléchargez-y les fichiers ci-dessous, et <b>SumatraPDF</b> (version « portable » 64 bits, sur
+                <a href="https://www.sumatrapdfreader.org/download-free-pdf-viewer" target="_blank" rel="noopener" class="text-qp-700 underline">sumatrapdfreader.org</a>).</li>
+            <li>Ajoutez le PC ci-dessus pour obtenir sa clé.</li>
+            <li>Clic droit sur <code class="font-mono">installer.ps1</code> → « Exécuter avec PowerShell », et suivez les questions.</li>
+        </ol>
+        <div class="mt-3 flex flex-wrap gap-2">
+            @foreach (\App\Http\Controllers\Impression\OutilsController::FICHIERS as $fichier)
+                <a href="{{ route('impression.outil', $fichier) }}" class="qp-bouton-clair px-3 py-1.5 text-sm"><i class="bi bi-download"></i> {{ $fichier }}</a>
+            @endforeach
+        </div>
     </x-qp.section>
 
     {{-- File --}}

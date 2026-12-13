@@ -32,6 +32,12 @@ class ImpressionService
         return ImpressionPoste::where('actif', true)->exists();
     }
 
+    /** Un PC actif est en ligne avec son imprimante prête. */
+    public static function pret(): bool
+    {
+        return ImpressionPoste::where('actif', true)->get()->contains->pret();
+    }
+
     /** Nouvelle pré-réservation : dans la file, si l'impression automatique est en place. */
     public function nouvellePreReservation(Reservation $r): void
     {
@@ -87,8 +93,8 @@ class ImpressionService
         });
     }
 
-    /** Ce que le PC reçoit pour une fiche : de quoi l'imprimer et la nommer. */
-    public function pourPoste(Impression $i): array
+    /** Ce que le PC reçoit pour une fiche : de quoi l'imprimer et la nommer (la page est déjà au format de son papier). */
+    public function pourPoste(Impression $i, ImpressionPoste $poste): array
     {
         $r = $i->reservation;
 
@@ -98,7 +104,8 @@ class ImpressionService
             'numero' => $r->numero ?? $r->id,
             'service' => $r->type_service,
             'fichier' => 'pre-'.$r->type_service.'-'.($r->numero ?? $r->id).'-'.$i->id.'.pdf',
-            'url' => URL::temporarySignedRoute('impression.fiche', now()->addMinutes(self::MINUTES_LIEN), ['impression' => $i->id]),
+            'papier' => $poste->papier,
+            'url' => URL::temporarySignedRoute('impression.fiche', now()->addMinutes(self::MINUTES_LIEN), ['impression' => $i->id, 'papier' => $poste->papier]),
         ];
     }
 

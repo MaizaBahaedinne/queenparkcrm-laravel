@@ -4,6 +4,7 @@ use App\Http\Controllers\AccueilController;
 use App\Http\Controllers\Annulations\FeuilleController;
 use App\Http\Controllers\Client\DocumentsController as DocumentsClientController;
 use App\Http\Controllers\Client\FichiersController as FichiersClientController;
+use App\Http\Controllers\Impression\OutilsController as OutilsImpression;
 use App\Http\Controllers\Invitation\CarteController as InvitationCarteController;
 use App\Http\Controllers\JourJ\DechargeController;
 use App\Http\Controllers\Limousine\EvenementsController as EvenementsLimousine;
@@ -157,6 +158,7 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/emails', Emails\Page::class)->middleware('can:email')->name('emails');
     Route::livewire('/emails/connexion', Emails\Connexion::class)->middleware('can:connexions')->name('emails.connexion');
     Route::livewire('/impression', Impression\Page::class)->middleware('can:connexions')->name('impression');
+    Route::get('/impression/outils/{fichier}', OutilsImpression::class)->whereIn('fichier', OutilsImpression::FICHIERS)->middleware('can:connexions')->name('impression.outil');
 
     // Espace des partenaires (troupe, chauffeur de la limousine, photographe, artiste) : leur planning, comme l'ancienne application
     Route::livewire('/espace/{service}', Partenaire\Espace::class)->whereIn('service', Permissions::SERVICES_PARTENAIRES)->name('partenaire.espace');
