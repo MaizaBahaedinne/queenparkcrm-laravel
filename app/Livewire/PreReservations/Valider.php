@@ -4,6 +4,7 @@ namespace App\Livewire\PreReservations;
 
 use App\Exceptions\RegleMetier;
 use App\Exceptions\SalleOccupee;
+use App\Livewire\Concerns\ReimpressionPre;
 use App\Livewire\Salles\Concerns\ChampsContratSalle;
 use App\Models\Reservation;
 use App\Models\Salle;
@@ -25,7 +26,7 @@ use RuntimeException;
  */
 class Valider extends Component
 {
-    use ChampsContratSalle;
+    use ChampsContratSalle, ReimpressionPre;
 
     #[Locked]
     public int $preId;
@@ -235,6 +236,11 @@ class Valider extends Component
         [$this->whatsapp_pays, $this->whatsapp_numero] = Telephone::decouperWhatsapp($p->whatsapp);
         $this->prix_total = (string) (float) $p->prix_total;
         $this->avance = '0';
+    }
+
+    protected function reservationFiche(): Reservation
+    {
+        return $this->pre;
     }
 
     public function render()

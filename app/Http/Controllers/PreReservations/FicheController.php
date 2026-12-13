@@ -19,12 +19,20 @@ class FicheController extends Controller
         $r = $reservation->load('salle');
         abort_unless(self::peutVoir(Auth::user(), $r), 403);
         abort_unless($r->estPreContrat(), 404, "Ce n'est pas une pré-réservation.");
+
+        return self::vue($r, $request->boolean('imprimer'));
+    }
+
+    /** La fiche A7 (aussi servie au PC d'impression automatique, par un lien signé). */
+    public static function vue(Reservation $r, bool $imprimer = false, bool $pourPoste = false)
+    {
         $details = $r->type_service === 'salle' ? [] : (json_decode((string) $r->options_choisies, true) ?: []);
 
         return view('pre-reservations.fiche', [
-            'r' => $r,
+            'r' => $r->loadMissing('salle'),
             'details' => is_array($details) ? $details : [],
-            'imprimer' => $request->boolean('imprimer'),
+            'imprimer' => $imprimer,
+            'pourPoste' => $pourPoste,
             'societe' => config('queenpark.societe'),
         ]);
     }

@@ -6,6 +6,7 @@ use App\Exceptions\RegleMetier;
 use App\Livewire\Concerns\ConfirmationPreService;
 use App\Livewire\Concerns\EditionClientService;
 use App\Livewire\Concerns\FicheEnFenetre;
+use App\Livewire\Concerns\ReimpressionPre;
 use App\Livewire\Limousine\Concerns\ChampsTrajet;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
@@ -30,7 +31,7 @@ use RuntimeException;
  */
 class Fiche extends Component
 {
-    use ChampsTrajet, ConfirmationPreService, EditionClientService, FicheEnFenetre;
+    use ChampsTrajet, ConfirmationPreService, EditionClientService, FicheEnFenetre, ReimpressionPre;
 
     #[Locked]
     public int $limoId;

@@ -43,7 +43,9 @@
                         Pas de date limite
                     @endif
                 </span>
-                <span class="flex flex-wrap gap-2">
+                <span class="flex flex-wrap items-center gap-2">
+                    @include('livewire.partials.statut-impression', ['r' => $p])
+                    <a href="{{ route('pre-reservations.fiche', $p) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Fiche de pré-réservation'), url: $el.href })" class="rounded-lg bg-surface/70 px-3 py-1 hover:bg-surface"><i class="bi bi-file-earmark-text"></i> Fiche</a>
                     <button type="button" wire:click="ouvrirDateLimite" class="rounded-lg bg-surface/70 px-3 py-1 hover:bg-surface"><i class="bi bi-calendar-event"></i> Changer la date limite</button>
                     <button type="button" wire:click="ouvrirAnnulation" class="rounded-lg bg-red-700 px-3 py-1 text-white hover:bg-red-800"><i class="bi bi-x-octagon"></i> Annuler la pré-réservation</button>
                 </span>

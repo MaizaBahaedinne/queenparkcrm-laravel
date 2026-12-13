@@ -45,9 +45,11 @@
 </head>
 <body>
 
+@unless ($pourPoste ?? false)
 <div class="barre mx-auto flex max-w-[148mm] flex-wrap items-center justify-end gap-2 px-2 py-4">
     <button type="button" onclick="window.print()" class="qp-bouton"><i class="bi bi-printer"></i> Imprimer (A7)</button>
 </div>
+@endunless
 
 <div class="fiche">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:2mm; margin-bottom:1.5mm">

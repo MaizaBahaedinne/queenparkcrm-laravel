@@ -41,6 +41,18 @@
                         <dt class="text-gray-500">Prix</dt><dd class="font-semibold text-gray-900">{{ Format::montant($ok->prix_total) }}</dd>
                         <dt class="text-gray-500">Payer avant</dt><dd class="font-bold text-red-700">{{ $ok->date_limite?->format('d/m/Y') ?? '—' }}</dd>
                     </dl>
+                    @php $impression = \App\Services\Impression\ImpressionService::derniere($ok); @endphp
+                    @if ($impression)
+                        @php $pcEnLigne = \App\Models\ImpressionPoste::where('actif', true)->get()->contains->enLigne(); @endphp
+                        <p wire:poll.10s @class(['mt-2 text-sm font-semibold', 'text-emerald-800' => $impression->etat === 'imprimee', 'text-red-700' => $impression->etat === 'erreur' || ! $pcEnLigne, 'text-gray-700' => $impression->etat !== 'imprimee' && $impression->etat !== 'erreur' && $pcEnLigne])>
+                            <i class="bi bi-printer-fill"></i>
+                            @if ($impression->etat === 'imprimee') Fiche imprimée automatiquement ({{ $impression->imprimee_le?->format('H:i') }}).
+                            @elseif ($impression->etat === 'erreur') Erreur d'impression : imprimez la fiche à la main.
+                            @elseif (! $pcEnLigne) Le PC d'impression est hors ligne : la fiche sortira à son retour, ou imprimez-la à la main.
+                            @else Envoyée à l'imprimante, elle sort dans la minute…
+                            @endif
+                        </p>
+                    @endif
                 </div>
                 <button type="button" wire:click="fermerConfirmation" class="shrink-0 rounded-lg p-1 text-emerald-800 hover:bg-emerald-100" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
             </div>

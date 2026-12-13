@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Impression\ImpressionService;
 use App\Services\Salles\PreReservationService;
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Services\WhatsApp\CloudApi;
@@ -36,3 +37,6 @@ Artisan::command('queenpark:codes-espace-client', function () {
 })->purpose('Crée les codes d\'accès de l\'espace client qui manquent');
 
 Schedule::command('queenpark:codes-espace-client')->hourly()->withoutOverlapping();
+
+// 🖨️ Impression automatique : ménage des impressions terminées depuis plus de 90 jours
+Schedule::call(fn () => app(ImpressionService::class)->nettoyer())->name('impression:nettoyer')->dailyAt('03:30');

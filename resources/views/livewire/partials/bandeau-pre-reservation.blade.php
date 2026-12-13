@@ -5,7 +5,8 @@
             <i class="bi bi-hourglass-split me-1"></i> Pré-réservation
             @if ($r->date_limite) · {{ $r->delaiDepasse() ? 'date limite dépassée le' : 'à payer avant le' }} {{ $r->date_limite->format('d/m/Y') }}@endif
         </span>
-        <span class="flex flex-wrap gap-2">
+        <span class="flex flex-wrap items-center gap-2">
+            @include('livewire.partials.statut-impression', ['r' => $r])
             <a href="{{ route('pre-reservations.fiche', $r) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Fiche de pré-réservation'), url: $el.href })"
                class="rounded-lg bg-white px-3 py-1 text-gray-900 hover:bg-amber-50"><i class="bi bi-printer"></i> Fiche</a>
             @if ($this->peutModifier() && ! $r->delaiDepasse())

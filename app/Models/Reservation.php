@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Impression\ImpressionService;
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\DetailsService;
 use App\Support\Format;
@@ -21,9 +22,13 @@ class Reservation extends Model
 
     public const TYPES_SERVICE = ['salle', 'limousine', 'troupe', 'prestation', 'photographe'];
 
-    /** Espace client : chaque numéro d'un contrat reçoit son code d'accès dès l'enregistrement du contrat. */
+    /**
+     * Espace client : chaque numéro d'un contrat reçoit son code d'accès dès l'enregistrement du contrat.
+     * Impression automatique : une nouvelle pré-réservation part dans la file du PC d'impression.
+     */
     protected static function booted(): void
     {
+        static::created(fn (Reservation $r) => app(ImpressionService::class)->nouvellePreReservation($r));
         static::saved(function (Reservation $r) {
             $champs = AccesEspaceClient::CHAMPS;
             if (($r->getAttributes()['id_contrat_salle'] ?? null) === null && ($r->wasRecentlyCreated || $r->wasChanged($champs))) {
