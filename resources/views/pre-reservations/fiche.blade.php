@@ -67,6 +67,9 @@
     </div>
 
     <p class="titre">PRÉ-RÉSERVATION</p>
+    @if ($test ?? false)
+        <p style="text-align:center; color:#b91c1c; font-weight:700; margin-top:1mm; font-size:9pt; letter-spacing:.5px">IMPRESSION DE TEST</p>
+    @endif
     @if ($expiree)
         <p style="text-align:center; color:#b91c1c; font-weight:700; margin-top:1mm">{{ $r->estAnnulee() ? 'ANNULÉE' : 'DATE LIMITE DÉPASSÉE' }}</p>
     @endif

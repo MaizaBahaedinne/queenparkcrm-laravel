@@ -24,7 +24,7 @@ class Impression extends Model
 
     protected function casts(): array
     {
-        return ['prise_le' => 'datetime', 'imprimee_le' => 'datetime', 'essais' => 'integer'];
+        return ['prise_le' => 'datetime', 'imprimee_le' => 'datetime', 'essais' => 'integer', 'test' => 'boolean'];
     }
 
     public function reservation(): BelongsTo
@@ -35,6 +35,22 @@ class Impression extends Model
     public function poste(): BelongsTo
     {
         return $this->belongsTo(ImpressionPoste::class, 'poste_id');
+    }
+
+    /** Fiche d'exemple d'une impression de test (rien n'est enregistré). */
+    public static function reservationDeTest(?string $par = null): Reservation
+    {
+        $r = new Reservation([
+            'type_service' => 'limousine', 'type_contrat' => 'pre_contrat', 'statut' => 'valide',
+            'date_reservation' => today()->addDays(7), 'heure_debut' => '18:00:00', 'heure_fin' => '18:00:00',
+            'nom_client' => 'Impression de test', 'telephone' => '00 000 000 (Essai)', 'prix_total' => 0,
+            'date_limite' => today()->addDays(3), 'ajoute_par' => $par, 'date_creation' => now(),
+            'options_choisies' => json_encode(['voiture' => 'Fiche de test', 'depart' => 'Queen Park', 'arrivee' => 'Imprimante']),
+        ]);
+        $r->numero = 'TEST';
+        $r->setRelation('salle', null);
+
+        return $r;
     }
 
     public function libelleEtat(): string

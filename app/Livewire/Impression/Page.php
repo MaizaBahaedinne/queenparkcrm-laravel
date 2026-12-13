@@ -66,6 +66,15 @@ class Page extends Component
         $this->montrerCle($poste, $impressions->nouvelleCle($poste));
     }
 
+    public function imprimerTest(int $id, ImpressionService $impressions): void
+    {
+        $this->authorize('connexions');
+        $poste = ImpressionPoste::where('actif', true)->findOrFail($id);
+        $impressions->test($poste, $this->utilisateur());
+        unset($this->file);
+        session()->now('succes', "Fiche de test envoyée au PC « {$poste->nom} » : elle sort dans la minute s'il est allumé.");
+    }
+
     public function changerPapier(int $id, string $papier): void
     {
         $this->authorize('connexions');

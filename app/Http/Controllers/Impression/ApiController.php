@@ -45,8 +45,9 @@ class ApiController extends Controller
     {
         abort_unless($impression->etat === 'en_cours', 410, 'Cette fiche n\'est plus à imprimer.');
 
-        return FicheController::vue($impression->reservation()->with('salle')->firstOrFail(), pourPoste: true,
-            papier: $request->query('papier') === 'A7' ? 'A7' : 'A4');
+        $r = $impression->test ? Impression::reservationDeTest($impression->demandee_par) : $impression->reservation()->with('salle')->firstOrFail();
+
+        return FicheController::vue($r, pourPoste: true, papier: $request->query('papier') === 'A7' ? 'A7' : 'A4', test: $impression->test);
     }
 
     private function poste(Request $request): ImpressionPoste

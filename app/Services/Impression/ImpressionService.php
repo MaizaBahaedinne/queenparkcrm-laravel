@@ -54,6 +54,12 @@ class ImpressionService
         return $enFile ?? Impression::create(['id_reservation' => $r->id, 'etat' => 'en_attente', 'demandee_par' => $par]);
     }
 
+    /** Fiche d'exemple pour vérifier un PC et son imprimante : seul ce PC la reçoit. */
+    public function test(ImpressionPoste $poste, Utilisateur $par): Impression
+    {
+        return Impression::create(['id_reservation' => null, 'test' => true, 'etat' => 'en_attente', 'poste_id' => $poste->id, 'demandee_par' => $par->nom]);
+    }
+
     public function reimprimer(Reservation $r, Utilisateur $par): Impression
     {
         return $this->ajouter($r, $par->nom);
@@ -77,9 +83,15 @@ class ImpressionService
             $lot = Impression::with('reservation.salle')
                 ->where(fn ($q) => $q->where('etat', 'en_attente')
                     ->orWhere(fn ($q) => $q->where('etat', 'en_cours')->where('prise_le', '<', now()->subMinutes(self::MINUTES_REPRISE))))
+                ->where(fn ($q) => $q->where('test', false)->orWhere('poste_id', $poste->id)) // un test va à son PC seulement
                 ->orderBy('id')->limit($max)->lockForUpdate()->get();
 
             return $lot->filter(function (Impression $i) use ($poste) {
+                if ($i->test) {
+                    $i->update(['etat' => 'en_cours', 'prise_le' => now()]);
+
+                    return true;
+                }
                 $r = $i->reservation;
                 if (! $r || $r->estAnnulee() || ! $r->estPreContrat()) {
                     $i->update(['etat' => 'ignoree', 'erreur' => ! $r ? 'Réservation supprimée.' : ($r->estAnnulee() ? 'Pré-réservation annulée.' : 'Déjà confirmée.')]);
@@ -96,14 +108,14 @@ class ImpressionService
     /** Ce que le PC reçoit pour une fiche : de quoi l'imprimer et la nommer (la page est déjà au format de son papier). */
     public function pourPoste(Impression $i, ImpressionPoste $poste): array
     {
-        $r = $i->reservation;
+        $r = $i->test ? null : $i->reservation;
 
         return [
             'id' => $i->id,
-            'reservation' => $r->id,
-            'numero' => $r->numero ?? $r->id,
-            'service' => $r->type_service,
-            'fichier' => 'pre-'.$r->type_service.'-'.($r->numero ?? $r->id).'-'.$i->id.'.pdf',
+            'reservation' => $r?->id,
+            'numero' => $r ? ($r->numero ?? $r->id) : 'TEST',
+            'service' => $r?->type_service ?? 'test',
+            'fichier' => ($r ? 'pre-'.$r->type_service.'-'.($r->numero ?? $r->id) : 'test').'-'.$i->id.'.pdf',
             'papier' => $poste->papier,
             'url' => URL::temporarySignedRoute('impression.fiche', now()->addMinutes(self::MINUTES_LIEN), ['impression' => $i->id, 'papier' => $poste->papier]),
         ];

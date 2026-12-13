@@ -24,6 +24,10 @@
         </p>
     </div>
 
+    @if (session('succes'))
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status"><i class="bi bi-check-circle me-1"></i> {{ session('succes') }}</div>
+    @endif
+
     {{-- Clé montrée une seule fois --}}
     @if ($cleAffichee)
         <section class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4" x-data="{ copie: false }">
@@ -72,6 +76,9 @@
                             <option value="{{ $code }}" @selected($p->papier === $code)>Papier {{ $libelle }}</option>
                         @endforeach
                     </select>
+                    @if ($p->actif)
+                        <button type="button" wire:click="imprimerTest({{ $p->id }})" class="qp-bouton px-3 py-1.5 text-sm"><i class="bi bi-printer"></i> Impression de test</button>
+                    @endif
                     <button type="button" wire:click="nouvelleCle({{ $p->id }})" wire:confirm="Créer une nouvelle clé ? L'ancienne ne marchera plus : il faudra mettre la nouvelle sur le PC." class="qp-bouton-clair px-3 py-1.5 text-sm"><i class="bi bi-key"></i> Nouvelle clé</button>
                     <button type="button" wire:click="basculer({{ $p->id }})" class="qp-bouton-clair px-3 py-1.5 text-sm">{{ $p->actif ? 'Désactiver' : 'Activer' }}</button>
                     <button type="button" wire:click="supprimer({{ $p->id }})" wire:confirm="Supprimer ce PC ? Sa clé ne marchera plus." class="rounded-lg px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"><i class="bi bi-trash"></i></button>
@@ -115,7 +122,7 @@
                 <div class="min-w-0">
                     <p class="font-semibold text-gray-900">
                         <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $classesEtat[$i->etat] ?? '' }}">{{ $i->libelleEtat() }}</span>
-                        @if ($r)<a href="{{ $lienFiche($r) }}" wire:navigate class="ms-1 hover:underline">{{ $r->libelleService() }} · N° {{ $r->numero ?? $r->id }}</a>@endif
+                        @if ($i->test)<span class="ms-1">Impression de test · {{ $i->poste?->nom }}</span>@elseif ($r)<a href="{{ $lienFiche($r) }}" wire:navigate class="ms-1 hover:underline">{{ $r->libelleService() }} · N° {{ $r->numero ?? $r->id }}</a>@endif
                     </p>
                     <p class="text-sm text-gray-500">
                         {{ $r?->nom_complet }} · demandée {{ $i->created_at?->diffForHumans() }}{{ $i->demandee_par ? ' par '.$i->demandee_par : '' }}
@@ -142,7 +149,7 @@
             <div wire:key="hist-{{ $i->id }}" class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 py-2 text-sm last:border-0">
                 <span class="min-w-0">
                     <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $classesEtat[$i->etat] ?? '' }}">{{ $i->libelleEtat() }}</span>
-                    @if ($r)<a href="{{ $lienFiche($r) }}" wire:navigate class="ms-1 font-semibold text-gray-900 hover:underline">{{ $r->libelleService() }} · N° {{ $r->numero ?? $r->id }}</a>@endif
+                    @if ($i->test)<span class="ms-1 font-semibold text-gray-900">Impression de test</span>@elseif ($r)<a href="{{ $lienFiche($r) }}" wire:navigate class="ms-1 font-semibold text-gray-900 hover:underline">{{ $r->libelleService() }} · N° {{ $r->numero ?? $r->id }}</a>@endif
                     <span class="text-gray-500">{{ $r?->nom_complet }}</span>
                     @if ($i->etat === 'ignoree' && $i->erreur)<span class="text-gray-500">· {{ $i->erreur }}</span>@endif
                 </span>

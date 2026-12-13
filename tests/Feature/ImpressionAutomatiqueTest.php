@@ -201,4 +201,22 @@ class ImpressionAutomatiqueTest extends TestCase
             $this->assertMatchesRegularExpression('/^[\x00-\x7F]*$/', file_get_contents(resource_path('impression-windows/'.$fichier)), $fichier);
         }
     }
+
+    public function test_impression_de_test_pour_un_pc(): void
+    {
+        [$accueil, $cle] = $this->poste('Accueil');
+        [, $cleBureau] = $this->poste('Bureau');
+
+        Livewire::actingAs($this->admin)->test(Page::class)->call('imprimerTest', $accueil->id)->assertSee('Fiche de test envoy');
+        $this->assertSame([true, null], [Impression::sole()->test, Impression::sole()->id_reservation]);
+
+        // Seul le PC visé la reçoit
+        $this->assertSame([], $this->api($cleBureau)->json('fiches'));
+        $f = $this->api($cle)->json('fiches.0');
+        $this->assertSame(['TEST', 'test'], [$f['numero'], $f['service']]);
+        $this->get($f['url'])->assertOk()->assertSee('IMPRESSION DE TEST')->assertSee('Fiche de test')->assertSee('Admin');
+
+        $this->api($cle, 'POST', '/api/impression/'.$f['id'].'/resultat', ['ok' => true])->assertJsonPath('etat', 'imprimee');
+        Livewire::actingAs($this->admin)->test(Page::class)->assertSee('Impression de test');
+    }
 }

@@ -24,12 +24,13 @@ class FicheController extends Controller
     }
 
     /** La fiche A7 (aussi servie au PC d'impression automatique, par un lien signé). */
-    public static function vue(Reservation $r, bool $imprimer = false, bool $pourPoste = false, string $papier = 'A7')
+    public static function vue(Reservation $r, bool $imprimer = false, bool $pourPoste = false, string $papier = 'A7', bool $test = false)
     {
         $details = $r->type_service === 'salle' ? [] : (json_decode((string) $r->options_choisies, true) ?: []);
 
         return view('pre-reservations.fiche', [
-            'r' => $r->loadMissing('salle'),
+            'r' => $r->exists ? $r->loadMissing('salle') : $r,
+            'test' => $test,
             'details' => is_array($details) ? $details : [],
             'imprimer' => $imprimer,
             'pourPoste' => $pourPoste,
