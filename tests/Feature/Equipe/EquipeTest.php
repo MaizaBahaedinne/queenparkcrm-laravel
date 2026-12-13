@@ -164,6 +164,25 @@ class EquipeTest extends TestCase
         $this->assertNull($hedi->fresh()->id_utilisateur);
     }
 
+    public function test_le_super_admin_change_l_email_du_compte_depuis_la_fiche(): void
+    {
+        $compte = Utilisateur::factory()->serveur()->create(['nom' => 'Ali', 'email' => 'ali@queenpark.tn']);
+        $e = Serveur::create(['nom' => 'Ali', 'type_employe' => 'personnel', 'id_utilisateur' => $compte->id, 'poste' => 'serveur']);
+        Utilisateur::factory()->create(['email' => 'pris@x.tn']);
+
+        // Le gérant (admin) ne voit pas le champ et ne peut pas le changer
+        Livewire::actingAs($this->gerant)->test(Page::class)->call('modifierEmploye', $e->id)->assertDontSee('f-email-compte')
+            ->set('email', 'pirate@x.tn')->call('enregistrerEmploye')->assertHasNoErrors();
+        $this->assertSame('ali@queenpark.tn', $compte->fresh()->email);
+
+        $t = Livewire::actingAs(Utilisateur::factory()->superAdmin()->create())->test(Page::class)
+            ->call('modifierEmploye', $e->id)->assertSet('email', 'ali@queenpark.tn')->assertSee('f-email-compte')
+            ->set('email', 'PRIS@x.tn')->call('enregistrerEmploye')->assertHasErrors('email')
+            ->set('email', 'pas-un-email')->call('enregistrerEmploye')->assertHasErrors('email')
+            ->set('email', 'ali.bensalah@queenpark.tn')->call('enregistrerEmploye')->assertHasNoErrors()->assertSee('Nouvel e-mail de connexion');
+        $this->assertSame('ali.bensalah@queenpark.tn', $compte->fresh()->email);
+    }
+
     public function test_creer_un_compte_avec_ses_pages(): void
     {
         $t = Livewire::actingAs($this->gerant)->test(Page::class, [])->call('choisirVue', 'acces')

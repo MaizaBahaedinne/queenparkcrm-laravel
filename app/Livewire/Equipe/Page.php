@@ -201,6 +201,8 @@ class Page extends Component
         $this->type_acces = $e->type_acces === 'permanent' ? 'permanent' : 'affecte';
         $this->salaire = $e->type_employe === 'personnel' ? (string) (float) $e->salaire : '';
         $this->avec_compte = false;
+        // Super admin : il peut changer l'e-mail de connexion du compte relié.
+        $this->email = $this->moi()->estSuperAdmin() && $e->id_utilisateur ? (string) Utilisateur::whereKey($e->id_utilisateur)->value('email') : '';
     }
 
     public function enregistrerEmploye(PersonnelService $personnel): void
@@ -229,9 +231,11 @@ class Page extends Component
                 $message = "« {$e->nom} » est ajouté.".($email ? " Son compte pour se connecter : $email (avec le mot de passe choisi)." : ' Il n\'a pas de compte pour se connecter.');
             } else {
                 $avant = $fiche->id_utilisateur;
+                $emailChange = $this->changerEmailCompte($fiche);
                 $e = $personnel->modifier($fiche, $d, $this->photo ?: null);
                 $email = ! $avant && $e->id_utilisateur ? Utilisateur::find($e->id_utilisateur)?->email : null;
-                $message = "« {$e->nom} » est modifié.".($email ? " Son compte pour se connecter : $email (avec le mot de passe choisi)." : ($d['mot_de_passe'] ? ' Nouveau mot de passe enregistré.' : ''));
+                $message = "« {$e->nom} » est modifié.".($email ? " Son compte pour se connecter : $email (avec le mot de passe choisi)." : ($d['mot_de_passe'] ? ' Nouveau mot de passe enregistré.' : ''))
+                    .($emailChange ? " Nouvel e-mail de connexion : $emailChange." : '');
             }
         } catch (RegleMetier $ex) {
             $this->addError($ex->champ === 'general' ? 'nom' : $ex->champ, $ex->getMessage());
@@ -240,6 +244,30 @@ class Page extends Component
         }
         $this->onglet = $e->type_employe === 'personnel' ? 'personnel' : 'serveurs';
         $this->apres($message);
+    }
+
+    /**
+     * Super admin seulement : nouvel e-mail de connexion pour le compte relié à la fiche. Renvoie le nouvel e-mail, ou null s'il n'a pas changé.
+     *
+     * @throws RegleMetier
+     */
+    private function changerEmailCompte(Serveur $fiche): ?string
+    {
+        if (! $this->moi()->estSuperAdmin() || ! $fiche->id_utilisateur) {
+            return null;
+        }
+        $compte = Utilisateur::findOrFail($fiche->id_utilisateur);
+        $this->validate(['email' => ['required', 'email', 'max:255']], [], ['email' => 'e-mail']);
+        $email = trim($this->email);
+        if (mb_strtolower($email) === mb_strtolower((string) $compte->email)) {
+            return null;
+        }
+        if (app(ComptesService::class)->emailPris($email, $compte->id)) {
+            throw new RegleMetier("L'e-mail « {$email} » est déjà utilisé par un autre compte.", 'email');
+        }
+        $compte->forceFill(['email' => $email])->save();
+
+        return $email;
     }
 
     public function supprimerEmploye(int $id, PersonnelService $personnel): void

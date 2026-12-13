@@ -49,11 +49,22 @@
         </div>
     </fieldset>
 
-    @php $compteIci = \App\Services\Equipe\PersonnelService::compteIci($this->poste !== '' ? $this->poste : $fiche?->poste); @endphp
+    @php
+        $compteIci = \App\Services\Equipe\PersonnelService::compteIci($this->poste !== '' ? $this->poste : $fiche?->poste);
+        $moiSuper = $compteFiche && auth()->user()->estSuperAdmin();
+    @endphp
     @if ($compteFiche && ! $compteFiche->estServeur())
         <fieldset>
             <legend class="{{ $etape }}">3. Son compte</legend>
+            @if ($moiSuper)
+                <div class="mb-3 sm:max-w-md">
+                    <label for="f-email-compte" class="qp-label"><i class="bi bi-key"></i> E-mail de connexion <span class="font-normal text-gray-400">(super admin)</span></label>
+                    <input wire:model="email" id="f-email-compte" type="email" maxlength="255" required class="qp-champ">
+                    @error('email') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+            @else
             <p class="text-sm text-gray-600"><i class="bi bi-key"></i> {{ $compteFiche->email }} · {{ $compteFiche->libelleRole() }} <span class="text-gray-400">(se gère dans « Comptes & accès »)</span></p>
+            @endif
         </fieldset>
     @elseif (! $compteFiche && ! $compteIci)
         <fieldset>
@@ -82,7 +93,15 @@
     @else
         <fieldset x-data="{ voir: false }">
             <legend class="{{ $etape }}">3. Son compte</legend>
+            @if ($moiSuper)
+                <div class="mb-3 sm:max-w-md">
+                    <label for="f-email-compte" class="qp-label"><i class="bi bi-key"></i> E-mail de connexion <span class="font-normal text-gray-400">(super admin)</span></label>
+                    <input wire:model="email" id="f-email-compte" type="email" maxlength="255" required class="qp-champ">
+                    @error('email') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+            @else
             <p class="mb-1 text-sm text-gray-500"><i class="bi bi-key"></i> {{ $compteFiche->email }}</p>
+            @endif
             <label for="f-mdp" class="qp-label">Nouveau mot de passe <span class="font-normal text-gray-400">(vide = on garde l'ancien)</span></label>
             <div class="flex gap-2 sm:max-w-md">
                 <input wire:model="mot_de_passe" id="f-mdp" :type="voir ? 'text' : 'password'" minlength="6" autocomplete="new-password" class="qp-champ">
