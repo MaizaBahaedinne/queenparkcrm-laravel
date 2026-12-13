@@ -98,11 +98,11 @@
                             @endif
                         </div>
                         <p class="mt-2 text-xs break-all text-gray-500">
-                            @if ($e->email_compte)<i class="bi bi-key"></i> {{ $e->email_compte }}@else<span class="text-red-600"><i class="bi bi-exclamation-circle"></i> Pas de compte</span>@endif
+                            @if ($e->email_compte)<i class="bi bi-key"></i> {{ $e->email_compte }}@else<span class="text-gray-400"><i class="bi bi-person-dash"></i> Sans compte (ne se connecte pas)</span>@endif
                         </p>
                         <div class="mt-auto flex w-full gap-2 pt-4">
                             <button type="button" wire:click="modifierEmploye({{ $e->id }})" class="qp-bouton-clair flex-1 py-1.5 text-xs"><i class="bi bi-pencil-square"></i> Modifier</button>
-                            <button type="button" wire:click="supprimerEmploye({{ $e->id }})" wire:confirm="Supprimer « {{ $e->nom }} » ? Son compte sera supprimé aussi : il ne pourra plus se connecter."
+                            <button type="button" wire:click="supprimerEmploye({{ $e->id }})" wire:confirm="Supprimer « {{ $e->nom }} » ?{{ $e->email_compte ? ' Son compte serveur sera supprimé aussi : il ne pourra plus se connecter.' : '' }}"
                                 class="rounded-lg border border-red-200 px-3 text-red-600 hover:bg-red-50" title="Supprimer {{ $e->nom }}"><i class="bi bi-trash"></i></button>
                         </div>
                     </div>
@@ -115,7 +115,11 @@
     @else
         {{-- ───────────── Comptes & accès ───────────── --}}
         @php $comptes = $this->comptes; $libelles = collect(Permissions::GROUPES)->flatMap(fn ($g) => collect($g)->map(fn ($p) => $p[0])); @endphp
-        <p class="mb-3 text-sm text-gray-500">Chaque personne a son compte. Ici on crée les comptes, on change le mot de passe et on choisit les pages que chacun peut ouvrir.</p>
+        <p class="mb-3 text-sm text-gray-500">Chaque compte du personnel appartient à une personne de « Personnel & serveurs » (une personne peut ne pas avoir de compte). Les partenaires (troupe, photographe, prestation, voiture) n'ont pas de fiche. Ici on crée les comptes, on change le mot de passe et on choisit les pages que chacun peut ouvrir.</p>
+        @if ($c['sans_fiche'] > 0)
+            <p class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900" role="status"><i class="bi bi-exclamation-triangle"></i>
+                {{ $c['sans_fiche'] }} {{ $c['sans_fiche'] > 1 ? 'comptes du personnel ne sont reliés à aucune personne' : "compte du personnel n'est relié à aucune personne" }} (marqués « Sans fiche »). Ouvrez « Modifier » pour choisir sa fiche ou la créer.</p>
+        @endif
         <div class="mb-4 flex flex-wrap gap-2">
             @foreach ($types as $cle => $t)
                 <button type="button" wire:click="choisirOnglet('{{ $cle }}')" aria-pressed="{{ $onglet === $cle ? 'true' : 'false' }}"
@@ -142,7 +146,8 @@
                                 <tr wire:key="compte-{{ $u->id }}">
                                     <td class="px-5 py-3">
                                         <div class="flex items-center gap-3">
-                                            @if ($avatar = $u->urlAvatar())
+                                            @php $fiche = $u->serveur; $avatar = $u->urlAvatar() ?? ($fiche ? PersonnelService::urlPhoto($fiche->photo) : null); @endphp
+                                            @if ($avatar)
                                                 <img src="{{ $avatar }}" alt="" loading="lazy" class="size-9 shrink-0 rounded-full object-cover ring-2" style="--tw-ring-color: {{ $t['couleur'] }}">
                                             @else
                                                 <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-full font-bold text-white" style="background: {{ $t['couleur'] }}" aria-hidden="true">{{ mb_strtoupper(mb_substr($u->nom, 0, 1)) }}</span>
@@ -153,6 +158,11 @@
                                                     @if ($u->is($moi))<span class="ms-1 rounded-full bg-gray-500 px-2 py-0.5 text-xs text-white">Vous</span>@endif
                                                 </p>
                                                 <p class="text-xs text-gray-500">{{ $u->email }}</p>
+                                                @if ($fiche)
+                                                    @if ($fiche->nom !== $u->nom)<p class="text-xs text-emerald-700"><i class="bi bi-person-vcard"></i> {{ $fiche->nom }}</p>@endif
+                                                @elseif (ComptesService::doitAvoirFiche($u))
+                                                    <span class="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"><i class="bi bi-person-exclamation"></i> Sans fiche</span>
+                                                @endif
                                             </div>
                                         </div>
                                     </td>

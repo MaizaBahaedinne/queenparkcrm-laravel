@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\Hash;
  *  - serveur, femme de ménage, sécurité : leur écran, plus les pages cochées ;
  *  - on ne change pas le type de son propre compte et on ne s'enlève pas « Comptes & accès » (sinon on se bloque) ;
  *  - on ne supprime ni son propre compte, ni le seul compte ;
- *  - un compte « serveur » est relié à sa fiche dans le personnel (créée si besoin) ;
+ *  - chaque compte du personnel (tous sauf les partenaires : troupe, photographe, prestation, voiture) appartient
+ *    à une personne de « Personnel & serveurs » (fiche serveurs.id_utilisateur) ; une personne peut ne pas avoir de compte ;
+ *  - supprimer un compte garde la personne (elle n'a simplement plus de compte) ;
  *  - un nouveau nom suit dans les réservations et paiements déjà faits (statistiques par compte).
  */
 class ComptesService
@@ -35,6 +37,24 @@ class ComptesService
     public static function typesPour(Utilisateur $moi): array
     {
         return array_filter(self::types(), fn (array $t) => empty($t['reserve_super_admin']) || $moi->estSuperAdmin());
+    }
+
+    /** Compte du personnel (relié à une fiche) ou d'un partenaire (troupe, photographe, prestation, voiture : pas de fiche). */
+    public static function estPersonnel(?string $role): bool
+    {
+        return empty(self::types()[self::roleValide($role)]['partenaire']);
+    }
+
+    /** Ce compte doit appartenir à une personne : compte du personnel, et pas un ancien compte qui n'a que des pages de partenaire. */
+    public static function doitAvoirFiche(Utilisateur $u): bool
+    {
+        return self::estPersonnel($u->role) && ! $u->estPartenaire();
+    }
+
+    /** Fiches du personnel sans compte, qu'on peut relier à un compte. */
+    public static function personnesSansCompte()
+    {
+        return Serveur::whereNull('id_utilisateur')->orderBy('nom')->get(['id', 'nom', 'poste']);
     }
 
     public static function roleValide(?string $role): string
@@ -78,7 +98,11 @@ class ComptesService
         return Utilisateur::whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))])->whereKeyNot($sauf)->exists();
     }
 
-    /** @param array{nom: string, email: string, mot_de_passe: string, role: string, pages: list<string>} $d */
+    /**
+     * $d['personne'] : « nouvelle » (créer la fiche), le numéro d'une fiche sans compte, ou vide (garder sans fiche, seulement en modification).
+     *
+     * @param  array{nom: string, email: string, mot_de_passe: string, role: string, pages: list<string>, personne?: string|int|null}  $d
+     */
     public function creer(array $d, Utilisateur $moi): Utilisateur
     {
         $role = self::roleValide($d['role']);
@@ -93,15 +117,15 @@ class ComptesService
                 'nom' => trim($d['nom']), 'email' => trim($d['email']), 'mot_de_passe' => Hash::make($d['mot_de_passe']),
                 'role' => $role, 'autorisations' => self::autorisations($role, $d['pages']),
             ])->save();
-            if ($role === 'serveur') {
-                $this->lierServeur($u);
+            if (self::estPersonnel($role)) {
+                (string) ($d['personne'] ?? '') === '' ? $this->lierServeur($u) : $this->lierPersonne($u, (string) $d['personne']);
             }
 
             return $u;
         });
     }
 
-    /** @param array{nom: string, email: string, mot_de_passe: ?string, role: string, pages: list<string>} $d */
+    /** @param array{nom: string, email: string, mot_de_passe: ?string, role: string, pages: list<string>, personne?: string|int|null} $d */
     public function modifier(Utilisateur $u, array $d, Utilisateur $moi): Utilisateur
     {
         if (! self::peutGerer($moi, $u)) {
@@ -134,7 +158,9 @@ class ComptesService
                 DB::table('paiements')->where('recu_par', $ancienNom)->update(['recu_par' => $nom]);
                 Serveur::where('id_utilisateur', $u->id)->update(['nom' => $nom]);
             }
-            if ($role === 'serveur' && $ancienRole !== 'serveur') {
+            if (self::estPersonnel($role) && (string) ($d['personne'] ?? '') !== '') {
+                $this->lierPersonne($u, (string) $d['personne']);
+            } elseif ($role === 'serveur' && $ancienRole !== 'serveur') {
                 $this->lierServeur($u);
             }
 
@@ -150,13 +176,37 @@ class ComptesService
         if (Utilisateur::count() <= 1) {
             throw new RegleMetier("Impossible de supprimer le seul compte de l'application.");
         }
+        // La personne reste dans le personnel (fêtes, salaires) : elle n'a simplement plus de compte.
         DB::transaction(function () use ($u) {
-            if ($u->estServeur()) {
-                // Par le numéro du compte, puis par le nom pour les anciens serveurs non reliés (affectations : suppression en cascade).
-                Serveur::where('id_utilisateur', $u->id)->orWhere(fn ($q) => $q->whereNull('id_utilisateur')->where('nom', $u->nom))->delete();
-            }
+            Serveur::where('id_utilisateur', $u->id)->update(['id_utilisateur' => null]);
             $u->delete();
         });
+    }
+
+    /**
+     * Relie le compte à une personne : $personne = « nouvelle » (nouvelle fiche) ou le numéro d'une fiche sans compte.
+     * Rien si le compte a déjà sa fiche.
+     */
+    public function lierPersonne(Utilisateur $u, string $personne): void
+    {
+        if (Serveur::where('id_utilisateur', $u->id)->exists()) {
+            return;
+        }
+        if ($personne === 'nouvelle') {
+            $service = in_array($u->role, config('queenpark.equipe_service'), true);
+            Serveur::create([
+                'nom' => $u->nom, 'id_utilisateur' => $u->id, 'photo' => 'default.png',
+                'poste' => array_key_exists((string) $u->role, self::types()) && $u->role !== 'super_admin' ? $u->role : null,
+                'type_employe' => $service ? 'serveur' : 'personnel',
+            ]);
+
+            return;
+        }
+        $fiche = Serveur::whereKey((int) $personne)->lockForUpdate()->first();
+        if (! $fiche || $fiche->id_utilisateur !== null) {
+            throw new RegleMetier("Cette personne n'existe plus ou a déjà un compte.", 'personne');
+        }
+        $fiche->update(['id_utilisateur' => $u->id]);
     }
 
     /** Relie le compte à sa fiche du personnel : par numéro du compte, sinon par le nom, sinon une nouvelle fiche. */
@@ -166,10 +216,6 @@ class ComptesService
             return;
         }
         $fiche = Serveur::whereNull('id_utilisateur')->where('nom', $u->nom)->first();
-        if ($fiche) {
-            $fiche->update(['id_utilisateur' => $u->id]);
-        } else {
-            Serveur::create(['nom' => $u->nom, 'id_utilisateur' => $u->id]);
-        }
+        $fiche ? $fiche->update(['id_utilisateur' => $u->id]) : $this->lierPersonne($u, 'nouvelle');
     }
 }

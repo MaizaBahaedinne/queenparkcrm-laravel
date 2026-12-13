@@ -60,6 +60,9 @@ class Page extends Component
 
     public string $mot_de_passe = '';
 
+    /** Employé : lui créer un compte (équipe de service). */
+    public bool $avec_compte = true;
+
     /** @var TemporaryUploadedFile|null */
     public $photo = null;
 
@@ -70,6 +73,9 @@ class Page extends Component
 
     /** @var list<string> */
     public array $pages = [];
+
+    /** Compte du personnel : sa personne (« nouvelle », numéro d'une fiche sans compte, ou vide = la laisser sans fiche). */
+    public string $personne = '';
 
     public function mount(): void
     {
@@ -126,7 +132,11 @@ class Page extends Component
             'salaries' => Serveur::where('type_employe', 'personnel')->count(),
             'masse' => (float) Serveur::where('type_employe', 'personnel')->sum('salaire'),
             'comptes' => Utilisateur::count(),
+            'sans_fiche' => Utilisateur::whereNotIn('id', Serveur::whereNotNull('id_utilisateur')->select('id_utilisateur'))->get()
+                ->filter(fn ($u) => ComptesService::doitAvoirFiche($u))->count(),
+            'sans_compte' => Serveur::whereNull('id_utilisateur')->count(),
         ];
+
     }
 
     #[Computed]
@@ -147,7 +157,10 @@ class Page extends Component
     {
         $types = ComptesService::types();
 
+        $fiches = Serveur::whereNotNull('id_utilisateur')->get(['id', 'nom', 'photo', 'id_utilisateur'])->keyBy('id_utilisateur');
+
         return Utilisateur::orderByRaw("role = 'super_admin' DESC")->orderBy('nom')->get()
+            ->each(fn ($u) => $u->setRelation('serveur', $fiches[$u->id] ?? null))
             ->filter(fn ($u) => $this->correspond([$u->nom, $u->email, $types[$u->role]['label'] ?? '']))
             ->groupBy(fn ($u) => array_key_exists((string) $u->role, $types) ? $u->role : 'admin');
     }
@@ -187,19 +200,25 @@ class Page extends Component
         $this->type_employe = $e->type_employe === 'personnel' ? 'personnel' : 'serveur';
         $this->type_acces = $e->type_acces === 'permanent' ? 'permanent' : 'affecte';
         $this->salaire = $e->type_employe === 'personnel' ? (string) (float) $e->salaire : '';
+        $this->avec_compte = false;
     }
 
     public function enregistrerEmploye(PersonnelService $personnel): void
     {
         abort_unless($this->peutPersonnel() && $this->formulaire === 'employe', 403);
         $ajout = $this->editionId === null;
+        $fiche = $ajout ? null : Serveur::findOrFail($this->editionId);
+        // Mot de passe obligatoire quand on crée le compte : nouvel employé, ou fiche sans compte.
+        $nouveauCompte = $this->avec_compte && ($ajout || $fiche->id_utilisateur === null)
+            && PersonnelService::compteIci($this->poste !== '' ? $this->poste : $fiche?->poste);
         $d = $this->validate([
             'nom' => ['required', 'string', 'max:255'],
+            'avec_compte' => ['boolean'],
             'poste' => [$ajout ? 'required' : 'nullable', Rule::in(array_keys(ComptesService::types()))],
             'type_employe' => ['required', Rule::in(['serveur', 'personnel'])],
             'type_acces' => ['required', Rule::in(['affecte', 'permanent'])],
             'salaire' => [$this->type_employe === 'personnel' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:999999'],
-            'mot_de_passe' => [$ajout ? 'required' : 'nullable', 'string', 'min:'.ComptesService::MOT_DE_PASSE_MIN, 'max:255'],
+            'mot_de_passe' => [$nouveauCompte ? 'required' : 'nullable', 'string', 'min:'.ComptesService::MOT_DE_PASSE_MIN, 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
         ], ['poste.required' => "Choisissez ce que fait l'employé (« Il fait quoi ? »).", 'photo.max' => 'Image trop volumineuse (5 Mo maximum).'],
             ['poste' => 'il fait quoi', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès']);
@@ -207,10 +226,12 @@ class Page extends Component
         try {
             if ($ajout) {
                 [$e, $email] = $personnel->ajouter($d, $this->photo ?: null);
-                $message = "« {$e->nom} » est ajouté. Son compte pour se connecter : $email (avec le mot de passe choisi).";
+                $message = "« {$e->nom} » est ajouté.".($email ? " Son compte pour se connecter : $email (avec le mot de passe choisi)." : ' Il n\'a pas de compte pour se connecter.');
             } else {
-                $e = $personnel->modifier(Serveur::findOrFail($this->editionId), $d, $this->photo ?: null);
-                $message = "« {$e->nom} » est modifié.".($d['mot_de_passe'] ? ' Nouveau mot de passe enregistré.' : '');
+                $avant = $fiche->id_utilisateur;
+                $e = $personnel->modifier($fiche, $d, $this->photo ?: null);
+                $email = ! $avant && $e->id_utilisateur ? Utilisateur::find($e->id_utilisateur)?->email : null;
+                $message = "« {$e->nom} » est modifié.".($email ? " Son compte pour se connecter : $email (avec le mot de passe choisi)." : ($d['mot_de_passe'] ? ' Nouveau mot de passe enregistré.' : ''));
             }
         } catch (RegleMetier $ex) {
             $this->addError($ex->champ === 'general' ? 'nom' : $ex->champ, $ex->getMessage());
@@ -238,6 +259,7 @@ class Page extends Component
         $this->formulaire = 'compte';
         $this->role = array_key_exists($this->onglet, ComptesService::typesPour($this->moi())) ? $this->onglet : 'admin';
         $this->pages = ComptesService::pagesParDefaut($this->role);
+        $this->personne = 'nouvelle';
     }
 
     public function modifierCompte(int $id): void
@@ -252,6 +274,26 @@ class Page extends Component
         $this->email = (string) $u->email;
         $this->role = ComptesService::roleValide($u->role);
         $this->pages = array_values(array_intersect(Permissions::cles(), Permissions::analyser($u->autorisations)));
+        $this->personne = '';
+    }
+
+    /** Personne choisie pour un nouveau compte : son nom remplit le compte s'il est vide. */
+    public function updatedPersonne(): void
+    {
+        if ($this->formulaire === 'compte' && $this->editionId === null && ctype_digit($this->personne) && trim($this->nom) === '') {
+            $this->nom = (string) Serveur::whereKey((int) $this->personne)->value('nom');
+        }
+    }
+
+    /** Nouveau nom : on propose la fiche sans compte du même nom, s'il y en a une. */
+    public function updatedNom(): void
+    {
+        if ($this->formulaire !== 'compte' || $this->editionId !== null || $this->personne !== 'nouvelle') {
+            return;
+        }
+        if ($meme = Serveur::whereNull('id_utilisateur')->where('nom', trim($this->nom))->value('id')) {
+            $this->personne = (string) $meme;
+        }
     }
 
     /** Nouveau type de compte : on coche les pages proposées pour ce type. */
@@ -275,12 +317,16 @@ class Page extends Component
             'role' => ['required', Rule::in(array_keys($ajout || ! Utilisateur::find($this->editionId)?->is($this->moi()) ? ComptesService::typesPour($this->moi()) : ComptesService::types()))],
             'pages' => ['array'],
             'pages.*' => [Rule::in(Permissions::cles())],
-        ], [], ['mot_de_passe' => 'mot de passe', 'role' => 'type de compte', 'email' => 'e-mail']);
+            'personne' => ['nullable', 'regex:/^(nouvelle|\d+)$/'],
+        ], [], ['mot_de_passe' => 'mot de passe', 'role' => 'type de compte', 'email' => 'e-mail', 'personne' => 'personne']);
+        if ($ajout && ComptesService::estPersonnel($d['role']) && ($d['personne'] ?? '') === '') {
+            $d['personne'] = 'nouvelle'; // un nouveau compte du personnel appartient toujours à une personne
+        }
 
         try {
             if ($ajout) {
                 $u = $comptes->creer($d, $this->moi());
-                $message = "Le compte « {$u->nom} » est créé.".($u->estServeur() ? " Il est aussi ajouté à l'équipe des serveurs." : '');
+                $message = "Le compte « {$u->nom} » est créé.".(ComptesService::estPersonnel($u->role) ? ' Il est relié à sa fiche dans « Personnel & serveurs ».' : '');
             } else {
                 $u = $comptes->modifier(Utilisateur::findOrFail($this->editionId), $d, $this->moi());
                 $message = "Le compte « {$u->nom} » est modifié.".($d['mot_de_passe'] ? ' Nouveau mot de passe enregistré.' : '');
@@ -298,6 +344,7 @@ class Page extends Component
     {
         abort_unless($this->peutComptes(), 403);
         $u = Utilisateur::findOrFail($id);
+        $personne = Serveur::where('id_utilisateur', $u->id)->value('nom');
         try {
             $comptes->supprimer($u, $this->moi());
         } catch (RegleMetier $ex) {
@@ -305,14 +352,14 @@ class Page extends Component
 
             return;
         }
-        $this->apres("Le compte « {$u->nom} » est supprimé.");
+        $this->apres("Le compte « {$u->nom} » est supprimé.".($personne ? " « {$personne} » reste dans le personnel, sans compte." : ''));
     }
 
     // ─────────────
 
     public function fermer(): void
     {
-        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'photo', 'email', 'role', 'pages');
+        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'photo', 'email', 'role', 'pages', 'personne');
         $this->resetValidation();
     }
 

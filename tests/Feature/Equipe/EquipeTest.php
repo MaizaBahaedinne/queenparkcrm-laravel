@@ -104,6 +104,66 @@ class EquipeTest extends TestCase
         $this->assertModelMissing($compte);
     }
 
+    public function test_un_employe_peut_ne_pas_avoir_de_compte_puis_en_recevoir_un(): void
+    {
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)
+            ->call('nouvelEmploye')->set('nom', 'Salma')->set('poste', 'femme_menage')->set('avec_compte', false)
+            ->call('enregistrerEmploye')->assertHasNoErrors()->assertSee('Sans compte');
+        $e = Serveur::where('nom', 'Salma')->sole();
+        $this->assertNull($e->id_utilisateur);
+        $this->assertSame(1, Utilisateur::count()); // seulement le gérant
+
+        // Plus tard : on lui crée son compte depuis sa fiche
+        $t->call('modifierEmploye', $e->id)->assertSet('avec_compte', false)->set('avec_compte', true)
+            ->call('enregistrerEmploye')->assertHasErrors('mot_de_passe')
+            ->set('mot_de_passe', 'secret12')->call('enregistrerEmploye')->assertHasNoErrors();
+        $this->assertSame('salma@queenpark.tn', Utilisateur::find($e->fresh()->id_utilisateur)->email);
+
+        // Un directeur : son compte se crée dans « Comptes & accès », pas ici
+        Livewire::actingAs($this->gerant)->test(Page::class)
+            ->call('nouvelEmploye')->set('type_employe', 'personnel')->set('salaire', '2000')->set('nom', 'Hedi')->set('poste', 'directeur')
+            ->assertSee('créez son compte dans')->call('enregistrerEmploye')->assertHasNoErrors();
+        $this->assertNull(Serveur::where('nom', 'Hedi')->value('id_utilisateur'));
+    }
+
+    public function test_un_compte_du_personnel_est_relie_a_une_personne(): void
+    {
+        $hedi = Serveur::create(['nom' => 'Hedi Trabelsi', 'type_employe' => 'personnel', 'poste' => 'directeur']);
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)->call('choisirVue', 'acces');
+
+        // Nouveau compte : relié à une fiche sans compte choisie dans la liste (le nom se remplit)
+        $t->call('nouveauCompte')->assertSet('personne', 'nouvelle')->assertSee('Hedi Trabelsi · Directeur (sans compte)')
+            ->set('role', 'directeur')->set('personne', (string) $hedi->id)->assertSet('nom', 'Hedi Trabelsi')
+            ->set('email', 'hedi@x.tn')->set('mot_de_passe', 'secret12')->call('enregistrerCompte')->assertHasNoErrors();
+        $compte = Utilisateur::where('email', 'hedi@x.tn')->sole();
+        $this->assertSame($compte->id, $hedi->fresh()->id_utilisateur);
+
+        // Sans choix : une nouvelle fiche est créée avec le bon poste
+        $t->call('nouveauCompte')->set('role', 'admin')->set('nom', 'Amel')->set('email', 'amel@x.tn')->set('mot_de_passe', 'secret12')->call('enregistrerCompte')->assertHasNoErrors();
+        $amel = Serveur::where('nom', 'Amel')->sole();
+        $this->assertSame(['admin', 'personnel'], [$amel->poste, $amel->type_employe]);
+        $this->assertSame(Utilisateur::where('email', 'amel@x.tn')->value('id'), $amel->id_utilisateur);
+
+        // Un partenaire n'a pas de fiche
+        $t->call('nouveauCompte')->set('role', 'troupe')->set('nom', 'Troupe X')->set('email', 'troupe@x.tn')->set('mot_de_passe', 'secret12')->call('enregistrerCompte')->assertHasNoErrors();
+        $this->assertFalse(Serveur::where('nom', 'Troupe X')->exists());
+
+        // Ancien compte sans fiche : signalé, puis relié en le modifiant
+        $t->call('choisirOnglet', 'admin')->assertSee('Sans fiche')->assertSee('relié à aucune personne');
+        $libre = Serveur::create(['nom' => 'Sonia B.', 'type_employe' => 'personnel', 'poste' => 'admin']);
+        $t->call('modifierCompte', $this->gerant->id)->assertSet('personne', '')->set('personne', (string) $libre->id)->call('enregistrerCompte')->assertHasNoErrors();
+        $this->assertSame($this->gerant->id, $libre->fresh()->id_utilisateur);
+        $t->assertDontSee('Sans fiche');
+
+        // Une fiche déjà reliée ne peut pas être reprise
+        $t->call('nouveauCompte')->set('nom', 'Intrus')->set('email', 'intrus@x.tn')->set('mot_de_passe', 'secret12')->set('personne', (string) $hedi->id)
+            ->call('enregistrerCompte')->assertHasErrors('personne');
+
+        // Supprimer le compte garde la personne
+        $t->call('supprimerCompte', $compte->id)->assertSee('reste dans le personnel');
+        $this->assertNull($hedi->fresh()->id_utilisateur);
+    }
+
     public function test_creer_un_compte_avec_ses_pages(): void
     {
         $t = Livewire::actingAs($this->gerant)->test(Page::class, [])->call('choisirVue', 'acces')

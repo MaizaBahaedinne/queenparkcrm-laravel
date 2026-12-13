@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Personnel & serveurs (ancien service.php) : chaque employé a sa fiche (table serveurs) et un compte « serveur »
- * pour se connecter, créé en même temps (e-mail fabriqué à partir du nom).
+ * Personnel & serveurs (ancien service.php) : chaque employé a sa fiche (table serveurs), avec ou sans compte pour se connecter.
+ * Le compte « serveur » de l'équipe de service peut se créer ici (e-mail fabriqué à partir du nom) ; les autres comptes
+ * (administration, directeur…) se créent dans « Comptes & accès » et se relient à leur fiche.
  *  - payé par jour (type_employe = serveur) ou par mois (type_employe = personnel, avec un salaire fixe) ;
  *  - occasionnel (voit les fêtes où il est affecté) ou chef d'équipe (type_acces = permanent : voit tout, affecte l'équipe) ;
  *  - « il fait quoi ? » (poste) : un des types de compte.
@@ -21,9 +22,15 @@ use Illuminate\Support\Str;
  */
 class PersonnelService
 {
+    /** Le compte se crée ici seulement pour l'équipe de service (poste vide = ancien serveur). */
+    public static function compteIci(?string $poste): bool
+    {
+        return (string) $poste === '' || in_array($poste, config('queenpark.equipe_service'), true);
+    }
+
     /**
-     * @param  array{nom: string, poste: string, type_employe: string, type_acces: string, salaire: float|string|null, mot_de_passe: string}  $d
-     * @return array{0: Serveur, 1: string} la fiche, et l'e-mail de connexion créé
+     * @param  array{nom: string, poste: string, type_employe: string, type_acces: string, salaire: float|string|null, mot_de_passe: ?string, avec_compte?: bool}  $d
+     * @return array{0: Serveur, 1: ?string} la fiche, et l'e-mail de connexion créé (null : sans compte)
      */
     public function ajouter(array $d, ?UploadedFile $photo = null): array
     {
@@ -34,13 +41,7 @@ class PersonnelService
         try {
             return DB::transaction(function () use ($nom, $valeurs, $fichier, $d) {
                 $fiche = Serveur::create(['nom' => $nom, 'photo' => $fichier ?? 'default.png'] + $valeurs);
-                $email = $this->emailLibre($nom);
-                $compte = new Utilisateur;
-                $compte->forceFill([
-                    'nom' => $nom, 'email' => $email, 'mot_de_passe' => Hash::make($d['mot_de_passe']),
-                    'role' => 'serveur', 'permissions' => json_encode(['service']),
-                ])->save();
-                $fiche->update(['id_utilisateur' => $compte->id]);
+                $email = ($d['avec_compte'] ?? true) && self::compteIci($fiche->poste) ? $this->creerCompte($fiche, $d['mot_de_passe']) : null;
 
                 return [$fiche, $email];
             });
@@ -50,7 +51,7 @@ class PersonnelService
         }
     }
 
-    /** @param array{nom: string, poste: ?string, type_employe: string, type_acces: string, salaire: float|string|null, mot_de_passe: ?string} $d */
+    /** @param array{nom: string, poste: ?string, type_employe: string, type_acces: string, salaire: float|string|null, mot_de_passe: ?string, avec_compte?: bool} $d */
     public function modifier(Serveur $fiche, array $d, ?UploadedFile $photo = null): Serveur
     {
         $nom = trim($d['nom']);
@@ -64,7 +65,9 @@ class PersonnelService
             $fiche->update(['nom' => $nom] + $valeurs + ($fichier ? ['photo' => $fichier] : []));
             // Le compte de connexion suit (nom, mot de passe), seulement un compte « serveur ».
             $compte = $fiche->id_utilisateur ? Utilisateur::find($fiche->id_utilisateur) : null;
-            if ($compte?->estServeur()) {
+            if (! $compte && ($d['avec_compte'] ?? false) && self::compteIci($fiche->poste)) {
+                $this->creerCompte($fiche, (string) $d['mot_de_passe']);
+            } elseif ($compte?->estServeur()) {
                 $compte->forceFill(['nom' => $nom]);
                 if (($d['mot_de_passe'] ?? '') !== '') {
                     $compte->forceFill(['mot_de_passe' => Hash::make($d['mot_de_passe'])]);
@@ -77,6 +80,20 @@ class PersonnelService
         }
 
         return $fiche;
+    }
+
+    /** Compte « serveur » de la fiche (e-mail fabriqué à partir du nom) ; renvoie l'e-mail. */
+    private function creerCompte(Serveur $fiche, string $motDePasse): string
+    {
+        $email = $this->emailLibre($fiche->nom);
+        $compte = new Utilisateur;
+        $compte->forceFill([
+            'nom' => $fiche->nom, 'email' => $email, 'mot_de_passe' => Hash::make($motDePasse),
+            'role' => 'serveur', 'permissions' => json_encode(['service']),
+        ])->save();
+        $fiche->update(['id_utilisateur' => $compte->id]);
+
+        return $email;
     }
 
     /** Supprime la fiche, et son compte s'il s'agit d'un compte « serveur » (jamais un compte admin, ni le sien). */

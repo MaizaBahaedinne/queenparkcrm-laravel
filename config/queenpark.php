@@ -138,10 +138,10 @@ return [
         'securite' => ['label' => 'Sécurité', 'icone' => 'bi-shield-check', 'couleur' => '#495057', 'defaut' => [], 'propre_espace' => true],
         'maintenance' => ['label' => 'Maintenance', 'icone' => 'bi-tools', 'couleur' => '#b45309', 'defaut' => [], 'propre_espace' => true],
         'animation' => ['label' => 'Animation soirée', 'icone' => 'bi-balloon-heart-fill', 'couleur' => '#db2777', 'defaut' => [], 'propre_espace' => true],
-        'troupe' => ['label' => 'Troupe', 'icone' => 'bi-music-note-beamed', 'couleur' => '#dc3545', 'defaut' => ['troupe'], 'propre_espace' => false],
-        'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'couleur' => '#6c757d', 'defaut' => ['photographe'], 'propre_espace' => false],
-        'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'couleur' => '#fd7e14', 'defaut' => ['prestation'], 'propre_espace' => false],
-        'limousine' => ['label' => 'Voiture', 'icone' => 'bi-car-front-fill', 'couleur' => '#6610f2', 'defaut' => ['limousine', 'caisse_limousine'], 'propre_espace' => false],
+        'troupe' => ['label' => 'Troupe', 'icone' => 'bi-music-note-beamed', 'couleur' => '#dc3545', 'defaut' => ['troupe'], 'propre_espace' => false, 'partenaire' => true],
+        'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'couleur' => '#6c757d', 'defaut' => ['photographe'], 'propre_espace' => false, 'partenaire' => true],
+        'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'couleur' => '#fd7e14', 'defaut' => ['prestation'], 'propre_espace' => false, 'partenaire' => true],
+        'limousine' => ['label' => 'Voiture', 'icone' => 'bi-car-front-fill', 'couleur' => '#6610f2', 'defaut' => ['limousine', 'caisse_limousine'], 'propre_espace' => false, 'partenaire' => true],
     ],
 
     // Équipe de service d'une soirée (fenêtre « Équipe de service » de la fiche contrat), dans cet ordre.

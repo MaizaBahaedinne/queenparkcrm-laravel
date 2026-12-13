@@ -4,6 +4,8 @@
     $types = ComptesService::types();
     $compte = $editionId ? \App\Models\Utilisateur::find($editionId) : null;
     $soi = $compte?->is(auth()->user());
+    $ficheLiee = $compte ? \App\Models\Serveur::where('id_utilisateur', $compte->id)->first() : null;
+    $personnel = ComptesService::estPersonnel($role) && (! $compte || $compte->role !== $role || ComptesService::doitAvoirFiche($compte));
     $etape = 'mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase';
 @endphp
 <h2 id="titre-formulaire" class="text-lg font-bold text-qp-900">{{ $compte ? 'Modifier : '.$compte->nom : 'Nouveau compte' }}</h2>
@@ -19,10 +21,28 @@
 
     <fieldset class="space-y-3" x-data="{ voir: false }">
         <legend class="{{ $etape }}">2. La personne</legend>
+        @if ($personnel)
+            @if ($ficheLiee)
+                <p class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"><i class="bi bi-person-vcard"></i> Fiche dans « Personnel & serveurs » : <b>{{ $ficheLiee->nom }}</b></p>
+            @else
+                <div>
+                    <label for="f-personne" class="qp-label"><i class="bi bi-person-vcard"></i> Fiche dans « Personnel & serveurs »</label>
+                    <select wire:model.live="personne" id="f-personne" class="qp-champ sm:max-w-md">
+                        @if ($compte)<option value="">— Laisser sans fiche pour l'instant —</option>@endif
+                        <option value="nouvelle">Créer sa fiche (nouvelle personne)</option>
+                        @foreach (ComptesService::personnesSansCompte() as $p)
+                            <option value="{{ $p->id }}">{{ $p->nom }}{{ isset($types[$p->poste]) ? ' · '.$types[$p->poste]['label'] : '' }} (sans compte)</option>
+                        @endforeach
+                    </select>
+                    @if ($compte && $personne === '')<p class="mt-1 text-xs text-amber-700"><i class="bi bi-exclamation-triangle"></i> Ce compte n'est relié à aucune personne du personnel.</p>@endif
+                    @error('personne') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+            @endif
+        @endif
         <div class="grid gap-3 sm:grid-cols-2">
             <div>
                 <label for="f-nom" class="qp-label">Nom et prénom</label>
-                <input wire:model="nom" id="f-nom" maxlength="255" required class="qp-champ">
+                <input wire:model.blur="nom" id="f-nom" maxlength="255" required class="qp-champ">
                 @error('nom') <p class="qp-erreur">{{ $message }}</p> @enderror
             </div>
             <div>

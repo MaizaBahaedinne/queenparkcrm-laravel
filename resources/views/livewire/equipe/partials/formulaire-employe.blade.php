@@ -33,7 +33,7 @@
         <div class="grid gap-3 sm:grid-cols-2">
             <div>
                 <label for="f-poste" class="qp-label"><i class="bi bi-briefcase"></i> Il fait quoi ?</label>
-                <select wire:model="poste" id="f-poste" @unless ($fiche) required @endunless class="qp-champ">
+                <select wire:model.live="poste" id="f-poste" @unless ($fiche) required @endunless class="qp-champ">
                     <option value="">— Choisir —</option>
                     @foreach (\App\Services\Equipe\ComptesService::types() as $cle => $t)<option value="{{ $cle }}">{{ $t['label'] }}</option>@endforeach
                 </select>
@@ -49,17 +49,46 @@
         </div>
     </fieldset>
 
-    @if (! $fiche || $compteFiche?->estServeur())
+    @php $compteIci = \App\Services\Equipe\PersonnelService::compteIci($this->poste !== '' ? $this->poste : $fiche?->poste); @endphp
+    @if ($compteFiche && ! $compteFiche->estServeur())
+        <fieldset>
+            <legend class="{{ $etape }}">3. Son compte</legend>
+            <p class="text-sm text-gray-600"><i class="bi bi-key"></i> {{ $compteFiche->email }} · {{ $compteFiche->libelleRole() }} <span class="text-gray-400">(se gère dans « Comptes & accès »)</span></p>
+        </fieldset>
+    @elseif (! $compteFiche && ! $compteIci)
+        <fieldset>
+            <legend class="{{ $etape }}">3. Son compte</legend>
+            <p class="text-sm text-gray-600"><i class="bi bi-info-circle"></i> Pas de compte. Pour qu'il se connecte, créez son compte dans <b>« Comptes & accès »</b> et choisissez cette personne.</p>
+        </fieldset>
+    @elseif (! $compteFiche)
         <fieldset x-data="{ voir: false }">
             <legend class="{{ $etape }}">3. Son compte</legend>
-            @if ($compteFiche)<p class="mb-1 text-sm text-gray-500"><i class="bi bi-key"></i> {{ $compteFiche->email }}</p>@endif
-            <label for="f-mdp" class="qp-label">{{ $fiche ? 'Nouveau mot de passe' : 'Mot de passe' }} <span class="font-normal text-gray-400">({{ $fiche ? "vide = on garde l'ancien" : '6 caractères minimum' }})</span></label>
+            <label class="mb-3 flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-800">
+                <input type="checkbox" wire:model.live="avec_compte" class="size-4 rounded border-gray-300 text-marque-700">
+                {{ $fiche ? 'Lui créer un compte pour se connecter' : 'Il se connecte à l\'application (créer son compte)' }}
+            </label>
+            @if ($avec_compte)
+            <label for="f-mdp" class="qp-label">Mot de passe <span class="font-normal text-gray-400">(6 caractères minimum)</span></label>
             <div class="flex gap-2 sm:max-w-md">
-                <input wire:model="mot_de_passe" id="f-mdp" :type="voir ? 'text' : 'password'" minlength="6" @unless ($fiche) required @endunless autocomplete="new-password" class="qp-champ">
+                <input wire:model="mot_de_passe" id="f-mdp" :type="voir ? 'text' : 'password'" minlength="6" required autocomplete="new-password" class="qp-champ">
                 <button type="button" x-on:click="voir = !voir" class="qp-bouton-clair px-3" :aria-label="voir ? 'Cacher le mot de passe' : 'Afficher le mot de passe'"><i class="bi" :class="voir ? 'bi-eye-slash' : 'bi-eye'"></i></button>
             </div>
             @error('mot_de_passe') <p class="qp-erreur">{{ $message }}</p> @enderror
-            @unless ($fiche)<p class="mt-1 text-xs text-gray-500">L'e-mail de connexion est créé tout seul à partir du nom.</p>@endunless
+            <p class="mt-1 text-xs text-gray-500">L'e-mail de connexion est créé tout seul à partir du nom.</p>
+            @else
+            <p class="text-xs text-gray-500">Il reste dans le personnel (fêtes, salaire) sans se connecter.</p>
+            @endif
+        </fieldset>
+    @else
+        <fieldset x-data="{ voir: false }">
+            <legend class="{{ $etape }}">3. Son compte</legend>
+            <p class="mb-1 text-sm text-gray-500"><i class="bi bi-key"></i> {{ $compteFiche->email }}</p>
+            <label for="f-mdp" class="qp-label">Nouveau mot de passe <span class="font-normal text-gray-400">(vide = on garde l'ancien)</span></label>
+            <div class="flex gap-2 sm:max-w-md">
+                <input wire:model="mot_de_passe" id="f-mdp" :type="voir ? 'text' : 'password'" minlength="6" autocomplete="new-password" class="qp-champ">
+                <button type="button" x-on:click="voir = !voir" class="qp-bouton-clair px-3" :aria-label="voir ? 'Cacher le mot de passe' : 'Afficher le mot de passe'"><i class="bi" :class="voir ? 'bi-eye-slash' : 'bi-eye'"></i></button>
+            </div>
+            @error('mot_de_passe') <p class="qp-erreur">{{ $message }}</p> @enderror
         </fieldset>
     @endif
 
