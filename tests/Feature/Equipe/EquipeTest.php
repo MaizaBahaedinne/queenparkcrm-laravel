@@ -211,6 +211,22 @@ class EquipeTest extends TestCase
         $this->assertSame(4, Utilisateur::count()); // gérant, Koussay, chef, Rim : aucun compte créé en plus
     }
 
+    public function test_le_super_admin_delie_tout_sans_rien_supprimer(): void
+    {
+        $compte = Utilisateur::factory()->serveur()->create(['nom' => 'Ali']);
+        $e = Serveur::create(['nom' => 'Ali', 'type_employe' => 'serveur', 'id_utilisateur' => $compte->id, 'poste' => 'serveur']);
+
+        Livewire::actingAs($this->gerant)->test(Page::class)->call('choisirVue', 'acces')
+            ->assertDontSee('Délier toutes les personnes')->call('delierTout')->assertForbidden();
+        $this->assertSame($compte->id, $e->fresh()->id_utilisateur);
+
+        Livewire::actingAs(Utilisateur::factory()->superAdmin()->create())->test(Page::class)->call('choisirVue', 'acces')
+            ->assertSee('Délier toutes les personnes')->call('delierTout')->assertSee('1 lien enlevé');
+        $this->assertNull($e->fresh()->id_utilisateur);
+        $this->assertModelExists($compte);
+        $this->assertSame($e->id, $compte->fresh()->fichePersonnel()?->id); // son écran retrouve sa fiche par le nom
+    }
+
     public function test_creer_un_compte_avec_ses_pages(): void
     {
         $t = Livewire::actingAs($this->gerant)->test(Page::class, [])->call('choisirVue', 'acces')

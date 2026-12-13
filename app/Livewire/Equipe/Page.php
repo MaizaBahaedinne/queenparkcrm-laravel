@@ -386,6 +386,19 @@ class Page extends Component
         $this->apres($message);
     }
 
+    /**
+     * Super admin : enlève tous les liens personne ↔ compte (fiches et comptes restent), pour les refaire un par un.
+     * Un serveur garde l'accès à son écran : sa fiche est retrouvée par le nom en attendant.
+     */
+    public function delierTout(): void
+    {
+        abort_unless($this->peutComptes() && $this->moi()->estSuperAdmin(), 403);
+        $n = Serveur::whereNotNull('id_utilisateur')->update(['id_utilisateur' => null]);
+        $this->apres($n > 0
+            ? "{$n} ".($n > 1 ? 'liens enlevés' : 'lien enlevé').' : les personnes et les comptes sont gardés. Reliez-les maintenant (« Modifier » sur la fiche ou sur le compte).'
+            : 'Aucun lien à enlever.');
+    }
+
     public function supprimerCompte(int $id, ComptesService $comptes): void
     {
         abort_unless($this->peutComptes(), 403);

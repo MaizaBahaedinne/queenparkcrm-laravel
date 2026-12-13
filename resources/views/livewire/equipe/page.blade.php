@@ -116,6 +116,13 @@
         {{-- ───────────── Comptes & accès ───────────── --}}
         @php $comptes = $this->comptes; $libelles = collect(Permissions::GROUPES)->flatMap(fn ($g) => collect($g)->map(fn ($p) => $p[0])); @endphp
         <p class="mb-3 text-sm text-gray-500">Chaque compte du personnel appartient à une personne de « Personnel & serveurs » (une personne peut ne pas avoir de compte). Les partenaires (troupe, photographe, prestation, voiture) n'ont pas de fiche. Ici on crée les comptes, on change le mot de passe et on choisit les pages que chacun peut ouvrir.</p>
+        @if ($moi->estSuperAdmin() && $c['comptes'] - $c['sans_fiche'] > 0)
+            <div class="mb-3 flex justify-end">
+                <button type="button" wire:click="delierTout"
+                    wire:confirm="Enlever TOUS les liens entre les personnes et les comptes ? Les personnes et les comptes sont gardés (rien n'est supprimé) ; vous referez les liens un par un."
+                    class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"><i class="bi bi-link-45deg"></i> Délier toutes les personnes et les comptes</button>
+            </div>
+        @endif
         @if ($c['sans_fiche'] > 0)
             <p class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900" role="status"><i class="bi bi-exclamation-triangle"></i>
                 {{ $c['sans_fiche'] }} {{ $c['sans_fiche'] > 1 ? 'comptes du personnel ne sont reliés à aucune personne' : "compte du personnel n'est relié à aucune personne" }} (marqués « Sans fiche »). Ouvrez « Modifier » pour choisir sa fiche ou la créer.</p>
