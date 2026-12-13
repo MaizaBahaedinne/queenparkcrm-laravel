@@ -4,6 +4,7 @@ namespace App\Livewire\Client;
 
 use App\Livewire\Client\Concerns\ContratOuvert;
 use App\Models\Reservation;
+use App\Services\Factures\FactureService;
 use App\Services\JourJ\JourJService;
 use App\Support\Format;
 use Illuminate\Support\Carbon;
@@ -83,7 +84,9 @@ class Documents extends Component
                 if (round((float) $r->avance, 3) >= (float) config('queenpark.salles.avance_min_contrat')) {
                     $ajouter('location', 'Contrat de location', 'bi-file-earmark-check');
                 }
-                $ajouter('facture', 'Facture', 'bi-receipt-cutoff');
+                if (FactureService::de($r)) { // établie sur demande seulement
+                    $ajouter('facture', 'Facture', 'bi-receipt-cutoff');
+                }
             }
             if ((float) $r->avance > 0) {
                 $ajouter('recu', 'Reçu de paiement', 'bi-receipt');

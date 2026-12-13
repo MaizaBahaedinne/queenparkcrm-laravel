@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
 use App\Services\Annulations\AnnulationService;
+use App\Services\Factures\FactureService;
 use App\Services\JourJ\JourJService;
 use App\Services\Paiements\PaiementService;
 use App\Services\Salles\ContratSalleService;
@@ -466,6 +467,21 @@ class FicheContrat extends Component
         PreparationMariage::where('id_reservation', $this->contratId)->whereNull('vu_equipe_a')->update(['vu_equipe_a' => now()]);
     }
 
+    /** Facture sur demande du client : numéro de l'année, lignes et montants figés. */
+    public function etablirFacture(FactureService $factures): void
+    {
+        abort_unless($this->peutModifier(), 403);
+        try {
+            $f = $factures->etablir($this->contrat, $this->utilisateur());
+        } catch (RegleMetier $e) {
+            session()->now('erreur', $e->getMessage());
+
+            return;
+        }
+        session()->now('succes', 'Facture '.$f->reference().' établie.');
+        $this->dispatch('ouvrir-document', titre: 'Facture', url: route('contrats.document', ['reservation' => $this->contratId, 'document' => 'facture']));
+    }
+
     public function render(JourJService $jourJ)
     {
         $c = $this->contrat;
@@ -475,6 +491,7 @@ class FicheContrat extends Component
             'equipe' => $jourJActif ? $jourJ->equipe($c) : collect(),
             'evaluation' => $jourJActif ? $jourJ->evaluation($c) : null,
             'preparation' => PreparationMariage::firstWhere('id_reservation', $c->id),
+            'facture' => $c->estPreContrat() ? null : FactureService::de($c),
         ])
             ->title(($c->estPreContrat() ? 'Pré-réservation' : 'Contrat').' n° '.($c->numero ?? $c->id));
     }

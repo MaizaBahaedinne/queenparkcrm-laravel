@@ -2,10 +2,15 @@
 
 namespace Tests\Feature\Salles;
 
+use App\Exceptions\RegleMetier;
+use App\Livewire\Salles\FicheContrat;
+use App\Models\Facture;
 use App\Models\Paiement;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Factures\FactureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class DocumentsSalleTest extends TestCase
@@ -33,20 +38,55 @@ class DocumentsSalleTest extends TestCase
             ->assertSee('Paiement en cours');
     }
 
-    public function test_devis_et_facture_comptent_les_services_actifs(): void
+    public function test_devis_et_facture_comptent_les_services_actifs_avec_la_tva(): void
     {
         $r = $this->contrat();
-        Reservation::factory()->service('photographe', $r)->create(['prix_total' => 1200, 'avance' => 200, 'reste' => 1000]);
+        $photo = Reservation::factory()->service('photographe', $r)->create(['prix_total' => 1200, 'avance' => 200, 'reste' => 1000]);
         Reservation::factory()->service('photographe', $r)->annulee()->create(['prix_total' => 777]);
-        $u = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        $u = Utilisateur::factory()->avecPermissions(['salle'])->create(['nom' => 'Sonia']);
 
+        // Prix TTC, TVA 19 % : HT et TVA par ligne et au total
         $this->actingAs($u)->get(route('contrats.document', [$r, 'devis']))->assertOk()
             ->assertSee('DEV-2027-2466')->assertSee('Location de la salle')->assertSee('Options incluses : Cuisine')
-            ->assertSee('10 200,000 TND')->assertDontSee('777,000')->assertSee('Valable 15 jours');
+            ->assertSee('10 200,000 TND')->assertDontSee('777,000')->assertSee('Valable 15 jours')
+            ->assertSee('TVA 19 %')->assertSeeInOrder(['7 563,025', '1 436,975', '9 000,000', '1 008,403', '191,597', '1 200,000'])
+            ->assertSeeInOrder(['Total HT', '8 571,429 TND', 'TVA 19 %', '1 628,571 TND', 'Total TTC', '10 200,000 TND']);
 
+        // Facture sur demande : rien tant qu'elle n'est pas établie
+        $this->actingAs($u)->get(route('contrats.document', [$r, 'facture']))->assertNotFound();
+        $this->travelTo('2027-03-02 10:00:00');
+        $f1 = app(FactureService::class)->etablir($r, $u);
+        $this->assertSame(['FAC-2027-0001', 'Sonia'], [$f1->reference(), $f1->emise_par]);
+        $this->assertSame($f1->id, app(FactureService::class)->etablir($r, $u)->id); // une seule par contrat
+
+        // Montants figés : un changement de prix après l'émission ne modifie pas la facture
+        $photo->update(['prix_total' => 1500]);
         $this->actingAs($u)->get(route('contrats.document', [$r, 'facture']))->assertOk()
-            ->assertSee('FAC-2027-2466')->assertSee('CTR-2027-2466')
-            ->assertSee('10 200,000 TND')->assertSee('2 700,000 TND')->assertSee('7 500,000 TND');
+            ->assertSee('FAC-2027-0001')->assertSee('Émise le 02/03/2027')->assertSee('CTR-2027-2466')
+            ->assertSee('10 200,000 TND')->assertSee('2 700,000 TND')->assertSee('7 500,000 TND')
+            ->assertSee('dont 1 628,571 TND de TVA au taux de 19 %', false);
+
+        // Numéro suivant de l'année pour le contrat suivant
+        $autre = Reservation::factory()->le('2027-07-01')->create(['prix_total' => 5000]);
+        $this->assertSame('FAC-2027-0002', app(FactureService::class)->etablir($autre, $u)->reference());
+    }
+
+    public function test_etablir_la_facture_depuis_la_fiche(): void
+    {
+        $r = $this->contrat();
+        $u = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        Livewire::actingAs($u)->test(FicheContrat::class, ['reservation' => $r])
+            ->assertSee('Sur demande du client')->assertSee('tablir la facture')
+            ->assertDontSee(route('contrats.document', [$r, 'facture']), false)
+            ->call('etablirFacture')
+            ->assertDispatched('ouvrir-document')
+            ->assertSee(route('contrats.document', [$r, 'facture']), false)->assertDontSee('Sur demande du client');
+        $this->assertSame(1, Facture::count());
+
+        // Pré-réservation ou contrat annulé : pas de facture
+        $pre = Reservation::factory()->preContrat()->create();
+        $this->expectException(RegleMetier::class);
+        app(FactureService::class)->etablir($pre, $u);
     }
 
     public function test_droits_et_cas_interdits(): void
@@ -68,7 +108,7 @@ class DocumentsSalleTest extends TestCase
     {
         $r = $this->contrat();
         $this->actingAs(Utilisateur::factory()->avecPermissions(['salle'])->create())->get(route('contrats.fiche', $r))->assertOk()
-            ->assertSee('Documents')->assertSee(route('contrats.document', [$r, 'facture']), false)
+            ->assertSee('Documents')->assertSee('Sur demande du client')
             ->assertSee(route('contrats.document', [$r, 'devis']), false)->assertSee('Connu via');
     }
 }

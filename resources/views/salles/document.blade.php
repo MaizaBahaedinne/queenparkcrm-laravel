@@ -2,7 +2,9 @@
     $m = fn ($v) => number_format((float) $v, 3, ',', ' ');
     $noms = ['recu' => 'Reçu de paiement', 'devis' => 'Devis', 'facture' => 'Facture'];
     $reference = $references[$document];
-    $total = $lignes->sum('montant');
+    $total = round($lignes->sum('montant'), 3);
+    $tva = \App\Support\Tva::decomposer($total, $tauxTva ?? null);
+    $tauxAffiche = rtrim(rtrim(number_format((float) ($tauxTva ?? \App\Support\Tva::taux()), 2, ',', ''), '0'), ',');
     $resteTotal = $lignes->sum('reste');
     $paye = round($total - $resteTotal, 3);
     $encaisse = (float) $r->avance;
@@ -47,7 +49,7 @@
     @endif
     <div class="flex flex-wrap gap-2">
         @foreach (($espaceClient ?? false) ? [] : $noms as $doc => $nom)
-            @continue($doc === $document || ($doc === 'facture' && $r->estPreContrat()))
+            @continue($doc === $document || ($doc === 'facture' && ($r->estPreContrat() || ! \App\Services\Factures\FactureService::de($r))))
             <a href="{{ route('contrats.document', [$r, $doc]) }}" class="qp-bouton-clair">{{ $nom }}</a>
         @endforeach
         <button type="button" onclick="window.print()" class="qp-bouton"><i class="bi bi-printer"></i> Imprimer</button>
@@ -73,7 +75,11 @@
         <div style="text-align:right; font-size:12px">
             <b style="font-size:20px; letter-spacing:1.5px; color:#4b1f5c; text-transform:uppercase">{{ $noms[$document] }}</b><br>
             <b style="font-size:13px">{{ $reference }}</b><br>
-            {{ $document === 'devis' ? 'Établi' : 'Émis' }} le {{ now()->format('d/m/Y') }}<br>
+            @if ($document === 'facture' && ($facture ?? null))
+                Émise le {{ $facture->emise_le->format('d/m/Y') }}<br>
+            @else
+                {{ $document === 'devis' ? 'Établi' : 'Émis' }} le {{ now()->format('d/m/Y') }}<br>
+            @endif
             @if ($document === 'recu')
                 <span style="font-weight:700; color:{{ $resteSalle <= 0 ? '#15803d' : '#c2410c' }}">{{ $resteSalle <= 0 ? 'Salle soldée' : 'Paiement en cours' }}</span>
             @elseif ($document === 'facture')
@@ -130,20 +136,25 @@
         </table>
     @else
         <table>
-            <thead><tr><th style="width:5%">#</th><th>Désignation</th><th class="droite" style="width:22%">Montant (TND)</th></tr></thead>
+            <thead><tr><th style="width:5%">#</th><th>Désignation</th><th class="droite" style="width:15%">Montant HT</th><th class="droite" style="width:13%">TVA {{ $tauxAffiche }} %</th><th class="droite" style="width:16%">Montant TTC</th></tr></thead>
             <tbody>
                 @foreach ($lignes as $i => $l)
+                    @php $d = \App\Support\Tva::decomposer((float) $l['montant'], $tauxTva ?? null); @endphp
                     <tr>
                         <td>{{ $i + 1 }}</td>
                         <td><b>{{ $l['libelle'] }}</b>@if ($l['detail'])<br><span style="color:#6b7280; font-size:12px; white-space:pre-line">{{ $l['detail'] }}</span>@endif</td>
-                        <td class="droite"><b>{{ $m($l['montant']) }}</b></td>
+                        <td class="droite">{{ $m($d['ht']) }}</td>
+                        <td class="droite">{{ $m($d['tva']) }}</td>
+                        <td class="droite"><b>{{ $m($d['ttc']) }}</b></td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
         <table class="recap" style="width:55%; margin:20px 0 0 auto">
-            <tr><th style="text-align:left; font-size:15px">Total TTC</th><td class="droite" style="font-size:15px"><b>{{ $m($total) }} TND</b></td></tr>
+            <tr><th style="text-align:left">Total HT</th><td class="droite"><b>{{ $m($tva['ht']) }} TND</b></td></tr>
+            <tr><th style="text-align:left">TVA {{ $tauxAffiche }} %</th><td class="droite"><b>{{ $m($tva['tva']) }} TND</b></td></tr>
+            <tr><th style="text-align:left; font-size:15px; border-top:1px solid #d1d5db">Total TTC</th><td class="droite" style="font-size:15px; border-top:1px solid #d1d5db"><b>{{ $m($total) }} TND</b></td></tr>
             @if ($document === 'facture' || $paye > 0)
                 <tr><th style="text-align:left; color:#15803d">Déjà payé</th><td class="droite" style="color:#15803d"><b>{{ $m($paye) }} TND</b></td></tr>
                 <tr><th style="text-align:left; color:#c2410c; border-top:1px solid #d1d5db">Reste à payer</th><td class="droite" style="color:#c2410c; border-top:1px solid #d1d5db"><b>{{ $m($resteTotal) }} TND</b></td></tr>
@@ -156,7 +167,10 @@
                 et le versement d'une avance d'au moins {{ number_format((float) config('queenpark.salles.avance_min_contrat'), 0, ',', ' ') }} TND.
             </p>
         @else
-            <p style="margin-top:22px; font-size:12px; color:#4b5563">Arrêtée la présente facture à la somme de <b>{{ $m($total) }} TND</b> toutes taxes comprises.</p>
+            <p style="margin-top:22px; font-size:12px; color:#4b5563">
+                Arrêtée la présente facture à la somme de <b>{{ $m($total) }} TND</b> toutes taxes comprises,
+                dont {{ $m($tva['tva']) }} TND de TVA au taux de {{ $tauxAffiche }} % (hors taxe : {{ $m($tva['ht']) }} TND).
+            </p>
         @endif
     @endif
 

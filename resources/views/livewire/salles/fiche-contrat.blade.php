@@ -359,7 +359,9 @@
             $docs = [
                 'recu' => ['Reçu de paiement', 'bi-receipt', 'text-emerald-600 bg-emerald-50', 'Encaissements de la salle', true],
                 'devis' => ['Devis', 'bi-file-earmark-ruled', 'text-sky-600 bg-sky-50', 'Salle et services associés', true],
-                'facture' => ['Facture', 'bi-file-earmark-check', 'text-qp-700 bg-qp-50', $c->estPreContrat() ? 'Après validation du contrat' : 'Salle et services associés', ! $c->estPreContrat()],
+                'facture' => ['Facture', 'bi-file-earmark-check', 'text-qp-700 bg-qp-50',
+                    $c->estPreContrat() ? 'Après validation du contrat' : ($facture ? $facture->reference().' · émise le '.$facture->emise_le->format('d/m/Y') : 'Sur demande du client'),
+                    $facture !== null],
             ];
             $tuileDoc = 'flex flex-col justify-between gap-3 rounded-xl p-3.5 ring-1';
             $actionDoc = 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition';
@@ -401,6 +403,12 @@
                                 <p class="text-[0.7rem] leading-snug text-gray-500">{{ $sousTitre }}</p>
                             </div>
                         </div>
+                        @if ($doc === 'facture' && ! $facture && ! $c->estPreContrat() && $this->peutModifier())
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" wire:click="etablirFacture" wire:confirm="Établir la facture de ce contrat ? Elle reçoit le numéro suivant de l'année et ses montants ne changeront plus."
+                                        class="{{ $actionDoc }} bg-marque-700 text-white hover:bg-marque-800"><i class="bi bi-file-earmark-plus"></i> Établir la facture</button>
+                            </div>
+                        @endif
                         @if ($dispo)
                             <div class="flex flex-wrap gap-1.5">
                                 <a href="{{ route('contrats.document', ['reservation' => $c, 'document' => $doc, 'imprimer' => 1]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js($nom), url: @js(route('contrats.document', ['reservation' => $c, 'document' => $doc])), imprimer: true })" class="{{ $actionDoc }} bg-marque-700 text-white hover:bg-marque-800" title="Imprimer : {{ mb_strtolower($nom) }}"><i class="bi bi-printer"></i> Imprimer</a>

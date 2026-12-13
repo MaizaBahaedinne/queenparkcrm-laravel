@@ -178,6 +178,8 @@ return [
         'ville_signature' => 'Mornag',
         // Matricule fiscal imprimé sur les devis et factures (laissé vide tant qu'il n'est pas renseigné)
         'matricule_fiscal' => env('QP_MATRICULE_FISCAL'),
+        // Les prix sont TTC : taux de TVA compris dedans (devis et factures affichent aussi le hors taxe)
+        'taux_tva' => (float) env('QP_TAUX_TVA', 19),
         // Carte « Contactez Queen Park » de l'espace client
         'whatsapp' => '21654419959',
         'facebook' => 'https://www.facebook.com/QueenParkTunisie',
