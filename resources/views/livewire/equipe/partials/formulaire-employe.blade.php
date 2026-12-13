@@ -66,17 +66,32 @@
             <p class="text-sm text-gray-600"><i class="bi bi-key"></i> {{ $compteFiche->email }} · {{ $compteFiche->libelleRole() }} <span class="text-gray-400">(se gère dans « Comptes & accès »)</span></p>
             @endif
         </fieldset>
-    @elseif (! $compteFiche && ! $compteIci)
-        <fieldset>
-            <legend class="{{ $etape }}">3. Son compte</legend>
-            <p class="text-sm text-gray-600"><i class="bi bi-info-circle"></i> Pas de compte. Pour qu'il se connecte, créez son compte dans <b>« Comptes & accès »</b> et choisissez cette personne.</p>
-        </fieldset>
     @elseif (! $compteFiche)
         <fieldset x-data="{ voir: false }">
             <legend class="{{ $etape }}">3. Son compte</legend>
+            @if ($this->peutComptes())
+                <div class="mb-3 sm:max-w-md">
+                    <label for="f-compte-existant" class="qp-label"><i class="bi bi-link-45deg"></i> Il a déjà un compte ? Le relier</label>
+                    <select wire:model.live="compte_existant" id="f-compte-existant" class="qp-champ">
+                        <option value="">— Non —</option>
+                        @foreach (\App\Services\Equipe\ComptesService::comptesAReliers(auth()->user()) as $cpt)
+                            <option value="{{ $cpt->id }}">{{ $cpt->nom }} · {{ $cpt->email }}{{ $cpt->fiche_actuelle ? ' (relié à « '.$cpt->fiche_actuelle.' »)' : '' }}</option>
+                        @endforeach
+                    </select>
+                    @error('compte_existant') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    @if ($compte_existant !== '' && ($actuelle = \App\Models\Serveur::where('id_utilisateur', (int) $compte_existant)->value('nom')))
+                        <p class="mt-1 text-xs text-amber-700"><i class="bi bi-exclamation-triangle"></i> Ce compte est relié à « {{ $actuelle }} » : cette fiche restera dans le personnel, sans compte (supprimez-la si c'est un doublon).</p>
+                    @endif
+                </div>
+            @endif
+            @if ($compte_existant !== '')
+                <p class="text-xs text-gray-500">Il se connectera avec ce compte (même e-mail, même mot de passe).</p>
+            @elseif (! $compteIci)
+                <p class="text-sm text-gray-600"><i class="bi bi-info-circle"></i> Pas de compte. Pour qu'il se connecte, créez son compte dans <b>« Comptes & accès »</b> et choisissez cette personne.</p>
+            @else
             <label class="mb-3 flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-800">
                 <input type="checkbox" wire:model.live="avec_compte" class="size-4 rounded border-gray-300 text-marque-700">
-                {{ $fiche ? 'Lui créer un compte pour se connecter' : 'Il se connecte à l\'application (créer son compte)' }}
+                {{ $fiche ? 'Lui créer un nouveau compte pour se connecter' : 'Il se connecte à l\'application (créer son compte)' }}
             </label>
             @if ($avec_compte)
             <label for="f-mdp" class="qp-label">Mot de passe <span class="font-normal text-gray-400">(6 caractères minimum)</span></label>
@@ -88,6 +103,7 @@
             <p class="mt-1 text-xs text-gray-500">L'e-mail de connexion est créé tout seul à partir du nom.</p>
             @else
             <p class="text-xs text-gray-500">Il reste dans le personnel (fêtes, salaire) sans se connecter.</p>
+            @endif
             @endif
         </fieldset>
     @else

@@ -183,6 +183,34 @@ class EquipeTest extends TestCase
         $this->assertSame('ali.bensalah@queenpark.tn', $compte->fresh()->email);
     }
 
+    public function test_relier_une_personne_a_un_compte_existant(): void
+    {
+        $koussay = Utilisateur::factory()->create(['nom' => 'Koussay', 'email' => 'koussay@queenpark.tn', 'role' => 'admin']);
+        $doublon = Serveur::create(['nom' => 'Koussay (auto)', 'type_employe' => 'personnel', 'poste' => 'admin', 'id_utilisateur' => $koussay->id]);
+        $fiche = Serveur::create(['nom' => 'Koussay Maiza', 'type_employe' => 'personnel', 'poste' => 'admin', 'salaire' => 1500]);
+        $chef = Utilisateur::factory()->superAdmin()->create(['email' => 'chef@x.tn']);
+
+        // Le gérant ne relie pas un compte super admin
+        Livewire::actingAs($this->gerant)->test(Page::class)->call('modifierEmploye', $fiche->id)
+            ->assertSee('koussay@queenpark.tn')->assertDontSee('chef@x.tn')
+            ->set('compte_existant', (string) $chef->id)->call('enregistrerEmploye')->assertHasErrors('compte_existant');
+        $this->assertNull($fiche->fresh()->id_utilisateur);
+
+        Livewire::actingAs($this->gerant)->test(Page::class)->call('modifierEmploye', $fiche->id)
+            ->set('compte_existant', (string) $koussay->id)->assertSee('restera dans le personnel, sans compte')
+            ->call('enregistrerEmploye')->assertHasNoErrors()->assertSee('Relié au compte koussay@queenpark.tn');
+        $this->assertSame($koussay->id, $fiche->fresh()->id_utilisateur);
+        $this->assertNull($doublon->fresh()->id_utilisateur);
+
+        // Nouvel employé relié tout de suite à un compte existant (sans mot de passe)
+        $sans = Utilisateur::factory()->create(['nom' => 'Rim', 'email' => 'rim@x.tn', 'role' => 'directeur']);
+        Livewire::actingAs($this->gerant)->test(Page::class)->call('nouvelEmploye')
+            ->set('nom', 'Rim Ben Ali')->set('poste', 'serveur')->set('compte_existant', (string) $sans->id)
+            ->call('enregistrerEmploye')->assertHasNoErrors();
+        $this->assertSame($sans->id, Serveur::where('nom', 'Rim Ben Ali')->value('id_utilisateur'));
+        $this->assertSame(4, Utilisateur::count()); // gérant, Koussay, chef, Rim : aucun compte créé en plus
+    }
+
     public function test_creer_un_compte_avec_ses_pages(): void
     {
         $t = Livewire::actingAs($this->gerant)->test(Page::class, [])->call('choisirVue', 'acces')

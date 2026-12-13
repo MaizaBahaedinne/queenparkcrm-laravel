@@ -63,6 +63,9 @@ class Page extends Component
     /** Employé : lui créer un compte (équipe de service). */
     public bool $avec_compte = true;
 
+    /** Employé sans compte : le relier à un compte qui existe déjà (numéro du compte, vide = non). Réservé à « Comptes & accès ». */
+    public string $compte_existant = '';
+
     /** @var TemporaryUploadedFile|null */
     public $photo = null;
 
@@ -211,11 +214,13 @@ class Page extends Component
         $ajout = $this->editionId === null;
         $fiche = $ajout ? null : Serveur::findOrFail($this->editionId);
         // Mot de passe obligatoire quand on crée le compte : nouvel employé, ou fiche sans compte.
-        $nouveauCompte = $this->avec_compte && ($ajout || $fiche->id_utilisateur === null)
+        $relier = $this->compte_existant !== '' && $this->peutComptes() && ($ajout || $fiche->id_utilisateur === null);
+        $nouveauCompte = ! $relier && $this->avec_compte && ($ajout || $fiche->id_utilisateur === null)
             && PersonnelService::compteIci($this->poste !== '' ? $this->poste : $fiche?->poste);
         $d = $this->validate([
             'nom' => ['required', 'string', 'max:255'],
             'avec_compte' => ['boolean'],
+            'compte_existant' => ['nullable', 'regex:/^\d+$/'],
             'poste' => [$ajout ? 'required' : 'nullable', Rule::in(array_keys(ComptesService::types()))],
             'type_employe' => ['required', Rule::in(['serveur', 'personnel'])],
             'type_acces' => ['required', Rule::in(['affecte', 'permanent'])],
@@ -225,7 +230,15 @@ class Page extends Component
         ], ['poste.required' => "Choisissez ce que fait l'employé (« Il fait quoi ? »).", 'photo.max' => 'Image trop volumineuse (5 Mo maximum).'],
             ['poste' => 'il fait quoi', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès']);
 
+        $d['avec_compte'] = $nouveauCompte;
         try {
+            if ($relier) {
+                // Vérifié avant d'enregistrer la fiche : un compte refusé ne laisse pas un employé à moitié créé.
+                $compte = Utilisateur::find((int) $this->compte_existant);
+                if (! $compte || ! ComptesService::doitAvoirFiche($compte) || ! ComptesService::peutGerer($this->moi(), $compte)) {
+                    throw new RegleMetier('Ce compte ne peut pas être relié.', 'compte_existant');
+                }
+            }
             if ($ajout) {
                 [$e, $email] = $personnel->ajouter($d, $this->photo ?: null);
                 $message = "« {$e->nom} » est ajouté.".($email ? " Son compte pour se connecter : $email (avec le mot de passe choisi)." : ' Il n\'a pas de compte pour se connecter.');
@@ -236,6 +249,11 @@ class Page extends Component
                 $email = ! $avant && $e->id_utilisateur ? Utilisateur::find($e->id_utilisateur)?->email : null;
                 $message = "« {$e->nom} » est modifié.".($email ? " Son compte pour se connecter : $email (avec le mot de passe choisi)." : ($d['mot_de_passe'] ? ' Nouveau mot de passe enregistré.' : ''))
                     .($emailChange ? " Nouvel e-mail de connexion : $emailChange." : '');
+            }
+            if ($relier) {
+                $ancienne = app(ComptesService::class)->relierCompte($e->fresh(), (int) $this->compte_existant, $this->moi());
+                $message .= " Relié au compte {$compte->email}."
+                    .($ancienne && $ancienne !== $e->nom ? " L'ancienne fiche « {$ancienne} » reste dans le personnel, sans compte (vous pouvez la supprimer si c'est un doublon)." : '');
             }
         } catch (RegleMetier $ex) {
             $this->addError($ex->champ === 'general' ? 'nom' : $ex->champ, $ex->getMessage());
@@ -387,7 +405,7 @@ class Page extends Component
 
     public function fermer(): void
     {
-        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'photo', 'email', 'role', 'pages', 'personne');
+        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'compte_existant', 'photo', 'email', 'role', 'pages', 'personne');
         $this->resetValidation();
     }
 

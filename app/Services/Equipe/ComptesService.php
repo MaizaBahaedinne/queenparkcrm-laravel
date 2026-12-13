@@ -6,6 +6,7 @@ use App\Exceptions\RegleMetier;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
 use App\Support\Permissions;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -49,6 +50,45 @@ class ComptesService
     public static function doitAvoirFiche(Utilisateur $u): bool
     {
         return self::estPersonnel($u->role) && ! $u->estPartenaire();
+    }
+
+    /**
+     * Comptes du personnel qu'on peut relier à une fiche (ceux que je peux gérer), avec le nom de leur fiche actuelle s'ils en ont une.
+     *
+     * @return Collection<int, Utilisateur>
+     */
+    public static function comptesAReliers(Utilisateur $moi)
+    {
+        $fiches = Serveur::whereNotNull('id_utilisateur')->pluck('nom', 'id_utilisateur');
+
+        return Utilisateur::orderBy('nom')->get()
+            ->filter(fn (Utilisateur $u) => self::doitAvoirFiche($u) && self::peutGerer($moi, $u))
+            ->each(fn (Utilisateur $u) => $u->setAttribute('fiche_actuelle', $fiches[$u->id] ?? null))
+            ->values();
+    }
+
+    /**
+     * Relie la fiche à un compte qui existe déjà. Si ce compte avait une autre fiche, elle reste dans le personnel, sans compte.
+     *
+     * @return string|null le nom de l'ancienne fiche du compte, s'il y en avait une
+     */
+    public function relierCompte(Serveur $fiche, int $idCompte, Utilisateur $moi): ?string
+    {
+        $compte = Utilisateur::find($idCompte);
+        if (! $compte || ! self::doitAvoirFiche($compte) || ! self::peutGerer($moi, $compte)) {
+            throw new RegleMetier('Ce compte ne peut pas être relié.', 'compte_existant');
+        }
+        if ($fiche->id_utilisateur !== null && (int) $fiche->id_utilisateur !== $compte->id) {
+            throw new RegleMetier('Cette personne a déjà un compte.', 'compte_existant');
+        }
+
+        return DB::transaction(function () use ($fiche, $compte) {
+            $ancienne = Serveur::where('id_utilisateur', $compte->id)->whereKeyNot($fiche->id)->lockForUpdate()->first();
+            $ancienne?->update(['id_utilisateur' => null]);
+            $fiche->update(['id_utilisateur' => $compte->id]);
+
+            return $ancienne?->nom;
+        });
     }
 
     /** Fiches du personnel sans compte, qu'on peut relier à un compte. */
@@ -108,7 +148,7 @@ class ComptesService
         $role = self::roleValide($d['role']);
         $this->verifierType($role, $moi);
         if ($this->emailPris($d['email'])) {
-            throw new RegleMetier("L'e-mail « {$d['email']} » est déjà utilisé par un autre compte.", 'email');
+            throw new RegleMetier("L'e-mail « {$d['email']} » est déjà utilisé par un autre compte. Pour relier une personne à ce compte : ouvrez sa fiche dans « Personnel & serveurs » → « Il a déjà un compte ? Le relier », ou modifiez ce compte ici et choisissez sa fiche.", 'email');
         }
 
         return DB::transaction(function () use ($d, $role) {
