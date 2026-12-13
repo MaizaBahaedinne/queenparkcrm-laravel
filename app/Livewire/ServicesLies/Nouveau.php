@@ -64,6 +64,12 @@ class Nouveau extends Component
             if ($this->date_reservation && (! strtotime($this->date_reservation) || $this->date_reservation < today()->toDateString())) {
                 $this->date_reservation = '';
             }
+            // ?debut=HH:MM&fin=HH:MM : heures venues de la page Disponibilité
+            foreach (['debut' => 'heure_debut', 'fin' => 'heure_fin'] as $param => $champ) {
+                if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) request()->query($param))) {
+                    $this->{$champ} = (string) request()->query($param);
+                }
+            }
         }
     }
 

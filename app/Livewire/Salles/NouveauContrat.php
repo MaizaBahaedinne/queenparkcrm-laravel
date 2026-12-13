@@ -55,6 +55,23 @@ class NouveauContrat extends Component
             $this->date_reservation = '';
         }
         $this->remplirDepuisProspect();
+        $this->remplirDepuisDisponibilite();
+    }
+
+    /** ?debut=HH:MM&fin=HH:MM[&salle=ID] : horaire (et salle) venus de la page Disponibilité. Salle libre → étape 2 directement. */
+    private function remplirDepuisDisponibilite(): void
+    {
+        $heure = fn (string $p) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) request()->query($p)) ? (string) request()->query($p) : '';
+        if (($debut = $heure('debut')) === '' || ($fin = $heure('fin')) === '') {
+            return;
+        }
+        $this->heure_debut = $debut;
+        $this->heure_fin = $fin;
+        $salle = request()->integer('salle');
+        if ($salle > 0 && $this->date_reservation !== '' && $fin > $debut && $this->sallesLibres?->contains('id', $salle)) {
+            $this->service_id = $salle;
+            $this->etape = 2;
+        }
     }
 
     #[Computed]

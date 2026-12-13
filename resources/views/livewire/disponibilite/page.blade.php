@@ -4,11 +4,17 @@
     $rep = $this->reponse;
     $jour = $rep ? Format::date(\Illuminate\Support\Carbon::parse($date)) : '';
     $peutReserver = $this->peutReserver();
+    $horaire = $this->horaire();
+    $quand = match ($horaire) {
+        'debut_fin' => 'de '.Format::heure($debut).' à '.Format::heure($fin),
+        'depart' => 'départ à '.Format::heure($debut),
+        default => 'toute la journée',
+    };
 @endphp
 <div class="mx-auto max-w-2xl">
     <div class="mb-4 text-center">
         <h1 class="qp-titre"><i class="bi bi-calendar-check text-qp-600"></i> Disponibilité</h1>
-        <p class="text-sm text-gray-500">Choisissez un service et une date.</p>
+        <p class="text-sm text-gray-500">Choisissez un service, une date et l'horaire.</p>
     </div>
 
     <div class="qp-carte p-3 sm:p-5">
@@ -28,24 +34,44 @@
             @endforeach
         </nav>
 
-        {{-- Date --}}
-        <form wire:submit="verifier" class="mt-4">
-            <label for="dispo-date" class="qp-label">Date</label>
-            <div class="flex gap-2">
-                <input wire:model.live="date" id="dispo-date" type="date" required class="qp-champ h-12 min-w-0 flex-1 text-base">
-                <button type="submit" class="qp-bouton h-12 px-5">Vérifier</button>
+        {{-- Date et horaire --}}
+        <form wire:submit="verifier" class="mt-4 grid grid-cols-2 gap-x-2 gap-y-3">
+            <div class="col-span-2">
+                <label for="dispo-date" class="qp-label">Date</label>
+                <input wire:model.live="date" id="dispo-date" type="date" required class="qp-champ h-12 text-base">
+                @error('date') <p class="qp-erreur">{{ $message }}</p> @enderror
             </div>
-            @error('date') <p class="qp-erreur">{{ $message }}</p> @enderror
+            @if ($horaire === 'debut_fin')
+                <div>
+                    <label for="dispo-debut" class="qp-label">{{ $service === 'prestation' ? "Heure d'entrée" : 'De' }}</label>
+                    <input wire:model.live.debounce.600ms="debut" id="dispo-debut" type="time" required class="qp-champ h-12 text-base">
+                    @error('debut') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="dispo-fin" class="qp-label">{{ $service === 'prestation' ? 'Fin' : 'À' }}</label>
+                    <input wire:model.live.debounce.600ms="fin" id="dispo-fin" type="time" required class="qp-champ h-12 text-base">
+                    @error('fin') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+            @elseif ($horaire === 'depart')
+                <div class="col-span-2">
+                    <label for="dispo-debut" class="qp-label">Heure de départ</label>
+                    <input wire:model.live.debounce.600ms="debut" id="dispo-debut" type="time" required class="qp-champ h-12 text-base">
+                    @error('debut') <p class="qp-erreur">{{ $message }}</p> @enderror
+                </div>
+            @else
+                <p class="col-span-2 text-sm text-gray-500"><i class="bi bi-info-circle"></i> Photographe : on regarde toute la journée.</p>
+            @endif
+            <button type="submit" class="qp-bouton col-span-2 h-12">Vérifier</button>
         </form>
     </div>
 
-    <div wire:loading.delay.class="opacity-50" wire:target="date,choisirService,verifier">
+    <div wire:loading.delay.class="opacity-50" wire:target="date,debut,fin,choisirService,verifier">
         @if ($rep)
             {{-- Réponse --}}
             <div @class(['mt-4 rounded-2xl border p-5 text-center', 'border-emerald-200 bg-emerald-50 text-emerald-800' => $rep['etat'] === 'libre', 'border-red-200 bg-red-50 text-red-700' => $rep['etat'] === 'pris']) role="status">
                 <i class="bi {{ $rep['etat'] === 'libre' ? 'bi-check-circle-fill' : 'bi-x-circle-fill' }} text-3xl" aria-hidden="true"></i>
                 <p class="mt-2 text-2xl font-bold break-words">{{ $rep['titre'] }}</p>
-                <p class="mt-1 text-sm text-gray-700">{{ $services[$service][0] }} · <span class="first-letter:uppercase">{{ $jour }}</span></p>
+                <p class="mt-1 text-sm text-gray-700">{{ $services[$service][0] }} · <span class="first-letter:uppercase">{{ $jour }}</span> · {{ $quand }}</p>
                 @if ($rep['note'] !== '')<p class="mt-1 text-sm text-gray-700">{{ $rep['note'] }}</p>@endif
             </div>
             @if ($rep['alerte'] !== '')
@@ -90,9 +116,9 @@
                             <a href="{{ $this->lienCreer('contrat') }}" wire:navigate class="qp-bouton-clair min-h-12 w-full"><i class="bi bi-file-earmark-check"></i> Contrat officiel</a>
                         </div>
                     @endif
-                @elseif ($rep['etat'] === 'libre' || in_array($service, ['limousine', 'photographe'], true))
+                @elseif ($rep['etat'] === 'libre' || $service === 'photographe')
                     <a href="{{ $this->lienCreer() }}" wire:navigate class="qp-bouton mt-4 min-h-12 w-full">
-                        <i class="bi bi-plus-lg"></i> {{ $rep['etat'] === 'libre' ? 'Réserver' : ($service === 'limousine' ? 'Réserver à une autre heure' : 'Réserver quand même') }}</a>
+                        <i class="bi bi-plus-lg"></i> {{ $rep['etat'] === 'libre' ? 'Réserver' : 'Réserver quand même' }}</a>
                 @endif
             @endif
 
@@ -108,7 +134,7 @@
                             @if ($service === 'salle' && $l['libre'] && $peutReserver)
                                 <div class="flex shrink-0 flex-col items-end gap-1">
                                     <span class="text-xs font-semibold text-emerald-700">{{ $l['etiquette'] }}</span>
-                                    <a href="{{ $this->lienCreer('pre_contrat') }}" wire:navigate class="qp-bouton px-3 py-1.5 text-sm" aria-label="Pré-réserver {{ $l['nom'] }}">Pré-réserver</a>
+                                    <a href="{{ $this->lienCreer('pre_contrat', $l['salle']) }}" wire:navigate class="qp-bouton px-3 py-1.5 text-sm" aria-label="Pré-réserver {{ $l['nom'] }}">Pré-réserver</a>
                                 </div>
                             @else
                                 <span @class(['shrink-0 text-sm font-semibold', 'text-emerald-700' => $l['libre'], 'text-red-700' => ! $l['libre']])>{{ $l['etiquette'] }}</span>

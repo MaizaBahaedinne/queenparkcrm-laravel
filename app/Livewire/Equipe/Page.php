@@ -9,6 +9,7 @@ use App\Services\Equipe\ComptesService;
 use App\Services\Equipe\PersonnelService;
 use App\Support\Permissions;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -34,6 +35,10 @@ class Page extends Component
     /** Personnel : serveurs | personnel. Comptes : un type de compte. */
     #[Url(except: '')]
     public string $onglet = '';
+
+    /** Recherche par nom, e-mail ou poste (personnel et comptes). */
+    #[Url(as: 'q', except: '')]
+    public string $recherche = '';
 
     /** Formulaire ouvert : employe | compte, et la fiche / le compte modifié (null = ajout). */
     #[Locked]
@@ -129,8 +134,11 @@ class Page extends Component
     {
         $emails = Utilisateur::pluck('email', 'id');
 
+        $types = ComptesService::types();
+
         return Serveur::orderByRaw("type_acces = 'permanent' DESC")->orderBy('nom')->get()
             ->each(fn ($e) => $e->setAttribute('email_compte', $e->id_utilisateur ? ($emails[$e->id_utilisateur] ?? null) : null))
+            ->filter(fn ($e) => $this->correspond([$e->nom, $e->email_compte, $types[$e->poste]['label'] ?? ($e->poste === null || $e->poste === '' ? '' : $e->poste)]))
             ->groupBy(fn ($e) => $e->type_employe === 'personnel' ? 'personnel' : 'serveurs');
     }
 
@@ -140,7 +148,21 @@ class Page extends Component
         $types = ComptesService::types();
 
         return Utilisateur::orderByRaw("role = 'super_admin' DESC")->orderBy('nom')->get()
+            ->filter(fn ($u) => $this->correspond([$u->nom, $u->email, $types[$u->role]['label'] ?? '']))
             ->groupBy(fn ($u) => array_key_exists((string) $u->role, $types) ? $u->role : 'admin');
+    }
+
+    /** La recherche (sans accents ni majuscules) se trouve dans un de ces textes. */
+    private function correspond(array $textes): bool
+    {
+        $cherche = Str::lower(Str::ascii(trim($this->recherche)));
+
+        return $cherche === '' || collect($textes)->contains(fn ($t) => str_contains(Str::lower(Str::ascii((string) $t)), $cherche));
+    }
+
+    public function updatedRecherche(): void
+    {
+        unset($this->employes, $this->comptes);
     }
 
     // ───────────── Personnel ─────────────

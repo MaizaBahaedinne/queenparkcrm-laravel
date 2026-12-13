@@ -62,6 +62,10 @@ class Nouvelle extends Component
             if ($this->date_reservation && (! strtotime($this->date_reservation) || $this->date_reservation < today()->toDateString())) {
                 $this->date_reservation = '';
             }
+            // ?debut=HH:MM : heure venue de la page Disponibilité
+            if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) request()->query('debut'))) {
+                $this->heure_debut = (string) request()->query('debut');
+            }
         }
     }
 

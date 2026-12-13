@@ -1,6 +1,7 @@
 @php
     use App\Services\Equipe\ComptesService;
     use App\Services\Equipe\PersonnelService;
+    use App\Services\JourJ\JourJService;
     use App\Support\Permissions;
     $c = $this->chiffres;
     $types = ComptesService::types();
@@ -43,6 +44,12 @@
         @endif
     </div>
 
+    <div class="relative mb-4 max-w-md">
+        <i class="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400" aria-hidden="true"></i>
+        <input wire:model.live.debounce.300ms="recherche" type="search" placeholder="{{ $vue === 'personnel' ? 'Rechercher un nom, un poste, un e-mail…' : 'Rechercher un nom, un e-mail, un type de compte…' }}"
+               aria-label="Rechercher" class="qp-champ ps-9">
+    </div>
+
     @if ($vue === 'personnel')
         {{-- ───────────── Personnel & serveurs ───────────── --}}
         @php $listes = $this->employes; @endphp
@@ -55,10 +62,18 @@
         </div>
         @php $liste = $listes[$onglet] ?? collect(); @endphp
         @if ($liste->isEmpty())
-            <div class="qp-carte py-14 text-center text-gray-500"><i class="bi bi-person-x mb-2 block text-4xl text-gray-300"></i>{{ $onglet === 'personnel' ? 'Aucun salarié par mois.' : 'Aucun serveur par jour.' }}</div>
+            <div class="qp-carte py-14 text-center text-gray-500"><i class="bi bi-person-x mb-2 block text-4xl text-gray-300"></i>
+                @if (trim($recherche) !== '') Aucun résultat pour « {{ $recherche }} ». @else {{ $onglet === 'personnel' ? 'Aucun salarié par mois.' : 'Aucun serveur par jour.' }} @endif</div>
         @else
+            <div class="space-y-6">
+            @foreach (JourJService::parCategorie($liste) as $categorie => $groupe)
+            <section wire:key="cat-{{ $onglet }}-{{ $categorie }}" aria-labelledby="cat-{{ $loop->index }}">
+            <h2 id="cat-{{ $loop->index }}" class="mb-2.5 flex items-center gap-2 text-sm font-bold tracking-wider text-gray-600 uppercase">
+                {{ $categorie }} <span class="rounded-full bg-qp-50 px-2 text-xs font-semibold text-qp-800">{{ $groupe->count() }}</span>
+                <span class="h-px flex-1 bg-gray-200" aria-hidden="true"></span>
+            </h2>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                @foreach ($liste as $e)
+                @foreach ($groupe as $e)
                     @php $img = PersonnelService::urlPhoto($e->photo); $chef = $e->type_acces === 'permanent'; $poste = $types[$e->poste] ?? null; @endphp
                     <div wire:key="emp-{{ $e->id }}" class="qp-carte flex flex-col items-center p-5 text-center">
                         @if ($img)
@@ -93,6 +108,9 @@
                     </div>
                 @endforeach
             </div>
+            </section>
+            @endforeach
+            </div>
         @endif
     @else
         {{-- ───────────── Comptes & accès ───────────── --}}
@@ -113,7 +131,7 @@
         <section class="qp-carte overflow-hidden">
             @php $liste = $comptes[$onglet] ?? collect(); $t = $types[$onglet]; @endphp
             @if ($liste->isEmpty())
-                <div class="py-14 text-center text-gray-500"><i class="bi bi-person-x mb-2 block text-4xl text-gray-300"></i>Aucun compte de ce type.</div>
+                <div class="py-14 text-center text-gray-500"><i class="bi bi-person-x mb-2 block text-4xl text-gray-300"></i>@if (trim($recherche) !== '') Aucun résultat pour « {{ $recherche }} ». @else Aucun compte de ce type. @endif</div>
             @else
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">

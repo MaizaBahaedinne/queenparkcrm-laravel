@@ -40,6 +40,21 @@ class EquipeTest extends TestCase
         $this->actingAs($this->gerant)->get(route('equipe', ['vue' => 'acces']))->assertOk()->assertSee('Nouveau compte');
     }
 
+    public function test_personnel_groupe_par_categorie_avec_recherche(): void
+    {
+        foreach ([['yassine', 'serveur', 'serveur'], ['zineb', 'femme_menage', 'serveur'], ['walid', 'securite', 'serveur'], ['mehdi', 'maintenance', 'serveur'], ['lina', 'animation', 'serveur'], ['xavier', null, 'serveur']] as [$nom, $poste, $type]) {
+            DB::table('serveurs')->insert(['nom' => $nom, 'poste' => $poste, 'type_employe' => $type]);
+        }
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)->call('choisirVue', 'personnel')->call('choisirOnglet', 'serveurs')
+            ->assertSeeInOrder(['Serveurs', 'xavier', 'yassine', 'Femme de m', 'zineb', 'curit', 'walid', 'Maintenance', 'mehdi', 'Animation soir', 'lina']);
+
+        // Recherche par nom ou par poste, sans accents ni majuscules
+        $t->set('recherche', 'MEHDI')->assertSee('mehdi')->assertDontSee('zineb');
+        $t->set('recherche', 'securite')->assertSee('walid')->assertDontSee('yassine');
+        $t->set('recherche', 'personne')->assertSee('Aucun r')->assertDontSee('walid');
+        $t->set('recherche', '')->assertSee('zineb')->assertSee('lina');
+    }
+
     public function test_ajouter_un_salarie_avec_son_compte_et_sa_photo(): void
     {
         Utilisateur::factory()->create(['email' => 'mohamedali@queenpark.tn']);
