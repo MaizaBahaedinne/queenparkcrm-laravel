@@ -120,6 +120,9 @@ class DisponibiliteTest extends TestCase
         $s = Salle::factory()->create(['nom' => 'Farhet']);
         Reservation::factory()->le($this->jour)->preContrat()->create(['service_id' => $s->id, 'heure_debut' => '10:00', 'heure_fin' => '14:00',
             'nom_client' => 'Ben Ali', 'prenom_client' => 'Sami', 'telephone' => '22 123 456 (Le marié)']);
+        // Une deuxième pré-réservation le même jour : la salle doit être chargée d'avance (pas de lazy loading)
+        Reservation::factory()->le($this->jour)->preContrat()->create(['service_id' => Salle::factory()->create(['nom' => 'Ellila'])->id,
+            'heure_debut' => '10:00', 'heure_fin' => '12:00', 'nom_client' => 'Trabelsi']);
 
         $this->actingAs($this->accueil)->get(route('disponibilite', ['service' => 'salle', 'date' => $this->jour, 'debut' => '18:00', 'fin' => '23:00']))->assertOk()
             ->assertSee('de 18h00 à 23h00')->assertSee('Sami Ben Ali')->assertSee('tel:22123456', false)->assertSee('Le marié')

@@ -56,7 +56,7 @@ class DisponibiliteJour
         $fin = $fin ?: $finDefaut;
 
         $types = in_array($service, ['troupe', 'prestation'], true) ? ['troupe', 'prestation'] : [$service];
-        $resas = Reservation::query()->whereIn('type_service', $types)->actives()->nonExpirees()
+        $resas = Reservation::query()->when($service === 'salle', fn ($q) => $q->with('salle'))->whereIn('type_service', $types)->actives()->nonExpirees()
             ->whereDate('date_reservation', $date)->orderBy('heure_debut')->orderBy('id')->get();
 
         $resultat = match ($service) {
