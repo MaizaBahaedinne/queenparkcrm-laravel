@@ -9,7 +9,7 @@
 param([string]$Dossier = $PSScriptRoot)
 
 $ErrorActionPreference = 'Stop'
-$Version = '1.0'
+$Version = '1.1'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $journalDir = Join-Path $Dossier 'journal'
@@ -24,6 +24,21 @@ function Invoke-Programme([string]$exe, [string[]]$arguments, [int]$secondes) {
         throw "$([IO.Path]::GetFileName($exe)) ne repond pas apres $secondes s."
     }
     return $p.ExitCode
+}
+
+# Attend qu'un fichier existe et que sa taille ne bouge plus (Chrome peut rendre la main avant d'avoir fini d'ecrire le PDF).
+function Wait-Fichier([string]$chemin, [int]$secondes) {
+    $fin = (Get-Date).AddSeconds($secondes)
+    $taille = -1
+    while ((Get-Date) -lt $fin) {
+        if (Test-Path $chemin) {
+            $t = (Get-Item $chemin).Length
+            if ($t -gt 2000 -and $t -eq $taille) { return $true }
+            $taille = $t
+        }
+        Start-Sleep -Milliseconds 700
+    }
+    return $false
 }
 
 function Write-Journal([string]$texte) {
@@ -60,15 +75,16 @@ try {
     if ($etat -ne 'ok') { Write-Journal "Imprimante '$($cfg.imprimante)' : $etat. Rien n'est pris."; exit 0 }
 
     $chrome = if ($cfg.navigateur -and (Test-Path $cfg.navigateur)) { $cfg.navigateur } else { @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
-    $sumatra = if ($cfg.sumatra) { $cfg.sumatra } else { Join-Path $Dossier 'SumatraPDF.exe' }
+    $sumatra = if ($cfg.sumatra -and (Test-Path $cfg.sumatra)) { $cfg.sumatra } else { @("$env:LOCALAPPDATA\SumatraPDF\SumatraPDF.exe", "$env:ProgramFiles\SumatraPDF\SumatraPDF.exe", "${env:ProgramFiles(x86)}\SumatraPDF\SumatraPDF.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
     $tmp = Join-Path $Dossier 'tmp'
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+    Get-ChildItem $tmp -Filter '*.pdf' | Where-Object { $_.LastWriteTime -lt (Get-Date).AddMinutes(-30) } | Remove-Item -Force -ErrorAction SilentlyContinue
 
     foreach ($f in @($rep.fiches)) {
         $pdf = Join-Path $tmp $f.fichier
         try {
             if (-not $chrome) { throw 'Google Chrome introuvable sur ce PC.' }
-            if (-not (Test-Path $sumatra)) { throw "SumatraPDF introuvable : $sumatra" }
+            if (-not $sumatra) { throw 'SumatraPDF introuvable (installez-le).' }
 
             # 3a. La fiche en PDF (Chrome sans fenetre ; profil a part pour ne pas gener le Chrome de l'utilisateur)
             Remove-Item $pdf -Force -ErrorAction SilentlyContinue
@@ -76,7 +92,7 @@ try {
                 '--run-all-compositor-stages-before-draw', '--virtual-time-budget=8000',
                 "--user-data-dir=`"$(Join-Path $Dossier 'chrome-profil')`"", "--print-to-pdf=`"$pdf`"", "`"$($f.url)`"")
             $code = Invoke-Programme $chrome $argsChrome 60
-            if (-not (Test-Path $pdf) -or (Get-Item $pdf).Length -lt 2000) { throw "PDF non cree par Chrome (code $code)." }
+            if (-not (Wait-Fichier $pdf 45)) { throw "PDF non cree par Chrome (code $code)." }
 
             # 3b. Impression (taille reelle : la page est deja au format du papier)
             $reglages = if ($cfg.reglages) { $cfg.reglages } else { 'noscale' }

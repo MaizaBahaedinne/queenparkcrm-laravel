@@ -102,8 +102,8 @@
     <x-qp.section titre="Installer un PC (Windows 10 / 11)" icone="bi-windows">
         <ol class="list-decimal space-y-1 ps-5 text-sm text-gray-700">
             <li>Sur le PC relié à l'imprimante, créez le dossier <code class="font-mono">C:\QueenParkImpression</code>.</li>
-            <li>Téléchargez-y les fichiers ci-dessous, et <b>SumatraPDF</b> (version « portable » 64 bits, sur
-                <a href="https://www.sumatrapdfreader.org/download-free-pdf-viewer" target="_blank" rel="noopener" class="text-qp-700 underline">sumatrapdfreader.org</a>).</li>
+            <li>Téléchargez-y les fichiers ci-dessous. Installez <b>Google Chrome</b> et <b>SumatraPDF</b> (installateur 64 bits, sur
+                <a href="https://www.sumatrapdfreader.org/download-free-pdf-viewer" target="_blank" rel="noopener" class="text-qp-700 underline">sumatrapdfreader.org</a>) normalement.</li>
             <li>Ajoutez le PC ci-dessus pour obtenir sa clé.</li>
             <li>Clic droit sur <code class="font-mono">installer.ps1</code> → « Exécuter avec PowerShell », et suivez les questions.</li>
         </ol>

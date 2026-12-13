@@ -18,20 +18,25 @@ Get-ChildItem $Dossier -File | Unblock-File -ErrorAction SilentlyContinue
 
 if (-not (Test-Path (Join-Path $Dossier 'imprimer.ps1'))) { throw "imprimer.ps1 doit etre dans $Dossier" }
 
-# 1. SumatraPDF
+# 1. SumatraPDF : la version installee (le meme fichier sert d'installateur : copie ailleurs, il redemande l'installation)
 Write-Titre '1. SumatraPDF'
-$sumatra = Join-Path $Dossier 'SumatraPDF.exe'
-if (-not (Test-Path $sumatra)) {
-    $trouve = Get-ChildItem $Dossier -Filter 'SumatraPDF*.exe' | Select-Object -First 1
-    if ($trouve) { Rename-Item $trouve.FullName 'SumatraPDF.exe'; Write-Host "Renomme : $($trouve.Name) -> SumatraPDF.exe" }
+$sumatra = @("$env:LOCALAPPDATA\SumatraPDF\SumatraPDF.exe", "$env:ProgramFiles\SumatraPDF\SumatraPDF.exe", "${env:ProgramFiles(x86)}\SumatraPDF\SumatraPDF.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $sumatra) {
+    $setup = Get-ChildItem $Dossier, "$env:USERPROFILE\Downloads" -Filter 'SumatraPDF*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($setup) {
+        Write-Host "Installation de SumatraPDF ($($setup.Name)) : cliquez sur Install, puis fermez SumatraPDF."
+        Start-Process $setup.FullName -Wait
+        $sumatra = @("$env:LOCALAPPDATA\SumatraPDF\SumatraPDF.exe", "$env:ProgramFiles\SumatraPDF\SumatraPDF.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    }
 }
-if (-not (Test-Path $sumatra)) {
-    Write-Host 'SumatraPDF.exe manque dans ce dossier.' -ForegroundColor Red
-    Write-Host 'Telechargez la version "portable" 64 bits sur https://www.sumatrapdfreader.org/download-free-pdf-viewer'
-    Write-Host "et mettez le fichier dans $Dossier, puis relancez l'installation."
+if (-not $sumatra) {
+    Write-Host 'SumatraPDF n est pas installe.' -ForegroundColor Red
+    Write-Host 'Telechargez-le sur https://www.sumatrapdfreader.org/download-free-pdf-viewer (installateur 64 bits),'
+    Write-Host 'installez-le, puis relancez cette installation.'
     Read-Host 'Entree pour fermer'; exit 1
 }
-Write-Host 'OK' -ForegroundColor Green
+Write-Host "OK : $sumatra" -ForegroundColor Green
 
 # 2. Google Chrome
 Write-Titre '2. Google Chrome'
