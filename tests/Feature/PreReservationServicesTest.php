@@ -132,6 +132,7 @@ class PreReservationServicesTest extends TestCase
             ->assertSee('22123456')
             ->assertSee('La mère')
             ->assertSee('Entrée à 21h00')
+            ->assertSee('size: 74mm 105mm', false)->assertDontSee('signature')
             ->assertSee(today()->addWeek()->format('d/m/Y'));
 
         // Une réservation ferme n'a pas de fiche de pré-réservation ; un autre service : interdit

@@ -22,81 +22,71 @@
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
     @vite(['resources/css/app.css'])
     <style>
+        /* Petite fiche A7 (74 × 105 mm) : à garder à l'accueil ou à donner au client. */
         body { background: #eef1f4; }
-        .fiche { font-family: Arial, Helvetica, sans-serif; color: #111827; background: #fff; width: 148mm; min-height: 200mm; margin: 0 auto 24px;
-                 padding: 10mm 11mm; box-shadow: 0 6px 24px rgba(0,0,0,.12); font-size: 13px; line-height: 1.45; }
+        .fiche { font-family: Arial, Helvetica, sans-serif; color: #111827; background: #fff; width: 74mm; height: 105mm; margin: 0 auto 24px;
+                 padding: 4mm; box-sizing: border-box; overflow: hidden; font-size: 7.6pt; line-height: 1.3; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
         .fiche table { width: 100%; border-collapse: collapse; }
-        .fiche th { text-align: left; font-weight: 600; color: #4b5563; width: 38%; padding: 4px 6px 4px 0; vertical-align: top; }
-        .fiche td { padding: 4px 0; font-weight: 700; vertical-align: top; }
-        .fiche tr + tr th, .fiche tr + tr td { border-top: 1px dotted #d1d5db; }
-        .fiche .titre { background: #4b1f5c; color: #fff; text-align: center; border-radius: 6px; padding: 6px; font-size: 18px; font-weight: 700; letter-spacing: .5px; }
-        .fiche .limite { border: 2px solid #b91c1c; border-radius: 6px; padding: 8px 10px; margin-top: 10px; color: #7f1d1d; }
-        .fiche .signature { border: 1px dashed #9ca3af; border-radius: 6px; height: 60px; margin-top: 4px; }
+        .fiche th { text-align: left; font-weight: 400; color: #4b5563; width: 30%; padding: .6mm 1.5mm .6mm 0; vertical-align: top; white-space: nowrap; }
+        .fiche td { padding: .6mm 0; font-weight: 700; vertical-align: top; overflow-wrap: anywhere; }
+        .fiche tr + tr th, .fiche tr + tr td { border-top: .2mm dotted #d1d5db; }
+        .fiche .titre { background: #4b1f5c; color: #fff; text-align: center; border-radius: 1.2mm; padding: 1mm; font-size: 10pt; font-weight: 700; letter-spacing: .3px; }
+        .fiche .limite { border: .5mm solid #b91c1c; border-radius: 1.2mm; padding: 1.2mm 1.8mm; margin-top: 2mm; color: #7f1d1d; font-size: 7pt; }
+        .fiche .limite b { font-size: 8.5pt; }
+        @media screen { .fiche { zoom: 2; } }
+        @media screen and (max-width: 640px) { .fiche { zoom: 1.4; } }
         @media print {
-            @page { size: A5 portrait; margin: 0; }
-            body { background: #fff; }
+            @page { size: 74mm 105mm; margin: 0; }
+            html, body { background: #fff; margin: 0; }
             .barre { display: none !important; }
-            .fiche { margin: 0; box-shadow: none; width: auto; min-height: auto; }
+            .fiche { margin: 0; box-shadow: none; }
         }
-        @media (max-width: 640px) { .fiche { width: auto; margin: 8px; padding: 14px; } }
     </style>
 </head>
 <body>
 
 <div class="barre mx-auto flex max-w-[148mm] flex-wrap items-center justify-end gap-2 px-2 py-4">
-    <button type="button" onclick="window.print()" class="qp-bouton"><i class="bi bi-printer"></i> Imprimer</button>
+    <button type="button" onclick="window.print()" class="qp-bouton"><i class="bi bi-printer"></i> Imprimer (A7)</button>
 </div>
 
 <div class="fiche">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px">
-        <div style="display:flex; align-items:center; gap:10px">
-            <img src="{{ asset('images/logo.png') }}" alt="Queen Park" style="height:46px">
-            <div style="font-size:11px; line-height:1.35">
-                <b style="font-size:13px">{{ $societe['nom'] }}</b><br>
-                Tél : {{ implode(' / ', $societe['telephones']) }}
-            </div>
-        </div>
-        <div style="text-align:right; font-size:11.5px">
-            <b style="font-size:14px">N° {{ $r->numero ?? $r->id }}</b><br>
-            {{ Format::service($r->type_service) }}
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:2mm; margin-bottom:1.5mm">
+        <img src="{{ asset('images/logo.png') }}" alt="Queen Park" style="height:9mm">
+        <div style="text-align:right; font-size:6.8pt; line-height:1.25">
+            <b style="font-size:9pt">N° {{ $r->numero ?? $r->id }}</b><br>
+            {{ $societe['telephones'][0] ?? '' }}
         </div>
     </div>
 
     <p class="titre">PRÉ-RÉSERVATION</p>
     @if ($expiree)
-        <p style="text-align:center; color:#b91c1c; font-weight:700; margin-top:6px">{{ $r->estAnnulee() ? 'ANNULÉE' : 'DATE LIMITE DÉPASSÉE' }}</p>
+        <p style="text-align:center; color:#b91c1c; font-weight:700; margin-top:1mm">{{ $r->estAnnulee() ? 'ANNULÉE' : 'DATE LIMITE DÉPASSÉE' }}</p>
     @endif
 
-    <table style="margin-top:10px">
+    <table style="margin-top:1.5mm">
         <tr><th>Service</th><td>{{ $r->libelleService() }}</td></tr>
         @if ($salle && $r->typeEvenement())<tr><th>Événement</th><td>{{ $r->typeEvenement() }}</td></tr>@endif
-        <tr><th>Date</th><td><span style="text-transform:capitalize">{{ Format::date($r->date_reservation) }}</span></td></tr>
+        <tr><th>Date</th><td><span style="text-transform:capitalize">{{ Format::date($r->date_reservation, 'D j M Y') }}</span></td></tr>
         <tr><th>Horaire</th><td>{{ $heures }}</td></tr>
         @if ($trajet)<tr><th>Trajet</th><td>{{ implode(' → ', $trajet) }}</td></tr>@endif
         @if ($lieu)<tr><th>Lieu</th><td>{{ $lieu }}</td></tr>@endif
-        @if ($r->noms_maries)<tr><th>Mariés / célébrants</th><td>{{ $r->noms_maries }}</td></tr>@endif
-        <tr><th>Client</th><td>{{ $r->nom_complet ?: '................................' }}</td></tr>
-        @foreach (['telephone' => 'Téléphone', 'telephone2' => 'Téléphone 2'] as $champ => $label)
+        @if ($r->noms_maries)<tr><th>Mariés</th><td>{{ $r->noms_maries }}</td></tr>@endif
+        <tr><th>Client</th><td>{{ $r->nom_complet ?: '—' }}</td></tr>
+        @foreach (['telephone', 'telephone2'] as $champ)
             @php [$num, $aQui] = Telephone::decouper($r->{$champ}); @endphp
-            @if ($num !== '')<tr><th>{{ $label }}</th><td>{{ $num }}@if ($aQui !== '') <span style="font-weight:400">({{ $aQui }})</span>@endif</td></tr>@endif
+            @if ($num !== '')<tr><th>Tél.</th><td>{{ $num }}@if ($aQui !== '') <span style="font-weight:400">({{ $aQui }})</span>@endif</td></tr>@endif
         @endforeach
-        @if ($r->whatsapp)<tr><th>WhatsApp</th><td>{{ $r->whatsapp }}</td></tr>@endif
         @if ($salle && $r->optionsSalle())<tr><th>Options</th><td>{{ implode(', ', $r->optionsSalle()) }}</td></tr>@endif
-        <tr><th>Prix total convenu</th><td style="font-size:15px">{{ $m($r->prix_total) }} {{ config('queenpark.devise') }}</td></tr>
+        <tr><th>Prix</th><td style="font-size:9pt">{{ $m($r->prix_total) }} {{ config('queenpark.devise') }}</td></tr>
     </table>
 
     <div class="limite">
-        <b>Date limite de paiement : {{ $r->date_limite?->format('d/m/Y') ?? '-' }}</b><br>
-        <small>Sans paiement de l'avance avant cette date, la pré-réservation est annulée automatiquement et la date est libérée.</small>
+        <b>À payer avant le {{ $r->date_limite?->format('d/m/Y') ?? '-' }}</b><br>
+        Sinon la pré-réservation est annulée et la date libérée.
     </div>
 
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; text-align:center; margin-top:12px; font-size:12px">
-        <div><b>Client</b><div class="signature"></div></div>
-        <div><b>Queen Park</b><div class="signature"></div></div>
-    </div>
-
-    <p style="text-align:center; color:#6b7280; margin-top:10px; font-size:10.5px">
-        Enregistrée {{ $r->ajoute_par ? 'par '.$r->ajoute_par.' ' : '' }}le {{ $r->date_creation?->format('d/m/Y à H:i') ?? '-' }} · imprimée le {{ now()->format('d/m/Y à H:i') }}
+    <p style="text-align:center; color:#6b7280; margin-top:1.5mm; font-size:6pt">
+        {{ $r->ajoute_par ? $r->ajoute_par.' · ' : '' }}{{ $r->date_creation?->format('d/m/Y H:i') ?? '' }}
     </p>
 </div>
 
