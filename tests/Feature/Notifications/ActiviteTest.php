@@ -10,12 +10,18 @@ use App\Models\Reservation;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
 use App\Services\Activite\Activite;
+use App\Services\Activite\Push;
 use App\Services\EspaceClient\EspaceClientService;
 use App\Services\JourJ\JourJService;
 use App\Services\Paiements\PaiementService;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Minishlink\WebPush\VAPID;
 use Tests\TestCase;
 
 class ActiviteTest extends TestCase
@@ -192,5 +198,25 @@ class ActiviteTest extends TestCase
         Livewire::actingAs($u)->test(PreparerTelephone::class)
             ->call('abonner', ['endpoint' => 'https://web.push.apple.com/xyz', 'keys' => ['p256dh' => 'BCLE', 'auth' => 'AUTH']], 'iPhone / iPad · Safari', true);
         $this->assertSame('iPhone / iPad · Safari', DB::table('push_abonnements')->where('id_utilisateur', $u->id)->value('appareil'));
+    }
+
+    public function test_envoi_push_reel_avec_reseau_simule(): void
+    {
+        $cles = VAPID::createVapidKeys();
+        config(['queenpark.push.publique' => $cles['publicKey'], 'queenpark.push.privee' => $cles['privateKey'], 'queenpark.push.sujet' => 'http://127.0.0.1:8000']);
+        $reseau = new MockHandler([new Response(201), new Response(410, [], 'expired')]);
+        $this->app->instance(Push::CLIENT_HTTP, new Client(['handler' => HandlerStack::create($reseau)]));
+
+        $u = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        // vraies clés de navigateur (format P-256), points d'envoi fictifs
+        $cle = ['p256dh' => 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', 'auth' => 'tBHItJI5svbpez7KI4CCXg'];
+        Push::abonner($u->id, ['endpoint' => 'https://fcm.googleapis.com/fcm/send/a', 'keys' => $cle], 'Android');
+        Push::abonner($u->id, ['endpoint' => 'https://web.push.apple.com/b', 'keys' => $cle], 'iPhone');
+
+        Livewire::actingAs($u)->test(Reglages::class)->call('tester')
+            ->assertSee("Notification d'essai envoyée à 1 appareil(s).")->assertSee('HTTP 410');
+        $this->assertSame(['Android'], DB::table('push_abonnements')->pluck('appareil')->all()); // l'abonnement expiré est oublié
+        $this->assertSame('https://queenpark.tn', Push::sujet()); // Apple refuse http
+        $this->assertSame(0, $reseau->count());
     }
 }

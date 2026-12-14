@@ -2,6 +2,7 @@
 
 namespace App\Services\Activite;
 
+use GuzzleHttp\Client;
 use Illuminate\Support\Facades\DB;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
@@ -16,6 +17,12 @@ use function Illuminate\Support\defer;
  */
 class Push
 {
+    /** Client HTTP remplaçable dans les tests (aucun appel réseau). */
+    public const CLIENT_HTTP = 'queenpark.push.client';
+
+    /** @var list<string> */
+    private array $erreurs = [];
+
     public static function actif(): bool
     {
         return filled(config('queenpark.push.publique')) && filled(config('queenpark.push.privee'));
@@ -40,6 +47,7 @@ class Push
      */
     public function envoyerMaintenant(array $idsUtilisateurs, array $message): int
     {
+        $this->erreurs = [];
         $abonnements = DB::table('push_abonnements')->whereIn('id_utilisateur', $idsUtilisateurs)->get();
         if ($abonnements->isEmpty() || ! self::actif()) {
             return 0;
@@ -49,7 +57,7 @@ class Push
                 'subject' => self::sujet(),
                 'publicKey' => config('queenpark.push.publique'),
                 'privateKey' => config('queenpark.push.privee'),
-            ]], ['TTL' => 86400, 'urgency' => 'normal'], 10);
+            ]], ['TTL' => 86400, 'urgency' => 'normal'], app()->bound(self::CLIENT_HTTP) ? app(self::CLIENT_HTTP) : new Client(['timeout' => 10]));
             $contenu = json_encode($message, JSON_UNESCAPED_UNICODE);
             foreach ($abonnements as $a) {
                 $webPush->queueNotification(Subscription::create([
@@ -60,18 +68,29 @@ class Push
             foreach ($webPush->flush() as $rapport) {
                 if ($rapport->isSuccess()) {
                     $ok++;
-                } elseif ($rapport->isSubscriptionExpired()) {
-                    // téléphone désabonné ou application désinstallée : on l'oublie
-                    DB::table('push_abonnements')->where('cle', hash('sha256', $rapport->getEndpoint()))->delete();
+                } else {
+                    $code = $rapport->getResponse()?->getStatusCode();
+                    $this->erreurs[] = parse_url($rapport->getEndpoint(), PHP_URL_HOST).' : '.($code ? "HTTP $code · " : '').mb_substr($rapport->getReason(), 0, 300);
+                    if ($rapport->isSubscriptionExpired()) {
+                        // téléphone désabonné ou application désinstallée : on l'oublie
+                        DB::table('push_abonnements')->where('cle', hash('sha256', $rapport->getEndpoint()))->delete();
+                    }
                 }
             }
 
             return $ok;
         } catch (Throwable $e) {
             report($e);
+            $this->erreurs[] = class_basename($e).' : '.mb_substr($e->getMessage(), 0, 300);
 
             return 0;
         }
+    }
+
+    /** @return list<string> raisons des échecs du dernier envoi (affichées pour l'essai) */
+    public function erreurs(): array
+    {
+        return $this->erreurs;
     }
 
     /** Contact donné à Google / Apple / Mozilla : « mailto: » ou adresse https (Apple refuse http et localhost). */

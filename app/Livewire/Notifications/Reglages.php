@@ -95,7 +95,12 @@ class Reglages extends Component
             'lien' => route('notifications.reglages', [], false), 'tag' => 'essai',
         ]);
         unset($this->appareils);
-        session()->now($n ? 'succes' : 'erreur', $n ? "Notification d'essai envoyée à {$n} appareil(s)." : "Aucun appareil n'a reçu la notification d'essai.");
+        $erreurs = $push->erreurs();
+        if ($n) {
+            session()->now('succes', "Notification d'essai envoyée à {$n} appareil(s).".($erreurs ? ' Échec pour : '.implode(' | ', $erreurs) : ''));
+        } else {
+            session()->now('erreur', "Aucun appareil n'a reçu la notification d'essai.".($erreurs ? ' Raison : '.implode(' | ', $erreurs) : ' (aucun appareil enregistré)'));
+        }
     }
 
     public function render()
