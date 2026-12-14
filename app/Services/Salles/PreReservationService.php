@@ -5,6 +5,7 @@ namespace App\Services\Salles;
 use App\Exceptions\RegleMetier;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Historique;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -46,6 +47,7 @@ class PreReservationService
         $this->verifierOuverte($pre);
         $pre->forceFill(['type_contrat' => 'contrat', 'date_limite' => null])->save();
         $this->historique->noter($pre, $par, 'Pré-réservation confirmée : réservation ferme.');
+        app(Activite::class)->reservation('pre_confirmee', $pre, $par, 'Pré-réservation confirmée');
     }
 
     /** @throws RegleMetier */
@@ -79,6 +81,7 @@ class PreReservationService
             Reservation::where('id', $pre->id)->orWhere('id_contrat_salle', $pre->id)
                 ->update(['statut' => 'annule', 'annule_par' => $par->nom, 'motif_annulation' => $motif]);
             $this->historique->noter($pre, $par, 'Pré-réservation annulée.', [], ['Motif : '.$motif]);
+            app(Activite::class)->reservation('annulation', $pre, $par, 'Pré-réservation annulée', 'Motif : '.$motif);
         });
     }
 

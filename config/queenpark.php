@@ -278,4 +278,11 @@ return [
         'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'connexion_whatsapp', 'connexion_sms', 'connexion_email', 'impression']],
     ],
 
+    // 📱 Notifications push (Web Push) : clés VAPID créées par « php artisan queenpark:cles-push » (écrites dans .env).
+    'push' => [
+        'publique' => env('QP_PUSH_PUBLIQUE'),
+        'privee' => env('QP_PUSH_PRIVEE'),
+        'sujet' => env('QP_PUSH_SUJET', env('APP_URL', 'https://queenpark.tn')),
+    ],
+
 ];

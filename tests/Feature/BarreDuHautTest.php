@@ -26,10 +26,14 @@ class BarreDuHautTest extends TestCase
         $this->actingAs($admin)->get(route('salles'))->assertOk()
             ->assertSee('aria-label="Notifications', false)->assertSee('aria-label="Messages des clients', false)->assertSee('Menu du compte');
 
-        // Un compte « limousine » seulement : ni cloche ni messages, mais son menu de compte
+        // Un compte « limousine » seulement : la cloche (activité limousine), pas les messages des clients
         $limo = Utilisateur::factory()->avecPermissions(['limousine', 'dashboard'])->create();
         $this->actingAs($limo)->get(route('limousine'))->assertOk()
-            ->assertDontSee('aria-label="Notifications', false)->assertDontSee('aria-label="Messages des clients', false)->assertSee('Menu du compte');
+            ->assertSee('aria-label="Notifications', false)->assertDontSee('aria-label="Messages des clients', false)->assertSee('Menu du compte');
+
+        // Tableau de bord seulement : aucune notification possible, pas de cloche
+        $rien = Utilisateur::factory()->avecPermissions(['dashboard'])->create();
+        $this->actingAs($rien)->get(route('tableau-de-bord'))->assertOk()->assertDontSee('aria-label="Notifications', false);
     }
 
     public function test_notifications_impayes_pre_reservations_et_whatsapp(): void
@@ -42,15 +46,15 @@ class BarreDuHautTest extends TestCase
         Reservation::factory()->le(today()->addDays(20)->toDateString())->preContrat(today()->addDay()->toDateString())->create(['noms_maries' => 'Pre & Pre']);
         DB::table('whatsapp_messages')->insert(['cle' => 'x1', 'type' => 'test', 'telephone' => '21620000000', 'message' => 'Bonjour', 'statut' => 'en_attente', 'source' => 'test']);
 
-        Livewire::actingAs($u)->test(Notifications::class)
+        Livewire::actingAs($u)->test(Notifications::class)->set('onglet', 'a_faire')
             ->assertSee('Ali &amp; Rim', false)->assertSee('Reste 3 000')->assertSee('J-5')
             ->assertDontSee('Paye &amp;', false)->assertDontSee('Loin &amp;', false)->assertDontSee('Annule')
             ->assertSee('Pre &amp; Pre', false)->assertSee('1 message prêt')
-            ->assertViewHas('total', 3);
+            ->assertViewHas('totalAFaire', 3);
 
         // Sans la permission WhatsApp ni pré-réservations : seulement les impayés
         $salle = Utilisateur::factory()->avecPermissions(['salle'])->create();
-        Livewire::actingAs($salle)->test(Notifications::class)->assertViewHas('total', 1)->assertDontSee('Pre &amp; Pre', false);
+        Livewire::actingAs($salle)->test(Notifications::class)->set('onglet', 'a_faire')->assertViewHas('totalAFaire', 1)->assertDontSee('Pre &amp; Pre', false);
     }
 
     public function test_messages_clients_non_lus(): void

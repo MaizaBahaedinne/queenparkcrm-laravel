@@ -28,6 +28,7 @@ use App\Livewire\Equipe;
 use App\Livewire\Impression;
 use App\Livewire\Limousine;
 use App\Livewire\Messages;
+use App\Livewire\Notifications\Reglages;
 use App\Livewire\Partenaire;
 use App\Livewire\Personnel;
 use App\Livewire\PreReservations;
@@ -139,6 +140,9 @@ Route::middleware('auth:web')->group(function () {
     Route::get('/salaires/{serveur}/recu', RecuAvanceController::class)->whereNumber('serveur')->middleware('can:comptabilite')->name('salaires.recu');
 
     // Satisfaction : notes par salle, évaluations de fin de soirée (photos de l'écran diaporama), avis des mariés
+    // 🔔 Mes notifications : ce que je reçois, sur la cloche et sur mon téléphone
+    Route::livewire('/mes-notifications', Reglages::class)->name('notifications.reglages');
+
     Route::livewire('/satisfaction', Satisfaction\Page::class)->middleware('can:satisfaction')->name('satisfaction');
     Route::get('/satisfaction/{satisfaction}/photo', PhotoSatisfaction::class)->whereNumber('satisfaction')->name('satisfaction.photo');
     Route::get('/diaporama', DiaporamaSatisfaction::class)->middleware('can:satisfaction')->name('diaporama');

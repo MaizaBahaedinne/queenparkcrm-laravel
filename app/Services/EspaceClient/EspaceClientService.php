@@ -7,6 +7,7 @@ use App\Models\FichierMessage;
 use App\Models\HistoriqueModification;
 use App\Models\MessageClient;
 use App\Models\Reservation;
+use App\Services\Activite\Activite;
 use App\Services\Messages\EnvoiFichiers;
 use App\Services\Messages\MessagesClientsService;
 use App\Services\WhatsApp\Notifications;
@@ -132,6 +133,7 @@ class EspaceClientService
             if ($ids) {
                 FichierMessage::where('id_reservation', $id)->where('statut', 'pret')->whereIn('id', $ids)->update(['id_message' => $m->id, 'statut' => 'lie']);
             }
+            self::prevenirMessage($id, $texte !== '' ? $texte : 'Photo / vidéo envoyée');
 
             return $m;
         });
@@ -192,6 +194,15 @@ class EspaceClientService
         return DB::table('clients_avis')->where('id_reservation', $id)->first();
     }
 
+    /** 🔔 Prévient l'équipe (page Messages) d'un message du client. */
+    public static function prevenirMessage(int $idReservation, string $texte): void
+    {
+        $r = Reservation::find($idReservation);
+        if ($r) {
+            app(Activite::class)->client('message_client', 'Message client · '.Activite::decrire($r), mb_strimwidth(str_replace("\n", ' ', $texte), 0, 160, '…'), route('messages.discussion', $r, false), $r->id);
+        }
+    }
+
     /** Avis du couple après la soirée (modifiable). Une réclamation arrive aussi dans la discussion, comme message non lu. */
     public function donnerAvis(Reservation $c, int $noteSalle, int $noteService, ?string $reclamation): void
     {
@@ -211,7 +222,9 @@ class EspaceClientService
                 'reclamation' => $reclamation !== '' ? $reclamation : null, 'date_avis' => now()]], ['id_reservation'], ['note_salle', 'note_service', 'reclamation', 'date_avis']);
             if ($reclamation !== '' && $reclamation !== (string) ($avant->reclamation ?? '')) {
                 MessageClient::create(['id_reservation' => $c->id, 'message' => "⚠️ RÉCLAMATION\n".$reclamation, 'auteur' => 'client', 'lu' => false, 'date_message' => now()]);
+                self::prevenirMessage($c->id, '⚠️ Réclamation : '.$reclamation);
             }
+            app(Activite::class)->client('avis_client', 'Avis client · '.Activite::decrire($c), 'Salle '.$noteSalle.'/5 · Service '.$noteService.'/5'.($reclamation !== '' ? ' · avec réclamation' : ''), route('satisfaction', [], false), $c->id);
         });
     }
 }

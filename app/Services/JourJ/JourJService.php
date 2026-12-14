@@ -6,7 +6,9 @@ use App\Exceptions\RegleMetier;
 use App\Models\Reservation;
 use App\Models\Satisfaction;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Historique;
+use App\Support\Format;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -79,11 +81,17 @@ class JourJService
         if ($avant === $ids) {
             return false;
         }
-        DB::transaction(function () use ($r, $ids, $par) {
+        DB::transaction(function () use ($r, $ids, $par, $avant) {
             DB::table('reservation_serveurs')->where('id_reservation', $r->id)->delete();
             DB::table('reservation_serveurs')->insert(array_map(fn ($id) => ['id_reservation' => $r->id, 'id_serveur' => $id], $ids));
             $noms = DB::table('serveurs')->whereIn('id', $ids)->orderBy('nom')->pluck('nom')->all();
             $this->historique->noter($r, $par, "Mise à jour de l'équipe des serveurs affectés.", [], $noms ? [implode(', ', $noms)] : ['Aucun serveur']);
+            // 🔔 seulement les nouveaux affectés qui ont un compte
+            $comptes = DB::table('serveurs')->whereIn('id', array_diff($ids, $avant))->whereNotNull('id_utilisateur')->pluck('id_utilisateur')->map(fn ($v) => (int) $v)->all();
+            if ($comptes) {
+                app(Activite::class)->personnel('affectation', $comptes, 'Vous êtes affecté(e) · '.Activite::decrire($r),
+                    $r->heure_debut ? 'Début : '.Format::heure($r->heure_debut) : null, route('serveur.soiree', $r, false), $r->id, $par);
+            }
         });
 
         return true;

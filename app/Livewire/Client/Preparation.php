@@ -6,6 +6,7 @@ use App\Livewire\Client\Concerns\ContratOuvert;
 use App\Models\MessageClient;
 use App\Models\PreparationMariage;
 use App\Models\Reservation;
+use App\Services\EspaceClient\EspaceClientService;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -117,6 +118,7 @@ class Preparation extends Component
         if (! $dejaPrevenu) {
             MessageClient::create(['id_reservation' => $c->id, 'auteur' => 'client', 'lu' => false, 'date_message' => now(),
                 'message' => '📋 Préparation du mariage '.($nouvelle ? 'remplie' : 'mise à jour').' par le couple (voir la fiche du contrat).']);
+            EspaceClientService::prevenirMessage($c->id, 'Préparation du mariage '.($nouvelle ? 'remplie' : 'mise à jour').' par le couple');
         }
         session()->now('succes', 'Enregistré. L\'équipe Queen Park voit vos informations.');
     }

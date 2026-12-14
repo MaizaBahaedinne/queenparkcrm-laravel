@@ -4,7 +4,7 @@
  * Seuls les fichiers du site (styles, scripts, icônes, images du site) sont gardés pour aller plus vite.
  * Sans connexion, une page « Hors ligne » remplace la page demandée.
  */
-const VERSION = 'qp-v1';
+const VERSION = 'qp-v2';
 const HORS_LIGNE = '/hors-ligne.html';
 const A_L_AVANCE = [HORS_LIGNE, '/images/pwa/icone-192.png'];
 
@@ -51,4 +51,28 @@ self.addEventListener('fetch', (e) => {
         );
     }
     // Le reste (Livewire, API, documents, photos des clients…) : directement le réseau, sans cache
+});
+
+// 🔔 Notifications push (réservations, paiements, messages des clients…) : affichées même application fermée
+self.addEventListener('push', (e) => {
+    let m = {};
+    try { m = e.data ? e.data.json() : {}; } catch { m = { titre: e.data ? e.data.text() : '' }; }
+    e.waitUntil(self.registration.showNotification(m.titre || 'Queen Park', {
+        body: m.texte || '',
+        icon: '/images/pwa/icone-192.png',
+        badge: '/images/pwa/icone-192.png',
+        tag: m.tag || undefined,
+        data: { lien: m.lien || '/' },
+    }));
+});
+
+// Toucher la notification : ouvre la page concernée (dans une fenêtre déjà ouverte si possible)
+self.addEventListener('notificationclick', (e) => {
+    e.notification.close();
+    const lien = (e.notification.data && e.notification.data.lien) || '/';
+    const url = new URL(lien.startsWith('/') ? lien : '/', self.location.origin).href;
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
+        const f = fenetres.find((c) => c.url.startsWith(self.location.origin) && 'navigate' in c);
+        return f ? f.navigate(url).then((c) => (c || f).focus()) : self.clients.openWindow(url);
+    }));
 });

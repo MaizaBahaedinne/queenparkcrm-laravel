@@ -9,6 +9,7 @@ import { envoiFichiers } from './envoi-fichiers';
 import { graphiqueContrats } from './graphique-contrats';
 import { graphiqueStats } from './graphique-stats';
 import { installerApp } from './installer-app';
+import { notificationsPush } from './notifications-push';
 import { positionLimousine } from './position-limousine';
 import { recadrage } from './recadrage';
 import { selfie } from './selfie';
@@ -22,6 +23,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('graphiqueContrats', graphiqueContrats);
     window.Alpine.data('graphiqueStats', graphiqueStats);
     window.Alpine.data('installerApp', installerApp);
+    window.Alpine.data('notificationsPush', notificationsPush);
     window.Alpine.data('positionLimousine', positionLimousine);
     window.Alpine.data('recadrage', recadrage);
     window.Alpine.data('selfie', selfie);

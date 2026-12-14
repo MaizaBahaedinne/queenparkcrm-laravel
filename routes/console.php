@@ -10,6 +10,7 @@ use App\Services\WhatsApp\Sms;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
+use Minishlink\WebPush\VAPID;
 
 // Pré-réservations dont la date limite est passée → « annule » (la salle est libérée).
 // Les pages concernées le font aussi à l'ouverture, comme l'ancien index.php.
@@ -99,3 +100,25 @@ Artisan::command('queenpark:importer-ancienne-base {--source= : base de l\'ancie
 
     return 0;
 })->purpose('Importe les données de l\'ancienne application QueenOnline');
+
+// 📱 Clés VAPID des notifications push : créées une fois, écrites dans .env (la clé privée n'est jamais affichée).
+// Changer les clés désabonne tous les téléphones : --remplacer seulement si la clé privée a fuité.
+Artisan::command('queenpark:cles-push {--remplacer : remplace des clés déjà présentes}', function () {
+    $fichier = base_path('.env');
+    $env = is_file($fichier) ? (string) file_get_contents($fichier) : '';
+    if (! $this->option('remplacer') && preg_match('/^QP_PUSH_PRIVEE=\S+/m', $env)) {
+        $this->info('Les clés push existent déjà dans .env : rien à faire.');
+
+        return 0;
+    }
+    $cles = VAPID::createVapidKeys();
+    foreach (['QP_PUSH_PUBLIQUE' => $cles['publicKey'], 'QP_PUSH_PRIVEE' => $cles['privateKey']] as $nom => $valeur) {
+        $env = preg_match("/^{$nom}=.*$/m", $env)
+            ? preg_replace("/^{$nom}=.*$/m", $nom.'='.$valeur, $env)
+            : rtrim($env, "\r\n")."\n{$nom}={$valeur}\n";
+    }
+    file_put_contents($fichier, $env);
+    $this->info('Clés push créées dans .env. Lancez ensuite : php artisan config:clear (ou config:cache).');
+
+    return 0;
+})->purpose('Crée les clés VAPID des notifications push dans .env');

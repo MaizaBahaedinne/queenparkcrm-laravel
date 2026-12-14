@@ -8,6 +8,7 @@ use App\Models\HistoriqueModification;
 use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Historique;
 use App\Services\Salles\Disponibilite;
 use App\Support\Format;
@@ -97,8 +98,10 @@ class AnnulationService
             }
 
             $this->historique->noter($ligne, $par, self::ACTION_ANNULATION.$motif);
+            $ligne->refresh();
+            app(Activite::class)->reservation('annulation', $ligne, $par, 'Contrat annulé', 'Motif : '.$motif);
 
-            return $ligne->refresh();
+            return $ligne;
         });
     }
 
@@ -127,8 +130,10 @@ class AnnulationService
             if ($ligne->id_contrat_salle) {
                 $this->historique->noter($ligne->id_contrat_salle, $par, 'Annulation du service : '.$ligne->libelleService().'. Raison: '.$motif);
             }
+            $ligne->refresh();
+            app(Activite::class)->reservation('annulation', $ligne, $par, 'Service annulé', 'Motif : '.$motif);
 
-            return $ligne->refresh();
+            return $ligne;
         });
     }
 
@@ -195,8 +200,10 @@ class AnnulationService
                 $this->historique->noter($ligne, $par, 'Contrat réactivé et reprogrammé au : '.$date,
                     ['Date : '.$ancienneDate?->format('d/m/Y')],
                     array_filter(['Date : '.$date, 'Prix : '.Format::montant($prix), $servicesAvec->isNotEmpty() ? 'Services réactivés : '.$servicesAvec->map->libelleService()->join(', ') : null]));
+                $ligne->refresh();
+                app(Activite::class)->reservation('reservation_reportee', $ligne, $par, 'Fête reprogrammée', 'Ancienne date : '.($ancienneDate?->format('d/m/Y') ?? '—'));
 
-                return $ligne->refresh();
+                return $ligne;
             });
         });
     }

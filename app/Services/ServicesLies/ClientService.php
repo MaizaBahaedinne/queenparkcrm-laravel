@@ -5,6 +5,7 @@ namespace App\Services\ServicesLies;
 use App\Exceptions\RegleMetier;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Historique;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +47,7 @@ class ClientService
             }
             $service->forceFill($nouveau)->save();
             $this->historique->noter($service, $par, 'Coordonnées du client modifiées.', $avant, $apres);
+            app(Activite::class)->reservation('reservation_modifiee', $service->refresh(), $par, 'Coordonnées du client modifiées');
         });
     }
 }

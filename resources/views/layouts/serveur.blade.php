@@ -28,6 +28,9 @@
                     <i class="bi bi-grid me-1.5"></i> Autres pages
                 </a>
             @endif
+            @if (\App\Livewire\Barre\Notifications::visible($utilisateur))
+                <span class="rounded-lg bg-white/95"><livewire:barre.notifications :key="'notifications'" /></span>
+            @endif
             @include('layouts.partials.installer-app', ['classeBouton' => 'inline-flex size-10 items-center justify-center rounded-lg text-lg text-marque-100 transition hover:bg-white/10'])
             @include('layouts.partials.choix-theme', ['classeBouton' => 'inline-flex size-10 items-center justify-center rounded-lg text-lg text-marque-100 transition hover:bg-white/10'])
             <form method="POST" action="{{ route('deconnexion') }}">

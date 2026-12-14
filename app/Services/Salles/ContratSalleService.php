@@ -9,6 +9,7 @@ use App\Models\Paiement;
 use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Historique;
 use App\Services\Paiements\PaiementService;
 use App\Support\Format;
@@ -70,8 +71,11 @@ class ContratSalleService
                 if (! $preContrat) {
                     $this->avanceEtCarnetClient($reservation, $d, $avance, $par);
                 }
+                $reservation->refresh();
+                app(Activite::class)->reservation($preContrat ? 'pre_nouvelle' : 'contrat_nouveau', $reservation, $par,
+                    $preContrat ? 'Nouvelle pré-réservation' : 'Nouveau contrat', 'Prix : '.Format::montant($reservation->prix_total));
 
-                return $reservation->refresh();
+                return $reservation;
             });
         });
     }
@@ -130,6 +134,7 @@ class ContratSalleService
                     'Prix : '.Format::montant($prix),
                     'Avance : '.Format::montant($avance),
                 ]);
+                app(Activite::class)->reservation('pre_confirmee', $ligne, $par, 'Pré-réservation devenue contrat', 'Prix : '.Format::montant($prix));
 
                 return $ligne->refresh();
             });
@@ -241,6 +246,7 @@ class ContratSalleService
                 [$ancien, $nouveau] = $this->differences($avant, $contrat);
                 if ($ancien || $nouveau) {
                     $this->historique->noter($contrat, $par, "Modification de l'événement.", $ancien, $nouveau);
+                    app(Activite::class)->reservation('reservation_modifiee', $contrat, $par, 'Événement modifié', mb_substr(implode(' · ', $nouveau), 0, 150));
                 }
             });
         });
@@ -270,6 +276,9 @@ class ContratSalleService
 
         $contrat->forceFill(collect($champs)->keys()->mapWithKeys(fn ($c) => [$c => ($d[$c] ?? null) ?: null])->all())->save();
         $this->historique->noter($contrat, $par, 'Coordonnées du client modifiées.', $ancien, $nouveau);
+        if ($nouveau) {
+            app(Activite::class)->reservation('reservation_modifiee', $contrat, $par, 'Coordonnées du client modifiées', mb_substr(implode(' · ', $nouveau), 0, 150));
+        }
     }
 
     /** Même compte, même client, il y a moins de 2 minutes : c'est le même formulaire envoyé deux fois. */

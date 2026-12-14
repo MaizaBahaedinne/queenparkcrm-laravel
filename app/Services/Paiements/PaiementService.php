@@ -6,6 +6,7 @@ use App\Exceptions\RegleMetier;
 use App\Models\Paiement;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Historique;
 use App\Support\Format;
 use Illuminate\Support\Facades\DB;
@@ -94,6 +95,7 @@ class PaiementService
             $r->forceFill(['avance' => $nouvelleAvance, 'reste' => max(0, round((float) $r->prix_total - $nouvelleAvance, 3))])->save();
 
             $this->historique->noter($r, $par, "Ajout d'un paiement ({$libelle}) : +".Format::montant($montant));
+            app(Activite::class)->reservation('paiement', $r, $par, 'Paiement de '.Format::montant($montant), 'Reste : '.Format::montant((float) $r->reste));
 
             return $paiement;
         });

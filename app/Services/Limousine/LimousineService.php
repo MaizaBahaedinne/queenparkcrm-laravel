@@ -6,6 +6,7 @@ use App\Exceptions\RegleMetier;
 use App\Models\Paiement;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Historique;
 use App\Services\Paiements\PaiementService;
 use App\Services\Salles\Disponibilite;
@@ -115,7 +116,10 @@ class LimousineService
                     $this->historique->noter($contrat, $par, 'Limousine ajoutée : départ à '.Format::heure($limo->heure_debut).', '.Format::montant($prix).'.');
                 }
 
-                return $limo->refresh();
+                $limo->refresh();
+                app(Activite::class)->reservation('service_nouveau', $limo, $par, 'Nouvelle limousine', 'Prix : '.Format::montant($prix));
+
+                return $limo;
             });
         });
     }
@@ -165,6 +169,7 @@ class LimousineService
                 $diff = array_keys(array_diff_assoc($ancien, $nouveau));
                 if ($diff) {
                     $this->historique->noter($limo, $par, 'Limousine modifiée.', array_values(array_intersect_key($ancien, array_flip($diff))), array_values(array_intersect_key($nouveau, array_flip($diff))));
+                    app(Activite::class)->reservation('reservation_modifiee', $limo, $par, 'Limousine modifiée', implode(' · ', array_intersect_key($nouveau, array_flip($diff))));
                 }
             });
         });

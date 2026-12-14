@@ -6,6 +6,7 @@ use App\Exceptions\RegleMetier;
 use App\Models\Paiement;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Historique;
 use App\Services\Paiements\PaiementService;
 use App\Services\Salles\Disponibilite;
@@ -96,7 +97,10 @@ class ServiceLieService
                 });
             }
 
-            return $service->refresh();
+            $service->refresh();
+            app(Activite::class)->reservation('service_nouveau', $service, $par, 'Nouveau service', 'Prix : '.Format::montant($prix));
+
+            return $service;
         });
     }
 
@@ -135,6 +139,7 @@ class ServiceLieService
             if ($diff) {
                 $this->historique->noter($service, $par, Format::service($service->type_service).' modifié(e).',
                     array_values(array_intersect_key($ancien, array_flip($diff))), array_values(array_intersect_key($nouveau, array_flip($diff))));
+                app(Activite::class)->reservation('reservation_modifiee', $service, $par, 'Service modifié', implode(' · ', array_intersect_key($nouveau, array_flip($diff))));
             }
         });
     }
