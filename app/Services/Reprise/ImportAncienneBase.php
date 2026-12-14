@@ -526,9 +526,16 @@ final class ImportAncienneBase
                 }
                 $date = self::date($date);
                 if ($date === null) {
-                    $this->r["$type : sans date (ignorés)"] = ($this->r["$type : sans date (ignorés)"] ?? 0) + 1;
+                    // sans date : la date de la fête du contrat, sinon la date de création (ses paiements doivent être repris)
+                    $date = ($salle ? $this->new->table('reservations')->where('id', $salle)->value('date_reservation') : null)
+                        ?? self::date($o['createddtm'] ?? null);
+                    if ($date === null) {
+                        $this->r["$type : sans date (ignorés)"] = ($this->r["$type : sans date (ignorés)"] ?? 0) + 1;
 
-                    continue;
+                        continue;
+                    }
+                    $this->r["$type : sans date (date de la fête ou de création)"] = ($this->r["$type : sans date (date de la fête ou de création)"] ?? 0) + 1;
+                    $date = (string) $date;
                 }
                 $statut = (int) ($o['statut'] ?? 0) === 3 ? 'annule' : 'valide';
                 $client = $salle ? array_fill_keys(['cin', 'date_delivrance', 'nom_client', 'prenom_client', 'adresse', 'telephone', 'telephone2', 'email'], null)

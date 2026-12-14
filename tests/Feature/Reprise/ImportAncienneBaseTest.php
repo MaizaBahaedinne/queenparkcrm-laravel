@@ -98,7 +98,8 @@ class ImportAncienneBaseTest extends TestCase
                 (3, 100, -500, 1, 'Rendu', '2023-04-01'), (4, 101, 0, 1, NULL, '2023-02-11');
             INSERT INTO tbl_reservation_voiture VALUES (1, 100, 10, '2030-06-20 00:00:00', '18:30', 'Maison', 'Coiffeuse', '.', 'Hôtel', 'BMW', NULL, NULL, 800, 300, 1,
                 'Décorer la voiture', 1, '2023-01-15');
-            INSERT INTO tbl_paiement_voiture VALUES (1, 1, 300, 1, 'Avance limousine', '2023-01-15');
+            INSERT INTO tbl_reservation_voiture (reservationVId, reservationId, date, prix, statut) VALUES (3, 100, NULL, 900, 1);
+            INSERT INTO tbl_paiement_voiture VALUES (1, 1, 300, 1, 'Avance limousine', '2023-01-15'), (3, 3, 700, 1, NULL, '2023-01-16');
             INSERT INTO tbl_pack_troupe VALUES (4, 'Pack 8 musiciens');
             INSERT INTO tbl_reservation_troupe VALUES (1, 100, 10, 4, 'Ahmed, Mohamed', '2030-06-20', NULL, 2500, 1, NULL, 1, '2023-01-16');
             INSERT INTO tbl_satisfaction VALUES (1, 100, 5, 4, 3, 5, 5, 0, 4, 0, 5, 4, 'Retard du DJ', 1, '2030-06-21');
@@ -181,6 +182,10 @@ class ImportAncienneBaseTest extends TestCase
         $this->assertSame('Ben Salah', $limo->nom_client);
         $this->assertDatabaseHas('paiements', ['id_reservation' => $limo->id, 'type_service' => 'Limousine', 'libelle' => 'Avance limousine']);
         $this->assertDatabaseHas('historique_modifications', ['id_reservation' => $limo->id, 'details_nouveau' => 'Décorer la voiture']);
+        // limousine sans date : date de la fête, paiement repris
+        $sansDate = Reservation::where('ancienne_ref', 'limousine:3')->firstOrFail();
+        $this->assertSame('2030-06-20', substr((string) $sansDate->date_reservation, 0, 10));
+        $this->assertDatabaseHas('paiements', ['id_reservation' => $sansDate->id, 'montant' => 700]);
         $troupe = Reservation::where('ancienne_ref', 'troupe:1')->firstOrFail();
         $this->assertSame(['nom_troupe' => 'Troupe Lahmedi', 'chanteurs' => ['Ahmed', 'Mohamed'], 'musiciens' => '8'], json_decode((string) $troupe->options_choisies, true));
         $this->assertSame((string) $c->heure_debut, (string) $troupe->heure_debut);
@@ -217,10 +222,10 @@ class ImportAncienneBaseTest extends TestCase
     {
         $salle = Salle::factory()->create(['nom' => 'Soltana']);
         $r = Reservation::factory()->create(['service_id' => $salle->id]);
-        // limousine sans date : pas importée, son paiement non plus → écart signalé
+        // limousine sans date, sans fête et sans date de création : pas importée, son paiement non plus → écart signalé
         $db = $this->pdo();
         $db->exec('USE `'.self::SOURCE.'`');
-        $db->exec('INSERT INTO tbl_reservation_voiture (reservationVId, reservationId, date, prix, statut) VALUES (2, 100, NULL, 500, 1)');
+        $db->exec('INSERT INTO tbl_reservation_voiture (reservationVId, reservationId, date, prix, statut) VALUES (2, 999, NULL, 500, 1)');
         $db->exec("INSERT INTO tbl_paiement_voiture VALUES (2, 2, 150, 1, NULL, '2023-01-20')");
 
         $this->artisan('queenpark:importer-ancienne-base', ['--source' => self::SOURCE, '--essai' => true])
