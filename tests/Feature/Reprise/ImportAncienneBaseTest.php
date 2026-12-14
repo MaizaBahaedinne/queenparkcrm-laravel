@@ -121,7 +121,10 @@ class ImportAncienneBaseTest extends TestCase
         DB::table('clients')->insert(['nom' => 'Client', 'prenom' => 'Existant', 'telephone' => '55000111']);
         $sami = DB::table('serveurs')->insertGetId(['nom' => 'Sami Déjà Là', 'photo' => 'default.png']);
 
-        $this->artisan('queenpark:importer-ancienne-base', ['--source' => self::SOURCE, '--confirmer' => true])->assertExitCode(0);
+        $this->artisan('queenpark:importer-ancienne-base', ['--source' => self::SOURCE, '--confirmer' => true])
+            ->expectsOutputToContain('Comparaison ancienne base / nouvelle base')
+            ->expectsOutputToContain('Aucun écart.')
+            ->assertExitCode(0);
 
         $this->assertDatabaseMissing('reservations', ['id' => $test->id, 'ancienne_ref' => null]);
         $this->assertDatabaseHas('prospects', ['nom' => 'Prospect gardé', 'id_reservation' => null]);
@@ -214,8 +217,14 @@ class ImportAncienneBaseTest extends TestCase
     {
         $salle = Salle::factory()->create(['nom' => 'Soltana']);
         $r = Reservation::factory()->create(['service_id' => $salle->id]);
+        // limousine sans date : pas importée, son paiement non plus → écart signalé
+        $db = $this->pdo();
+        $db->exec('USE `'.self::SOURCE.'`');
+        $db->exec('INSERT INTO tbl_reservation_voiture (reservationVId, reservationId, date, prix, statut) VALUES (2, 100, NULL, 500, 1)');
+        $db->exec("INSERT INTO tbl_paiement_voiture VALUES (2, 2, 150, 1, NULL, '2023-01-20')");
 
         $this->artisan('queenpark:importer-ancienne-base', ['--source' => self::SOURCE, '--essai' => true])
+            ->expectsOutputToContain('écart(s) : à vérifier')
             ->expectsOutputToContain('rien n\'a été gardé')->assertExitCode(0);
 
         $this->assertDatabaseHas('reservations', ['id' => $r->id]);

@@ -75,6 +75,9 @@ final class ImportAncienneBase
     /** @var array<string, mixed> données lues en clair (--clair) */
     private array $clair = [];
 
+    /** @var list<array{0: string, 1: int|float|string, 2: int|float|string}> contrôle, ancienne base, nouvelle base */
+    private array $comparaison = [];
+
     private bool $essai = false;
 
     public function __construct(string $connexionSource, ?string $fichierCle = null, ?string $fichierClair = null)
@@ -125,6 +128,7 @@ final class ImportAncienneBase
             $this->relances();
             $this->sms();
             $this->finir();
+            $this->comparer();
             $essai ? $this->new->rollBack() : $this->new->commit();
         } catch (Throwable $e) {
             if ($this->new->transactionLevel() > 0) {
@@ -756,6 +760,66 @@ final class ImportAncienneBase
         }
         $this->r['WhatsApp à partir du paiement'] = '#'.($max + 1);
         $this->r['codes espace client créés'] = AccesEspaceClient::creerPourTous();
+    }
+
+    // ===== 13. Comparaison ancienne base / nouvelle base (avant de garder ou d'annuler) =====
+    private function comparer(): void
+    {
+        $c = [];
+        $avecContrat = 'EXISTS (SELECT 1 FROM tbl_contrat c WHERE c.reservationID = r.reservationID)';
+        $ancien = $this->old->select("SELECT YEAR(r.dateDebut) annee,
+                SUM(r.statut <> 3 AND NOT (r.statut = 2 AND NOT $avecContrat)) contrats,
+                SUM(r.statut = 2 AND NOT $avecContrat) pre,
+                SUM(r.statut = 3) annules
+            FROM tbl_reservation r GROUP BY annee ORDER BY annee");
+        $nouveau = collect($this->new->select("SELECT YEAR(date_reservation) annee,
+                SUM(statut <> 'annule' AND type_contrat = 'contrat') contrats,
+                SUM(statut <> 'annule' AND type_contrat = 'pre_contrat') pre,
+                SUM(statut = 'annule') annules
+            FROM reservations WHERE type_service = 'salle' AND ancienne_ref IS NOT NULL GROUP BY annee"))->keyBy('annee');
+        foreach ($ancien as $a) {
+            $n = $nouveau[$a->annee] ?? null;
+            $c[] = ["Contrats de salle $a->annee", (int) $a->contrats, (int) ($n->contrats ?? 0)];
+            (int) $a->pre + (int) ($n->pre ?? 0) > 0 && $c[] = ["Pré-réservations $a->annee", (int) $a->pre, (int) ($n->pre ?? 0)];
+            (int) $a->annules + (int) ($n->annules ?? 0) > 0 && $c[] = ["Annulés $a->annee", (int) $a->annules, (int) ($n->annules ?? 0)];
+        }
+        $c[] = ['Fêtes à venir (salle, non annulées)',
+            (int) $this->old->table('tbl_reservation')->where('statut', '<>', 3)->whereDate('dateDebut', '>=', now()->toDateString())->count(),
+            (int) $this->new->table('reservations')->where('type_service', 'salle')->whereNotNull('ancienne_ref')->where('statut', '<>', 'annule')
+                ->whereDate('date_reservation', '>=', now()->toDateString())->count()];
+
+        $paie = ['Salle' => ['tbl_paiement', 'tbl_reservation', 'reservationId', 'reservationID']];
+        foreach (self::SERVICES as $type => $cfg) {
+            $paie[$cfg['label']] = [$cfg['paie'], $cfg['table'], $cfg['lien'], $cfg['id']];
+        }
+        $totalA = $totalN = 0.0;
+        foreach ($paie as $label => [$tablePaie, $tableResa, $lien, $id]) {
+            if (! $this->aTable($tablePaie)) {
+                continue;
+            }
+            // seulement les paiements dont la réservation existe (comme l'import)
+            $a = (float) $this->old->table("$tablePaie as p")->where('p.valeur', '>', 0)
+                ->whereExists(fn ($q) => $q->from("$tableResa as r")->whereColumn("r.$id", "p.$lien"))->sum('p.valeur');
+            $n = (float) $this->new->table('paiements as p')->join('reservations as r', 'r.id', '=', 'p.id_reservation')
+                ->where('p.type_service', $label)->whereNotNull('r.ancienne_ref')->sum('p.montant');
+            $c[] = ["Encaissé $label (DT)", round($a, 3), round($n, 3)];
+            $totalA += $a;
+            $totalN += $n;
+        }
+        $c[] = ['Encaissé total (DT)', round($totalA, 3), round($totalN, 3)];
+        // remboursements : pas des paiements dans la nouvelle base, une ligne d'historique chacun
+        $nbA = 0;
+        foreach ($paie as [$tablePaie]) {
+            $this->aTable($tablePaie) && $nbA += $this->old->table($tablePaie)->where('valeur', '<', 0)->count();
+        }
+        $nbA > 0 && $c[] = ['Remboursements (lignes d\'historique)', $nbA, $this->new->table('historique_modifications')->where('action', 'Remboursement')->count()];
+        $this->comparaison = $c;
+    }
+
+    /** @return list<array{0: string, 1: int|float|string, 2: int|float|string}> */
+    public function comparaison(): array
+    {
+        return $this->comparaison;
     }
 
     // ===== Outils =====

@@ -73,13 +73,25 @@ Artisan::command('queenpark:importer-ancienne-base {--source= : base de l\'ancie
     $cle = $this->option('cle') ?: storage_path('app/reprise/ancienne_cle.php');
     $this->info(($essai ? 'Essai' : 'Import')." de la base $source vers ".$cible['database'].'…');
     try {
-        $r = (new ImportAncienneBase('ancienne', is_file($cle) ? $cle : null, $this->option('clair') ?: null))->executer($essai);
+        $import = new ImportAncienneBase('ancienne', is_file($cle) ? $cle : null, $this->option('clair') ?: null);
+        $r = $import->executer($essai);
     } catch (Throwable $e) {
         $this->error("Import annulé, rien n'a changé : ".$e->getMessage());
 
         return 1;
     }
     $this->table(['', ''], collect($r)->map(fn ($v, $k) => [$k, $v])->values()->all());
+    // Comparaison : chaque écart est à expliquer avant l'import réel
+    $ecarts = 0;
+    $this->newLine();
+    $this->info('Comparaison ancienne base / nouvelle base');
+    $this->table(['Contrôle', 'Ancienne', 'Nouvelle', 'Écart'], array_map(function ($l) use (&$ecarts) {
+        $ecart = is_numeric($l[1]) && is_numeric($l[2]) ? round($l[2] - $l[1], 3) : null;
+        $ecart && $ecarts++;
+
+        return [$l[0], $l[1], $l[2], $ecart === null ? '' : ($ecart == 0 ? 'ok' : ($ecart > 0 ? '+' : '').$ecart)];
+    }, $import->comparaison()));
+    $ecarts ? $this->warn("$ecarts écart(s) : à vérifier avant l'import réel.") : $this->info('Aucun écart.');
     if (($r['champs chiffrés non lus'] ?? 0) > 0) {
         $this->warn($r['champs chiffrés non lus'].' champ(s) chiffré(s) « ENC1: » laissé(s) vide(s) : il faut la clé (--cle).');
     }
