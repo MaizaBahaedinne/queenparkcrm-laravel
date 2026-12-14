@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Impression\ImpressionService;
+use App\Services\Reprise\ImportAncienneBase;
 use App\Services\Salles\PreReservationService;
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Services\WhatsApp\CloudApi;
@@ -40,3 +41,49 @@ Schedule::command('queenpark:codes-espace-client')->hourly()->withoutOverlapping
 
 // 🖨️ Impression automatique : ménage des impressions terminées depuis plus de 90 jours
 Schedule::call(fn () => app(ImpressionService::class)->nettoyer())->name('impression:nettoyer')->dailyAt('03:30');
+
+// 📦 Reprise des données de l'ancienne application QueenOnline (mapping validé, voir ImportAncienneBase).
+// Efface les réservations et les paiements de cette base, garde le reste, puis importe l'ancienne base.
+//   php artisan queenpark:importer-ancienne-base --source=quee_QueenDB --essai       (tout est annulé à la fin : compte rendu seulement)
+//   php artisan queenpark:importer-ancienne-base --source=quee_QueenDB --confirmer   (après une sauvegarde)
+// La base source doit être sur le même serveur MySQL. Clé de déchiffrement des champs « ENC1: » : --cle=fichier.php
+// (par défaut storage/app/reprise/ancienne_cle.php, jamais envoyé sur GitHub), relevé lisible : --clair=fichier.json
+Artisan::command('queenpark:importer-ancienne-base {--source= : base de l\'ancienne application} {--essai : tout annuler à la fin}
+        {--confirmer : importer pour de vrai} {--cle= : fichier PHP qui retourne la fonction de déchiffrement} {--clair= : relevé lisible (JSON)}', function () {
+    $source = (string) $this->option('source');
+    if (! preg_match('/^[A-Za-z0-9_-]+$/', $source)) {
+        $this->error('Indiquez la base de l\'ancienne application : --source=NOM');
+
+        return 1;
+    }
+    $cible = config('database.connections.'.config('database.default'));
+    if ($source === ($cible['database'] ?? null)) {
+        $this->error('La source est la base de cette application.');
+
+        return 1;
+    }
+    $essai = (bool) $this->option('essai');
+    if (! $essai && ! $this->option('confirmer')) {
+        $this->error('Ajoutez --essai pour un essai sans rien garder, ou --confirmer pour importer (faites une sauvegarde avant).');
+
+        return 1;
+    }
+    config(['database.connections.ancienne' => array_merge($cible, ['database' => $source])]);
+    DB::purge('ancienne');
+    $cle = $this->option('cle') ?: storage_path('app/reprise/ancienne_cle.php');
+    if (! is_file($cle)) {
+        $this->warn('Pas de clé de déchiffrement : les champs « ENC1: » resteront vides.');
+    }
+    $this->info(($essai ? 'Essai' : 'Import')." de la base $source vers ".$cible['database'].'…');
+    try {
+        $r = (new ImportAncienneBase('ancienne', is_file($cle) ? $cle : null, $this->option('clair') ?: null))->executer($essai);
+    } catch (Throwable $e) {
+        $this->error("Import annulé, rien n'a changé : ".$e->getMessage());
+
+        return 1;
+    }
+    $this->table(['', ''], collect($r)->map(fn ($v, $k) => [$k, $v])->values()->all());
+    $this->info($essai ? 'Essai terminé : rien n\'a été gardé.' : 'Import terminé.');
+
+    return 0;
+})->purpose('Importe les données de l\'ancienne application QueenOnline');
