@@ -71,9 +71,6 @@ Artisan::command('queenpark:importer-ancienne-base {--source= : base de l\'ancie
     config(['database.connections.ancienne' => array_merge($cible, ['database' => $source])]);
     DB::purge('ancienne');
     $cle = $this->option('cle') ?: storage_path('app/reprise/ancienne_cle.php');
-    if (! is_file($cle)) {
-        $this->warn('Pas de clé de déchiffrement : les champs « ENC1: » resteront vides.');
-    }
     $this->info(($essai ? 'Essai' : 'Import')." de la base $source vers ".$cible['database'].'…');
     try {
         $r = (new ImportAncienneBase('ancienne', is_file($cle) ? $cle : null, $this->option('clair') ?: null))->executer($essai);
@@ -83,6 +80,9 @@ Artisan::command('queenpark:importer-ancienne-base {--source= : base de l\'ancie
         return 1;
     }
     $this->table(['', ''], collect($r)->map(fn ($v, $k) => [$k, $v])->values()->all());
+    if (($r['champs chiffrés non lus'] ?? 0) > 0) {
+        $this->warn($r['champs chiffrés non lus'].' champ(s) chiffré(s) « ENC1: » laissé(s) vide(s) : il faut la clé (--cle).');
+    }
     $this->info($essai ? 'Essai terminé : rien n\'a été gardé.' : 'Import terminé.');
 
     return 0;
