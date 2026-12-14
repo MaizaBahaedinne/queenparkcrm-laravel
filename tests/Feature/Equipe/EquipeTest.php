@@ -3,6 +3,7 @@
 namespace Tests\Feature\Equipe;
 
 use App\Livewire\Equipe\Page;
+use App\Models\Departement;
 use App\Models\Reservation;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
@@ -273,28 +274,54 @@ class EquipeTest extends TestCase
 
     public function test_managers_et_leurs_equipes(): void
     {
-        $manager = Serveur::create(['nom' => 'Hatem', 'type_employe' => 'personnel', 'poste' => 'manager']);
-        $autre = Serveur::create(['nom' => 'Rym', 'type_employe' => 'personnel', 'poste' => 'admin']);
+        $dg = Serveur::create(['nom' => 'Hatem', 'type_employe' => 'personnel', 'poste' => 'dg']);
+        $chef = Serveur::create(['nom' => 'Rym', 'type_employe' => 'personnel', 'poste' => 'admin']);
         $e = Serveur::create(['nom' => 'Nizar', 'type_employe' => 'serveur', 'poste' => 'serveur']);
 
-        // Type de compte « Manager » avec ses pages par défaut
+        // Types de compte PDG, DG et Manager
         Livewire::actingAs($this->gerant)->test(Page::class)->call('choisirVue', 'acces')->call('nouveauCompte')
-            ->set('role', 'manager')->assertSet('pages', ['dashboard', 'salle', 'pre_reservation', 'service', 'satisfaction']);
+            ->set('role', 'manager')->assertSet('pages', ['dashboard', 'salle', 'pre_reservation', 'service', 'satisfaction'])
+            ->set('role', 'pdg')->assertSee('PDG')->set('role', 'dg')->assertSee('DG (directeur général)');
 
-        $t = Livewire::actingAs($this->gerant)->test(Page::class)->assertSee('Pas encore')
-            ->call('modifierEmploye', $e->id)->assertSee('Son manager')
-            ->set('id_manager', (string) $autre->id)->call('enregistrerEmploye')->assertHasErrors('id_manager')
-            ->set('id_manager', (string) $manager->id)->call('enregistrerEmploye')->assertHasNoErrors()
-            ->assertSee('Manager : Hatem')->assertSee('Équipe : 1 personne');
-        $this->assertSame($manager->id, (int) $e->fresh()->id_manager);
+        // N'importe quelle fiche peut être manager (ici une personne de l'administration, puis le DG)
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)
+            ->call('modifierEmploye', $e->id)->set('id_manager', (string) $chef->id)->call('enregistrerEmploye')->assertHasNoErrors()
+            ->call('modifierEmploye', $chef->id)->set('id_manager', (string) $dg->id)->call('enregistrerEmploye')->assertHasNoErrors()
+            ->assertSee('Manager : Rym')->assertSee('Manager : Hatem')->assertSee('Équipe : 1 personne');
+        $this->assertSame($chef->id, (int) $e->fresh()->id_manager);
 
-        // Pas son propre manager ; recherche par le nom du manager
-        $t->call('modifierEmploye', $manager->id)->set('id_manager', (string) $manager->id)->call('enregistrerEmploye')->assertHasErrors('id_manager')
-            ->call('fermer')->set('recherche', 'hatem')->assertSee('Nizar');
+        // Pas son propre manager, pas de boucle (le DG sous les ordres de quelqu'un de son équipe)
+        $t->call('modifierEmploye', $dg->id)->set('id_manager', (string) $dg->id)->call('enregistrerEmploye')->assertHasErrors('id_manager')
+            ->set('id_manager', (string) $e->id)->call('enregistrerEmploye')->assertHasErrors('id_manager')
+            ->call('fermer')->set('recherche', 'rym')->assertSee('Nizar');
+    }
 
-        // N'est plus manager : son équipe n'a plus de manager
-        $t->set('recherche', '')->call('modifierEmploye', $manager->id)->set('poste', 'directeur')->call('enregistrerEmploye')->assertHasNoErrors();
-        $this->assertNull($e->fresh()->id_manager);
+    public function test_departements(): void
+    {
+        $e = Serveur::create(['nom' => 'Nizar', 'type_employe' => 'serveur', 'poste' => 'serveur']);
+        Serveur::create(['nom' => 'Amel', 'type_employe' => 'personnel', 'poste' => 'admin']);
+
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)->call('gererDepartements')
+            ->set('nouveau_departement', '  Salle  ')->call('ajouterDepartement')->assertHasNoErrors()
+            ->set('nouveau_departement', 'salle')->call('ajouterDepartement')->assertHasErrors('nouveau_departement')
+            ->set('nouveau_departement', 'Cuisine')->call('ajouterDepartement')->assertHasNoErrors();
+        $salle = Departement::where('nom', 'Salle')->sole();
+        $cuisine = Departement::where('nom', 'Cuisine')->sole();
+        $t->set("noms_departements.{$salle->id}", 'Cuisine')->call('renommerDepartement', $salle->id)->assertHasErrors("noms_departements.{$salle->id}")
+            ->set("noms_departements.{$salle->id}", 'Service en salle')->call('renommerDepartement', $salle->id)->assertHasNoErrors()->call('fermer');
+        $this->assertSame('Service en salle', $salle->fresh()->nom);
+
+        // Dans la fiche, puis filtre par département
+        $t->call('modifierEmploye', $e->id)->set('id_departement', (string) $salle->id)->call('enregistrerEmploye')->assertHasNoErrors()
+            ->set('departement', (string) $salle->id)->assertSee('Nizar')->assertDontSee('Amel')
+            ->set('departement', 'sans')->assertSee('Amel')->assertDontSee('Nizar')->set('departement', '');
+        $this->assertSame($salle->id, (int) $e->fresh()->id_departement);
+
+        // Supprimer un département : la personne reste, sans département
+        $t->call('gererDepartements')->call('supprimerDepartement', $salle->id);
+        $this->assertNotNull($e->fresh());
+        $this->assertNull($e->fresh()->id_departement);
+        $this->assertModelExists($cuisine);
     }
 
     public function test_creer_un_compte_avec_ses_pages(): void

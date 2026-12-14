@@ -3,6 +3,7 @@
 namespace App\Services\Equipe;
 
 use App\Exceptions\RegleMetier;
+use App\Models\Departement;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
 use Illuminate\Http\UploadedFile;
@@ -63,8 +64,7 @@ class PersonnelService
 
         DB::transaction(function () use ($fiche, $nom, $valeurs, $fichier, $d) {
             $fiche->update(['nom' => $nom] + $valeurs + ($fichier ? ['photo' => $fichier] : []));
-            // n'est plus manager : son équipe n'a plus de manager ; jamais son propre manager
-            $fiche->poste !== 'manager' && Serveur::where('id_manager', $fiche->id)->update(['id_manager' => null]);
+            // jamais son propre manager
             (int) $fiche->id_manager === (int) $fiche->id && $fiche->update(['id_manager' => null]);
             // Le compte de connexion suit (nom, mot de passe), seulement un compte « serveur ».
             $compte = $fiche->id_utilisateur ? Utilisateur::find($fiche->id_utilisateur) : null;
@@ -146,15 +146,20 @@ class PersonnelService
         ] + self::valeursRh($d['rh'] ?? null) + self::valeurManager($d);
     }
 
-    /** « Son manager » : une fiche dont le poste est « manager ». Absent de $d : on ne touche à rien. */
+    /** « Son manager » (n'importe quelle autre fiche) et département. Absents de $d : on ne touche à rien. */
     private static function valeurManager(array $d): array
     {
-        if (! array_key_exists('id_manager', $d)) {
-            return [];
+        $v = [];
+        if (array_key_exists('id_manager', $d)) {
+            $id = (int) $d['id_manager'];
+            $v['id_manager'] = $id > 0 && Serveur::whereKey($id)->exists() ? $id : null;
         }
-        $id = (int) $d['id_manager'];
+        if (array_key_exists('id_departement', $d)) {
+            $id = (int) $d['id_departement'];
+            $v['id_departement'] = $id > 0 && Departement::whereKey($id)->exists() ? $id : null;
+        }
 
-        return ['id_manager' => $id > 0 && Serveur::whereKey($id)->where('poste', 'manager')->exists() ? $id : null];
+        return $v;
     }
 
     /** Informations RH nettoyées (vide → null). Absentes ($rh null) : on ne touche à rien. */

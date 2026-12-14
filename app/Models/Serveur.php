@@ -43,7 +43,7 @@ class Serveur extends Model
         return $this->belongsTo(Utilisateur::class, 'id_utilisateur');
     }
 
-    /** Son manager (une fiche dont le poste est « manager »). */
+    /** Son manager : n'importe quelle autre fiche (DG, directeur, chef de salle…). */
     public function manager(): BelongsTo
     {
         return $this->belongsTo(self::class, 'id_manager');
@@ -55,9 +55,9 @@ class Serveur extends Model
         return $this->hasMany(self::class, 'id_manager');
     }
 
-    public function estManager(): bool
+    public function departement(): BelongsTo
     {
-        return $this->poste === 'manager';
+        return $this->belongsTo(Departement::class, 'id_departement');
     }
 
     public function reservations(): BelongsToMany

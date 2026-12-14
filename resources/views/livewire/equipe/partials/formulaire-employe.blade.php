@@ -40,16 +40,26 @@
                 @error('poste') <p class="qp-erreur">{{ $message }}</p> @enderror
             </div>
             @php
-                $managers = \App\Models\Serveur::where('poste', 'manager')->when($fiche, fn ($q) => $q->whereKeyNot($fiche->id))->orderBy('nom')->get(['id', 'nom']);
+                $responsables = \App\Models\Serveur::when($fiche, fn ($q) => $q->whereKeyNot($fiche->id))->orderBy('nom')->get(['id', 'nom', 'poste']);
+                $typesPostes = \App\Services\Equipe\ComptesService::types();
+                $departementsListe = \App\Models\Departement::orderBy('nom')->get(['id', 'nom']);
             @endphp
             <div>
                 <label for="f-manager" class="qp-label"><i class="bi bi-diagram-3"></i> Son manager</label>
-                <select wire:model="id_manager" id="f-manager" class="qp-champ" @disabled($managers->isEmpty())>
-                    <option value="">{{ $managers->isEmpty() ? 'Aucun manager pour l\'instant' : '— Pas de manager —' }}</option>
-                    @foreach ($managers as $m)<option value="{{ $m->id }}">{{ $m->nom }}</option>@endforeach
+                <select wire:model="id_manager" id="f-manager" class="qp-champ">
+                    <option value="">— Pas de manager —</option>
+                    @foreach ($responsables as $m)<option value="{{ $m->id }}">{{ $m->nom }}{{ isset($typesPostes[$m->poste]) ? ' · '.$typesPostes[$m->poste]['label'] : '' }}</option>@endforeach
                 </select>
-                @if ($managers->isEmpty())<p class="mt-1 text-xs text-gray-500">Un manager est une fiche dont « Il fait quoi ? » est « Manager ».</p>@endif
                 @error('id_manager') <p class="qp-erreur">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="f-departement" class="qp-label"><i class="bi bi-building"></i> Département</label>
+                <select wire:model="id_departement" id="f-departement" class="qp-champ">
+                    <option value="">{{ $departementsListe->isEmpty() ? 'Aucun département pour l\'instant' : '— Sans département —' }}</option>
+                    @foreach ($departementsListe as $dep)<option value="{{ $dep->id }}">{{ $dep->nom }}</option>@endforeach
+                </select>
+                @if ($departementsListe->isEmpty())<p class="mt-1 text-xs text-gray-500">Créez-les avec le bouton « Départements » de la page Personnel.</p>@endif
+                @error('id_departement') <p class="qp-erreur">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label for="f-acces" class="qp-label">Ce qu'il voit</label>

@@ -38,7 +38,10 @@
             @endif
         </div>
         @if ($vue === 'personnel')
-            <button type="button" wire:click="nouvelEmploye" class="qp-bouton"><i class="bi bi-person-plus-fill"></i> Nouvel employé</button>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" wire:click="gererDepartements" class="qp-bouton-clair"><i class="bi bi-building"></i> Départements</button>
+                <button type="button" wire:click="nouvelEmploye" class="qp-bouton"><i class="bi bi-person-plus-fill"></i> Nouvel employé</button>
+            </div>
         @else
             <button type="button" wire:click="nouveauCompte" class="qp-bouton"><i class="bi bi-person-plus-fill"></i> Nouveau compte</button>
         @endif
@@ -60,6 +63,15 @@
                     <i class="bi {{ $icone }}"></i> {{ $libelle }} <span class="ms-1 rounded-full px-2 text-xs {{ $onglet === $cle ? 'bg-white/20' : 'bg-qp-50' }}">{{ $cle === 'tous' ? $listes->flatten()->count() : ($listes[$cle] ?? collect())->count() }}</span></button>
             @endforeach
         </div>
+        @if ($this->departements->isNotEmpty())
+            <div class="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Département">
+                <span class="text-sm font-semibold text-gray-600"><i class="bi bi-building"></i> Département :</span>
+                @foreach (['' => 'Tous'] + $this->departements->mapWithKeys(fn ($d) => [(string) $d->id => $d->nom.' ('.$d->personnel_count.')'])->all() + ['sans' => 'Sans département'] as $cle => $libelle)
+                    <button type="button" wire:click="$set('departement', '{{ $cle }}')" aria-pressed="{{ (string) $departement === (string) $cle ? 'true' : 'false' }}"
+                        class="rounded-full border px-3 py-1 text-xs font-semibold transition {{ (string) $departement === (string) $cle ? 'border-qp-700 bg-qp-700 text-white' : 'border-qp-200 bg-surface text-qp-800 hover:bg-qp-50' }}">{{ $libelle }}</button>
+                @endforeach
+            </div>
+        @endif
         @php $liste = $onglet === 'tous' ? $listes->flatten() : ($listes[$onglet] ?? collect()); @endphp
         @if ($liste->isEmpty())
             <div class="qp-carte py-14 text-center text-gray-500"><i class="bi bi-person-x mb-2 block text-4xl text-gray-300"></i>
@@ -87,10 +99,14 @@
                         @else
                             <p class="text-sm text-gray-400 italic">Il fait quoi ? (à choisir)</p>
                         @endif
-                        @if ($e->poste === 'manager')
-                            <p class="text-xs text-gray-600"><i class="bi bi-people"></i> {{ $e->taille_equipe ? 'Équipe : '.$e->taille_equipe.' personne'.($e->taille_equipe > 1 ? 's' : '') : 'Pas encore d\'équipe' }}</p>
-                        @elseif ($e->nom_manager)
+                        @if ($e->nom_departement)
+                            <p class="mt-1 text-xs font-semibold text-qp-700"><i class="bi bi-building"></i> {{ $e->nom_departement }}</p>
+                        @endif
+                        @if ($e->nom_manager)
                             <p class="text-xs text-gray-600"><i class="bi bi-diagram-3"></i> Manager : {{ $e->nom_manager }}</p>
+                        @endif
+                        @if ($e->taille_equipe)
+                            <p class="text-xs text-gray-600"><i class="bi bi-people"></i> Équipe : {{ $e->taille_equipe }} personne{{ $e->taille_equipe > 1 ? 's' : '' }}</p>
                         @endif
                         <div class="mt-2 flex flex-wrap justify-center gap-1.5 text-xs font-semibold">
                             @if ($chef)
@@ -242,6 +258,8 @@
             <div class="qp-carte w-full max-w-2xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-formulaire">
                 @if ($formulaire === 'employe')
                     @include('livewire.equipe.partials.formulaire-employe')
+                @elseif ($formulaire === 'departements')
+                    @include('livewire.equipe.partials.formulaire-departements')
                 @else
                     @include('livewire.equipe.partials.formulaire-compte')
                 @endif

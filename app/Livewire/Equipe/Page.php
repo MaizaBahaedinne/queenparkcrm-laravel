@@ -3,6 +3,7 @@
 namespace App\Livewire\Equipe;
 
 use App\Exceptions\RegleMetier;
+use App\Models\Departement;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
 use App\Services\Equipe\ComptesService;
@@ -36,6 +37,10 @@ class Page extends Component
     #[Url(except: '')]
     public string $onglet = '';
 
+    /** Personnel : un seul département (son numéro), « sans » ou vide = tous. */
+    #[Url(as: 'dep', except: '')]
+    public string $departement = '';
+
     /** Recherche par nom, e-mail ou poste (personnel et comptes). */
     #[Url(as: 'q', except: '')]
     public string $recherche = '';
@@ -52,8 +57,16 @@ class Page extends Component
 
     public string $poste = '';
 
-    /** « Son manager » : id d'une fiche manager, ou vide. */
+    /** « Son manager » : id d'une autre fiche, ou vide. */
     public string $id_manager = '';
+
+    /** Département de la fiche : son numéro, ou vide. */
+    public string $id_departement = '';
+
+    /** Gestion des départements : nom du nouveau, et noms modifiés (numéro → nom). @var array<int|string, string> */
+    public string $nouveau_departement = '';
+
+    public array $noms_departements = [];
 
     public string $type_employe = 'serveur';
 
@@ -157,13 +170,20 @@ class Page extends Component
 
         $fiches = Serveur::orderByRaw("type_acces = 'permanent' DESC")->orderBy('nom')->get();
         $noms = $fiches->pluck('nom', 'id');
+        $departements = Departement::pluck('nom', 'id');
         $equipes = $fiches->whereNotNull('id_manager')->countBy('id_manager');
 
         return $fiches
             ->each(fn ($e) => $e->setAttribute('email_compte', $e->id_utilisateur ? ($emails[$e->id_utilisateur] ?? null) : null)
                 ->setAttribute('nom_manager', $e->id_manager ? ($noms[$e->id_manager] ?? null) : null)
-                ->setAttribute('taille_equipe', $equipes[$e->id] ?? 0))
-            ->filter(fn ($e) => $this->correspond([$e->nom, $e->email_compte, $e->telephone, $e->cin, $e->nom_manager, $types[$e->poste]['label'] ?? ($e->poste === null || $e->poste === '' ? '' : $e->poste)]))
+                ->setAttribute('taille_equipe', $equipes[$e->id] ?? 0)
+                ->setAttribute('nom_departement', $e->id_departement ? ($departements[$e->id_departement] ?? null) : null))
+            ->filter(fn ($e) => match ($this->departement) {
+                '' => true,
+                'sans' => $e->id_departement === null,
+                default => (int) $e->id_departement === (int) $this->departement,
+            })
+            ->filter(fn ($e) => $this->correspond([$e->nom, $e->email_compte, $e->telephone, $e->cin, $e->nom_manager, $e->nom_departement, $types[$e->poste]['label'] ?? ($e->poste === null || $e->poste === '' ? '' : $e->poste)]))
             ->groupBy(fn ($e) => $e->type_employe === 'personnel' ? 'personnel' : 'serveurs');
     }
 
@@ -217,6 +237,7 @@ class Page extends Component
         $this->nom = (string) $e->nom;
         $this->poste = (string) $e->poste;
         $this->id_manager = $e->id_manager ? (string) $e->id_manager : '';
+        $this->id_departement = $e->id_departement ? (string) $e->id_departement : '';
         $this->type_employe = $e->type_employe === 'personnel' ? 'personnel' : 'serveur';
         $this->type_acces = $e->type_acces === 'permanent' ? 'permanent' : 'affecte';
         $this->salaire = $e->type_employe === 'personnel' ? (string) (float) $e->salaire : '';
@@ -245,7 +266,20 @@ class Page extends Component
             'poste' => [$ajout ? 'required' : 'nullable', Rule::in(array_keys(ComptesService::types()))],
             'type_employe' => ['required', Rule::in(['serveur', 'personnel'])],
             'type_acces' => ['required', Rule::in(['affecte', 'permanent'])],
-            'id_manager' => ['nullable', 'integer', Rule::exists('serveurs', 'id')->where('poste', 'manager'), Rule::notIn([$this->editionId ?? 0])],
+            'id_manager' => ['nullable', 'integer', Rule::exists('serveurs', 'id'), Rule::notIn([$this->editionId ?? 0]),
+                function ($attribut, $valeur, $echec) {
+                    // pas de boucle : la personne choisie ne doit pas être, plus haut, sous les ordres de celle-ci
+                    $vus = [];
+                    for ($id = (int) $valeur; $id && ! isset($vus[$id]); $id = (int) Serveur::whereKey($id)->value('id_manager')) {
+                        if ($this->editionId && $id === $this->editionId) {
+                            $echec('Cette personne fait déjà partie de son équipe (directement ou plus bas).');
+
+                            return;
+                        }
+                        $vus[$id] = true;
+                    }
+                }],
+            'id_departement' => ['nullable', 'integer', Rule::exists('departements', 'id')],
             'salaire' => [$this->type_employe === 'personnel' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:999999'],
             'mot_de_passe' => [$nouveauCompte ? 'required' : 'nullable', 'string', 'min:'.ComptesService::MOT_DE_PASSE_MIN, 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
@@ -263,11 +297,12 @@ class Page extends Component
             'rh.urgence_nom' => ['nullable', 'string', 'max:255'],
             'rh.notes_rh' => ['nullable', 'string', 'max:2000'],
         ], ['poste.required' => "Choisissez ce que fait l'employé (« Il fait quoi ? »).", 'photo.max' => 'Image trop volumineuse (5 Mo maximum).'],
-            ['poste' => 'il fait quoi', 'id_manager' => 'son manager', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès',
+            ['poste' => 'il fait quoi', 'id_manager' => 'son manager', 'id_departement' => 'département', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès',
                 'rh.telephone' => 'téléphone', 'rh.urgence_telephone' => 'téléphone à prévenir', 'rh.cin' => 'CIN', 'rh.date_naissance' => 'date de naissance',
                 'rh.date_embauche' => "date d'embauche", 'rh.date_fin_contrat' => 'fin de contrat', 'rh.rib' => 'RIB', 'rh.cnss' => 'n° CNSS']);
         $d['rh'] ??= [];
-        $d['id_manager'] = $d['id_manager'] ?? null;
+        $d['id_manager'] ??= null;
+        $d['id_departement'] ??= null;
 
         $d['avec_compte'] = $nouveauCompte;
         try {
@@ -459,9 +494,58 @@ class Page extends Component
 
     // ─────────────
 
+    #[Computed]
+    public function departements()
+    {
+        return Departement::withCount('personnel')->orderBy('nom')->get();
+    }
+
+    public function gererDepartements(): void
+    {
+        abort_unless($this->peutPersonnel(), 403);
+        $this->fermer();
+        $this->formulaire = 'departements';
+        $this->noms_departements = Departement::orderBy('nom')->pluck('nom', 'id')->map(fn ($n) => (string) $n)->all();
+    }
+
+    public function ajouterDepartement(): void
+    {
+        abort_unless($this->peutPersonnel() && $this->formulaire === 'departements', 403);
+        $this->nouveau_departement = trim((string) preg_replace('/\s+/u', ' ', $this->nouveau_departement));
+        $this->validate(['nouveau_departement' => ['required', 'string', 'max:100', Rule::unique('departements', 'nom')]],
+            ['nouveau_departement.unique' => 'Ce département existe déjà.'], ['nouveau_departement' => 'nom du département']);
+        $d = Departement::create(['nom' => $this->nouveau_departement]);
+        $this->noms_departements[$d->id] = $d->nom;
+        $this->nouveau_departement = '';
+        unset($this->departements, $this->employes);
+    }
+
+    public function renommerDepartement(int $id): void
+    {
+        abort_unless($this->peutPersonnel() && $this->formulaire === 'departements', 403);
+        $dep = Departement::findOrFail($id);
+        $nom = trim((string) preg_replace('/\s+/u', ' ', (string) ($this->noms_departements[$id] ?? '')));
+        $this->noms_departements[$id] = $nom;
+        $this->validate(["noms_departements.$id" => ['required', 'string', 'max:100', Rule::unique('departements', 'nom')->ignore($id)]],
+            ["noms_departements.$id.unique" => 'Ce département existe déjà.'], ["noms_departements.$id" => 'nom du département']);
+        $dep->update(['nom' => $nom]);
+        unset($this->departements, $this->employes);
+    }
+
+    /** Le département disparaît ; ses personnes restent, sans département. */
+    public function supprimerDepartement(int $id): void
+    {
+        abort_unless($this->peutPersonnel() && $this->formulaire === 'departements', 403);
+        Departement::findOrFail($id)->delete();
+        unset($this->noms_departements[$id], $this->departements, $this->employes);
+        if ($this->departement === (string) $id) {
+            $this->departement = '';
+        }
+    }
+
     public function fermer(): void
     {
-        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'id_manager', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'compte_existant', 'rh', 'photo', 'email', 'role', 'pages', 'personne');
+        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'id_manager', 'id_departement', 'nouveau_departement', 'noms_departements', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'compte_existant', 'rh', 'photo', 'email', 'role', 'pages', 'personne');
         $this->resetValidation();
     }
 
