@@ -5,7 +5,7 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
@@ -15,7 +15,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen bg-qp-50/50 text-gray-800 antialiased">
+<body class="qp-ecran min-h-screen bg-qp-50/50 text-gray-800 antialiased">
     {{-- Page de connexion : pas de barre en haut, seulement la carte de connexion --}}
     @unless (request()->routeIs('client.connexion'))
     <header class="bg-marque-800 text-white">

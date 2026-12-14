@@ -60,9 +60,32 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+    /* Écrans de l'application (classe qp-ecran sur <body>) : rien ne dépasse la largeur du mobile
+       (clip garde les en-têtes « sticky »), pas de zoom au double appui. Les documents A4 gardent leur défilement. */
+    /* html aussi : un élément « absolute » (ex. texte sr-only dans l'en-tête d'un tableau qui défile) ne sort plus de l'écran. */
+    html:has(> body.qp-ecran),
+    body.qp-ecran {
+        overflow-x: clip;
+    }
+
+    body.qp-ecran {
+        touch-action: manipulation;
+    }
+
+    /* Texte pour lecteurs d'écran (sr-only, position absolute) : collé à gauche, il n'élargit jamais la page
+       (avant : dans l'en-tête d'un tableau large, il sortait de la zone qui défile). La hauteur ne change pas. */
+    .sr-only {
+        left: 0;
+    }
+
     body {
         @apply bg-fond text-sm text-slate-600;
         text-rendering: optimizeLegibility;
+    }
+
+    /* Une case de grille ne s'élargit pas à cause d'un tableau ou d'un calendrier large : c'est lui qui défile. */
+    .grid > * {
+        min-width: 0;
     }
 }
 

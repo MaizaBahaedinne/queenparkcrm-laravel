@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
@@ -11,7 +11,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen bg-surface text-gray-800 antialiased">
+<body class="qp-ecran min-h-screen bg-surface text-gray-800 antialiased">
     <div class="grid min-h-screen lg:grid-cols-2">
         <div class="relative hidden overflow-hidden bg-marque-800 lg:flex lg:flex-col lg:justify-between lg:p-12">
             <div class="absolute -right-24 -top-24 size-96 rounded-full bg-white/5"></div>

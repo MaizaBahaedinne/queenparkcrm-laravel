@@ -11,7 +11,7 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
@@ -20,7 +20,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen antialiased"
+<body class="qp-ecran min-h-screen antialiased"
     x-data="{ menuOuvert: false, panneau: $persist(true).as('qp-panneau'), ouverts: $persist({}).as('qp-menu-ouverts'), bulle: { texte: '', y: 0 } }"
     x-init="if (@js($groupeActif) !== '') ouverts[@js($groupeActif)] = true"
     x-on:keydown.escape.window="menuOuvert = false">

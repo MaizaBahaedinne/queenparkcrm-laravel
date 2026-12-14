@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
     <link rel="icon" href="{{ asset('images/q-menu.png') }}">
@@ -12,7 +12,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen bg-qp-50/40 text-gray-800 antialiased">
+<body class="qp-ecran min-h-screen bg-qp-50/40 text-gray-800 antialiased">
     {{-- Espace des serveurs : pas de menu, seulement leurs soirées --}}
     <header class="bg-marque-800 text-white print:hidden">
         <div class="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
