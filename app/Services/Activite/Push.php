@@ -46,7 +46,7 @@ class Push
         }
         try {
             $webPush = new WebPush(['VAPID' => [
-                'subject' => config('queenpark.push.sujet'),
+                'subject' => self::sujet(),
                 'publicKey' => config('queenpark.push.publique'),
                 'privateKey' => config('queenpark.push.privee'),
             ]], ['TTL' => 86400, 'urgency' => 'normal'], 10);
@@ -72,6 +72,15 @@ class Push
 
             return 0;
         }
+    }
+
+    /** Contact donné à Google / Apple / Mozilla : « mailto: » ou adresse https (Apple refuse http et localhost). */
+    public static function sujet(): string
+    {
+        $sujet = (string) config('queenpark.push.sujet');
+
+        return str_starts_with($sujet, 'mailto:') || (str_starts_with($sujet, 'https://') && ! str_contains($sujet, 'localhost'))
+            ? $sujet : 'https://queenpark.tn';
     }
 
     /** @param  array{endpoint?: mixed, keys?: array{p256dh?: mixed, auth?: mixed}}  $abonnement */

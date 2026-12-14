@@ -110,8 +110,8 @@ class ProspectsTest extends TestCase
         $this->prospect(['nom' => 'Plus tard', 'date_relance' => today()->addDays(3)->toDateString()]);
         $this->prospect(['nom' => 'Gagne', 'statut' => 'gagne', 'date_relance' => today()->toDateString()]);
 
-        Livewire::actingAs(Utilisateur::factory()->avecPermissions(['crm'])->create())->test(Notifications::class)
+        Livewire::actingAs(Utilisateur::factory()->avecPermissions(['crm'])->create())->test(Notifications::class)->set('onglet', 'a_faire')
             ->assertSee('Prospects à relancer')->assertSee('Ines Relance')->assertDontSee('Plus tard')->assertDontSee('Ines Gagne')
-            ->assertViewHas('total', 1);
+            ->assertViewHas('totalAFaire', 1);
     }
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Notifications;
 
 use App\Livewire\Barre\Notifications;
+use App\Livewire\Barre\PreparerTelephone;
 use App\Livewire\Notifications\Reglages;
 use App\Models\MessageClient;
 use App\Models\Reservation;
@@ -178,5 +179,18 @@ class ActiviteTest extends TestCase
 
         $t->call('oublier', DB::table('push_abonnements')->value('id'));
         $this->assertSame(0, DB::table('push_abonnements')->count());
+    }
+
+    public function test_preparer_le_telephone(): void
+    {
+        $u = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        $this->actingAs($u)->get(route('salles'))->assertOk()->assertSee('Préparer votre téléphone')->assertSee('Autoriser la caméra')->assertSee('Autoriser la localisation');
+
+        $serveur = Utilisateur::factory()->serveur()->create();
+        $this->actingAs($serveur)->get(route('serveur.accueil'))->assertOk()->assertSee('Préparer votre téléphone');
+
+        Livewire::actingAs($u)->test(PreparerTelephone::class)
+            ->call('abonner', ['endpoint' => 'https://web.push.apple.com/xyz', 'keys' => ['p256dh' => 'BCLE', 'auth' => 'AUTH']], 'iPhone / iPad · Safari', true);
+        $this->assertSame('iPhone / iPad · Safari', DB::table('push_abonnements')->where('id_utilisateur', $u->id)->value('appareil'));
     }
 }

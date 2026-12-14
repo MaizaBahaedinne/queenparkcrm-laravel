@@ -44,6 +44,9 @@
     <main class="w-full p-4 sm:p-6 lg:p-8 print:p-0">
         {{ $slot }}
     </main>
+    @if (\App\Livewire\Barre\PreparerTelephone::visible($utilisateur))
+        <livewire:barre.preparer-telephone :key="'preparer-telephone'" />
+    @endif
     @livewireScripts
 </body>
 </html>

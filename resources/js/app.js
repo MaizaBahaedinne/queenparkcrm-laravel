@@ -11,6 +11,7 @@ import { graphiqueStats } from './graphique-stats';
 import { installerApp } from './installer-app';
 import { notificationsPush } from './notifications-push';
 import { positionLimousine } from './position-limousine';
+import { preparerTelephone } from './preparer-telephone';
 import { recadrage } from './recadrage';
 import { selfie } from './selfie';
 import { choixTheme } from './theme';
@@ -25,6 +26,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('installerApp', installerApp);
     window.Alpine.data('notificationsPush', notificationsPush);
     window.Alpine.data('positionLimousine', positionLimousine);
+    window.Alpine.data('preparerTelephone', preparerTelephone);
     window.Alpine.data('recadrage', recadrage);
     window.Alpine.data('selfie', selfie);
     window.Alpine.directive('compteur', compteur);

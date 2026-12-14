@@ -3,7 +3,7 @@
  * Le navigateur annonce une seule fois qu'on peut installer (beforeinstallprompt) : on garde l'annonce ici,
  * dès le chargement, pour la retrouver après chaque navigation Livewire.
  */
-const etat = { invite: null };
+export const etat = { invite: null };
 
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -15,8 +15,8 @@ window.addEventListener('appinstalled', () => {
     window.dispatchEvent(new CustomEvent('qp-installable'));
 });
 
-const dejaInstallee = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-const iOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const dejaInstallee = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+export const iOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function installerApp() {
     return {

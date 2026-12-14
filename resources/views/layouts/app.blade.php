@@ -122,6 +122,9 @@
         </main>
     </div>
 
+    @if (\App\Livewire\Barre\PreparerTelephone::visible($utilisateur))
+        <livewire:barre.preparer-telephone :key="'preparer-telephone'" />
+    @endif
     @include('layouts.partials.fenetre-document')
 
     @livewireScripts

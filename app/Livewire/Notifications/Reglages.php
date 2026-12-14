@@ -71,15 +71,15 @@ class Reglages extends Component
     }
 
     /** Appelé par le navigateur après l'accord de l'utilisateur. */
-    public function abonner(array $abonnement, ?string $appareil = null): void
+    public function abonner(array $abonnement, ?string $appareil = null, bool $silencieux = false): void
     {
         if (! Push::abonner($this->moi()->id, $abonnement, $appareil)) {
-            session()->now('erreur', "Ce téléphone n'a pas pu être enregistré.");
+            $silencieux || session()->now('erreur', "Ce téléphone n'a pas pu être enregistré.");
 
             return;
         }
         unset($this->appareils);
-        session()->now('succes', 'Ce téléphone recevra vos notifications.');
+        $silencieux || session()->now('succes', 'Ce téléphone recevra vos notifications.');
     }
 
     public function oublier(int $id): void
