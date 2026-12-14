@@ -330,7 +330,8 @@ final class ImportAncienneBase
             if ($existante = $fiches[self::cleNom($nom)] ?? null) {
                 $this->personnel[$id] = $existante;
                 $f = (array) $this->new->table('serveurs')->find($existante);
-                $maj = array_filter(['telephone' => $p['tel'], 'cin' => $p['cin']], fn ($v, $k) => $v !== null && array_key_exists($k, $f) && $f[$k] === null, ARRAY_FILTER_USE_BOTH);
+                $poste = $p['role'] === 9 ? 'serveur' : ($p['role'] === 2 ? 'manager' : null);
+                $maj = array_filter(['telephone' => $p['tel'], 'cin' => $p['cin'], 'poste' => $poste], fn ($v, $k) => $v !== null && array_key_exists($k, $f) && in_array($f[$k], [null, ''], true), ARRAY_FILTER_USE_BOTH);
                 $maj && $this->new->table('serveurs')->where('id', $existante)->update($maj);
                 $relies++;
 
@@ -340,7 +341,7 @@ final class ImportAncienneBase
             $photo = $this->photo($p['avatar'], 'ancien-'.$id);
             $photo && $photos++;
             $ligne = ['nom' => $nom, 'photo' => $photo ?? 'default.png', 'date_ajout' => $p['cree'] ?? now(),
-                'type_employe' => $serveur ? 'serveur' : 'personnel', 'poste' => $serveur ? 'serveur' : null];
+                'type_employe' => $serveur ? 'serveur' : 'personnel', 'poste' => $serveur ? 'serveur' : ($p['role'] === 2 ? 'manager' : null)];
             foreach (['telephone' => $p['tel'], 'cin' => $p['cin']] as $k => $v) {
                 $this->aColonne('serveurs', $k) && $ligne[$k] = $v;
             }

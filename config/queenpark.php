@@ -133,6 +133,8 @@ return [
         'super_admin' => ['label' => 'Super admin', 'icone' => 'bi-shield-fill-check', 'couleur' => '#b91c1c', 'defaut' => [], 'propre_espace' => false, 'toutes_pages' => true, 'reserve_super_admin' => true],
         'admin' => ['label' => 'Administration', 'icone' => 'bi-person-workspace', 'couleur' => '#4b1f5c', 'defaut' => ['dashboard', 'salle'], 'propre_espace' => false],
         'directeur' => ['label' => 'Directeur', 'icone' => 'bi-briefcase-fill', 'couleur' => '#0f766e', 'defaut' => 'toutes_sauf_comptes', 'propre_espace' => false],
+        // Manager : responsable d'une équipe (fiches « Son manager »), pages à cocher comme l'administration.
+        'manager' => ['label' => 'Manager', 'icone' => 'bi-diagram-3-fill', 'couleur' => '#7c3aed', 'defaut' => ['dashboard', 'salle', 'pre_reservation', 'service', 'satisfaction'], 'propre_espace' => false],
         'serveur' => ['label' => 'Serveur', 'icone' => 'bi-person-badge', 'couleur' => '#198754', 'defaut' => [], 'propre_espace' => true],
         'femme_menage' => ['label' => 'Femme de ménage', 'icone' => 'bi-stars', 'couleur' => '#0891b2', 'defaut' => [], 'propre_espace' => true],
         'securite' => ['label' => 'Sécurité', 'icone' => 'bi-shield-check', 'couleur' => '#495057', 'defaut' => [], 'propre_espace' => true],

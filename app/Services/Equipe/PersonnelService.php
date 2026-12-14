@@ -63,6 +63,9 @@ class PersonnelService
 
         DB::transaction(function () use ($fiche, $nom, $valeurs, $fichier, $d) {
             $fiche->update(['nom' => $nom] + $valeurs + ($fichier ? ['photo' => $fichier] : []));
+            // n'est plus manager : son équipe n'a plus de manager ; jamais son propre manager
+            $fiche->poste !== 'manager' && Serveur::where('id_manager', $fiche->id)->update(['id_manager' => null]);
+            (int) $fiche->id_manager === (int) $fiche->id && $fiche->update(['id_manager' => null]);
             // Le compte de connexion suit (nom, mot de passe), seulement un compte « serveur ».
             $compte = $fiche->id_utilisateur ? Utilisateur::find($fiche->id_utilisateur) : null;
             if (! $compte && ($d['avec_compte'] ?? false) && self::compteIci($fiche->poste)) {
@@ -140,7 +143,18 @@ class PersonnelService
             'type_employe' => $parMois ? 'personnel' : 'serveur',
             'type_acces' => $d['type_acces'] === 'permanent' ? 'permanent' : 'affecte',
             'salaire' => $parMois ? max(0, round((float) ($d['salaire'] ?? 0), 3)) : 0,
-        ] + self::valeursRh($d['rh'] ?? null);
+        ] + self::valeursRh($d['rh'] ?? null) + self::valeurManager($d);
+    }
+
+    /** « Son manager » : une fiche dont le poste est « manager ». Absent de $d : on ne touche à rien. */
+    private static function valeurManager(array $d): array
+    {
+        if (! array_key_exists('id_manager', $d)) {
+            return [];
+        }
+        $id = (int) $d['id_manager'];
+
+        return ['id_manager' => $id > 0 && Serveur::whereKey($id)->where('poste', 'manager')->exists() ? $id : null];
     }
 
     /** Informations RH nettoyées (vide → null). Absentes ($rh null) : on ne touche à rien. */

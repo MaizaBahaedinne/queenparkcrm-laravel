@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Membre du personnel (serveur, chef d'équipe, personnel mensuel). */
 class Serveur extends Model
@@ -40,6 +41,23 @@ class Serveur extends Model
     public function utilisateur(): BelongsTo
     {
         return $this->belongsTo(Utilisateur::class, 'id_utilisateur');
+    }
+
+    /** Son manager (une fiche dont le poste est « manager »). */
+    public function manager(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'id_manager');
+    }
+
+    /** L'équipe d'un manager : les fiches qui l'ont pour manager. */
+    public function equipe(): HasMany
+    {
+        return $this->hasMany(self::class, 'id_manager');
+    }
+
+    public function estManager(): bool
+    {
+        return $this->poste === 'manager';
     }
 
     public function reservations(): BelongsToMany

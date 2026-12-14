@@ -87,6 +87,11 @@
                         @else
                             <p class="text-sm text-gray-400 italic">Il fait quoi ? (à choisir)</p>
                         @endif
+                        @if ($e->poste === 'manager')
+                            <p class="text-xs text-gray-600"><i class="bi bi-people"></i> {{ $e->taille_equipe ? 'Équipe : '.$e->taille_equipe.' personne'.($e->taille_equipe > 1 ? 's' : '') : 'Pas encore d\'équipe' }}</p>
+                        @elseif ($e->nom_manager)
+                            <p class="text-xs text-gray-600"><i class="bi bi-diagram-3"></i> Manager : {{ $e->nom_manager }}</p>
+                        @endif
                         <div class="mt-2 flex flex-wrap justify-center gap-1.5 text-xs font-semibold">
                             @if ($chef)
                                 <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-800"><i class="bi bi-star-fill"></i> Chef d'équipe</span>

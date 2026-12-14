@@ -271,6 +271,32 @@ class EquipeTest extends TestCase
         $this->assertSame('09876543', $e->fresh()->cin);
     }
 
+    public function test_managers_et_leurs_equipes(): void
+    {
+        $manager = Serveur::create(['nom' => 'Hatem', 'type_employe' => 'personnel', 'poste' => 'manager']);
+        $autre = Serveur::create(['nom' => 'Rym', 'type_employe' => 'personnel', 'poste' => 'admin']);
+        $e = Serveur::create(['nom' => 'Nizar', 'type_employe' => 'serveur', 'poste' => 'serveur']);
+
+        // Type de compte « Manager » avec ses pages par défaut
+        Livewire::actingAs($this->gerant)->test(Page::class)->call('choisirVue', 'acces')->call('nouveauCompte')
+            ->set('role', 'manager')->assertSet('pages', ['dashboard', 'salle', 'pre_reservation', 'service', 'satisfaction']);
+
+        $t = Livewire::actingAs($this->gerant)->test(Page::class)->assertSee('Pas encore')
+            ->call('modifierEmploye', $e->id)->assertSee('Son manager')
+            ->set('id_manager', (string) $autre->id)->call('enregistrerEmploye')->assertHasErrors('id_manager')
+            ->set('id_manager', (string) $manager->id)->call('enregistrerEmploye')->assertHasNoErrors()
+            ->assertSee('Manager : Hatem')->assertSee('Équipe : 1 personne');
+        $this->assertSame($manager->id, (int) $e->fresh()->id_manager);
+
+        // Pas son propre manager ; recherche par le nom du manager
+        $t->call('modifierEmploye', $manager->id)->set('id_manager', (string) $manager->id)->call('enregistrerEmploye')->assertHasErrors('id_manager')
+            ->call('fermer')->set('recherche', 'hatem')->assertSee('Nizar');
+
+        // N'est plus manager : son équipe n'a plus de manager
+        $t->set('recherche', '')->call('modifierEmploye', $manager->id)->set('poste', 'directeur')->call('enregistrerEmploye')->assertHasNoErrors();
+        $this->assertNull($e->fresh()->id_manager);
+    }
+
     public function test_creer_un_compte_avec_ses_pages(): void
     {
         $t = Livewire::actingAs($this->gerant)->test(Page::class, [])->call('choisirVue', 'acces')

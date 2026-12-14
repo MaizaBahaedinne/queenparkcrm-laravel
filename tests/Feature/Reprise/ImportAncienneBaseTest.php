@@ -80,7 +80,7 @@ class ImportAncienneBaseTest extends TestCase
             INSERT INTO tbl_roles VALUES (1, 'System Administrator'), (9, 'Serveur');
             INSERT INTO tbl_users (userId, email, name, nom, prenom, mobile, mobile2, cin, dateCin, roleId, n, rue, ville, codePostal, source, birthday, Sexe,
                 matricule, raisonSocial, isDeleted, avatar, createdDtm) VALUES
-                (1, 'admin@ancien.tn', 'Hatem Gérant', NULL, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, '2019-01-01'),
+                (1, 'admin@ancien.tn', 'Hatem Gérant', NULL, NULL, NULL, NULL, NULL, NULL, 2, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, '2019-01-01'),
                 (2, 'x@ancien.tn', 'Ali Serveur', NULL, NULL, '22111222', NULL, NULL, NULL, 9, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, '$photo', '2019-01-01'),
                 (3, 'y@ancien.tn', 'Sami Déjà Là', NULL, NULL, NULL, NULL, NULL, NULL, 9, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, '2019-01-01'),
                 (10, 'sarra@client.tn', NULL, 'Ben Salah', 'Sarra', '98 765 432', '5123456', '09876543', '2015-05-05', 4, '12', 'Rue Habib', 'Sousse', '4000',
@@ -145,6 +145,7 @@ class ImportAncienneBaseTest extends TestCase
         $this->assertSame('22111222', $ali->telephone);
         Storage::disk('serveurs')->assertExists($ali->photo);
         $this->assertSame(1, DB::table('serveurs')->where('nom', 'Sami Déjà Là')->count());
+        $this->assertSame('manager', DB::table('serveurs')->where('nom', 'Hatem Gérant')->value('poste')); // ancien rôle « Manager »
 
         // Contrat de salle : n° du dernier contrat, options, heures, e-mail, note
         $c = Reservation::findOrFail(55);

@@ -52,6 +52,9 @@ class Page extends Component
 
     public string $poste = '';
 
+    /** « Son manager » : id d'une fiche manager, ou vide. */
+    public string $id_manager = '';
+
     public string $type_employe = 'serveur';
 
     public string $type_acces = 'affecte';
@@ -152,9 +155,15 @@ class Page extends Component
 
         $types = ComptesService::types();
 
-        return Serveur::orderByRaw("type_acces = 'permanent' DESC")->orderBy('nom')->get()
-            ->each(fn ($e) => $e->setAttribute('email_compte', $e->id_utilisateur ? ($emails[$e->id_utilisateur] ?? null) : null))
-            ->filter(fn ($e) => $this->correspond([$e->nom, $e->email_compte, $e->telephone, $e->cin, $types[$e->poste]['label'] ?? ($e->poste === null || $e->poste === '' ? '' : $e->poste)]))
+        $fiches = Serveur::orderByRaw("type_acces = 'permanent' DESC")->orderBy('nom')->get();
+        $noms = $fiches->pluck('nom', 'id');
+        $equipes = $fiches->whereNotNull('id_manager')->countBy('id_manager');
+
+        return $fiches
+            ->each(fn ($e) => $e->setAttribute('email_compte', $e->id_utilisateur ? ($emails[$e->id_utilisateur] ?? null) : null)
+                ->setAttribute('nom_manager', $e->id_manager ? ($noms[$e->id_manager] ?? null) : null)
+                ->setAttribute('taille_equipe', $equipes[$e->id] ?? 0))
+            ->filter(fn ($e) => $this->correspond([$e->nom, $e->email_compte, $e->telephone, $e->cin, $e->nom_manager, $types[$e->poste]['label'] ?? ($e->poste === null || $e->poste === '' ? '' : $e->poste)]))
             ->groupBy(fn ($e) => $e->type_employe === 'personnel' ? 'personnel' : 'serveurs');
     }
 
@@ -207,6 +216,7 @@ class Page extends Component
         $this->editionId = $e->id;
         $this->nom = (string) $e->nom;
         $this->poste = (string) $e->poste;
+        $this->id_manager = $e->id_manager ? (string) $e->id_manager : '';
         $this->type_employe = $e->type_employe === 'personnel' ? 'personnel' : 'serveur';
         $this->type_acces = $e->type_acces === 'permanent' ? 'permanent' : 'affecte';
         $this->salaire = $e->type_employe === 'personnel' ? (string) (float) $e->salaire : '';
@@ -235,6 +245,7 @@ class Page extends Component
             'poste' => [$ajout ? 'required' : 'nullable', Rule::in(array_keys(ComptesService::types()))],
             'type_employe' => ['required', Rule::in(['serveur', 'personnel'])],
             'type_acces' => ['required', Rule::in(['affecte', 'permanent'])],
+            'id_manager' => ['nullable', 'integer', Rule::exists('serveurs', 'id')->where('poste', 'manager'), Rule::notIn([$this->editionId ?? 0])],
             'salaire' => [$this->type_employe === 'personnel' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:999999'],
             'mot_de_passe' => [$nouveauCompte ? 'required' : 'nullable', 'string', 'min:'.ComptesService::MOT_DE_PASSE_MIN, 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
@@ -252,10 +263,11 @@ class Page extends Component
             'rh.urgence_nom' => ['nullable', 'string', 'max:255'],
             'rh.notes_rh' => ['nullable', 'string', 'max:2000'],
         ], ['poste.required' => "Choisissez ce que fait l'employé (« Il fait quoi ? »).", 'photo.max' => 'Image trop volumineuse (5 Mo maximum).'],
-            ['poste' => 'il fait quoi', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès',
+            ['poste' => 'il fait quoi', 'id_manager' => 'son manager', 'mot_de_passe' => 'mot de passe', 'type_acces' => 'accès',
                 'rh.telephone' => 'téléphone', 'rh.urgence_telephone' => 'téléphone à prévenir', 'rh.cin' => 'CIN', 'rh.date_naissance' => 'date de naissance',
                 'rh.date_embauche' => "date d'embauche", 'rh.date_fin_contrat' => 'fin de contrat', 'rh.rib' => 'RIB', 'rh.cnss' => 'n° CNSS']);
         $d['rh'] ??= [];
+        $d['id_manager'] = $d['id_manager'] ?? null;
 
         $d['avec_compte'] = $nouveauCompte;
         try {
@@ -449,7 +461,7 @@ class Page extends Component
 
     public function fermer(): void
     {
-        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'compte_existant', 'rh', 'photo', 'email', 'role', 'pages', 'personne');
+        $this->reset('formulaire', 'editionId', 'nom', 'poste', 'id_manager', 'type_employe', 'type_acces', 'salaire', 'mot_de_passe', 'avec_compte', 'compte_existant', 'rh', 'photo', 'email', 'role', 'pages', 'personne');
         $this->resetValidation();
     }
 
