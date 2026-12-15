@@ -15,6 +15,7 @@ final class Permissions
         'salle' => 'Salles',
         'limousine' => 'Limousine',
         'caisse_limousine' => 'Caisse limousine',
+        'suivi_limousine' => 'Suivi GPS de la limousine',
         'troupe' => 'Troupe',
         'prestation' => 'Prestation',
         'photographe' => 'Photographe',
@@ -39,7 +40,7 @@ final class Permissions
         'Général' => ['dashboard' => ['Tableau de bord', 'bi-speedometer2']],
         'CRM' => ['crm' => ['Prospects', 'bi-person-plus'], 'pre_reservation' => ['Pré-réservations (devis)', 'bi-hourglass-split']],
         'Réservation' => [
-            'salle' => ['Salles', 'bi-building'], 'limousine' => ['Limousine', 'bi-car-front'], 'troupe' => ['Troupes', 'bi-music-note-beamed'],
+            'salle' => ['Salles', 'bi-building'], 'limousine' => ['Limousine', 'bi-car-front'], 'suivi_limousine' => ['Suivi GPS limousine', 'bi-geo-alt'], 'troupe' => ['Troupes', 'bi-music-note-beamed'],
             'prestation' => ['Prestations', 'bi-mic'], 'photographe' => ['Photographes', 'bi-camera'], 'annulation' => ['Annulations', 'bi-x-circle'],
         ],
         'Finance' => ['revenu' => ['Revenus', 'bi-graph-up-arrow'], 'caisse_limousine' => ['Caisse limousine', 'bi-cash-coin'], 'artiste' => ['Tarifs & artistes', 'bi-tags']],

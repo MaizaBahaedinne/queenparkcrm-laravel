@@ -181,6 +181,28 @@ class CalculItineraire
      * @param  list<string>  $points  « lat,lng »
      * @return array{km: float, minutes: int, estime: bool}
      */
+    /**
+     * Distance et durée par la route entre deux points (suivi en direct : position arrondie à ~100 m pour réutiliser le cache).
+     *
+     * @return array{km: float, minutes: int, estime: bool}
+     */
+    public function entre(string $de, string $vers): array
+    {
+        [$lat, $lng] = array_map('floatval', explode(',', $de));
+
+        return $this->route([round($lat, 3).','.round($lng, 3), $vers]);
+    }
+
+    /** Distance à vol d'oiseau en km. */
+    public static function distanceKm(string $a, string $b): float
+    {
+        [$lat1, $lng1] = array_map('deg2rad', array_map('floatval', explode(',', $a)));
+        [$lat2, $lng2] = array_map('deg2rad', array_map('floatval', explode(',', $b)));
+        $h = sin(($lat2 - $lat1) / 2) ** 2 + cos($lat1) * cos($lat2) * sin(($lng2 - $lng1) / 2) ** 2;
+
+        return 6371 * 2 * asin(min(1, sqrt($h)));
+    }
+
     private function route(array $points): array
     {
         $url = rtrim((string) config('queenpark.limousine.itineraire.osrm_url'), '/');

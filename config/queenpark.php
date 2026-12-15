@@ -104,6 +104,17 @@ return [
             'facteur_detour' => 1.35,
             'vitesse_kmh' => 55,
         ],
+        // 🛰 Suivi en direct par le boîtier GPS (plateforme GPS-tunisie / winnou.tn) : lien de partage de la voiture.
+        // QP_GPS_PARTAGE = le lien « Desktop access » (…index.php?su=…) ou seulement le code « su ». Vide : pas de suivi.
+        'gps' => [
+            'url' => env('QP_GPS_URL', 'https://www.winnou.tn'),
+            'partage' => env('QP_GPS_PARTAGE'),
+            'secondes' => 15,          // rafraîchissement de la carte et lecture du boîtier
+            'rayon_arrivee_m' => 250,   // à moins de 250 m d'un point : point atteint
+            'hors_ligne_minutes' => 10, // pas de nouvelle position depuis 10 min : boîtier hors ligne / moteur coupé
+            'avant_minutes' => 90,      // suivi à partir de 1 h 30 avant le départ
+            'apres_minutes' => 120,     // … jusqu'à 2 h après la fin prévue
+        ],
         // Types de lieux du trajet
         'types_lieux' => [
             'maison_marie' => 'Maison du marié',

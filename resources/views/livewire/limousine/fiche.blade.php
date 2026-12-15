@@ -58,6 +58,10 @@
         @include('livewire.partials.bandeau-pre-reservation', ['r' => $l])
     </header>
 
+    @if (\App\Livewire\Limousine\Suivi::visible(auth()->user(), $l))
+        <livewire:limousine.suivi :limo-id="$l->id" :key="'suivi-'.$l->id" />
+    @endif
+
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             {{-- Trajet --}}

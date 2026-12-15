@@ -14,6 +14,7 @@ import { positionLimousine } from './position-limousine';
 import { preparerTelephone } from './preparer-telephone';
 import { recadrage } from './recadrage';
 import { selfie } from './selfie';
+import { suiviLimousine } from './suivi-limousine';
 import { choixTheme } from './theme';
 import { verrouSession } from './verrou-session';
 
@@ -30,6 +31,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('preparerTelephone', preparerTelephone);
     window.Alpine.data('recadrage', recadrage);
     window.Alpine.data('selfie', selfie);
+    window.Alpine.data('suiviLimousine', suiviLimousine);
     window.Alpine.directive('compteur', compteur);
     window.Alpine.data('choixTheme', choixTheme);
     window.Alpine.data('verrouSession', verrouSession);

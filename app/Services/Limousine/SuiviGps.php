@@ -1,0 +1,212 @@
+<?php
+
+namespace App\Services\Limousine;
+
+use App\Models\Reservation;
+use App\Support\Format;
+use App\Support\TrajetLimousine;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * 🛰 Suivi en direct de la limousine par son boîtier GPS (plateforme GPS-tunisie / winnou.tn, lien de partage).
+ *
+ * Le serveur lit la position (jamais le navigateur : le lien de partage reste secret) au plus toutes les 15 s,
+ * la garde dans `limousine_positions` (parcours), et calcule l'avancement du trajet d'une réservation :
+ * points atteints (à moins de 250 m), prochain point, distance et temps restant (OSRM).
+ */
+class SuiviGps
+{
+    public function __construct(private readonly CalculItineraire $itineraire) {}
+
+    public static function actif(): bool
+    {
+        return self::code() !== null;
+    }
+
+    /** Code « su » du lien de partage (lien complet ou code seul dans .env). */
+    private static function code(): ?string
+    {
+        $v = trim((string) config('queenpark.limousine.gps.partage'));
+        if (preg_match('/[?&]su=([A-Za-z0-9]+)/', $v, $m)) {
+            return $m[1];
+        }
+
+        return preg_match('/^[A-Za-z0-9]{16,64}$/', $v) ? $v : null;
+    }
+
+    /**
+     * Dernière position du boîtier (lue au plus toutes les 15 s, puis gardée en cache), ou null.
+     *
+     * @return array{lat: float, lng: float, vitesse: int, angle: int, date_gps: Carbon}|null
+     */
+    public function position(): ?array
+    {
+        if (! self::actif()) {
+            return null;
+        }
+        $p = Cache::remember('limousine:gps', (int) config('queenpark.limousine.gps.secondes') - 2, fn () => $this->lire() ?? false);
+
+        return $p ? $p + ['date_gps' => Carbon::parse($p['date'])] : null;
+    }
+
+    /** @return array{lat: float, lng: float, vitesse: int, angle: int, date: string}|null */
+    private function lire(): ?array
+    {
+        try {
+            $r = Http::timeout(8)->asForm()->withHeaders(['User-Agent' => 'QueenPark-CRM/1.0'])
+                ->post(rtrim((string) config('queenpark.limousine.gps.url'), '/').'/mod/share/fn_objects.php?su='.self::code(), ['cmd' => 'load_object_data']);
+            $objet = $r->successful() && is_array($r->json()) ? collect($r->json())->first() : null;
+            $d = $objet['d'][0] ?? null;
+            if (! is_array($d) || ! is_numeric($d[2] ?? null) || ! is_numeric($d[3] ?? null)) {
+                return null;
+            }
+            // [date serveur, date du boîtier, lat, lng, altitude, angle, vitesse, paramètres]
+            $p = ['lat' => (float) $d[2], 'lng' => (float) $d[3], 'angle' => (int) ($d[5] ?? 0), 'vitesse' => (int) ($d[6] ?? 0), 'date' => (string) $d[1]];
+            if (abs($p['lat']) < 0.001 && abs($p['lng']) < 0.001) {
+                return null; // pas de position GPS valide
+            }
+            DB::table('limousine_positions')->insertOrIgnore([
+                'lat' => $p['lat'], 'lng' => $p['lng'], 'vitesse' => min(65535, max(0, $p['vitesse'])), 'angle' => min(65535, max(0, $p['angle'])),
+                'date_gps' => Carbon::parse($p['date']), 'cree_le' => now(),
+            ]);
+
+            return $p;
+        } catch (Throwable $e) {
+            Log::warning('Suivi GPS limousine : lecture impossible', ['erreur' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Période de suivi d'une réservation : 1 h 30 avant le départ → 2 h après la fin prévue.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function fenetre(Reservation $r): array
+    {
+        $jour = $r->date_reservation->format('Y-m-d');
+        $depart = Carbon::parse($jour.' '.($r->heure_debut ?: '12:00:00'));
+        $t = TrajetLimousine::depuis($r);
+        $fin = $depart->copy()->addMinutes(max(120, (int) ($t->itineraire['minutes'] ?? 0)));
+        if ($t->aRetour && $t->heureTransfert !== '') {
+            $transfert = Carbon::parse($jour.' '.$t->heureTransfert);
+            if ($transfert->lt($depart)) {
+                $transfert->addDay(); // retour après minuit
+            }
+            $fin = $transfert->addMinutes(90);
+        }
+
+        return [$depart->copy()->subMinutes((int) config('queenpark.limousine.gps.avant_minutes')), $fin->addMinutes((int) config('queenpark.limousine.gps.apres_minutes'))];
+    }
+
+    /** Réservations de limousine (non annulées) dont la période de suivi est en cours. */
+    public static function reservationsEnCours(): Collection
+    {
+        return Reservation::query()->deType('limousine')->actives()
+            ->whereBetween('date_reservation', [today()->subDay()->toDateString(), today()->toDateString()])->get()
+            ->filter(fn (Reservation $r) => now()->between(...self::fenetre($r)))->values();
+    }
+
+    /**
+     * Points du trajet dans l'ordre, avec leur position : étapes, arrivée (salle), puis retour.
+     *
+     * @return list<array{nom: string, coords: string, type: string}>
+     */
+    public static function points(Reservation $r): array
+    {
+        $t = TrajetLimousine::depuis($r);
+        $points = [];
+        foreach ($t->etapes as $i => $e) {
+            if (($e['coords'] ?? '') !== '') {
+                $points[] = ['nom' => 'Point '.($i + 1).' · '.(TrajetLimousine::libelle($e) ?: $e['nom']), 'coords' => $e['coords'], 'type' => 'etape'];
+            }
+        }
+        $arrivee = $t->arriveeLieu['coords'] ?? '';
+        if ($arrivee === '' && $t->lienArrivee() !== null) {
+            $arrivee = (string) config('queenpark.limousine.itineraire.queen_park'); // arrivée à la salle
+        }
+        if ($arrivee !== '') {
+            $points[] = ['nom' => 'Arrivée · '.($t->arrivee ?: 'Queen Park'), 'coords' => $arrivee, 'type' => 'arrivee'];
+        }
+        if ($t->aRetour && ($t->retour['coords'] ?? '') !== '') {
+            $points[] = ['nom' => 'Retour · '.(TrajetLimousine::libelle($t->retour) ?: $t->retour['nom']), 'coords' => $t->retour['coords'], 'type' => 'retour'];
+        }
+
+        return $points;
+    }
+
+    /**
+     * Tout ce que la carte affiche pour une réservation : position, parcours, points atteints, prochain point, statut.
+     *
+     * @return array<string, mixed>
+     */
+    public function suivi(Reservation $r): array
+    {
+        [$debut, $fin] = self::fenetre($r);
+        $maintenant = now();
+        $enCours = $maintenant->between($debut, $fin);
+        $position = $enCours || $maintenant->lt($debut) ? $this->position() : null;
+
+        $trace = DB::table('limousine_positions')->whereBetween('date_gps', [$debut, min($fin, $maintenant)])
+            ->orderBy('date_gps')->limit(3000)->get(['lat', 'lng', 'vitesse', 'date_gps']);
+
+        // Points atteints, dans l'ordre : on cherche chaque point dans le parcours après le précédent
+        $rayon = (int) config('queenpark.limousine.gps.rayon_arrivee_m') / 1000;
+        $points = self::points($r);
+        $depuis = 0;
+        foreach ($points as $i => $p) {
+            $points[$i]['atteint_a'] = null;
+            for ($k = $depuis; $k < $trace->count(); $k++) {
+                if (CalculItineraire::distanceKm($trace[$k]->lat.','.$trace[$k]->lng, $p['coords']) <= $rayon) {
+                    $points[$i]['atteint_a'] = Format::heure(Carbon::parse($trace[$k]->date_gps)->format('H:i'));
+                    $depuis = $k;
+                    break;
+                }
+            }
+            if ($points[$i]['atteint_a'] === null) {
+                break; // les suivants ne peuvent pas être atteints avant celui-ci
+            }
+        }
+        foreach ($points as $i => $p) {
+            $points[$i]['atteint_a'] ??= null;
+        }
+        $prochain = collect($points)->search(fn ($p) => $p['atteint_a'] === null);
+
+        $horsLigne = $position === null || $position['date_gps']->lt($maintenant->copy()->subMinutes((int) config('queenpark.limousine.gps.hors_ligne_minutes')));
+        $vers = null;
+        if ($position && $prochain !== false && ! $horsLigne) {
+            $ici = $position['lat'].','.$position['lng'];
+            $reste = $this->itineraire->entre($ici, $points[$prochain]['coords']);
+            $vers = ['nom' => $points[$prochain]['nom'], 'km' => $reste['km'], 'minutes' => $reste['minutes'],
+                'arrivee_vers' => $maintenant->copy()->addMinutes($reste['minutes'])->format('H:i'),
+                'sur_place' => CalculItineraire::distanceKm($ici, $points[$prochain]['coords']) <= $rayon];
+        }
+
+        return [
+            'actif' => self::actif(),
+            'en_cours' => $enCours,
+            'debut' => $debut->format('d/m H:i'),
+            'fin' => $fin->format('d/m H:i'),
+            'depart' => Format::heure($r->heure_debut),
+            'position' => $position ? [
+                'lat' => $position['lat'], 'lng' => $position['lng'], 'vitesse' => $position['vitesse'], 'angle' => $position['angle'],
+                'heure' => $position['date_gps']->format('H:i'), 'il_y_a' => $position['date_gps']->diffForHumans(),
+            ] : null,
+            'hors_ligne' => $horsLigne,
+            'en_route' => ! $horsLigne && $position && $position['vitesse'] > 3,
+            'trace' => $trace->map(fn ($p) => [(float) $p->lat, (float) $p->lng])->all(),
+            'points' => array_map(fn ($p) => ['nom' => $p['nom'], 'type' => $p['type'], 'atteint_a' => $p['atteint_a'],
+                'lat' => (float) explode(',', $p['coords'])[0], 'lng' => (float) explode(',', $p['coords'])[1]], $points),
+            'termine' => $points !== [] && $prochain === false,
+            'vers' => $vers,
+            'queen_park' => array_map('floatval', explode(',', (string) config('queenpark.limousine.itineraire.queen_park'))),
+        ];
+    }
+}

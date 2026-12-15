@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Impression\ImpressionService;
+use App\Services\Limousine\SuiviGps;
 use App\Services\Reprise\ImportAncienneBase;
 use App\Services\Salles\PreReservationService;
 use App\Services\WhatsApp\AccesEspaceClient;
@@ -8,6 +9,7 @@ use App\Services\WhatsApp\CloudApi;
 use App\Services\WhatsApp\Notifications;
 use App\Services\WhatsApp\Sms;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Minishlink\WebPush\VAPID;
@@ -122,3 +124,23 @@ Artisan::command('queenpark:cles-push {--remplacer : remplace des clés déjà p
 
     return 0;
 })->purpose('Crée les clés VAPID des notifications push dans .env');
+
+// 🛰 Pendant un trajet de la limousine : position du boîtier GPS lue toutes les 15 s et gardée (parcours sur la fiche),
+// même si personne ne regarde la carte.
+Artisan::command('queenpark:suivi-limousine', function (SuiviGps $gps) {
+    if (! SuiviGps::actif() || SuiviGps::reservationsEnCours()->isEmpty()) {
+        return 0;
+    }
+    $pas = (int) config('queenpark.limousine.gps.secondes');
+    for ($i = 0, $n = intdiv(60, $pas); $i < $n; $i++) {
+        Cache::forget('limousine:gps');
+        $gps->position();
+        if ($i < $n - 1) {
+            sleep($pas);
+        }
+    }
+
+    return 0;
+})->purpose('Enregistre la position GPS de la limousine pendant ses trajets');
+
+Schedule::command('queenpark:suivi-limousine')->everyMinute()->withoutOverlapping(2)->runInBackground();
