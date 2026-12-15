@@ -3,6 +3,7 @@
 namespace App\Services\Reprise;
 
 use App\Services\WhatsApp\AccesEspaceClient;
+use App\Support\Chanteurs;
 use Closure;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -471,7 +472,7 @@ final class ImportAncienneBase
         }
         $officiels = [];
         foreach ($this->new->table('chanteurs')->pluck('nom_chanteur') as $c) {
-            $officiels[mb_strtolower(trim($c))] = $c;
+            $officiels[mb_strtolower(trim($c))] = trim($c);
         }
         foreach (self::SERVICES as $type => $cfg) {
             if (! $this->aTable($cfg['table'])) {
@@ -505,16 +506,11 @@ final class ImportAncienneBase
                 } elseif ($type === 'troupe') {
                     $lu = $this->clair['troupes'][$ancien] ?? null;
                     preg_match('/(\d+)/', (string) ($packs['troupe'][(int) ($o['packid'] ?? 0)] ?? ''), $nb);
-                    $ch = [];
-                    $noms = $lu ? array_slice($lu, 1) : array_merge(
-                        array_map('trim', explode(',', (string) $this->dechiffrer($o['chanteurs'] ?? null))),
-                        $artistesPack[(int) ($o['packid'] ?? 0)] ?? []);
-                    foreach ($noms as $c) {
-                        $c = $officiels[mb_strtolower(trim((string) $c))] ?? trim((string) $c);
-                        if ($c !== '' && ! in_array($c, $ch, true)) {
-                            $ch[] = $c;
-                        }
-                    }
+                    // liste JSON, texte avec virgules… : noms propres, orthographe de la liste « Chanteurs »
+                    $ch = Chanteurs::nettoyer($lu ? array_slice($lu, 1) : [
+                        (string) $this->dechiffrer($o['chanteurs'] ?? null),
+                        ...($artistesPack[(int) ($o['packid'] ?? 0)] ?? []),
+                    ], $officiels);
                     $opt = ['nom_troupe' => 'Troupe Lahmedi', 'chanteurs' => $ch, 'musiciens' => (string) (int) ($lu[0] ?? ($nb[1] ?? 0))];
                     $date = $o['date'] ?? null;
                 } elseif ($type === 'photographe') {

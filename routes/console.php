@@ -9,6 +9,7 @@ use App\Services\WhatsApp\AccesEspaceClient;
 use App\Services\WhatsApp\CloudApi;
 use App\Services\WhatsApp\Notifications;
 use App\Services\WhatsApp\Sms;
+use App\Support\Chanteurs;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,37 @@ Artisan::command('queenpark:importer-ancienne-base {--source= : base de l\'ancie
 
     return 0;
 })->purpose('Importe les données de l\'ancienne application QueenOnline');
+
+// 🎤 Répare les chanteurs des troupes déjà importés (crochets, guillemets d'une liste JSON coupée aux virgules).
+//   php artisan queenpark:reparer-chanteurs --essai   (montre seulement)   ·   php artisan queenpark:reparer-chanteurs
+Artisan::command('queenpark:reparer-chanteurs {--essai : montrer sans rien changer}', function () {
+    $officiels = Chanteurs::officiels();
+    $n = 0;
+    DB::table('reservations')->where('type_service', 'troupe')->whereNotNull('options_choisies')->orderBy('id')
+        ->select(['id', 'options_choisies'])->chunkById(500, function ($lignes) use ($officiels, &$n) {
+            foreach ($lignes as $l) {
+                $opt = json_decode((string) $l->options_choisies, true);
+                if (! is_array($opt) || ! array_key_exists('chanteurs', $opt)) {
+                    continue;
+                }
+                $propres = Chanteurs::nettoyer(is_array($opt['chanteurs']) || is_string($opt['chanteurs']) ? $opt['chanteurs'] : [], $officiels);
+                if ($propres === $opt['chanteurs']) {
+                    continue;
+                }
+                $n++;
+                if ($n <= 15) {
+                    $this->line("#{$l->id} : ".json_encode($opt['chanteurs'], JSON_UNESCAPED_UNICODE).' → '.json_encode($propres, JSON_UNESCAPED_UNICODE));
+                }
+                if (! $this->option('essai')) {
+                    $opt['chanteurs'] = $propres;
+                    DB::table('reservations')->where('id', $l->id)->update(['options_choisies' => json_encode($opt, JSON_UNESCAPED_UNICODE)]);
+                }
+            }
+        });
+    $this->info($this->option('essai') ? "$n troupe(s) à réparer (essai : rien n'a changé)." : "$n troupe(s) réparée(s).");
+
+    return 0;
+})->purpose('Nettoie les noms des chanteurs des troupes importées');
 
 // 📱 Clés VAPID des notifications push : créées une fois, écrites dans .env (la clé privée n'est jamais affichée).
 // Changer les clés désabonne tous les téléphones : --remplacer seulement si la clé privée a fuité.
