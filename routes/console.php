@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Impression\ImpressionService;
+use App\Services\Lieux\ImportMariageTn;
 use App\Services\Limousine\SuiviGps;
 use App\Services\Reprise\ImportAncienneBase;
 use App\Services\Salles\PreReservationService;
@@ -144,3 +145,18 @@ Artisan::command('queenpark:suivi-limousine', function (SuiviGps $gps) {
 })->purpose('Enregistre la position GPS de la limousine pendant ses trajets');
 
 Schedule::command('queenpark:suivi-limousine')->everyMinute()->withoutOverlapping(2)->runInBackground();
+
+// 📍 Lieux de l'annuaire mariage.com.tn (salles, hôtels, coiffeurs, hammams, maisons d'hôtes) → base des lieux. Relançable.
+Artisan::command('queenpark:importer-lieux {categories?* : salles-des-fetes, hotels, coiffeurs-femme, coiffeurs-homme, hammams, maisons-hotes (toutes si vide)}', function (ImportMariageTn $import) {
+    try {
+        $rapport = $import->importer($this->argument('categories'));
+    } catch (RuntimeException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+    $this->table(['Catégorie', 'Reçus', 'Créés', 'Mis à jour', 'Ignorés (sans point GPS)'],
+        collect($rapport)->map(fn ($r, $c) => [$c, $r['recus'], $r['crees'], $r['mis_a_jour'], $r['ignores']])->values()->all());
+
+    return 0;
+})->purpose("Importe les lieux de l'annuaire mariage.com.tn dans la base des lieux");

@@ -123,8 +123,11 @@ return [
             'shooting' => 'Point shooting',
             'hotel' => "Hôtel / Maison d'hôte",
             'salle' => 'Salle des fêtes',
+            'hammam' => 'Hammam',
             'autre' => 'Autre lieu',
         ],
+        // Import des lieux depuis l'annuaire mariage.com.tn (php artisan queenpark:importer-lieux)
+        'import_lieux_url' => env('QP_IMPORT_LIEUX_URL', 'https://api.mariage.com.tn'),
         // Adresses privées des clients : jamais gardées dans la base des lieux (seulement sur leur réservation)
         'types_lieux_prives' => ['maison_marie', 'maison_mariee'],
         'categories_depenses' => [
