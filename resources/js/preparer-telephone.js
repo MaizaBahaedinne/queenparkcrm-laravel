@@ -19,7 +19,8 @@ async function etatCamera() {
         const p = await navigator.permissions?.query({ name: 'camera' });
         if (p?.state === 'granted') return 'actif';
         if (p?.state === 'denied') return 'refuse';
-        if (p) return 'inactif';
+        // « prompt » : sur iPhone, l'application installée oublie l'autorisation à chaque redémarrage ;
+        // déjà acceptée une fois sur ce téléphone → on ne redemande pas ici (iOS la redemandera à l'usage)
     } catch {
         // Safari / Firefox : « camera » pas toujours connu de l'API permissions
     }
@@ -32,7 +33,8 @@ async function etatLocalisation() {
         const p = await navigator.permissions?.query({ name: 'geolocation' });
         if (p?.state === 'granted') return 'actif';
         if (p?.state === 'denied') return 'refuse';
-        if (p) return 'inactif';
+        // « prompt » : sur iPhone, l'application installée oublie l'autorisation à chaque redémarrage ;
+        // déjà acceptée une fois sur ce téléphone → on ne redemande pas ici (iOS la redemandera à l'usage)
     } catch {
         // API permissions absente : on se fie à la dernière autorisation réussie
     }
