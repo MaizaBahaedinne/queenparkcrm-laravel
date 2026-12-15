@@ -31,8 +31,11 @@
         @endif
         <div @class(['sm:col-span-2' => $type !== 'troupe', 'sm:col-span-3' => $type === 'photographe'])>
             <label for="{{ $p }}lieu" class="qp-label">Lieu de l'événement @unless ($lieuContrat)<span class="text-red-600">*</span>@endunless</label>
-            <input wire:model="lieu_evenement" id="{{ $p }}lieu" maxlength="255" class="qp-champ" @unless ($lieuContrat) required @endunless
+            <input wire:model="lieu_evenement" id="{{ $p }}lieu" maxlength="255" class="qp-champ" list="{{ $p }}lieux-base" autocomplete="off" @unless ($lieuContrat) required @endunless
                    placeholder="{{ $lieuContrat ? $lieuContrat.' (salle du contrat)' : 'Salle des fêtes, maison, hôtel…' }}">
+            <datalist id="{{ $p }}lieux-base">
+                @foreach ($this->lieuxProposes as $l)<option value="{{ $l->nom_lieu }}">{{ $l->ville }}</option>@endforeach
+            </datalist>
             @error('lieu_evenement') <p class="qp-erreur">{{ $message }}</p> @enderror
         </div>
     </div>

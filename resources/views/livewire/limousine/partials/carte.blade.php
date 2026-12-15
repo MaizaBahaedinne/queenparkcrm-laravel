@@ -18,7 +18,7 @@
                         <li><button type="button" x-on:click="choisirResultat(r)" class="w-full px-3 py-2 text-left hover:bg-qp-50" x-text="r.display_name"></button></li>
                     </template>
                 </ul>
-                <div x-ref="carte" class="h-[420px] w-full rounded-lg border border-gray-200"></div>
+                <div x-ref="carte" class="relative isolate z-0 h-[420px] w-full rounded-lg border border-gray-200"></div>
                 <p class="text-xs text-gray-500"><i class="bi bi-hand-index"></i> Cliquez sur la carte pour placer le point.</p>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>
@@ -30,10 +30,12 @@
                         <p class="rounded-lg bg-gray-50 px-3 py-2.5 font-mono text-sm" x-text="coords || 'Aucun point placé'"></p>
                     </div>
                 </div>
-                <label class="inline-flex items-center gap-2 text-sm">
-                    <input type="checkbox" x-model="enregistrer" class="size-4 rounded border-gray-300 text-qp-800 focus:ring-qp-300">
-                    Enregistrer ce lieu pour les prochaines réservations
-                </label>
+                @unless ($sansEnregistrer ?? false)
+                    <label class="inline-flex items-center gap-2 text-sm">
+                        <input type="checkbox" x-model="enregistrer" class="size-4 rounded border-gray-300 text-qp-800 focus:ring-qp-300">
+                        Garder ce lieu dans la base des lieux (coiffeur, hôtel, salle… <b>pas la maison d'un client</b>)
+                    </label>
+                @endunless
             </div>
             <div class="flex justify-end gap-2 border-t border-qp-100 px-5 py-3">
                 <button type="button" x-on:click="fermer()" class="qp-bouton-clair">Annuler</button>

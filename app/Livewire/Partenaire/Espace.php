@@ -2,10 +2,10 @@
 
 namespace App\Livewire\Partenaire;
 
-use App\Models\LieuSauvegarde;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Historique;
+use App\Services\Lieux\LieuxService;
 use App\Support\DetailsService;
 use App\Support\Permissions;
 use App\Support\TrajetLimousine;
@@ -193,8 +193,9 @@ class Espace extends Component
         }
 
         $r->update(['options_choisies' => $trajet->json()]);
-        [$latitude, $longitude] = explode(',', $coords);
-        LieuSauvegarde::updateOrCreate(['nom_lieu' => $nom], ['latitude' => $latitude, 'longitude' => $longitude]);
+        // la base des lieux ne garde pas les maisons des clients
+        $details = $cible === 'retour' ? $trajet->retour : ($trajet->etapes[$index] ?? []);
+        LieuxService::garderDepuisTrajet($nom, $coords, $details);
         app(Historique::class)->noter($r, $this->moi(), 'Position GPS du chauffeur', [], [$nom.' : '.$coords]);
         unset($this->fetes);
         $this->dispatch('position-enregistree', nom: $nom);

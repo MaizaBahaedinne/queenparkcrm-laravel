@@ -4,6 +4,7 @@ namespace App\Livewire\ServicesLies\Concerns;
 
 use App\Models\Artiste;
 use App\Models\Chanteur;
+use App\Models\LieuSauvegarde;
 use App\Models\PackPhoto;
 use App\Models\Reservation;
 use App\Models\TarifMusiciens;
@@ -72,6 +73,13 @@ trait ChampsDetails
             'photographe' => (float) ($this->cataloguePacks->first(fn ($p) => $nom($p->nom) === $nom($this->pack))?->prix ?? 0),
             default => 0,
         }, 3);
+    }
+
+    /** 📍 Lieux de la base (salles, hôtels…) proposés pour le lieu de l'événement. */
+    #[Computed]
+    public function lieuxProposes()
+    {
+        return LieuSauvegarde::proposes()->limit(500)->get(['nom_lieu', 'ville']);
     }
 
     #[Computed]

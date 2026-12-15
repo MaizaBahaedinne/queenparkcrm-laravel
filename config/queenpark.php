@@ -125,6 +125,8 @@ return [
             'salle' => 'Salle des fêtes',
             'autre' => 'Autre lieu',
         ],
+        // Adresses privées des clients : jamais gardées dans la base des lieux (seulement sur leur réservation)
+        'types_lieux_prives' => ['maison_marie', 'maison_mariee'],
         'categories_depenses' => [
             'Essence' => ['Essence', 'وقود / بنزين', 'bi-fuel-pump'],
             'Chauffeur' => ['Chauffeur', 'أجرة السائق', 'bi-person-badge'],
@@ -251,6 +253,7 @@ return [
         'troupe' => ['label' => 'Troupe', 'icone' => 'bi-music-note-beamed', 'permission' => 'troupe', 'route' => 'troupe', 'ancien' => 'index.php?page=troupe'],
         'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'permission' => 'prestation', 'route' => 'prestation', 'ancien' => 'index.php?page=prestation'],
         'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'permission' => 'photographe', 'route' => 'photographe', 'ancien' => 'index.php?page=photographe'],
+        'lieux' => ['label' => 'Lieux', 'icone' => 'bi-pin-map-fill', 'permission' => 'lieux', 'route' => 'lieux'],
         'annulations' => ['label' => 'Annulations', 'icone' => 'bi-x-octagon', 'permission' => 'annulation', 'route' => 'annulations', 'ancien' => 'index.php?page=annulations'],
         'disponibilite' => ['label' => 'Disponibilité', 'icone' => 'bi-calendar-check', 'permission' => ['salle', 'limousine', 'troupe', 'prestation', 'photographe'], 'route' => 'disponibilite', 'ancien' => 'disponibilite.php', 'sans_partenaire' => true],
         // Finance
@@ -280,7 +283,7 @@ return [
 
     // Groupes du menu (sous-menus), dans l'ordre. Les modules hors groupe (tableau de bord) restent en haut.
     'menu' => [
-        'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['disponibilite', 'salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
+        'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['disponibilite', 'salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations', 'lieux']],
         'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'pre_reservations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],

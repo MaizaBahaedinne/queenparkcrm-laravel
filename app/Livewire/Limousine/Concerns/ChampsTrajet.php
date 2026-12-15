@@ -3,6 +3,7 @@
 namespace App\Livewire\Limousine\Concerns;
 
 use App\Models\LieuSauvegarde;
+use App\Services\Lieux\LieuxService;
 use App\Services\Limousine\CalculItineraire;
 use App\Support\TrajetLimousine;
 use App\Support\Tunisie;
@@ -78,7 +79,16 @@ trait ChampsTrajet
     private function apresChangement(array $lieu, string $champ): array
     {
         if ($champ === 'adresse') {
-            $lieu['coords'] = $this->coordsConnues((string) $lieu['adresse']) ?? '';
+            // lieu de la base choisi dans la liste : son point, et son type / gouvernorat / ville s'ils sont vides
+            $connu = LieuxService::trouverEtCompter((string) $lieu['adresse']);
+            $lieu['coords'] = $connu ? $connu->coords() : '';
+            if ($connu) {
+                $lieu['type'] = ($lieu['type'] ?? '') ?: (string) $connu->type;
+                if (($lieu['gouvernorat'] ?? '') === '' && $connu->gouvernorat) {
+                    $lieu['gouvernorat'] = $connu->gouvernorat;
+                    $lieu['ville'] = Tunisie::villeValide($connu->gouvernorat, (string) $connu->ville) ? (string) $connu->ville : '';
+                }
+            }
         } elseif ($champ === 'gouvernorat' && ! Tunisie::villeValide($lieu['gouvernorat'], $lieu['ville'])) {
             $lieu['ville'] = '';
         }
@@ -117,8 +127,15 @@ trait ChampsTrajet
         }
 
         if ($enregistrer) {
-            [$lat, $lng] = explode(',', $coords);
-            LieuSauvegarde::updateOrCreate(['nom_lieu' => $nom], ['latitude' => $lat, 'longitude' => $lng]);
+            $details = match (true) {
+                $cible === 'retour' => $this->retour,
+                $cible === 'arrivee' => $this->arrivee_lieu,
+                default => $this->etapes[(int) $m[1]],
+            };
+            // jamais la maison d'un client dans la base des lieux
+            if (! LieuxService::garderDepuisTrajet($nom, $coords, $details)) {
+                session()->now('erreur', "Point placé, mais pas gardé dans la base des lieux : la maison d'un client reste seulement sur sa réservation.");
+            }
             unset($this->lieux);
         }
     }
@@ -134,18 +151,11 @@ trait ChampsTrajet
         }
     }
 
-    /** Lieux enregistrés (maison de la mariée, coiffeur…), proposés dans les champs d'adresse. */
+    /** Lieux de la base (coiffeur, hôtel, salle…), proposés dans les champs d'adresse, les plus utilisés d'abord. */
     #[Computed]
     public function lieux()
     {
-        return LieuSauvegarde::orderBy('nom_lieu')->get(['nom_lieu', 'latitude', 'longitude']);
-    }
-
-    private function coordsConnues(string $nom): ?string
-    {
-        $lieu = $this->lieux->first(fn ($l) => mb_strtolower(trim($l->nom_lieu)) === mb_strtolower(trim($nom)));
-
-        return $lieu ? $lieu->latitude.','.$lieu->longitude : null;
+        return LieuSauvegarde::proposes()->limit(500)->get(['nom_lieu', 'type', 'ville', 'latitude', 'longitude']);
     }
 
     /** Distance et durée du trajet saisi (recalculées à chaque changement). */

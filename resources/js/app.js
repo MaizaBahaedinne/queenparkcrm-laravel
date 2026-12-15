@@ -4,6 +4,7 @@
 import { appareilPhoto } from './appareil-photo';
 import { calendrier } from './calendrier';
 import { carte } from './carte';
+import { carteLieux } from './carte-lieux';
 import { compteur } from './compteur';
 import { envoiFichiers } from './envoi-fichiers';
 import { graphiqueContrats } from './graphique-contrats';
@@ -22,6 +23,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('appareilPhoto', appareilPhoto);
     window.Alpine.data('calendrier', calendrier);
     window.Alpine.data('carte', carte);
+    window.Alpine.data('carteLieux', carteLieux);
     window.Alpine.data('envoiFichiers', envoiFichiers);
     window.Alpine.data('graphiqueContrats', graphiqueContrats);
     window.Alpine.data('graphiqueStats', graphiqueStats);

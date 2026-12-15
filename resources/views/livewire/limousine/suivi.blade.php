@@ -16,9 +16,10 @@
         <p class="px-5 py-6 text-sm text-gray-500">Le boîtier GPS n'est pas configuré (lien de partage à mettre dans <code>QP_GPS_PARTAGE</code> du fichier .env).</p>
     @else
         <div class="grid lg:grid-cols-3">
-            <div class="relative lg:col-span-2">
+            {{-- isolate : les calques de Leaflet (z-index 400 à 1000) restent sous le menu et les fenêtres de la page --}}
+            <div class="relative isolate z-0 lg:col-span-2">
                 <div x-ref="carte" class="h-80 w-full bg-qp-50 sm:h-[28rem]" wire:ignore></div>
-                <button type="button" x-on:click="recentrer()" class="absolute right-3 bottom-3 z-[500] rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-qp-800 shadow" title="Recentrer sur la limousine">
+                <button type="button" x-on:click="recentrer()" class="absolute right-3 bottom-3 z-[1000] rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-qp-800 shadow" title="Recentrer sur la limousine">
                     <i class="bi bi-crosshair"></i> Limousine
                 </button>
             </div>
