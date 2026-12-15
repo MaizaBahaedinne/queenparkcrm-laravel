@@ -13,12 +13,14 @@
     $lienLangue = fn (string $l) => $nomRoute && str_starts_with($nomRoute, 'vitrine.') && $nomRoute !== 'vitrine.racine'
         ? route($nomRoute, array_merge($route->parameters(), ['langue' => $l]))
         : route('vitrine.accueil', ['langue' => $l]);
+    // Galerie sans photo : retirée du menu, du menu mobile et du pied de page
+    $avecGalerie = app(SiteVitrine::class)->galerie(1)->isNotEmpty();
     // Menu : clé => routes qui l'allument. « prestations » ouvre un sous-menu.
     $menu = [
         'salles' => ['vitrine.salles', 'vitrine.salle'],
         'artistes' => ['vitrine.artistes', 'vitrine.artiste'],
         'prestations' => ['vitrine.services', 'vitrine.photographe', 'vitrine.limousine'],
-        'galerie' => ['vitrine.galerie'],
+        ...($avecGalerie ? ['galerie' => ['vitrine.galerie']] : []),
         'avis' => ['vitrine.avis'],
         'apropos' => ['vitrine.apropos'],
     ];
@@ -29,7 +31,7 @@
         ['vitrine.services', 'bi-stars', __('vitrine.services.titre'), ''],
     ];
     $liensMobile = [['vitrine.accueil', 'accueil'], ['vitrine.salles', 'salles'], ['vitrine.artistes', 'artistes'], ['vitrine.photographe', 'photographe'], ['vitrine.limousine', 'limousine'],
-        ['vitrine.services', 'services'], ['vitrine.galerie', 'galerie'], ['vitrine.avis', 'avis'], ['vitrine.apropos', 'apropos'], ['vitrine.disponibilite', 'disponibilite']];
+        ['vitrine.services', 'services'], ...($avecGalerie ? [['vitrine.galerie', 'galerie']] : []), ['vitrine.avis', 'avis'], ['vitrine.apropos', 'apropos'], ['vitrine.disponibilite', 'disponibilite']];
     $libellesLangues = ['fr' => 'FR', 'ar' => 'ع', 'en' => 'EN'];
     // titreSeo : titre plus parlant pour Google que le nom affiché (ex. la fiche d'une salle).
     $titreComplet = ($titreSeo ?: $titre) ? ($titreSeo ?: $titre).' · Queen Park' : 'Queen Park · '.__('vitrine.titre_accueil');
@@ -40,7 +42,7 @@
     $cx = \App\Services\Vitrine\Connecteurs::valeurs();
     $avecFaq = app(SiteVitrine::class)->faq()->isNotEmpty();
     $colonnesPied = [
-        __('vitrine.pied.liens') => array_values(array_filter([['vitrine.salles', 'salles'], ['vitrine.artistes', 'artistes'], ['vitrine.galerie', 'galerie'], ['vitrine.avis', 'avis'], ['vitrine.apropos', 'apropos'], $avecFaq ? ['vitrine.faq', 'faq'] : null])),
+        __('vitrine.pied.liens') => array_values(array_filter([['vitrine.salles', 'salles'], ['vitrine.artistes', 'artistes'], $avecGalerie ? ['vitrine.galerie', 'galerie'] : null, ['vitrine.avis', 'avis'], ['vitrine.apropos', 'apropos'], $avecFaq ? ['vitrine.faq', 'faq'] : null])),
         __('vitrine.menu.prestations') => [['vitrine.services', 'troupe'], ['vitrine.photographe', 'photographe'], ['vitrine.limousine', 'limousine'], ['vitrine.disponibilite', 'disponibilite'], ['vitrine.devis', 'devis'], ['vitrine.programmer', 'programmer']],
     ];
     // Données structurées (schema.org) : l'établissement, le site, le fil d'Ariane et ce que la page ajoute.
@@ -275,9 +277,19 @@
         </div>
     </footer>
 
-    {{-- WhatsApp --}}
+    {{-- 📱 Mobile : barre d'action en bas (appeler, WhatsApp, devis) ; elle remplace le bouton flottant qui cachait le haut des pages --}}
+    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-marque-100 bg-white/95 pb-[env(safe-area-inset-bottom)] text-xs font-semibold shadow-[0_-8px_24px_-12px_rgb(38_13_48/0.35)] backdrop-blur sm:hidden" aria-label="{{ __('vitrine.contact.actions') }}">
+        @if ($telAppel = $societe['telephones'][0] ?? null)
+            <a href="tel:{{ preg_replace('/[^\d+]/', '', $telAppel) }}" class="flex flex-col items-center gap-0.5 py-2.5 text-marque-800"><i class="bi bi-telephone-fill text-lg"></i> {{ __('vitrine.contact.appeler') }}</a>
+        @endif
+        <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="flex flex-col items-center gap-0.5 py-2.5 text-[#128c4a]"><i class="bi bi-whatsapp text-lg"></i> WhatsApp</a>
+        <a href="{{ route('vitrine.devis', ['langue' => $langue]) }}" class="m-1.5 flex flex-col items-center justify-center gap-0.5 rounded-xl bg-marque-800 py-1.5 text-white"><i class="bi bi-envelope-paper-heart text-lg"></i> {{ __('vitrine.contact.devis_court') }}</a>
+    </nav>
+    <div class="h-16 sm:hidden" aria-hidden="true"></div>
+
+    {{-- WhatsApp (ordinateur et tablette) --}}
     <a href="{{ $whatsapp }}" target="_blank" rel="noopener" aria-label="{{ __('vitrine.contact.whatsapp') }}"
-        class="group fixed bottom-5 z-30 flex size-14 items-center justify-center rounded-full bg-[#25d366] text-3xl text-white shadow-xl shadow-emerald-900/30 transition duration-500 hover:scale-110 {{ $rtl ? 'left-5' : 'right-5' }}">
+        class="group fixed bottom-5 z-30 hidden size-14 sm:flex items-center justify-center rounded-full bg-[#25d366] text-3xl text-white shadow-xl shadow-emerald-900/30 transition duration-500 hover:scale-110 {{ $rtl ? 'left-5' : 'right-5' }}">
         <span class="absolute inset-0 animate-ping rounded-full bg-[#25d366]/40 [animation-duration:2.8s]"></span>
         <i class="bi bi-whatsapp relative"></i>
     </a>

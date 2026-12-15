@@ -67,8 +67,30 @@ class PagesVitrineTest extends TestCase
         }
     }
 
+    /** Un artiste n'est montré sur le site qu'avec au moins une photo. */
+    private function photoHamza(): void
+    {
+        VitrineMedia::create(['cible' => 'artiste-'.$this->hamza->id, 'type' => 'photo', 'fichier' => 'hamza.jpg', 'ordre' => 0]);
+    }
+
+    public function test_artistes_sans_photo_et_doublons_caches_noms_propres(): void
+    {
+        $this->photoHamza();
+        $double = Artiste::create(['nom_artiste' => 'hamza dj (5)', 'prix' => 0, 'ordre' => 2]);
+        VitrineMedia::create(['cible' => 'artiste-'.$double->id, 'type' => 'photo', 'fichier' => 'h2.jpg', 'ordre' => 0]);
+        $sansPhoto = Artiste::create(['nom_artiste' => 'saif echem (8)', 'prix' => 0, 'ordre' => 3]);
+        $minuscules = Artiste::create(['nom_artiste' => 'amira said', 'prix' => 0, 'ordre' => 4]);
+        VitrineMedia::create(['cible' => 'artiste-'.$minuscules->id, 'type' => 'photo', 'fichier' => 'a.jpg', 'ordre' => 0]);
+
+        $this->assertSame(['Hamza DJ', 'Amira Said'], app(SiteVitrine::class)->artistes()->map->nom()->all());
+        $this->get(route('vitrine.artistes', ['langue' => 'fr']))->assertOk()->assertSee('Amira Said')->assertDontSee('saif echem')->assertDontSee('hamza dj (5)');
+        $this->assertSame('Saif Echem', SiteVitrine::nomPropre($sansPhoto->nom_artiste));
+        $this->assertSame('DJ Hamza', SiteVitrine::nomPropre('DJ Hamza'));
+    }
+
     public function test_pages_des_artistes_sans_prix(): void
     {
+        $this->photoHamza();
         $fiche = app(SiteVitrine::class)->fichesArtistes()->sole();
         $this->assertSame('hamza-dj', $fiche->slug);
         $fiche->update(['style_fr' => 'DJ · oriental & chaâbi', 'description_fr' => 'Une ambiance de folie.']);
@@ -125,6 +147,7 @@ class PagesVitrineTest extends TestCase
 
     public function test_simulateur_programmer_mon_mariage(): void
     {
+        $this->photoHamza();
         app(SiteVitrine::class)->fiches()->sole()->update(['espace' => 'interieur']);
         $jardin = Salle::factory()->create(['nom' => 'Les Jardins', 'active' => true]);
         app(SiteVitrine::class)->fiches();

@@ -1,6 +1,6 @@
 @php
     $l = app()->getLocale();
-    $nom = $artiste->artiste->nom;
+    $nom = $artiste->nom();
     $style = $artiste->traduit('style', $l);
     $description = $artiste->traduit('description', $l);
     $medias = $artiste->medias;
@@ -28,8 +28,8 @@
                 <x-vitrine.titre-anime :texte="$nom" :delai="120" class="mt-5 font-titre text-5xl leading-[1.05] sm:text-6xl lg:text-7xl" />
                 @if ($style)<p class="mt-5 animate-monte font-titre text-xl text-or-300 italic [animation-delay:.4s] rtl:not-italic">{{ $style }}</p>@endif
                 <div class="mt-7 flex animate-monte flex-wrap justify-center gap-2 [animation-delay:.5s] lg:justify-start">
-                    @if ($medias->where('type', 'photo')->count())<span class="rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold ring-1 ring-white/15"><i class="bi bi-images text-or-300"></i> {{ $medias->where('type', 'photo')->count() }} {{ __('vitrine.artistes.photos') }}</span>@endif
-                    @if ($nbVideos)<span class="rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold ring-1 ring-white/15"><i class="bi bi-play-circle text-or-300"></i> {{ $nbVideos }} {{ __('vitrine.artistes.videos') }}</span>@endif
+                    @if ($medias->where('type', 'photo')->count())<span class="rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold ring-1 ring-white/15"><i class="bi bi-images text-or-300"></i> {{ trans_choice('vitrine.artistes.nb_photos', $medias->where('type', 'photo')->count()) }}</span>@endif
+                    @if ($nbVideos)<span class="rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold ring-1 ring-white/15"><i class="bi bi-play-circle text-or-300"></i> {{ trans_choice('vitrine.artistes.nb_videos', $nbVideos) }}</span>@endif
                 </div>
                 <div class="mt-9 flex animate-monte flex-wrap justify-center gap-3 [animation-delay:.6s] lg:justify-start">
                     <a href="#devis" class="v-bouton-or"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.artistes.devis', ['nom' => $nom]) }}</a>

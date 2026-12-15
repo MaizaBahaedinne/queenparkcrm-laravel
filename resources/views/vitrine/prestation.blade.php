@@ -4,6 +4,7 @@
     $site = app(\App\Services\Vitrine\SiteVitrine::class);
     $t = "vitrine.prestations.$page";
     $photo = $medias->firstWhere('type', 'photo')?->urlPhoto();
+    $photoTexte = $medias->where('type', 'photo')->values()->get(1)?->urlPhoto() ?? $photo;
     $icone = $page === 'photographe' ? 'bi-camera' : 'bi-car-front';
 @endphp
 <x-vitrine.page :titre="__($t.'.titre')" :description="__($t.'.intro')" :image="$photo" :ariane="[[__('vitrine.services.titre'), route('vitrine.services')]]">
@@ -15,13 +16,15 @@
     </x-vitrine.bandeau>
 
     <section class="py-24">
-        <div class="v-conteneur grid items-center gap-14 lg:grid-cols-2">
-            <div class="v-revele relative" data-effet="gauche">
-                <div class="v-rideau aspect-[4/5] overflow-hidden rounded-[2.5rem] shadow-2xl shadow-marque-900/25">
-                    <x-vitrine.image :src="$medias->where('type', 'photo')->values()->get(1)?->urlPhoto() ?? $photo" :alt="__($t.'.titre')" />
+        <div @class(['v-conteneur grid items-center gap-14', 'lg:grid-cols-2' => $photoTexte, 'max-w-3xl' => ! $photoTexte])>
+            @if ($photoTexte)
+                <div class="v-revele relative" data-effet="gauche">
+                    <div class="v-rideau aspect-[4/5] overflow-hidden rounded-[2.5rem] shadow-2xl shadow-marque-900/25">
+                        <x-vitrine.image :src="$photoTexte" :alt="__($t.'.titre')" />
+                    </div>
+                    <span class="absolute -bottom-6 flex size-24 animate-flotte items-center justify-center rounded-full bg-gradient-to-br from-or-300 to-or-600 text-4xl text-white shadow-xl shadow-or-600/30 ltr:-right-4 rtl:-left-4 sm:size-28"><i class="bi {{ $icone }}"></i></span>
                 </div>
-                <span class="absolute -bottom-6 flex size-24 animate-flotte items-center justify-center rounded-full bg-gradient-to-br from-or-300 to-or-600 text-4xl text-white shadow-xl shadow-or-600/30 ltr:-right-4 rtl:-left-4 sm:size-28"><i class="bi {{ $icone }}"></i></span>
-            </div>
+            @endif
             <div>
                 <p class="v-surtitre v-revele">Queen Park</p>
                 <h2 class="v-titre v-revele mt-3" style="--d: 80ms">{{ __($t.'.titre') }}</h2>

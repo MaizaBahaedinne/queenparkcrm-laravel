@@ -20,8 +20,8 @@
     <div class="v-conteneur">
         @if ($surtitre)<p class="v-surtitre animate-monte !text-or-300">{{ $surtitre }}</p>@endif
         <x-vitrine.titre-anime :texte="$titre" :delai="120" class="mx-auto mt-5 max-w-4xl font-titre text-4xl leading-[1.1] sm:text-6xl lg:text-7xl" />
-        <div class="v-filet animate-fondu [animation-delay:.5s]"><i class="bi bi-suit-diamond-fill text-[0.5rem]"></i></div>
-        @if ($intro)<p class="mx-auto mt-6 max-w-2xl animate-monte text-base leading-relaxed text-marque-100 [animation-delay:.55s] sm:text-lg">{{ $intro }}</p>@endif
-        <div class="animate-monte [animation-delay:.7s]">{{ $slot }}</div>
+        <div class="v-filet animate-fondu [animation-delay:.3s]"><i class="bi bi-suit-diamond-fill text-[0.5rem]"></i></div>
+        @if ($intro)<p class="mx-auto mt-6 max-w-2xl animate-monte text-base leading-relaxed text-white [text-shadow:0_1px_12px_rgb(20_6_26/0.85)] [animation-delay:.3s] sm:text-lg">{{ $intro }}</p>@endif
+        <div class="animate-monte [animation-delay:.4s]">{{ $slot }}</div>
     </div>
 </section>

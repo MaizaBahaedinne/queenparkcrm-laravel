@@ -31,12 +31,12 @@
 
                 <div class="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
                     @foreach ($resultats as $r)
-                        @php $s = $r['salle']; $libre = $r['journee'] || $r['soiree']; @endphp
+                        @php $s = $r['salle']; $libre = $r['journee'] || $r['soiree']; $partiel = $r['journee'] xor $r['soiree']; @endphp
                         <article wire:key="dispo-{{ $s->id_salle }}-{{ $date }}" class="v-carte animate-monte flex flex-col" style="animation-delay: {{ $loop->index * 90 }}ms">
                             <div class="relative aspect-[16/9] overflow-hidden">
                                 <x-vitrine.image :src="$s->photos->first()?->url()" :alt="$s->salle->nom" @class(['grayscale' => ! $libre]) />
-                                <span @class(['absolute top-4 rounded-full px-3 py-1 text-xs font-bold ltr:right-4 rtl:left-4', 'bg-emerald-500 text-white' => $libre, 'bg-slate-700/80 text-white' => ! $libre])>
-                                    <i class="bi {{ $libre ? 'bi-check-circle-fill' : 'bi-x-circle-fill' }}"></i> {{ $libre ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise') }}</span>
+                                <span @class(['absolute top-4 rounded-full px-3 py-1 text-xs font-bold ltr:right-4 rtl:left-4', 'bg-emerald-500 text-white' => $libre && ! $partiel, 'bg-amber-500 text-white' => $partiel, 'bg-slate-700/80 text-white' => ! $libre])>
+                                    <i class="bi {{ $partiel ? 'bi-circle-half' : ($libre ? 'bi-check-circle-fill' : 'bi-x-circle-fill') }}"></i> {{ $partiel ? __('vitrine.dispo.partiel') : ($libre ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise')) }}</span>
                             </div>
                             <div class="flex flex-1 flex-col p-6">
                                 <h3 class="font-titre text-2xl text-marque-900">{{ $s->salle->nom }}</h3>
@@ -59,7 +59,7 @@
             @else
                 <div class="mx-auto max-w-md text-center text-slate-400">
                     <i class="bi bi-calendar2-heart text-6xl text-or-300"></i>
-                    <p class="mt-4">{{ __('vitrine.dispo.intro') }}</p>
+                    <p class="mt-4">{{ __('vitrine.dispo.choisir') }}</p>
                 </div>
             @endif
         </div>

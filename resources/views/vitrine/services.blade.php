@@ -22,7 +22,7 @@
                     <ul class="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3">
                         @foreach ($chanteurs as $c)
                             <li class="text-center">
-                                <div class="mx-auto size-28 overflow-hidden rounded-full ring-4 ring-white shadow-lg"><x-vitrine.image :src="$c['photo']" :alt="$c['nom']" /></div>
+                                <div class="mx-auto size-28 overflow-hidden rounded-full ring-4 ring-white shadow-lg">@if ($c['photo'])<x-vitrine.image :src="$c['photo']" :alt="$c['nom']" />@else<span class="flex size-full items-center justify-center bg-gradient-to-br from-marque-700 to-marque-900 font-titre text-3xl text-or-200" aria-hidden="true">{{ collect(explode(' ', $c['nom']))->filter()->take(2)->map(fn ($m) => mb_substr($m, 0, 1))->join('') }}</span>@endif</div>
                                 <p class="mt-3 font-titre text-lg text-marque-900">{{ $c['nom'] }}</p>
                             </li>
                         @endforeach
@@ -41,7 +41,7 @@
                     <ul class="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3">
                         @foreach ($artistes as $a)
                             <li class="text-center">
-                                <div class="mx-auto size-28 overflow-hidden rounded-full ring-4 ring-or-100 shadow-lg"><x-vitrine.image :src="$a['photo']" :alt="$a['nom']" /></div>
+                                <div class="mx-auto size-28 overflow-hidden rounded-full ring-4 ring-or-100 shadow-lg">@if ($a['photo'])<x-vitrine.image :src="$a['photo']" :alt="$a['nom']" />@else<span class="flex size-full items-center justify-center bg-gradient-to-br from-marque-700 to-marque-900 font-titre text-3xl text-or-200" aria-hidden="true">{{ collect(explode(' ', $a['nom']))->filter()->take(2)->map(fn ($m) => mb_substr($m, 0, 1))->join('') }}</span>@endif</div>
                                 <p class="mt-3 font-titre text-lg text-marque-900">{{ $a['nom'] }}</p>
                             </li>
                         @endforeach

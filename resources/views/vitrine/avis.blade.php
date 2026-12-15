@@ -1,6 +1,6 @@
 <x-vitrine.page :titre="__('vitrine.avis.titre')">
     <x-vitrine.bandeau page="avis" :surtitre="__('vitrine.menu.avis')" :titre="__('vitrine.avis.titre')" :intro="__('vitrine.avis.intro')">
-        @if ($satisfaction !== null && $nbAvis >= 5)
+        @if ($satisfaction !== null && $nbAvis >= 5 && $avis->count() >= 6)
             <p class="mt-8 inline-flex items-center gap-3 rounded-full bg-white/10 px-6 py-3 ring-1 ring-white/20">
                 <span class="text-3xl" aria-hidden="true">😍</span>
                 <span class="text-start"><span class="block font-titre text-2xl text-or-300" dir="ltr">{{ $satisfaction }} %</span>

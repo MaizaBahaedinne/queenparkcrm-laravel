@@ -71,7 +71,9 @@ class VitrineController extends Controller
 
     public function services(): View
     {
-        $avecPhoto = fn ($liste, string $colonne) => $liste->map(fn ($x) => ['nom' => $x->{$colonne}, 'photo' => PhotoArtiste::url($x->photo)]);
+        // noms propres (« adel tlili » → « Adel Tlili »), un seul par nom
+        $avecPhoto = fn ($liste, string $colonne) => $liste->map(fn ($x) => ['nom' => SiteVitrine::nomPropre($x->{$colonne}), 'photo' => PhotoArtiste::url($x->photo)])
+            ->unique(fn ($x) => mb_strtolower($x['nom']))->values();
 
         return view('vitrine.services', [
             'chanteurs' => $avecPhoto(Chanteur::orderBy('ordre')->orderBy('id')->get(), Chanteur::COLONNE_NOM),
@@ -113,7 +115,7 @@ class VitrineController extends Controller
         $salles = $this->site->salles();
 
         return view('vitrine.apropos', [
-            'galerie' => $this->site->galerie(6),
+            'galerie' => $this->site->photosSite(6),
             'couverture' => $this->site->couverture(),
             'avis' => $this->site->avis(3),
             'chiffres' => $this->chiffres($salles, $satisfaction, $nbAvis),
@@ -127,8 +129,18 @@ class VitrineController extends Controller
         return view('vitrine.avis', ['avis' => $this->site->avis(30), 'satisfaction' => $satisfaction, 'nbAvis' => $nbAvis, 'lienAvisGoogle' => Connecteurs::valeur('avis_google')]);
     }
 
-    public function galerie(): View
+    /** Galerie : vide, elle n'est ni dans le menu ni ouverte (une page « bientôt » ne donne pas confiance). */
+    private function galerieVide(): bool
     {
+        return $this->site->galerie(1)->isEmpty();
+    }
+
+    public function galerie(string $langue): View|RedirectResponse
+    {
+        if ($this->galerieVide()) {
+            return redirect()->route('vitrine.accueil', ['langue' => $langue]);
+        }
+
         return view('vitrine.galerie', ['photos' => $this->site->galerie()]);
     }
 
@@ -192,7 +204,7 @@ class VitrineController extends Controller
     /** sitemap.xml : chaque page dans ses trois langues, reliées entre elles (hreflang) pour Google. */
     public function sitemap(): Response
     {
-        $pages = collect(['accueil', 'salles', 'artistes', 'services', 'photographe', 'limousine', 'apropos', 'programmer', 'avis', 'galerie', 'disponibilite', 'devis', ...($this->site->faq()->isNotEmpty() ? ['faq'] : [])])
+        $pages = collect(['accueil', 'salles', 'artistes', 'services', 'photographe', 'limousine', 'apropos', 'programmer', 'avis', ...($this->galerieVide() ? [] : ['galerie']), 'disponibilite', 'devis', ...($this->site->faq()->isNotEmpty() ? ['faq'] : [])])
             ->map(fn ($p) => fn ($l) => route("vitrine.$p", ['langue' => $l]));
         foreach ($this->site->salles() as $s) {
             $pages->push(fn ($l) => route('vitrine.salle', ['langue' => $l, 'slug' => $s->slug]));

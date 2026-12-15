@@ -42,18 +42,18 @@
                 <div class="mx-auto max-w-4xl text-center">
                     <p class="v-surtitre animate-monte !text-or-300">Queen Park · Mornag</p>
                     <x-vitrine.titre-anime :texte="$t('titre')" :delai="120" class="mt-6 font-titre text-5xl leading-[1.05] sm:text-6xl lg:text-7xl" />
-                    <div class="v-filet animate-fondu [animation-delay:.6s]"><i class="bi bi-suit-diamond-fill text-[0.5rem]"></i></div>
-                    <p class="mx-auto mt-6 max-w-2xl animate-monte text-lg text-marque-200 [animation-delay:.65s]">{{ $t('intro') }}</p>
-                    <ol class="mx-auto mt-14 grid max-w-3xl animate-monte grid-cols-4 gap-4 [animation-delay:.8s] sm:grid-cols-7">
+                    <div class="v-filet animate-fondu [animation-delay:.3s]"><i class="bi bi-suit-diamond-fill text-[0.5rem]"></i></div>
+                    <p class="mx-auto mt-6 max-w-2xl animate-monte text-lg text-marque-200 [animation-delay:.35s]">{{ $t('intro') }}</p>
+                    <ol class="mx-auto mt-14 grid max-w-3xl animate-monte grid-cols-4 gap-4 [animation-delay:.45s] sm:grid-cols-7">
                         @foreach (Programmer::ETAPES as $i => $cle)
                             <li class="flex flex-col items-center gap-2">
                                 <span class="flex size-14 items-center justify-center rounded-full bg-white/[0.07] text-xl text-or-300 ring-1 ring-white/15 animate-flotte" style="animation-delay: {{ $i * 250 }}ms"><i class="bi {{ $iconesEtapes[$cle] }}"></i></span>
-                                <span class="text-[0.65rem] font-semibold tracking-wider text-marque-300 uppercase rtl:tracking-normal">{{ $i + 1 }}</span>
+                                <span class="text-[0.7rem] font-semibold tracking-wider text-marque-200 uppercase rtl:tracking-normal">{{ $i + 1 }}. {{ $t('courts.'.$cle) }}</span>
                             </li>
                         @endforeach
                     </ol>
-                    <button type="button" wire:click="commencer" class="v-bouton-or mt-14 animate-monte !px-10 !py-4 text-base [animation-delay:1s]"><i class="bi bi-stars"></i> {{ $t('commencer') }}</button>
-                    <p class="mt-4 animate-fondu text-sm text-marque-300 [animation-delay:1.2s]">{{ $t('duree') }}</p>
+                    <button type="button" wire:click="commencer" class="v-bouton-or mt-14 animate-monte !px-10 !py-4 text-base [animation-delay:.55s]"><i class="bi bi-stars"></i> {{ $t('commencer') }}</button>
+                    <p class="mt-4 animate-fondu text-sm text-marque-300 [animation-delay:.65s]">{{ $t('duree') }}</p>
                 </div>
             @else
                 <div class="grid gap-10 lg:grid-cols-[1fr_20rem]">
@@ -68,7 +68,9 @@
                         </div>
 
                         <form wire:submit="{{ $etape > $total ? 'envoyer' : 'suivant' }}" class="mt-10" novalidate>
-                            <div wire:key="etape-{{ $etape }}" class="animate-monte">
+                            {{-- nouvelle étape : la question remonte sous l'en-tête fixe, jamais derrière --}}
+                            <div wire:key="etape-{{ $etape }}" class="animate-monte" x-data
+                                x-init="const y = $el.getBoundingClientRect().top + window.scrollY - 130; if (window.scrollY > y) window.scrollTo({ top: y, behavior: 'smooth' })">
                                 @if ($etapeCle)
                                     <span class="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-or-300 to-or-600 text-2xl text-marque-950 shadow-lg shadow-or-600/30"><i class="bi {{ $iconesEtapes[$etapeCle] }}"></i></span>
                                     <h1 class="mt-6 font-titre text-3xl leading-tight sm:text-5xl">{{ $t($titres[$etapeCle]) }}</h1>
@@ -211,8 +213,8 @@
                                                         <label class="v-choix items-center !p-4 text-center" wire:key="art-{{ $a->id_artiste }}">
                                                             <input type="checkbox" wire:model.live="artistes" value="{{ $a->id_artiste }}" class="sr-only">
                                                             <span class="v-choix-coche"><i class="bi bi-check-lg"></i></span>
-                                                            <span class="size-20 overflow-hidden rounded-full ring-4 ring-or-100"><x-vitrine.image :src="$a->portrait" :alt="$a->artiste->nom" /></span>
-                                                            <span class="mt-2 font-titre text-base leading-tight text-marque-900">{{ $a->artiste->nom }}</span>
+                                                            <span class="size-20 overflow-hidden rounded-full ring-4 ring-or-100"><x-vitrine.image :src="$a->portrait" :alt="$a->nom()" /></span>
+                                                            <span class="mt-2 font-titre text-base leading-tight text-marque-900">{{ $a->nom() }}</span>
                                                             @if ($style = $a->traduit('style', $langue))<span class="text-xs text-slate-500">{{ $style }}</span>@endif
                                                         </label>
                                                     @endforeach
@@ -251,7 +253,7 @@
                                         @case ('coordonnees')
                                             <p class="-mt-4 mb-6 text-marque-200">{{ $t('coordonnees.aide') }}</p>
                                             <div class="relative grid max-w-2xl gap-4 rounded-[2rem] bg-creme p-6 text-slate-700 sm:grid-cols-2 sm:p-8">
-                                                <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+                                                <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true" inert>
                                                     <label for="p-site">Site web</label><input id="p-site" type="text" wire:model="site_web" tabindex="-1" autocomplete="off">
                                                 </div>
                                                 <div class="sm:col-span-2">

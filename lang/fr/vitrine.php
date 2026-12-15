@@ -54,7 +54,7 @@ return [
         'intro' => 'Ce que nos mariés disent de leur soirée, juste après la fête.',
         'note_salle' => 'Salle', 'note_service' => 'Service',
         'moyenne' => 'Note moyenne',
-        'sur' => ':n avis',
+        'sur' => ':n évaluations en fin de soirée',
         'aucun' => 'Les premiers avis arrivent bientôt.',
         'visages' => [1 => 'Très mauvais', 2 => 'Mauvais', 3 => 'Moyen', 4 => 'Bien', 5 => 'Excellent'],
         'defaut' => 'Une soirée inoubliable, merci à toute l’équipe !',
@@ -65,6 +65,7 @@ return [
     'galerie' => ['titre' => 'Galerie', 'intro' => 'Quelques souvenirs de fêtes à Queen Park.', 'vide' => 'La galerie arrive bientôt.'],
 
     'dispo' => [
+        'partiel' => 'Partiellement libre', 'choisir' => 'Choisissez une date ci-dessus pour voir les salles libres.',
         'titre' => 'Disponibilité des salles',
         'intro' => 'Choisissez une date : vous voyez tout de suite quelles salles sont libres. Pour réserver, envoyez-nous une demande de devis.',
         'date' => 'Date de votre fête',
@@ -101,6 +102,7 @@ return [
     ],
 
     'contact' => [
+        'actions' => 'Nous contacter', 'appeler' => 'Appeler', 'devis_court' => 'Devis',
         'titre' => 'Contact', 'adresse' => 'Adresse', 'telephone' => 'Téléphone', 'email' => 'E-mail', 'suivez' => 'Suivez-nous',
         'itineraire' => 'Itinéraire', 'whatsapp' => 'Écrire sur WhatsApp',
     ],
@@ -142,6 +144,7 @@ return [
         'intro' => 'Chanteurs, DJ et animateurs : découvrez-les en photos et en vidéos, et réservez celui qui fera danser vos invités.',
         'vide' => 'Nos artistes arrivent bientôt sur le site.',
         'photos' => 'Photos', 'videos' => 'Vidéos',
+        'nb_photos' => '{1} :count photo|[2,*] :count photos', 'nb_videos' => '{1} :count vidéo|[2,*] :count vidéos',
         'lire' => 'Lire la vidéo', 'voir_sur' => 'Voir sur :reseau',
         'autres' => 'Nos autres artistes',
         'devis' => 'Réserver :nom pour votre fête',
@@ -182,6 +185,7 @@ return [
     ],
 
     'programmer' => [
+        'courts' => ['quand' => 'Date', 'lieu' => 'Salle', 'moments' => 'Moments', 'invites' => 'Invités', 'animation' => 'Musique', 'extras' => 'Extras', 'coordonnees' => 'Contact'],
         'titre' => 'Programmer mon mariage chez Queen Park',
         'intro' => 'Quelques questions pour comprendre votre projet : un conseiller vous rappelle avec une proposition sur mesure.',
         'commencer' => 'Commencer', 'duree' => 'Environ 2 minutes · sans engagement',

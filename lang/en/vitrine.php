@@ -54,7 +54,7 @@ return [
         'intro' => 'What our couples say about their evening, right after the party.',
         'note_salle' => 'Venue', 'note_service' => 'Service',
         'moyenne' => 'Average rating',
-        'sur' => ':n reviews',
+        'sur' => ':n end-of-evening ratings',
         'aucun' => 'The first reviews are coming soon.',
         'visages' => [1 => 'Very poor', 2 => 'Poor', 3 => 'Average', 4 => 'Good', 5 => 'Excellent'],
         'defaut' => 'An unforgettable evening, thank you to the whole team!',
@@ -65,6 +65,7 @@ return [
     'galerie' => ['titre' => 'Gallery', 'intro' => 'A few memories of celebrations at Queen Park.', 'vide' => 'The gallery is coming soon.'],
 
     'dispo' => [
+        'partiel' => 'Partly available', 'choisir' => 'Pick a date above to see which venues are available.',
         'titre' => 'Venue availability',
         'intro' => 'Pick a date and instantly see which venues are free. To book, send us a quote request.',
         'date' => 'Date of your event',
@@ -101,6 +102,7 @@ return [
     ],
 
     'contact' => [
+        'actions' => 'Contact us', 'appeler' => 'Call', 'devis_court' => 'Quote',
         'titre' => 'Contact', 'adresse' => 'Address', 'telephone' => 'Phone', 'email' => 'E-mail', 'suivez' => 'Follow us',
         'itineraire' => 'Directions', 'whatsapp' => 'Message us on WhatsApp',
     ],
@@ -142,6 +144,7 @@ return [
         'intro' => 'Singers, DJs and entertainers: discover them in photos and videos, and book the one who will get your guests dancing.',
         'vide' => 'Our artists are coming to the website soon.',
         'photos' => 'Photos', 'videos' => 'Videos',
+        'nb_photos' => '{1} :count photo|[2,*] :count photos', 'nb_videos' => '{1} :count video|[2,*] :count videos',
         'lire' => 'Play the video', 'voir_sur' => 'View on :reseau',
         'autres' => 'Our other artists',
         'devis' => 'Book :nom for your party',
@@ -182,6 +185,7 @@ return [
     ],
 
     'programmer' => [
+        'courts' => ['quand' => 'Date', 'lieu' => 'Venue', 'moments' => 'Moments', 'invites' => 'Guests', 'animation' => 'Music', 'extras' => 'Extras', 'coordonnees' => 'Contact'],
         'titre' => 'Plan my wedding at Queen Park',
         'intro' => 'A few questions to understand your project: an advisor calls you back with a tailor-made proposal.',
         'commencer' => 'Start', 'duree' => 'About 2 minutes · no commitment',

@@ -106,7 +106,10 @@ class SiteVitrine
         return $fiches->filter(fn ($f) => $f->relationLoaded('artiste'))->values()->sortBy([['ordre', 'asc'], ['id_artiste', 'asc']])->values();
     }
 
-    /** Les artistes montrés aux visiteurs, avec leur portrait et leurs photos et vidéos. */
+    /**
+     * Les artistes montrés aux visiteurs, avec leur portrait et leurs photos et vidéos.
+     * Pas de photo du tout : pas montré (sinon une carte avec le logo). Même nom en double (« saif echem (5) » / « (8) ») : un seul.
+     */
     public function artistes(): Collection
     {
         $fiches = $this->fichesArtistes()->where('visible', true)->values();
@@ -115,7 +118,19 @@ class SiteVitrine
         return $fiches->each(function (VitrineArtiste $f) use ($medias) {
             $f->setRelation('medias', $medias->get($f->cible(), collect()));
             $f->portrait = PhotoArtiste::urlOriginal($f->artiste->photo) ?? PhotoArtiste::url($f->artiste->photo) ?? $f->medias->firstWhere('type', 'photo')?->urlPhoto();
-        });
+        })->filter(fn (VitrineArtiste $f) => $f->portrait !== null)
+            ->unique(fn (VitrineArtiste $f) => mb_strtolower($f->nom()))->values();
+    }
+
+    /**
+     * Nom montré aux visiteurs : sans le numéro de fichier (« saif echem (5) » → « Saif Echem »),
+     * avec des majuscules quand il est saisi tout en minuscules (« adel tlili » → « Adel Tlili »).
+     */
+    public static function nomPropre(?string $nom): string
+    {
+        $nom = trim((string) preg_replace(['/\s*\(\d+\)\s*$/u', '/\s+/u'], ['', ' '], (string) $nom));
+
+        return $nom !== '' && $nom === mb_strtolower($nom) ? mb_convert_case($nom, MB_CASE_TITLE) : $nom;
     }
 
     public function artiste(string $slug): ?VitrineArtiste
@@ -132,6 +147,14 @@ class SiteVitrine
     public function galerie(int $nombre = 0): Collection
     {
         return VitrinePhoto::whereNull('id_salle')->orderBy('ordre')->orderBy('id')->when($nombre, fn ($q) => $q->limit($nombre))->get();
+    }
+
+    /** Photos pour illustrer une page : celles de la galerie, sinon celles des salles (jamais le logo à la place). */
+    public function photosSite(int $nombre): Collection
+    {
+        $photos = $this->galerie($nombre);
+
+        return $photos->isNotEmpty() ? $photos : VitrinePhoto::orderBy('ordre')->orderBy('id')->limit($nombre)->get();
     }
 
     /** Questions fréquentes publiées : visibles, avec au moins la question et la réponse en français. */
@@ -198,9 +221,21 @@ class SiteVitrine
             ->map(function ($a) {
                 // Les visiteurs voient seulement les prénoms du couple (« Sami & Rim »), jamais le nom de famille ni le client
                 $a->couple = $this->prenomsCouple((string) $a->noms_maries);
+                $a->remarque = self::remarqueParlante($a->remarque);
+                $a->salle = $a->salle !== null ? self::nomPropre($a->salle) : null;
 
                 return $a;
             });
+    }
+
+    /** Remarque d'un avis, seulement si elle dit quelque chose (« Ras », « ok », « merci »… → null : on ne montre que les notes). */
+    public static function remarqueParlante(?string $remarque): ?string
+    {
+        $r = trim((string) $remarque);
+        $mots = trim((string) preg_replace('/[^\pL\pN]+/u', ' ', mb_strtolower($r)));
+        $vides = ['ras', 'r a s', 'rien', 'rien a signaler', 'rien à signaler', 'non', 'ok', 'merci', 'bien', 'tres bien', 'très bien', 'top', 'parfait', 'bon'];
+
+        return mb_strlen($mots) < 12 || in_array($mots, $vides, true) ? null : $r;
     }
 
     /** « Mariage : Mohamed Ben Ali & Maisa Trabelsi » → « Mohamed & Maisa » ; vide si rien d'utilisable. */

@@ -9,7 +9,8 @@
 
     {{-- Notre histoire --}}
     <section class="py-24">
-        <div class="v-conteneur grid items-center gap-16 lg:grid-cols-2">
+        <div @class(['v-conteneur grid items-center gap-16', 'lg:grid-cols-2' => $images->isNotEmpty(), 'max-w-3xl' => $images->isEmpty()])>
+            @if ($images->isNotEmpty())
             <div class="relative h-[28rem] sm:h-[34rem]">
                 <div class="v-rideau absolute top-0 h-[78%] w-[72%] overflow-hidden rounded-[2.5rem] shadow-2xl shadow-marque-900/25 ltr:left-0 rtl:right-0">
                     <x-vitrine.image :src="$images->get(0)" alt="Queen Park" />
@@ -19,6 +20,7 @@
                 </div>
                 <span class="absolute top-6 flex size-24 animate-flotte items-center justify-center rounded-full bg-white p-4 shadow-xl ltr:right-6 rtl:left-6"><img src="{{ asset('images/q-menu.png') }}" alt="" class="w-full"></span>
             </div>
+            @endif
             <div>
                 <p class="v-surtitre v-revele">{{ __('vitrine.apropos.histoire') }}</p>
                 <h2 class="v-titre v-revele mt-3" style="--d: 80ms">{{ $site->texte('apropos_titre', $l) }}</h2>

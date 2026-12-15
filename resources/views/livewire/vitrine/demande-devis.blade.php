@@ -17,7 +17,7 @@
     @else
         <form wire:submit="envoyer" class="grid gap-4 sm:grid-cols-2" novalidate>
             {{-- Champ piège pour les robots : caché aux personnes et aux lecteurs d'écran --}}
-            <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+            <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true" inert>
                 <label for="{{ $id }}-site">Site web</label><input id="{{ $id }}-site" type="text" wire:model="site_web" tabindex="-1" autocomplete="off">
             </div>
 

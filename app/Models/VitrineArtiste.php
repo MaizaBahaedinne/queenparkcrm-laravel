@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Vitrine\SiteVitrine;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** 🌐 Page publique d'un artiste sur le site vitrine (style et description en fr / ar / en) ; ses photos et vidéos : VitrineMedia « artiste-{id} ». */
@@ -23,6 +24,12 @@ class VitrineArtiste extends Model
     public function cible(): string
     {
         return 'artiste-'.$this->id_artiste;
+    }
+
+    /** Nom montré sur le site (majuscules, sans numéro de fichier). */
+    public function nom(): string
+    {
+        return SiteVitrine::nomPropre($this->artiste?->nom);
     }
 
     /** Texte dans la langue demandée, sinon en français. */

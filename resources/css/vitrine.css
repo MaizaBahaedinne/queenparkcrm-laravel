@@ -130,17 +130,17 @@
 
 /* Titres qui montent mot à mot (composant x-vitrine.titre-anime) */
 .v-mots > span { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
-.v-mots > span > span { display: inline-block; animation: v-mot 1.1s var(--ease-luxe) both; animation-delay: calc(var(--i, 0) * 70ms + var(--d, 0ms)); }
+.v-mots > span > span { display: inline-block; animation: v-mot 0.7s var(--ease-luxe) both; animation-delay: calc(var(--i, 0) * 45ms + var(--d, 0ms)); }
 
 /* Apparition au défilement (resources/js/vitrine.js ajoute « visible ») ; délai : style="--d: 120ms" */
-.js .v-revele { opacity: 0; transform: translateY(36px); transition: opacity 1.1s var(--ease-luxe), transform 1.1s var(--ease-luxe); transition-delay: var(--d, 0ms); }
+.js .v-revele { opacity: 0; transform: translateY(20px); transition: opacity 0.6s var(--ease-luxe), transform 0.6s var(--ease-luxe); transition-delay: min(var(--d, 0ms), 250ms); }
 .js .v-revele[data-effet='zoom'] { transform: scale(0.94); }
 .js .v-revele[data-effet='gauche'] { transform: translateX(-40px); }
 .js .v-revele[data-effet='droite'] { transform: translateX(40px); }
 .js .v-revele.visible { opacity: 1; transform: none; }
 /* Rideau : la photo se dévoile de bas en haut en se posant */
-.js .v-rideau { clip-path: inset(100% 0 0 0); transition: clip-path 1.4s var(--ease-luxe); transition-delay: var(--d, 0ms); }
-.js .v-rideau > img, .js .v-rideau > div { transform: scale(1.25); transition: transform 1.8s var(--ease-luxe); transition-delay: var(--d, 0ms); }
+.js .v-rideau { clip-path: inset(100% 0 0 0); transition: clip-path 0.8s var(--ease-luxe); transition-delay: min(var(--d, 0ms), 250ms); }
+.js .v-rideau > img, .js .v-rideau > div { transform: scale(1.12); transition: transform 1.1s var(--ease-luxe); transition-delay: min(var(--d, 0ms), 250ms); }
 .js .v-rideau.visible { clip-path: inset(0 0 0 0); }
 .js .v-rideau.visible > img, .js .v-rideau.visible > div { transform: none; }
 

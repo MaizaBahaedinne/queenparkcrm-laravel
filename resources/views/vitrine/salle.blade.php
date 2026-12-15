@@ -78,7 +78,8 @@
                     <h2 class="v-titre v-revele mt-3">{{ __('vitrine.salles.autres') }}</h2>
                     <div class="v-filet"><i class="bi bi-suit-diamond-fill text-[0.5rem]"></i></div>
                 </div>
-                <div class="mt-14 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+                {{-- 2 salles ou moins : centrées, sans trou dans une grille de 3 --}}
+                <div @class(['mt-14 grid gap-8 md:grid-cols-2', 'lg:grid-cols-3' => $autres->count() >= 3, 'mx-auto max-w-4xl' => $autres->count() < 3])>
                     @foreach ($autres as $s)
                         <x-vitrine.carte-salle :salle="$s" :langue="$l" style="--d: {{ $loop->index * 100 }}ms" />
                     @endforeach

@@ -8,10 +8,14 @@
     <div class="rounded-full bg-gradient-to-br from-or-300 via-or-500 to-marque-700 p-1">
         <img src="{{ route('vitrine.avis.photo', $avis->id) }}" alt="{{ $avis->couple }}" loading="lazy" class="size-28 rounded-full border-4 border-white object-cover">
     </div>
-    <blockquote class="mt-4 flex-1 font-titre text-lg leading-relaxed text-slate-700 italic">
-        <i class="bi bi-quote block text-4xl leading-none text-or-400/70" aria-hidden="true"></i>
-        <p class="mt-1">{{ filled($avis->remarque) ? \Illuminate\Support\Str::limit($avis->remarque, 220) : __('vitrine.avis.defaut') }}</p>
-    </blockquote>
+    @if (filled($avis->remarque))
+        <blockquote class="mt-4 flex-1 font-titre text-lg leading-relaxed text-slate-700 italic">
+            <i class="bi bi-quote block text-4xl leading-none text-or-400/70" aria-hidden="true"></i>
+            <p class="mt-1">{{ \Illuminate\Support\Str::limit($avis->remarque, 220) }}</p>
+        </blockquote>
+    @else
+        <div class="flex-1"></div>
+    @endif
     <figcaption class="mt-6">
         @if ($avis->couple)<p class="font-titre text-xl text-marque-900">{{ $avis->couple }}</p>@endif
         <p class="mt-1 text-xs text-slate-400">{{ collect([$avis->salle, $avis->date_reservation ? \Illuminate\Support\Carbon::parse($avis->date_reservation)->translatedFormat('F Y') : null])->filter()->join(' · ') }}</p>

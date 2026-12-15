@@ -47,13 +47,30 @@ class SiteVitrineTest extends TestCase
         ]);
     }
 
+    public function test_avis_sans_remarque_utile_ni_phrase_inventee(): void
+    {
+        $this->assertNull(SiteVitrine::remarqueParlante('Ras'));
+        $this->assertNull(SiteVitrine::remarqueParlante(' r.a.s '));
+        $this->assertNull(SiteVitrine::remarqueParlante('Merci !'));
+        $this->assertSame('Soirée magnifique, merci', SiteVitrine::remarqueParlante('Soirée magnifique, merci'));
+
+        $this->avis(['remarque' => 'Ras']);
+        $this->get(route('vitrine.avis', ['langue' => 'fr']))->assertOk()->assertSee('Sami &amp; Rim', false)
+            ->assertDontSee('Ras</p>', false)->assertDontSee(__('vitrine.avis.defaut', [], 'fr'));
+    }
+
     public function test_pages_publiques_dans_les_trois_langues(): void
     {
         foreach (['fr' => 'Nos salles', 'ar' => 'قاعاتنا', 'en' => 'Our venues'] as $langue => $menu) {
-            foreach (['accueil', 'salles', 'services', 'avis', 'galerie', 'disponibilite', 'devis'] as $page) {
-                $this->get(route('vitrine.'.$page, ['langue' => $langue]))->assertOk()->assertSee($menu);
+            foreach (['accueil', 'salles', 'services', 'avis', 'disponibilite', 'devis'] as $page) {
+                $this->get(route('vitrine.'.$page, ['langue' => $langue]))->assertOk()->assertSee($menu)->assertDontSee(route('vitrine.galerie', ['langue' => $langue]));
             }
+            // galerie vide : pas dans le menu, et la page renvoie à l'accueil
+            $this->get(route('vitrine.galerie', ['langue' => $langue]))->assertRedirect(route('vitrine.accueil', ['langue' => $langue]));
         }
+        VitrinePhoto::create(['fichier' => 'g.jpg', 'ordre' => 1]);
+        $this->get(route('vitrine.galerie', ['langue' => 'fr']))->assertOk()->assertSee('Galerie');
+        $this->get(route('vitrine.accueil', ['langue' => 'fr']))->assertSee(route('vitrine.galerie', ['langue' => 'fr']));
         $this->get(route('vitrine.accueil', ['langue' => 'ar']))->assertSee('dir="rtl"', false);
         $this->get(route('vitrine.salle', ['langue' => 'en', 'slug' => VitrineSalle::firstOrFail()->slug]))->assertOk()->assertSee('Ellila Ersi');
         $this->get('/de')->assertNotFound();
