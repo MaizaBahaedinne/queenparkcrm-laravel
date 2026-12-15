@@ -6,6 +6,7 @@
     $totalSalaires = $employes->sum(fn ($e) => (float) $e->salaire);
     $totalAvances = $employes->sum(fn ($e) => (float) $e->avance);
     $m = fn ($v) => number_format((float) $v, 3, ',', ' ');
+    $cache = '<span class="tracking-widest text-gray-400" aria-label="Montant caché">••••••</span>';
 @endphp
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -13,9 +14,14 @@
             <h1 class="qp-titre"><i class="bi bi-wallet-fill text-qp-600"></i> Salaires</h1>
             <p class="text-sm text-gray-500">Salaire fixe du personnel mensuel, avances données pendant le mois et reste à payer.</p>
         </div>
-        <p class="rounded-full border border-qp-100 bg-surface px-4 py-2 text-sm font-semibold text-qp-800 shadow-sm">
-            <i class="bi bi-calendar-range me-1"></i> Cycle en cours : du <span class="text-gray-900">{{ $c['du']->format('d/m/Y') }}</span> au <span class="text-gray-900">{{ $c['au']->format('d/m/Y') }}</span>
-        </p>
+        <div class="flex flex-wrap items-center gap-2">
+            <p class="rounded-full border border-qp-100 bg-surface px-4 py-2 text-sm font-semibold text-qp-800 shadow-sm">
+                <i class="bi bi-calendar-range me-1"></i> Cycle en cours : du <span class="text-gray-900">{{ $c['du']->format('d/m/Y') }}</span> au <span class="text-gray-900">{{ $c['au']->format('d/m/Y') }}</span>
+            </p>
+            <button type="button" wire:click="basculerTout" class="qp-bouton-clair print:hidden" aria-pressed="{{ $tout ? 'true' : 'false' }}">
+                <i class="bi {{ $tout ? 'bi-eye-slash' : 'bi-eye' }}"></i> {{ $tout ? 'Cacher les montants' : 'Afficher les montants' }}
+            </button>
+        </div>
     </div>
 
     @if (session('succes'))
@@ -29,7 +35,7 @@
         @foreach ([['Salaires du mois', $totalSalaires, 'text-qp-900', 'bi-cash-stack'], ['Avances déjà données', $totalAvances, 'text-amber-600', 'bi-cash-coin'], ['Reste à payer', $totalSalaires - $totalAvances, $totalSalaires - $totalAvances < 0 ? 'text-red-600' : 'text-sky-700', 'bi-hourglass-split']] as [$libelle, $valeur, $couleur, $icone])
             <div class="qp-carte px-5 py-4">
                 <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase"><i class="bi {{ $icone }}"></i> {{ $libelle }}</p>
-                <p class="mt-1 text-2xl font-bold tabular-nums {{ $couleur }}">{{ $m($valeur) }} <span class="text-sm font-semibold">TND</span></p>
+                <p class="mt-1 text-2xl font-bold tabular-nums {{ $tout ? $couleur : 'text-qp-900' }}">@if ($tout){{ $m($valeur) }}@else{!! $cache !!}@endif <span class="text-sm font-semibold">TND</span></p>
             </div>
         @endforeach
     </div>
@@ -57,6 +63,7 @@
                             $reste = round((float) $e->salaire - (float) $e->avance, 3);
                             $couleurReste = $reste == 0 ? 'text-emerald-600' : ($reste < 0 ? 'text-red-600' : 'text-sky-700');
                             $photo = PersonnelService::urlPhoto($e->photo);
+                            $voit = $this->voit($e->id);
                         @endphp
                         <tr wire:key="salarie-{{ $e->id }}" class="hover:bg-gray-50">
                             <td class="px-4 py-3">
@@ -67,18 +74,24 @@
                                         <span class="flex size-11 items-center justify-center rounded-full bg-qp-100 font-bold text-qp-800" aria-hidden="true">{{ mb_strtoupper(mb_substr($e->nom, 0, 1)) }}</span>
                                     @endif
                                     <span class="font-semibold text-gray-900">{{ $e->nom }}</span>
+                                    @unless ($tout)
+                                        <button type="button" wire:click="basculer({{ $e->id }})" class="qp-bouton-icone size-8 text-gray-500 print:hidden"
+                                            title="{{ $voit ? 'Cacher' : 'Afficher' }} les montants" aria-label="{{ $voit ? 'Cacher' : 'Afficher' }} les montants de {{ $e->nom }}" aria-pressed="{{ $voit ? 'true' : 'false' }}">
+                                            <i class="bi {{ $voit ? 'bi-eye-slash' : 'bi-eye' }}"></i>
+                                        </button>
+                                    @endunless
                                 </div>
                             </td>
-                            <td class="px-4 py-3 text-right font-semibold whitespace-nowrap text-gray-600 tabular-nums">{{ $m($e->salaire) }} TND</td>
+                            <td class="px-4 py-3 text-right font-semibold whitespace-nowrap text-gray-600 tabular-nums">@if ($voit){{ $m($e->salaire) }}@else{!! $cache !!}@endif TND</td>
                             <td class="px-4 py-3 text-right">
-                                <p class="font-bold whitespace-nowrap text-amber-600 tabular-nums">{{ $m($e->avance) }} TND</p>
-                                @if ($e->derniere_avance_note)
+                                <p class="font-bold whitespace-nowrap text-amber-600 tabular-nums">@if ($voit){{ $m($e->avance) }}@else{!! $cache !!}@endif TND</p>
+                                @if ($voit && $e->derniere_avance_note)
                                     <p class="mt-0.5 text-xs text-gray-500"><i class="bi bi-clock-history"></i> {{ $e->derniere_avance_note }}</p>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-right text-lg font-bold whitespace-nowrap tabular-nums {{ $couleurReste }}">
-                                {{ $m($reste) }} TND
-                                @if ($reste < 0)<p class="text-xs font-medium">Avance plus grande que le salaire</p>@endif
+                            <td class="px-4 py-3 text-right text-lg font-bold whitespace-nowrap tabular-nums {{ $voit ? $couleurReste : "" }}">
+                                @if ($voit){{ $m($reste) }}@else{!! $cache !!}@endif TND
+                                @if ($voit && $reste < 0)<p class="text-xs font-medium">Avance plus grande que le salaire</p>@endif
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap print:hidden">
                                 <div class="inline-flex gap-1.5">
@@ -104,7 +117,7 @@
                 <h2 id="titre-avance" class="text-lg font-bold text-qp-900">
                     @if ($action === 'ajouter')<i class="bi bi-cash-coin"></i> Donner une avance @else<i class="bi bi-pencil-square"></i> Corriger l'avance @endif
                 </h2>
-                <p class="mt-1 text-sm text-gray-600">{{ $e->nom }} · salaire {{ $m($e->salaire) }} TND · déjà donné {{ $m($e->avance) }} TND</p>
+                <p class="mt-1 text-sm text-gray-600">{{ $e->nom }}@if ($this->voit($e->id)) · salaire {{ $m($e->salaire) }} TND · déjà donné {{ $m($e->avance) }} TND @endif</p>
                 <form wire:submit="enregistrer" class="mt-4 space-y-4">
                     <div>
                         <label for="f-montant" class="qp-label">{{ $action === 'ajouter' ? 'Montant donné maintenant' : 'Total exact des avances du mois' }}</label>

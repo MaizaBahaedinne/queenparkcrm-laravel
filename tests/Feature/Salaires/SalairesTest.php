@@ -35,7 +35,16 @@ class SalairesTest extends TestCase
         Serveur::create(['nom' => 'Serveur du soir', 'type_employe' => 'serveur']);
         $this->actingAs($this->gerant)->get(route('salaires'))->assertOk()
             ->assertSeeInOrder(['Cycle en cours', '06/12/2026', '05/01/2027'])
-            ->assertSee('Amel')->assertSee('750,000 TND')->assertDontSee('Serveur du soir');
+            ->assertSee('Amel')->assertDontSee('750,000')->assertSee('Afficher les montants')->assertDontSee('Serveur du soir');
+
+        // 👁 À la demande : une ligne, puis tout
+        $amel = Serveur::where('nom', 'Amel')->value('id');
+        Livewire::actingAs($this->gerant)->test(Liste::class)
+            ->assertDontSee('750,000')
+            ->call('basculer', $amel)->assertSee('750,000')->assertSee('Montant caché') // les totaux restent cachés
+            ->call('basculer', $amel)->assertDontSee('750,000')
+            ->call('basculerTout')->assertSee('750,000')->assertDontSee('Montant caché')->assertSee('Cacher les montants')
+            ->call('basculerTout')->assertDontSee('750,000');
     }
 
     public function test_les_avances_repartent_de_zero_a_chaque_cycle(): void
@@ -73,6 +82,7 @@ class SalairesTest extends TestCase
         $t->call('ouvrir', 'fixer', $e->id)->assertSet('montant', '250.5')
             ->set('montant', '-1')->call('enregistrer')->assertHasErrors('montant')
             ->set('montant', '1200')->call('enregistrer')->assertHasNoErrors()
+            ->assertDontSee('Avance plus grande que le salaire')->call('basculer', $e->id)
             ->assertSee('Avance plus grande que le salaire');
         $e->refresh();
         $this->assertSame('1200.000', (string) $e->avance);

@@ -17,6 +17,8 @@ use Livewire\Component;
 /**
  * Salaires du personnel mensuel (ancien comptabilite.php) : salaire fixe, avances du cycle (06 → 05) et reste à payer.
  * On peut ajouter une avance (elle s'additionne) ou corriger le total exact ; un reçu s'imprime pour la signature.
+ * 👁 Montants cachés à l'ouverture (écran visible par d'autres) : affichés à la demande, tout ou ligne par ligne.
+ * Un montant caché n'est pas envoyé au navigateur.
  */
 #[Title('Salaires')]
 class Liste extends Component
@@ -29,6 +31,12 @@ class Liste extends Component
     public ?int $employeId = null;
 
     public string $montant = '';
+
+    /** Tous les montants affichés (totaux compris) */
+    public bool $tout = false;
+
+    /** @var list<int> lignes affichées une par une */
+    public array $visibles = [];
 
     public function mount(AvancesService $avances): void
     {
@@ -53,6 +61,24 @@ class Liste extends Component
     public function employes(): Collection
     {
         return Serveur::where('type_employe', 'personnel')->orderBy('nom')->get();
+    }
+
+    public function basculerTout(): void
+    {
+        $this->tout = ! $this->tout;
+        $this->visibles = [];
+    }
+
+    public function basculer(int $id): void
+    {
+        $this->visibles = in_array($id, $this->visibles, true)
+            ? array_values(array_diff($this->visibles, [$id]))
+            : [...$this->visibles, $id];
+    }
+
+    public function voit(int $id): bool
+    {
+        return $this->tout || in_array($id, $this->visibles, true);
     }
 
     public function ouvrir(string $action, int $id): void
