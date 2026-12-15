@@ -10,6 +10,8 @@ export const suiviLimousine = (initial, secondes) => {
     let points = null;
     let minuteur = null;
     let cadre = false;
+    let empreintePoints = '';
+    let angleVoiture = null;
 
     const icone = (angle) => L.divIcon({
         className: '',
@@ -56,8 +58,13 @@ export const suiviLimousine = (initial, secondes) => {
         dessiner() {
             if (!carte) return;
             trace.setLatLngs(this.d.trace);
-            points.clearLayers();
-            this.d.points.forEach((p, i) => {
+            // les points ne sont redessinés que s'ils ont changé (sinon rien ne bouge à l'écran)
+            const empreinte = JSON.stringify(this.d.points.map((p) => [p.lat, p.lng, p.nom, p.atteint_a]));
+            if (empreinte !== empreintePoints) {
+                empreintePoints = empreinte;
+                points.clearLayers();
+            }
+            if (!points.getLayers().length) this.d.points.forEach((p, i) => {
                 const atteint = !!p.atteint_a;
                 L.marker([p.lat, p.lng], {
                     icon: L.divIcon({
@@ -71,7 +78,11 @@ export const suiviLimousine = (initial, secondes) => {
             const pos = this.d.position;
             if (pos) {
                 if (!voiture) voiture = L.marker([pos.lat, pos.lng], { zIndexOffset: 1000 }).addTo(carte);
-                voiture.setLatLng([pos.lat, pos.lng]).setIcon(icone(pos.angle || 0));
+                voiture.setLatLng([pos.lat, pos.lng]);
+                if (angleVoiture !== (pos.angle || 0)) {
+                    angleVoiture = pos.angle || 0;
+                    voiture.setIcon(icone(angleVoiture));
+                }
                 voiture.setOpacity(this.d.hors_ligne ? 0.55 : 1);
             }
             // premier affichage : tout le trajet et la voiture dans le cadre

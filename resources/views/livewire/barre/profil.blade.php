@@ -1,11 +1,11 @@
-@php $avatar = $u->urlAvatar(); @endphp
+@php $avatar = $u->urlAvatarAffiche(); $photoCompte = $u->urlAvatar(); @endphp
 <div class="relative" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false">
     <button type="button" x-on:click="ouvert = !ouvert" x-bind:aria-expanded="ouvert" aria-haspopup="menu"
         class="flex items-center gap-2 rounded-full py-1 pe-3 ps-1 transition hover:bg-qp-100/70">
         @if ($avatar)
-            <img src="{{ $avatar }}" alt="" class="size-8 rounded-full object-cover">
+            <img src="{{ $avatar }}" alt="" class="size-9 rounded-full object-cover ring-2 ring-qp-100">
         @else
-            <span class="flex size-8 items-center justify-center rounded-full bg-marque-800 text-xs font-bold text-white">{{ $u->initiales }}</span>
+            <span class="flex size-9 items-center justify-center rounded-full bg-marque-800 text-xs font-bold text-white ring-2 ring-qp-100">{{ $u->initiales }}</span>
         @endif
         <span class="hidden max-w-40 truncate text-sm font-semibold text-gray-800 capitalize sm:inline">{{ $u->nom }}</span>
         <i class="bi bi-chevron-down hidden text-xs text-gray-500 sm:inline"></i>
@@ -27,6 +27,19 @@
         </div>
         <button type="button" role="menuitem" x-on:click="ouvert = false" wire:click="ouvrir('profil')" class="mt-1 flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-qp-50"><i class="bi bi-person-gear text-base text-qp-700"></i> Mon profil</button>
         <button type="button" role="menuitem" x-on:click="ouvert = false" wire:click="ouvrir('mot_de_passe')" class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-qp-50"><i class="bi bi-key text-base text-qp-700"></i> Mot de passe</button>
+        {{-- 🌗 Thème : clair, sombre ou comme le téléphone / l'ordinateur --}}
+        <div x-data="choixTheme" class="mt-1 border-t border-gray-100 px-2 pb-1 pt-2">
+            <p class="mb-1.5 flex items-center gap-3 text-gray-600"><i class="bi text-base text-qp-700" :class="icone()"></i> Apparence</p>
+            <div class="grid grid-cols-3 gap-1 rounded-lg bg-qp-50 p-1" role="radiogroup" aria-label="Thème">
+                <template x-for="[cle, libelle, ic] in choix" :key="cle">
+                    <button type="button" role="radio" :aria-checked="theme === cle" x-on:click="choisir(cle)"
+                        class="flex flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-xs transition"
+                        :class="theme === cle ? 'bg-surface font-semibold text-qp-800 shadow-sm' : 'text-gray-600 hover:text-qp-800'">
+                        <i class="bi text-base" :class="ic"></i><span x-text="libelle"></span>
+                    </button>
+                </template>
+            </div>
+        </div>
         <form method="POST" action="{{ route('deconnexion') }}" class="mt-1 border-t border-gray-100 pt-1">
             @csrf
             <button type="submit" role="menuitem" class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-red-700 hover:bg-red-50"><i class="bi bi-box-arrow-right text-base"></i> Se déconnecter</button>
@@ -39,8 +52,11 @@
         </div>
     @endif
 
+    {{-- Hors de la barre du haut (son flou enfermait la fenêtre) : attachée au corps de la page --}}
+    @teleport('body')
+    <div>
     @if ($fenetre)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.fermer()">
+        <div class="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-md p-6 text-left" role="dialog" aria-modal="true" aria-labelledby="titre-profil">
                 @if ($fenetre === 'profil')
                     <h2 id="titre-profil" class="text-lg font-bold text-qp-900"><i class="bi bi-person-gear"></i> Mon profil</h2>
@@ -56,7 +72,7 @@
                             <div class="space-y-1">
                                 <label class="qp-bouton-clair cursor-pointer py-1.5 text-sm"><i class="bi bi-camera"></i> Choisir une photo
                                     <input type="file" wire:model="photo" accept="image/*" class="sr-only"></label>
-                                @if ($avatar && ! $photo)
+                                @if ($photoCompte && ! $photo)
                                     <button type="button" wire:click="retirerPhoto" wire:confirm="Retirer la photo ?" class="block text-xs font-semibold text-red-700 hover:underline">Retirer la photo</button>
                                 @endif
                                 <p wire:loading wire:target="photo" class="text-xs text-gray-500">Envoi…</p>
@@ -96,4 +112,6 @@
             </div>
         </div>
     @endif
+    </div>
+    @endteleport
 </div>

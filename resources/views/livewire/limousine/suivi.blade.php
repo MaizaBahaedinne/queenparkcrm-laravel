@@ -1,5 +1,5 @@
 {{-- 🛰 Suivi en direct de la limousine (boîtier GPS) --}}
-<section class="qp-carte mt-6 overflow-hidden" x-data="suiviLimousine(@js($initial), {{ $secondes }})">
+<section class="qp-carte mt-6 overflow-hidden" wire:ignore.self x-data="suiviLimousine(@js($initial), {{ $secondes }})">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-qp-100 px-5 py-3">
         <h2 class="font-bold text-qp-900"><i class="bi bi-geo-alt-fill text-qp-600"></i> Suivi en direct</h2>
         <div class="flex flex-wrap items-center gap-2 text-sm">

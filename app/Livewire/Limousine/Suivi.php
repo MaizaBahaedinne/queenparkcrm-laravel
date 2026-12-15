@@ -7,6 +7,7 @@ use App\Models\Utilisateur;
 use App\Services\Limousine\SuiviGps;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 /**
@@ -40,7 +41,8 @@ class Suivi extends Component
         return Reservation::query()->deType('limousine')->findOrFail($this->limoId);
     }
 
-    /** Appelée par la carte toutes les 15 s. */
+    /** Appelée par la carte toutes les 15 s : renvoie seulement les données, sans redessiner la section (la carte reste fixe). */
+    #[Renderless]
     public function donnees(SuiviGps $gps): array
     {
         abort_unless(Auth::user()?->peutVoir('suivi_limousine'), 403);

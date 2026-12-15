@@ -15,7 +15,7 @@
     ]))" @if (! $verrouilleServeur) x-cloak x-show="verrouille" @endif
     class="fixed inset-0 z-[100] flex items-center justify-center bg-marque-900/70 p-4 backdrop-blur-xl" role="dialog" aria-modal="true" aria-labelledby="titre-verrou">
     <form x-on:submit.prevent="deverrouiller()" class="w-full max-w-sm rounded-2xl bg-surface p-6 text-center shadow-2xl">
-        @if ($avatar = $moi->urlAvatar())
+        @if ($avatar = $moi->urlAvatarAffiche())
             <img src="{{ $avatar }}" alt="" class="mx-auto size-20 rounded-full object-cover ring-4 ring-qp-100">
         @else
             <span class="mx-auto flex size-20 items-center justify-center rounded-full bg-qp-700 text-2xl font-bold text-white ring-4 ring-qp-100">{{ mb_strtoupper(mb_substr($moi->nom, 0, 1)) }}</span>

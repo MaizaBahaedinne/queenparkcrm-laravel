@@ -43,13 +43,12 @@ final class Permissions
         'Réservation' => [
             'salle' => ['Salles', 'bi-building'], 'limousine' => ['Limousine', 'bi-car-front'], 'suivi_limousine' => ['Suivi GPS limousine', 'bi-geo-alt'], 'troupe' => ['Troupes', 'bi-music-note-beamed'],
             'prestation' => ['Prestations', 'bi-mic'], 'photographe' => ['Photographes', 'bi-camera'], 'annulation' => ['Annulations', 'bi-x-circle'],
-            'lieux' => ['Lieux (adresses)', 'bi-pin-map'],
         ],
         'Finance' => ['revenu' => ['Revenus', 'bi-graph-up-arrow'], 'caisse_limousine' => ['Caisse limousine', 'bi-cash-coin'], 'artiste' => ['Tarifs & artistes', 'bi-tags']],
         'Statistique' => ['statistiques' => ['Statistiques', 'bi-bar-chart-line'], 'satisfaction' => ['Satisfaction', 'bi-star']],
         'Communication' => ['messages' => ['Messages clients', 'bi-chat-dots'], 'whatsapp' => ['WhatsApp & SMS', 'bi-whatsapp'], 'email' => ['E-mails', 'bi-envelope'], 'vitrine' => ['Site vitrine', 'bi-globe2']],
         'Ressources humaines' => ['service' => ['Personnel', 'bi-person-vcard'], 'comptabilite' => ['Salaires', 'bi-wallet2']],
-        'Administration' => ['utilisateur' => ['Comptes & accès', 'bi-shield-lock']],
+        'Administration' => ['utilisateur' => ['Comptes & accès', 'bi-shield-lock'], 'lieux' => ['Lieux (adresses)', 'bi-pin-map']],
     ];
 
     public const SERVICES_PARTENAIRES = ['photographe', 'troupe', 'limousine', 'prestation'];

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Equipe\PersonnelService;
 use App\Support\Permissions;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
@@ -136,6 +137,12 @@ class Utilisateur extends Model implements AuthenticatableContract, Authorizable
         $f = basename((string) $this->photo);
 
         return $f !== '' && Storage::disk('avatars')->exists($f) ? asset('uploads/avatars/'.$f).'?v='.Storage::disk('avatars')->lastModified($f) : null;
+    }
+
+    /** Photo à afficher (barre du haut…) : celle du compte, sinon celle de la fiche du personnel. */
+    public function urlAvatarAffiche(): ?string
+    {
+        return $this->urlAvatar() ?? ($this->serveur ? PersonnelService::urlPhoto($this->serveur->photo) : null);
     }
 
     /** Type du compte en clair (Administration, Serveur…). */

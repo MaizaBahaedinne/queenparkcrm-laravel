@@ -113,7 +113,6 @@
                 <livewire:barre.messages-clients :key="'messages-clients'" />
             @endif
             @include('layouts.partials.installer-app')
-            @include('layouts.partials.choix-theme')
             <livewire:barre.profil :key="'profil'" />
         </header>
 
