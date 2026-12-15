@@ -8,8 +8,10 @@ use App\Services\Limousine\CalculItineraire;
 use App\Support\TrajetLimousine;
 use App\Support\Tunisie;
 use Closure;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Renderless;
 
 /**
  * Champs du trajet de la limousine : heure de départ, étapes, arrivée, retour éventuel et prix.
@@ -80,7 +82,9 @@ trait ChampsTrajet
     {
         if ($champ === 'adresse') {
             // lieu de la base choisi dans la liste : son point, et son type / gouvernorat / ville s'ils sont vides
-            $connu = LieuxService::trouverEtCompter((string) $lieu['adresse']);
+            $texte = (string) $lieu['adresse'];
+            // « Nom, rue » (lieu choisi dans les suggestions) : on retrouve le lieu par son nom
+            $connu = LieuxService::trouverEtCompter($texte) ?? (str_contains($texte, ', ') ? LieuxService::trouverEtCompter(Str::before($texte, ', ')) : null);
             $lieu['coords'] = $connu ? $connu->coords() : '';
             if ($connu) {
                 $lieu['type'] = ($lieu['type'] ?? '') ?: (string) $connu->type;
@@ -94,6 +98,74 @@ trait ChampsTrajet
         }
 
         return $lieu;
+    }
+
+    /**
+     * Suggestions pendant la saisie de l'adresse : lieux de la base dont le nom, l'adresse ou la ville correspond.
+     * Type de lieu choisi : seulement ce type (et la liste s'ouvre même sans texte).
+     *
+     * @return list<array{id: int, nom: string, detail: string}>
+     */
+    #[Renderless]
+    public function chercherLieux(string $texte, string $type = ''): array
+    {
+        $texte = trim(mb_substr($texte, 0, 100));
+        $types = config('queenpark.limousine.types_lieux');
+        $type = isset($types[$type]) ? $type : '';
+        // maison d'un client : jamais dans la base, rien à proposer
+        if (LieuSauvegarde::typePrive($type) || ($type === '' && mb_strlen($texte) < 2)) {
+            return [];
+        }
+        $like = '%'.addcslashes($texte, '%_\\').'%';
+
+        return LieuSauvegarde::proposes()
+            ->when($type !== '', fn ($q) => $q->where('type', $type))
+            ->when($texte !== '', fn ($q) => $q->where(fn ($q) => $q->where('nom_lieu', 'like', $like)->orWhere('adresse', 'like', $like)->orWhere('ville', 'like', $like)))
+            ->limit($texte === '' ? 20 : 8)->get()
+            ->map(fn (LieuSauvegarde $l) => [
+                'id' => $l->id,
+                'nom' => (string) $l->nom_lieu,
+                'detail' => implode(' · ', array_filter([$types[$l->type] ?? null, $l->adresse, $l->ville ?: $l->gouvernorat])),
+            ])->all();
+    }
+
+    /**
+     * Lieu de la base choisi dans les suggestions : type, adresse, gouvernorat, ville et point sur la carte remplis d'un coup.
+     *
+     * @param  string  $cible  « etape.N », « arrivee » ou « retour »
+     */
+    public function choisirLieu(string $cible, int $id): void
+    {
+        $connu = LieuSauvegarde::where('archive', false)->find($id);
+        if (! $connu) {
+            return;
+        }
+        $remplir = function (array $lieu) use ($connu): array {
+            $nom = trim((string) $connu->nom_lieu);
+            $rue = trim((string) $connu->adresse);
+            $lieu['adresse'] = mb_substr($rue !== '' && ! str_contains(mb_strtolower($nom), mb_strtolower($rue)) ? $nom.', '.$rue : $nom, 0, 200);
+            if ($connu->type && isset(config('queenpark.limousine.types_lieux')[$connu->type])) {
+                $lieu['type'] = $connu->type;
+            }
+            if (in_array($connu->gouvernorat, Tunisie::gouvernorats(), true)) {
+                $lieu['gouvernorat'] = $connu->gouvernorat;
+                $lieu['ville'] = Tunisie::villeValide($connu->gouvernorat, (string) $connu->ville) ? (string) $connu->ville : '';
+            }
+            $lieu['coords'] = Tunisie::contient($connu->coords()) ? $connu->coords() : '';
+
+            return $lieu;
+        };
+        if ($cible === 'retour') {
+            $this->retour = $remplir($this->retour);
+        } elseif ($cible === 'arrivee') {
+            $this->arrivee_lieu = $remplir($this->arrivee_lieu);
+        } elseif (preg_match('/^etape\.(\d+)$/', $cible, $m) && isset($this->etapes[(int) $m[1]])) {
+            $this->etapes[(int) $m[1]] = $remplir($this->etapes[(int) $m[1]]);
+        } else {
+            return;
+        }
+        $connu->increment('utilisations');
+        $this->resetValidation();
     }
 
     /**
@@ -136,7 +208,6 @@ trait ChampsTrajet
             if (! LieuxService::garderDepuisTrajet($nom, $coords, $details)) {
                 session()->now('erreur', "Point placé, mais pas gardé dans la base des lieux : la maison d'un client reste seulement sur sa réservation.");
             }
-            unset($this->lieux);
         }
     }
 
@@ -149,13 +220,6 @@ trait ChampsTrajet
         } elseif (preg_match('/^etape\.(\d+)$/', $cible, $m) && isset($this->etapes[(int) $m[1]])) {
             $this->etapes[(int) $m[1]]['coords'] = '';
         }
-    }
-
-    /** Lieux de la base (coiffeur, hôtel, salle…), proposés dans les champs d'adresse, les plus utilisés d'abord. */
-    #[Computed]
-    public function lieux()
-    {
-        return LieuSauvegarde::proposes()->limit(500)->get(['nom_lieu', 'type', 'ville', 'latitude', 'longitude']);
     }
 
     /** Distance et durée du trajet saisi (recalculées à chaque changement). */

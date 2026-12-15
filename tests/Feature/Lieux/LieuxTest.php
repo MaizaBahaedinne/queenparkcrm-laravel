@@ -95,6 +95,38 @@ class LieuxTest extends TestCase
         $this->assertSame('hotel', LieuSauvegarde::where('nom_lieu', 'Hôtel Mouradi')->value('type'));
     }
 
+    public function test_suggestions_et_choix_d_un_lieu_remplissent_le_trajet(): void
+    {
+        $l = $this->lieu(['nom_lieu' => 'Salle Les Jasmins', 'type' => 'salle', 'adresse' => 'Route de la Marsa km 5', 'gouvernorat' => 'Tunis', 'ville' => 'La Marsa']);
+        $this->lieu(['nom_lieu' => 'Ancienne salle', 'type' => 'salle', 'archive' => true]);
+        $this->lieu(['nom_lieu' => 'Salon Lina']);
+        $u = Utilisateur::factory()->avecPermissions(['limousine', 'dashboard'])->create(['role' => 'admin']);
+        $t = Livewire::actingAs($u)->test(Nouvelle::class);
+
+        $res = $t->instance()->chercherLieux('jasm');
+        $this->assertSame([['id' => $l->id, 'nom' => 'Salle Les Jasmins', 'detail' => 'Salle des fêtes · Route de la Marsa km 5 · La Marsa']], $res);
+        $this->assertSame([], $t->instance()->chercherLieux('ancienne'));
+        $this->assertSame([], $t->instance()->chercherLieux('j'));
+
+        // filtre par type : seulement ce type, et toute la liste sans texte
+        $this->assertSame([], $t->instance()->chercherLieux('jasm', 'hotel'));
+        $this->assertSame([$l->id], array_column($t->instance()->chercherLieux('', 'salle'), 'id'));
+        $this->assertSame(['Salon Lina'], array_column($t->instance()->chercherLieux('', 'coiffeur'), 'nom'));
+        $this->assertSame([], $t->instance()->chercherLieux('', 'maison_mariee'));
+        $this->assertSame([], $t->instance()->chercherLieux('', ''));
+
+        $t->set('etapes.0.type', 'coiffeur')->set('etapes.0.gouvernorat', 'Ariana')
+            ->call('choisirLieu', 'etape.0', $l->id)
+            ->assertSet('etapes.0.adresse', 'Salle Les Jasmins, Route de la Marsa km 5')
+            ->assertSet('etapes.0.type', 'salle')
+            ->assertSet('etapes.0.gouvernorat', 'Tunis')
+            ->assertSet('etapes.0.coords', '36.86,10.16');
+        $this->assertSame(1, $l->fresh()->utilisations);
+
+        // en quittant le champ, « Nom, rue » retrouve le lieu : le point reste
+        $t->set('etapes.0.adresse', 'Salle Les Jasmins, Route de la Marsa km 5')->assertSet('etapes.0.coords', '36.86,10.16');
+    }
+
     public function test_service_garder_depuis_trajet(): void
     {
         $this->assertFalse(LieuxService::garderDepuisTrajet('Maison', '36.8,10.1', ['type' => 'maison_marie']));

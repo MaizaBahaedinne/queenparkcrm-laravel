@@ -6,14 +6,9 @@
 @php
     use App\Services\Limousine\CalculItineraire;
     $p = $prefixeId ?? '';
-    $listeLieux = $p.'lieux-enregistres';
-    $typesLieux = config('queenpark.limousine.types_lieux');
     $calcul = $this->itineraire;
     $duree = fn (int $m) => CalculItineraire::duree($m);
 @endphp
-<datalist id="{{ $listeLieux }}">
-    @foreach ($this->lieux as $l)<option value="{{ $l->nom_lieu }}">{{ implode(' · ', array_filter([$typesLieux[$l->type] ?? null, $l->ville])) }}</option>@endforeach
-</datalist>
 
 <div class="space-y-6">
     {{-- Itinéraire --}}
