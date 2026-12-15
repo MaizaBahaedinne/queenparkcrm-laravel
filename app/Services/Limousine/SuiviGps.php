@@ -59,7 +59,10 @@ class SuiviGps
     private function lire(): ?array
     {
         try {
+            // winnou.tn utilise une ancienne clé de chiffrement (DH trop courte) refusée par OpenSSL récent :
+            // on accepte ce niveau pour cette seule connexion (toujours chiffrée, le lien de partage ne passe pas en clair).
             $r = Http::timeout(8)->asForm()->withHeaders(['User-Agent' => 'QueenPark-CRM/1.0'])
+                ->withOptions(['curl' => [CURLOPT_SSL_CIPHER_LIST => 'DEFAULT@SECLEVEL=1']])
                 ->post(rtrim((string) config('queenpark.limousine.gps.url'), '/').'/mod/share/fn_objects.php?su='.self::code(), ['cmd' => 'load_object_data']);
             if (! $r->successful()) {
                 return $this->echec('la plateforme GPS répond HTTP '.$r->status());
