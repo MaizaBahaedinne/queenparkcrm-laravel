@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * 🌐 Photos du site vitrine : chaque photo envoyée est remise droite (EXIF), réduite à 1920 px
- * et enregistrée en JPEG léger (« salle_3_ab12cd34ef.jpg », « galerie_0_… »). Le nom change à chaque envoi.
+ * et enregistrée en WebP (environ 30 % plus léger qu'un JPEG, pour la vitesse du site sur mobile), ou en JPEG si le serveur
+ * ne sait pas écrire le WebP (« salle_3_ab12cd34ef.webp », « galerie_0_… »). Le nom change à chaque envoi.
  */
 class PhotosVitrine
 {
@@ -94,11 +95,13 @@ class PhotosVitrine
             @mkdir($dossier, 0755, true);
         }
         @chmod($dossier, 0755); // lisible par le serveur web, même si le dossier a été créé en 700
-        $nom = $prefixe.'_'.bin2hex(random_bytes(5)).'.jpg';
-        if (! imagejpeg($dst, Storage::disk('vitrine')->path($nom), 82)) {
+        $webp = function_exists('imagewebp');
+        $nom = $prefixe.'_'.bin2hex(random_bytes(5)).($webp ? '.webp' : '.jpg');
+        $chemin = Storage::disk('vitrine')->path($nom);
+        if (! ($webp ? imagewebp($dst, $chemin, 80) : imagejpeg($dst, $chemin, 82))) {
             throw new RegleMetier('Photo non enregistrée.', 'photos');
         }
-        @chmod(Storage::disk('vitrine')->path($nom), 0644);
+        @chmod($chemin, 0644);
 
         return $nom;
     }

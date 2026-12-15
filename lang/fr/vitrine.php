@@ -3,8 +3,9 @@
 // 🌐 Site vitrine — français. Les textes de « defauts » sont remplacés par ceux écrits dans l'administration (Site vitrine → Textes).
 return [
     'langue' => 'Français',
-    'titre_accueil' => 'Salles des fêtes et de mariage à Mornag, Ben Arous',
-    'meta_description' => 'Queen Park, salles des fêtes à Mornag (Ben Arous) : mariages, fiançailles et soirées. Troupe, artistes, photographe et limousine. Vérifiez la disponibilité et demandez votre devis.',
+    'titre_accueil' => 'Salle des fêtes et mariage à Mornag, Ben Arous',
+    'meta_description' => 'Queen Park, salle des fêtes à Mornag (Ben Arous) : mariages, fiançailles et soirées jusqu\'à 500 invités. Demandez votre devis en ligne.',
+    'alt_accueil' => 'Queen Park, salle des fêtes et de mariage à Mornag, Ben Arous',
 
     'menu' => [
         'accueil' => 'Accueil', 'salles' => 'Nos salles', 'services' => 'Services', 'avis' => 'Avis', 'galerie' => 'Galerie', 'faq' => 'Questions fréquentes',
@@ -14,6 +15,7 @@ return [
 
     'accueil' => [
         'voir_salles' => 'Découvrir nos salles',
+        'voir_galerie' => 'Voir la galerie photos', 'voir_photographe' => 'Découvrir le photographe', 'voir_limousine' => 'Découvrir la limousine',
         'verifier' => 'Vérifier une date',
         'chiffres' => ['salles' => 'salles de réception', 'invites' => "invités jusqu'à", 'avis' => 'satisfaction des mariés', 'evenements' => 'fêtes célébrées'],
         'salles_titre' => 'Nos salles',
@@ -102,6 +104,7 @@ return [
     ],
 
     'contact' => [
+        'ecrire' => 'Nous écrire',
         'actions' => 'Nous contacter', 'appeler' => 'Appeler', 'devis_court' => 'Devis',
         'titre' => 'Contact', 'adresse' => 'Adresse', 'telephone' => 'Téléphone', 'email' => 'E-mail', 'suivez' => 'Suivez-nous',
         'itineraire' => 'Itinéraire', 'whatsapp' => 'Écrire sur WhatsApp',
@@ -148,7 +151,7 @@ return [
         'lire' => 'Lire la vidéo', 'voir_sur' => 'Voir sur :reseau',
         'autres' => 'Nos autres artistes',
         'devis' => 'Réserver :nom pour votre fête',
-        'decouvrir' => 'Voir son profil',
+        'decouvrir' => 'Photos et vidéos', 'tous' => 'Voir tous nos artistes',
     ],
 
     'prestations' => [

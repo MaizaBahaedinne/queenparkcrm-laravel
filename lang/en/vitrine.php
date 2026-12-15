@@ -3,8 +3,9 @@
 // 🌐 Showcase website — English
 return [
     'langue' => 'English',
-    'titre_accueil' => 'Wedding and event venue in Mornag, Ben Arous, Tunisia',
-    'meta_description' => 'Queen Park, wedding and event venues in Mornag (Ben Arous, Tunisia): weddings, engagements and parties, with band, artists, photographer and limousine. Check availability and request a quote.',
+    'titre_accueil' => 'Wedding & event venue in Mornag, Ben Arous',
+    'meta_description' => 'Queen Park, wedding venue in Mornag (Ben Arous, Tunisia): weddings, engagements and parties for up to 500 guests. Request a quote online.',
+    'alt_accueil' => 'Queen Park, wedding venue in Mornag, Ben Arous',
 
     'menu' => [
         'accueil' => 'Home', 'salles' => 'Our venues', 'services' => 'Services', 'avis' => 'Reviews', 'galerie' => 'Gallery', 'faq' => 'FAQ',
@@ -14,6 +15,7 @@ return [
 
     'accueil' => [
         'voir_salles' => 'Discover our venues',
+        'voir_galerie' => 'See the photo gallery', 'voir_photographe' => 'Discover the photographer', 'voir_limousine' => 'Discover the limousine',
         'verifier' => 'Check a date',
         'chiffres' => ['salles' => 'reception halls', 'invites' => 'guests up to', 'avis' => 'happy couples', 'evenements' => 'celebrations'],
         'salles_titre' => 'Our venues',
@@ -102,6 +104,7 @@ return [
     ],
 
     'contact' => [
+        'ecrire' => 'Email us',
         'actions' => 'Contact us', 'appeler' => 'Call', 'devis_court' => 'Quote',
         'titre' => 'Contact', 'adresse' => 'Address', 'telephone' => 'Phone', 'email' => 'E-mail', 'suivez' => 'Follow us',
         'itineraire' => 'Directions', 'whatsapp' => 'Message us on WhatsApp',
@@ -148,7 +151,7 @@ return [
         'lire' => 'Play the video', 'voir_sur' => 'View on :reseau',
         'autres' => 'Our other artists',
         'devis' => 'Book :nom for your party',
-        'decouvrir' => 'See profile',
+        'decouvrir' => 'Photos and videos', 'tous' => 'See all our artists',
     ],
 
     'prestations' => [

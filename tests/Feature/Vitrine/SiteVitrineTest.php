@@ -102,7 +102,7 @@ class SiteVitrineTest extends TestCase
 
         // Accueil : vrai titre, robots, Open Graph / Twitter, établissement local avec adresse et position
         $this->get(route('vitrine.accueil', ['langue' => 'fr']))
-            ->assertSee('<title>Queen Park · Salles des fêtes et de mariage à Mornag, Ben Arous</title>', false)
+            ->assertSee('<title>Queen Park · Salle des fêtes et mariage à Mornag, Ben Arous</title>', false)
             ->assertSee('name="robots" content="index, follow', false)->assertSee('twitter:card', false)
             ->assertSee('<script type="application/ld+json">{"@context":"https://schema.org","@graph":', false)
             ->assertSee('"@type":["EventVenue","LocalBusiness"]', false)->assertSee('"addressLocality":"Mornag"', false)

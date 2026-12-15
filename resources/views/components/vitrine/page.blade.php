@@ -54,14 +54,14 @@
             '@type' => ['EventVenue', 'LocalBusiness'], '@id' => $idLieu, 'name' => 'Queen Park',
             'description' => __('vitrine.meta_description'), 'url' => $accueil,
             'logo' => asset('images/logo.png'), 'image' => $image,
-            'telephone' => $societe['telephones'][0] ?? null, 'email' => $societe['email'],
+            'telephone' => $societe['telephones'][0] ?? null,
             'address' => ['@type' => 'PostalAddress', 'streetAddress' => $seo['adresse']['rue'], 'addressLocality' => $seo['adresse']['ville'],
                 'addressRegion' => $seo['adresse']['region'], 'postalCode' => $seo['adresse']['code_postal'], 'addressCountry' => $seo['adresse']['pays']],
             'geo' => ['@type' => 'GeoCoordinates', 'latitude' => $seo['geo']['lat'], 'longitude' => $seo['geo']['lng']],
             'hasMap' => $cx['fiche_google'] ?: $seo['fiche_maps'],
             'areaServed' => ['Ben Arous', 'Tunis', 'Mornag', 'Tunisie'],
             'knowsLanguage' => ['fr', 'ar', 'en'],
-            'sameAs' => array_values(array_filter([$cx['fiche_google'], $societe['facebook'] ?? null, $societe['instagram'] ?? null, $societe['tiktok'] ?? null])),
+            'sameAs' => array_values(array_filter([$cx['fiche_google'], $societe['facebook'] ?? null, $societe['instagram'] ?? null, $societe['tiktok'] ?? null, $societe['youtube'] ?? null, $societe['linkedin'] ?? null])),
         ],
         ['@type' => 'WebSite', '@id' => url('/').'#site', 'url' => $accueil, 'name' => 'Queen Park', 'inLanguage' => $langue, 'publisher' => ['@id' => $idLieu]],
     ];
@@ -241,7 +241,7 @@
                 <img src="{{ asset('images/logo.png') }}" alt="Queen Park" class="h-16 w-auto">
                 <p class="mt-5 max-w-sm text-sm leading-relaxed text-marque-200">{{ app(SiteVitrine::class)->texte('apropos_texte', $langue) }}</p>
                 <div class="mt-6 flex gap-3">
-                    @foreach (['facebook' => 'bi-facebook', 'instagram' => 'bi-instagram', 'tiktok' => 'bi-tiktok'] as $reseau => $icone)
+                    @foreach (['facebook' => 'bi-facebook', 'instagram' => 'bi-instagram', 'tiktok' => 'bi-tiktok', 'youtube' => 'bi-youtube', 'linkedin' => 'bi-linkedin'] as $reseau => $icone)
                         @if (! empty($societe[$reseau]))
                             <a href="{{ $societe[$reseau] }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($reseau) }}"
                                 class="flex size-11 items-center justify-center rounded-full border border-white/15 text-lg text-white transition duration-500 hover:-translate-y-1 hover:border-or-400 hover:bg-or-500 hover:text-marque-950"><i class="bi {{ $icone }}"></i></a>
@@ -267,7 +267,10 @@
                     @foreach ($societe['telephones'] as $tel)
                         <li class="flex gap-3"><i class="bi bi-telephone-fill text-or-400"></i> <a href="tel:{{ preg_replace('/[^\d+]/', '', $tel) }}" dir="ltr" class="text-marque-200 hover:text-or-300">{{ $tel }}</a></li>
                     @endforeach
-                    <li class="flex gap-3"><i class="bi bi-envelope-fill text-or-400"></i> <a href="mailto:{{ $societe['email'] }}" class="break-all text-marque-200 hover:text-or-300">{{ $societe['email'] }}</a></li>
+                    <li class="flex gap-3"><i class="bi bi-envelope-fill text-or-400"></i> {{-- adresse écrite par le navigateur (à l'envers dans la page) : invisible pour les robots qui ramassent les e-mails --}}
+                        <a href="{{ route('vitrine.devis', ['langue' => $langue]) }}" data-m="{{ strrev((string) $societe['email']) }}" x-data
+                            x-init="const m = $el.dataset.m.split('').reverse().join(''); $el.href = 'mailto:' + m; $el.textContent = m"
+                            class="break-all text-marque-200 hover:text-or-300">{{ __('vitrine.contact.ecrire') }}</a></li>
                     <li class="flex gap-3"><i class="bi bi-heart-fill text-or-400"></i> <a href="{{ route('client.connexion') }}" class="text-marque-200 hover:text-or-300">{{ __('vitrine.menu.espace_maries') }}</a></li>
                 </ul>
             </div>

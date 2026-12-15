@@ -16,7 +16,7 @@
     {{-- Grande photo d'accueil --}}
     <section class="v-grain relative isolate flex min-h-[100svh] items-center overflow-hidden bg-nuit text-white">
         @if ($hero['image'])
-            <div class="absolute inset-0 -z-20 animate-zoom-lent"><img src="{{ $hero['image'] }}" alt="" class="v-parallaxe size-full object-cover" fetchpriority="high"></div>
+            <div class="absolute inset-0 -z-20 animate-zoom-lent"><img src="{{ $hero['image'] }}" alt="{{ __('vitrine.alt_accueil') }}" class="v-parallaxe size-full object-cover" fetchpriority="high"></div>
         @endif
         <div class="absolute inset-0 -z-10 bg-gradient-to-b {{ $degrade }}"></div>
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(135_82_157/0.5),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgb(201_161_59/0.28),transparent_50%)]"></div>
@@ -74,7 +74,7 @@
                     <x-vitrine.image :src="($galerie[2] ?? $galerie[0] ?? $couverture)?->url()" alt="Queen Park" />
                 </div>
                 <div class="absolute bottom-10 flex animate-flotte items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-xl ltr:left-4 rtl:right-4">
-                    <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-10 w-auto">
+                    <img src="{{ asset('images/q-menu.png') }}" alt="Queen Park" class="h-10 w-auto">
                     <span class="font-titre text-lg leading-tight text-marque-900">Queen Park<br><span class="text-xs font-sans text-slate-500">Mornag · Ben Arous</span></span>
                 </div>
             </div>
@@ -105,7 +105,7 @@
                         <h2 class="v-titre v-revele mt-4" style="--d: 80ms">{{ __('vitrine.accueil.salles_titre') }}</h2>
                         <p class="v-revele mt-4 max-w-xl text-slate-500" style="--d: 140ms">{{ __('vitrine.accueil.salles_sous_titre') }}</p>
                     </div>
-                    <a href="{{ route('vitrine.salles') }}" class="v-lien v-revele">{{ __('vitrine.luxe.decouvrir') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
+                    <a href="{{ route('vitrine.salles') }}" class="v-lien v-revele">{{ __('vitrine.accueil.voir_salles') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
                 </div>
                 <div class="mt-14 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
                     @foreach ($salles as $s)
@@ -150,7 +150,7 @@
                         <p class="v-surtitre v-revele">{{ __('vitrine.menu.artistes') }}</p>
                         <h2 class="v-titre v-revele mt-4 max-w-2xl" style="--d: 80ms">{{ __('vitrine.luxe.artistes_titre') }}</h2>
                     </div>
-                    <a href="{{ route('vitrine.artistes') }}" class="v-lien v-revele">{{ __('vitrine.luxe.decouvrir') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
+                    <a href="{{ route('vitrine.artistes') }}" class="v-lien v-revele">{{ __('vitrine.artistes.tous') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
                 </div>
             </div>
             <div class="mt-12 flex snap-x snap-mandatory gap-6 overflow-x-auto px-5 pb-6 [scrollbar-width:none] sm:px-[max(2rem,calc((100vw-80rem)/2+2rem))]">
@@ -213,7 +213,7 @@
                         <p class="v-surtitre v-revele">{{ __('vitrine.menu.galerie') }}</p>
                         <h2 class="v-titre v-revele mt-4" style="--d: 80ms">{{ __('vitrine.accueil.galerie_titre') }}</h2>
                     </div>
-                    <a href="{{ route('vitrine.galerie') }}" class="v-lien v-revele">{{ __('vitrine.luxe.decouvrir') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
+                    <a href="{{ route('vitrine.galerie') }}" class="v-lien v-revele">{{ __('vitrine.accueil.voir_galerie') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
                 </div>
                 <div class="mt-12 grid auto-rows-[170px] grid-cols-2 gap-4 sm:auto-rows-[230px] lg:grid-cols-4">
                     @foreach ($galerie as $p)

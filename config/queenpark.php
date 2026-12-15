@@ -205,6 +205,9 @@ return [
         'facebook' => 'https://www.facebook.com/QueenParkTunisie',
         'instagram' => 'https://www.instagram.com/queenparktunisie/',
         'tiktok' => 'https://www.tiktok.com/@queenparktunisie?lang=fr',
+        // Montrés dans le pied du site dès qu'ils sont renseignés
+        'youtube' => env('QP_YOUTUBE'),
+        'linkedin' => env('QP_LINKEDIN'),
     ],
 
     // 🌐 Site vitrine public. Sans domaine (en local), il est servi à la racine ; avec VITRINE_DOMAINE=www.queenpark.tn,
