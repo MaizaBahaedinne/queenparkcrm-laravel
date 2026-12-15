@@ -125,4 +125,23 @@ class SuiviGpsTest extends TestCase
         $this->assertNull($s['position']);
         Http::assertNothingSent();
     }
+
+    public function test_trajet_termine_et_boitier_qui_ne_repond_pas(): void
+    {
+        $l = $this->limousine();
+        Http::fake(['gps.test/*' => Http::response('Erreur', 500), 'osrm.test/*' => Http::response([], 500)]);
+
+        $s = app(SuiviGps::class)->suivi($l);
+        $this->assertSame('en_cours', $s['phase']);
+        $this->assertNull($s['position']);
+        $this->assertSame('la plateforme GPS répond HTTP 500', $s['erreur']);
+
+        // le lendemain : trajet terminé, plus de lecture du boîtier
+        $this->travelTo(Carbon::parse('2026-12-21 12:00:00'));
+        Http::fake();
+        $s = app(SuiviGps::class)->suivi($l);
+        $this->assertSame('apres', $s['phase']);
+        $this->assertNull($s['erreur']);
+        Http::assertNothingSent();
+    }
 }

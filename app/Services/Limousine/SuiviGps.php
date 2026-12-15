@@ -61,16 +61,20 @@ class SuiviGps
         try {
             $r = Http::timeout(8)->asForm()->withHeaders(['User-Agent' => 'QueenPark-CRM/1.0'])
                 ->post(rtrim((string) config('queenpark.limousine.gps.url'), '/').'/mod/share/fn_objects.php?su='.self::code(), ['cmd' => 'load_object_data']);
-            $objet = $r->successful() && is_array($r->json()) ? collect($r->json())->first() : null;
+            if (! $r->successful()) {
+                return $this->echec('la plateforme GPS répond HTTP '.$r->status());
+            }
+            $objet = is_array($r->json()) ? collect($r->json())->first() : null;
             $d = $objet['d'][0] ?? null;
             if (! is_array($d) || ! is_numeric($d[2] ?? null) || ! is_numeric($d[3] ?? null)) {
-                return null;
+                return $this->echec($r->json() === null ? 'réponse illisible (lien de partage expiré ou supprimé ?)' : 'aucune voiture dans ce partage');
             }
             // [date serveur, date du boîtier, lat, lng, altitude, angle, vitesse, paramètres]
             $p = ['lat' => (float) $d[2], 'lng' => (float) $d[3], 'angle' => (int) ($d[5] ?? 0), 'vitesse' => (int) ($d[6] ?? 0), 'date' => (string) $d[1]];
             if (abs($p['lat']) < 0.001 && abs($p['lng']) < 0.001) {
-                return null; // pas de position GPS valide
+                return $this->echec('le boîtier n\'a pas encore de position GPS valide');
             }
+            Cache::forget('limousine:gps:erreur');
             DB::table('limousine_positions')->insertOrIgnore([
                 'lat' => $p['lat'], 'lng' => $p['lng'], 'vitesse' => min(65535, max(0, $p['vitesse'])), 'angle' => min(65535, max(0, $p['angle'])),
                 'date_gps' => Carbon::parse($p['date']), 'cree_le' => now(),
@@ -78,10 +82,17 @@ class SuiviGps
 
             return $p;
         } catch (Throwable $e) {
-            Log::warning('Suivi GPS limousine : lecture impossible', ['erreur' => $e->getMessage()]);
-
-            return null;
+            return $this->echec(str_contains($e->getMessage(), 'cURL error 60') ? 'certificat SSL refusé par le serveur' : 'plateforme GPS injoignable ('.mb_substr($e->getMessage(), 0, 120).')');
         }
+    }
+
+    /** Lecture ratée : notée dans le journal et affichée sur la carte. */
+    private function echec(string $raison): null
+    {
+        Log::warning('Suivi GPS limousine : lecture impossible', ['erreur' => $raison]);
+        Cache::put('limousine:gps:erreur', $raison, now()->addMinutes(5));
+
+        return null;
     }
 
     /**
@@ -192,6 +203,8 @@ class SuiviGps
         return [
             'actif' => self::actif(),
             'en_cours' => $enCours,
+            'phase' => $enCours ? 'en_cours' : ($maintenant->lt($debut) ? 'avant' : 'apres'),
+            'erreur' => $position === null && ($enCours || $maintenant->lt($debut)) ? Cache::get('limousine:gps:erreur') : null,
             'debut' => $debut->format('d/m H:i'),
             'fin' => $fin->format('d/m H:i'),
             'depart' => Format::heure($r->heure_debut),

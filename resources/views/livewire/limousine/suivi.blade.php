@@ -26,8 +26,14 @@
                 {{-- État de la voiture --}}
                 <div>
                     <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Limousine</p>
-                    <template x-if="!d.position">
-                        <p class="mt-1 font-semibold text-gray-500"><i class="bi bi-question-circle"></i> Position indisponible</p>
+                    <template x-if="!d.position && d.phase === 'apres'">
+                        <p class="mt-1 font-semibold text-gray-600"><i class="bi bi-flag"></i> Trajet terminé · <span x-text="d.trace.length ? 'parcours enregistré sur la carte' : 'aucune position enregistrée pendant ce trajet'"></span></p>
+                    </template>
+                    <template x-if="!d.position && d.phase !== 'apres'">
+                        <div class="mt-1">
+                            <p class="font-semibold text-amber-700"><i class="bi bi-exclamation-triangle"></i> Le boîtier GPS ne répond pas</p>
+                            <p x-show="d.erreur" class="text-xs text-gray-500" x-text="'Raison : ' + d.erreur"></p>
+                        </div>
                     </template>
                     <template x-if="d.position && d.hors_ligne">
                         <p class="mt-1 font-semibold text-amber-700"><i class="bi bi-wifi-off"></i> Pas de nouvelle position depuis <span x-text="d.position.heure"></span> (moteur coupé ou hors réseau)</p>
