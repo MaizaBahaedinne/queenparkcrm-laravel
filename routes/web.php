@@ -19,6 +19,7 @@ use App\Http\Controllers\Satisfaction\DiaporamaController as DiaporamaSatisfacti
 use App\Http\Controllers\Satisfaction\PhotoController as PhotoSatisfaction;
 use App\Http\Controllers\ServicesLies\EvenementsController as EvenementsServices;
 use App\Http\Controllers\ServicesLies\ImpressionController as ImpressionServices;
+use App\Http\Controllers\SessionVerrouController;
 use App\Livewire\Annulations;
 use App\Livewire\Client;
 use App\Livewire\Crm;
@@ -179,6 +180,10 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/module/{module}', Personnel\ModuleAMigrer::class)->name('module');
 
     Route::view('/aucun-acces', 'personnel.aucun-acces')->name('aucun-acces');
+
+    // 🔒 Écran verrouillé (PC sans activité) : verrouiller / déverrouiller avec le mot de passe
+    Route::post('/session/verrouiller', [SessionVerrouController::class, 'verrouiller'])->name('session.verrouiller');
+    Route::post('/session/deverrouiller', [SessionVerrouController::class, 'deverrouiller'])->name('session.deverrouiller');
 
     Route::post('/deconnexion', function (Request $request) {
         Auth::guard('web')->logout();

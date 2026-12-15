@@ -38,6 +38,7 @@
             {{ $slot }}
         </main>
     </div>
+    @include('layouts.partials.verrou-session')
     @livewireScripts
 </body>
 </html>

@@ -23,6 +23,7 @@ class UtilisateurFactory extends Factory
             'autorisations' => 'dashboard,salle',
             'permissions' => null,
             'webauthn_id' => null,
+            'remember_token' => null,
             'photo' => null,
         ];
     }

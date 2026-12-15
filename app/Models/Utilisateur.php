@@ -30,12 +30,6 @@ class Utilisateur extends Model implements AuthenticatableContract, Authorizable
         return ['date_creation' => 'datetime'];
     }
 
-    /** La table n'a pas de colonne remember_token : « Se souvenir de moi » est désactivé. */
-    public function getRememberTokenName(): string
-    {
-        return '';
-    }
-
     public function getAuthPasswordName(): string
     {
         return 'mot_de_passe';

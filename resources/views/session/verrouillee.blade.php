@@ -1,0 +1,18 @@
+{{-- 🔒 Page demandée pendant que la session est verrouillée : rien d'autre que l'écran de verrouillage. --}}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Session verrouillée · Queen Park</title>
+    <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    @include('layouts.partials.theme')
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+</head>
+<body class="qp-ecran min-h-screen bg-marque-900 antialiased">
+    @include('layouts.partials.verrou-session', ['verrouilleServeur' => true, 'reste' => $reste])
+    @livewireScripts
+</body>
+</html>

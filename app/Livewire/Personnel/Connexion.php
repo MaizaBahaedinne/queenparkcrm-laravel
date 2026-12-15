@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Personnel;
 
+use App\Http\Middleware\VerrouSession;
 use App\Models\Utilisateur;
 use App\Support\MotDePasse;
 use Illuminate\Support\Facades\Auth;
@@ -53,8 +54,10 @@ class Connexion extends Component
             $utilisateur->forceFill(['mot_de_passe' => Hash::make($this->mot_de_passe)])->save();
         }
 
-        Auth::guard('web')->login($utilisateur);
+        // Toujours « se souvenir de moi » ; sur PC, l'écran se verrouille après 2 min sans activité (VerrouSession)
+        Auth::guard('web')->login($utilisateur, true);
         session()->regenerate();
+        session([VerrouSession::CONNECTE_A => now()->timestamp]);
 
         return $this->redirectIntended(route('accueil'));
     }

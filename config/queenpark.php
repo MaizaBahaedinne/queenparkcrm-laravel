@@ -278,6 +278,14 @@ return [
         'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'connexion_whatsapp', 'connexion_sms', 'connexion_email', 'impression']],
     ],
 
+    // 🔒 PC : écran verrouillé après « inactivite » secondes sans souris ni clavier ; sans mot de passe dans « delai » secondes, déconnexion.
+    // Téléphones et tablettes : jamais verrouillés (la connexion reste ouverte).
+    'verrou' => [
+        'inactivite' => (int) env('QP_VERROU_INACTIVITE', 120),
+        'delai' => (int) env('QP_VERROU_DELAI', 60),
+        'essais' => 5,
+    ],
+
     // 📱 Notifications push (Web Push) : clés VAPID créées par « php artisan queenpark:cles-push » (écrites dans .env).
     'push' => [
         'publique' => env('QP_PUSH_PUBLIQUE'),

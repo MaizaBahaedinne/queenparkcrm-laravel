@@ -127,6 +127,7 @@
     @endif
     @include('layouts.partials.fenetre-document')
 
+    @include('layouts.partials.verrou-session')
     @livewireScripts
 </body>
 </html>

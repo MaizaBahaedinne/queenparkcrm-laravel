@@ -15,6 +15,7 @@ import { preparerTelephone } from './preparer-telephone';
 import { recadrage } from './recadrage';
 import { selfie } from './selfie';
 import { choixTheme } from './theme';
+import { verrouSession } from './verrou-session';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('appareilPhoto', appareilPhoto);
@@ -31,6 +32,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('selfie', selfie);
     window.Alpine.directive('compteur', compteur);
     window.Alpine.data('choixTheme', choixTheme);
+    window.Alpine.data('verrouSession', verrouSession);
 });
 
 // Écran d'accueil de la fiche contrat : affiche des mariés dessinée par public/js/affiche-maries.js (chargé à la demande).

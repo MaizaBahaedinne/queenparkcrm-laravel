@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ExigerNouveauMotDePasse;
 use App\Http\Middleware\LectureSeule;
+use App\Http\Middleware\VerrouSession;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             : route('accueil'));
 
         // Directeur : la base refuse les écritures pendant ses requêtes
-        $middleware->web(append: [LectureSeule::class]);
+        $middleware->web(append: [LectureSeule::class, VerrouSession::class]);
 
         $middleware->alias([
             'client.mot-de-passe' => ExigerNouveauMotDePasse::class,
