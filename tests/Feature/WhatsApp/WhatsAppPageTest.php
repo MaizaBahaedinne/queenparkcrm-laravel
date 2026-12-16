@@ -76,17 +76,8 @@ class WhatsAppPageTest extends TestCase
 
     public function test_textes_et_fetes(): void
     {
-        $t = Livewire::actingAs($this->equipe)->test(Page::class)->call('choisirOnglet', 'modeles')
-            ->assertSee('Texte SMS')
-            ->set('modeles.contrat_nouveau.texte', 'Bonjour {client}, merci !')
-            ->set('modeles.contrat_nouveau.sms', '  Merci {client} !  ')->set('modeles.paiement_recu.sms', '')
-            ->set('urlEspaceClient', 'pas une adresse')->call('enregistrerModeles')->assertHasErrors('urlEspaceClient')
-            ->set('urlEspaceClient', 'https://www.queenpark.tn/espace-client')->call('enregistrerModeles')->assertHasNoErrors();
-        $this->assertSame('Bonjour {client}, merci !', DB::table('whatsapp_modeles')->where('code', 'contrat_nouveau')->value('texte'));
-        $this->assertSame('https://www.queenpark.tn/espace-client/', Parametres::lire('url_espace_client'));
-        // Texte SMS : enregistré sans espaces autour ; vide = le SMS reprend le texte WhatsApp
-        $this->assertSame(['Merci {client} !', null], [DB::table('whatsapp_modeles')->where('code', 'contrat_nouveau')->value('texte_sms'),
-            DB::table('whatsapp_modeles')->where('code', 'paiement_recu')->value('texte_sms')]);
+        // Les textes se modifient dans Modèles de messages : la page des fêtes montre le texte, garde les dates
+        Livewire::actingAs($this->equipe)->test(Page::class)->call('choisirOnglet', 'fetes')->assertSee('Modifier le texte')->assertDontSee('Texte SMS');
 
         Reservation::factory()->create(['nom_client' => 'Ben Ali', 'prenom_client' => 'Sami', 'telephone' => '22123456', 'date_reservation' => today()->addMonth()->toDateString()]);
         Livewire::actingAs($this->equipe)->test(Page::class)->call('choisirOnglet', 'fetes')

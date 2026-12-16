@@ -85,6 +85,17 @@
                     <input id="m-nom" wire:model="nom" maxlength="150" class="qp-champ">
                 </div>
             </div>
+            @if ($modelesEmail->isNotEmpty())
+                <div>
+                    <label for="m-modele" class="qp-label">Partir d'un modèle</label>
+                    <select id="m-modele" wire:model.live="modeleEmail" class="qp-champ">
+                        <option value="">Aucun : message libre</option>
+                        @foreach ($modelesEmail as $m)<option value="{{ $m->id }}">{{ $m->titre }}</option>@endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">Rempli avec le client choisi ; le texte reste modifiable.
+                        @can('messages-modeles')<a href="{{ route('modeles', ['onglet' => 'email']) }}" wire:navigate class="font-semibold text-qp-700 hover:underline">Gérer les modèles</a>@endcan</p>
+                </div>
+            @endif
             <div>
                 <label for="m-sujet" class="qp-label">Sujet <span class="text-red-600">*</span></label>
                 <input id="m-sujet" wire:model="sujet" maxlength="200" class="qp-champ" placeholder="Ex. Votre devis Queen Park" required>

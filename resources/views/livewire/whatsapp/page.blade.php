@@ -16,6 +16,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('sms') }}" wire:navigate class="qp-bouton-clair"><i class="bi bi-phone"></i> SMS</a>
+            <a href="{{ route('modeles') }}" wire:navigate class="qp-bouton-clair"><i class="bi bi-pencil-square"></i> Modèles de messages</a>
             @can('connexions')
                 <a href="{{ route('whatsapp.connexion') }}" wire:navigate class="qp-bouton-clair"><i class="bi bi-plug"></i> Connexion WhatsApp</a>
             @endcan
@@ -65,20 +66,18 @@
                     <div wire:key="fete-{{ $code }}" class="qp-carte p-4">
                         <div class="mb-2 flex items-center justify-between gap-2">
                             <h2 class="font-bold text-qp-900">{{ $icone }} {{ $nom }}</h2>
-                            <label class="inline-flex items-center gap-1.5 text-sm"><input type="checkbox" wire:model="fetes.{{ $code }}.actif" class="size-4 rounded border-gray-300 text-qp-700"> Actif</label>
+                            @unless ($f['actif'])<span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">Désactivé</span>@endunless
                         </div>
                         <label class="qp-label" for="f-date-{{ $code }}">{{ $lunaire ? '🌙 Date' : 'Date' }}</label>
                         <input type="date" id="f-date-{{ $code }}" wire:model="fetes.{{ $code }}.date" @readonly(! $lunaire) class="qp-champ mb-2 sm:max-w-xs {{ $lunaire ? '' : 'bg-gray-50' }}">
                         @error("fetes.$code.date") <p class="qp-erreur">{{ $message }}</p> @enderror
-                        <textarea wire:model="fetes.{{ $code }}.texte" rows="5" dir="auto" aria-label="Texte : {{ $nom }}" class="qp-champ text-sm"></textarea>
-                        @error("fetes.$code.texte") <p class="qp-erreur">{{ $message }}</p> @enderror
-                        @include('livewire.whatsapp.partials.texte-sms', ['champ' => "fetes.$code.sms", 'titre' => $nom])
+                        <p class="whitespace-pre-line rounded-lg bg-gray-50 p-3 text-sm text-gray-700" dir="auto">{{ $f['texte'] }}</p>
+                        <a href="{{ route('modeles') }}" wire:navigate class="mt-1 inline-block text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-pencil"></i> Modifier le texte (WhatsApp ou SMS)</a>
                         <button type="button" wire:click="preparerFete('{{ $code }}')" wire:confirm="Préparer les vœux « {{ $nom }} » pour {{ $nbClientsFetes }} client(s) ?" class="qp-bouton-clair mt-2 py-1.5 text-sm"><i class="bi bi-send"></i> Préparer maintenant</button>
                     </div>
                 @endforeach
             </div>
-            <p class="text-xs text-gray-500"><code>{client}</code> = nom du client · <code>{maries}</code> = noms des mariés</p>
-            <button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer les fêtes</button>
+            <button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer les dates</button>
         </form>
         <h2 class="mb-3 font-bold text-qp-900">Vœux à envoyer ({{ $c['fetes'] }})</h2>
     @endif
@@ -208,30 +207,4 @@
         </form>
     @endif
 
-    {{-- ───────────── Textes des messages ───────────── --}}
-    @if ($onglet === 'modeles')
-        <form wire:submit="enregistrerModeles" class="space-y-4">
-            <div class="qp-carte p-4">
-                <label for="f-url" class="font-bold text-qp-900"><i class="bi bi-globe"></i> Adresse de l'espace client <span class="text-sm font-normal text-gray-500">(envoyée dans <code>{acces}</code>)</span></label>
-                <input id="f-url" wire:model="urlEspaceClient" placeholder="{{ $urlParDefaut }}" class="qp-champ mt-2">
-                <p class="mt-1 text-xs text-gray-500">Vide = l'adresse de cette application : {{ $urlParDefaut }}</p>
-                @error('urlEspaceClient') <p class="qp-erreur">{{ $message }}</p> @enderror
-            </div>
-            <p class="text-xs text-gray-500">Les mots entre accolades sont remplacés tout seuls : <code>{client}</code> <code>{maries}</code> <code>{date}</code> <code>{heure}</code> <code>{service}</code> <code>{total}</code> <code>{avance}</code> <code>{reste}</code> <code>{montant}</code> <code>{presta}</code> <code>{lieu}</code> <code>{details}</code> <code>{acces}</code>… Un texte désactivé n'est plus préparé.</p>
-            <div class="grid gap-4 lg:grid-cols-2">
-                @foreach ($modeles as $code => $m)
-                    <div wire:key="modele-{{ $code }}" class="qp-carte p-4">
-                        <div class="mb-2 flex items-center justify-between gap-2">
-                            <h2 class="font-bold text-qp-900">{{ $titresModeles[$code] ?? $code }} <span class="text-xs font-normal text-gray-400">({{ $code }})</span></h2>
-                            <label class="inline-flex items-center gap-1.5 text-sm"><input type="checkbox" wire:model="modeles.{{ $code }}.actif" class="size-4 rounded border-gray-300 text-qp-700"> Actif</label>
-                        </div>
-                        <textarea wire:model="modeles.{{ $code }}.texte" rows="7" dir="auto" aria-label="Texte : {{ $titresModeles[$code] ?? $code }}" class="qp-champ font-mono text-xs"></textarea>
-                        @error("modeles.$code.texte") <p class="qp-erreur">{{ $message }}</p> @enderror
-                        @include('livewire.whatsapp.partials.texte-sms', ['champ' => "modeles.$code.sms", 'titre' => $titresModeles[$code] ?? $code])
-                    </div>
-                @endforeach
-            </div>
-            <button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer les textes</button>
-        </form>
-    @endif
 </div>

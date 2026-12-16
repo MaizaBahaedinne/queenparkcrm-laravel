@@ -276,6 +276,7 @@ return [
         'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp', 'permission' => 'whatsapp', 'route' => 'whatsapp', 'ancien' => 'whatsapp.php'],
         'sms' => ['label' => 'SMS', 'icone' => 'bi-chat-left-text-fill', 'permission' => 'whatsapp', 'route' => 'sms', 'ancien' => 'sms.php'],
         'emails' => ['label' => 'E-mails', 'icone' => 'bi-envelope-fill', 'permission' => 'email', 'route' => 'emails'],
+        'modeles_messages' => ['label' => 'Modèles de messages', 'icone' => 'bi-pencil-square', 'permission' => ['whatsapp', 'email'], 'route' => 'modeles'],
         'site_vitrine' => ['label' => 'Site vitrine', 'icone' => 'bi-globe2', 'permission' => 'vitrine', 'route' => 'site-vitrine'],
         // Ressources humaines
         'equipe' => ['label' => 'Équipe', 'icone' => 'bi-people-fill', 'permission' => 'service', 'route' => 'equipe', 'parametres' => ['vue' => 'personnel'], 'ancien' => 'index.php?page=equipe'],
@@ -294,7 +295,7 @@ return [
         'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'pre_reservations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
-        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'emails', 'site_vitrine']],
+        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'emails', 'modeles_messages', 'site_vitrine']],
         'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],
         'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'lieux', 'gestion_salles', 'connexion_whatsapp', 'connexion_sms', 'connexion_email', 'impression']],
     ],

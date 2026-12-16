@@ -6,6 +6,7 @@ use App\Exceptions\RegleMetier;
 use App\Models\Prospect;
 use App\Models\Reservation;
 use App\Services\Email\Emails;
+use App\Services\Email\ModelesEmail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
@@ -39,6 +40,9 @@ class Page extends Component
 
     public string $message = '';
 
+    /** Modèle choisi (email_modeles.id) : remplit le sujet et le message. */
+    public string $modeleEmail = '';
+
     #[Url(as: 'q', except: '')]
     public string $filtre = '';
 
@@ -68,6 +72,15 @@ class Page extends Component
         $this->nom = $p ? $p->nomComplet() : '';
         $this->recherche = '';
         $this->resetErrorBag();
+    }
+
+    /** Un modèle est choisi : sujet et message remplis avec le contrat ou le prospect choisi. */
+    public function updatedModeleEmail(): void
+    {
+        $m = $this->modeleEmail !== '' ? DB::table('email_modeles')->where('actif', true)->find((int) $this->modeleEmail) : null;
+        if ($m) {
+            [$this->sujet, $this->message] = ModelesEmail::remplir($m, $this->contrat, $this->prospect);
+        }
     }
 
     /** Écrire à une autre adresse (sans lien avec un contrat ou un prospect). */
@@ -125,7 +138,7 @@ class Page extends Component
             return;
         }
         session()->now('succes', "E-mail envoyé à {$this->destinataire}.");
-        $this->reset('sujet', 'message');
+        $this->reset('sujet', 'message', 'modeleEmail');
         $this->resetPage();
     }
 
@@ -138,6 +151,7 @@ class Page extends Component
 
         return view('livewire.emails.page', [
             'historique' => $historique,
+            'modelesEmail' => DB::table('email_modeles')->where('actif', true)->orderBy('titre')->get(['id', 'titre']),
             'pret' => Emails::pret(Emails::reglages()),
             'expediteur' => Emails::reglages()['adresse'],
             'mois' => DB::table('emails_envoyes')->where('statut', 'envoye')->where('created_at', '>=', now()->startOfMonth())->count(),

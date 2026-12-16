@@ -34,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('gerer', fn ($user) => $user instanceof Utilisateur && ! $user->estPartenaire() && ! $user->estServeur() && ! $user->estLectureSeule());
 
         // Connexions WhatsApp (Meta) et SMS : la clé permet d'envoyer au nom de Queen Park (et coûte des SMS du pack).
+        // Modèles de messages : un onglet WhatsApp / SMS (permission « whatsapp ») et un onglet E-mail (permission « email »).
+        Gate::define('messages-modeles', fn ($user) => $user instanceof Utilisateur && $user->peutVoirUne(['whatsapp', 'email']));
+
         Gate::define('connexions', fn ($user) => $user instanceof Utilisateur && in_array($user->role, ['admin', 'super_admin'], true));
     }
 }

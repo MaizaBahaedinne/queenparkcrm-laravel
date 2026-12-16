@@ -22,6 +22,7 @@ use App\Http\Controllers\ServicesLies\ImpressionController as ImpressionServices
 use App\Http\Controllers\SessionVerrouController;
 use App\Livewire\Annulations;
 use App\Livewire\Client;
+use App\Livewire\Communication;
 use App\Livewire\Crm;
 use App\Livewire\Disponibilite;
 use App\Livewire\Emails;
@@ -166,6 +167,7 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/whatsapp/connexion', WhatsApp\Connexion::class)->middleware('can:connexions')->name('whatsapp.connexion');
     Route::livewire('/sms', Sms\Page::class)->middleware('can:whatsapp')->name('sms');
     Route::livewire('/sms/connexion', Sms\Connexion::class)->middleware('can:connexions')->name('sms.connexion');
+    Route::livewire('/modeles-messages', Communication\Modeles::class)->middleware('can:messages-modeles')->name('modeles');
     Route::livewire('/emails', Emails\Page::class)->middleware('can:email')->name('emails');
     Route::livewire('/emails/connexion', Emails\Connexion::class)->middleware('can:connexions')->name('emails.connexion');
     Route::livewire('/impression', Impression\Page::class)->middleware('can:connexions')->name('impression');
