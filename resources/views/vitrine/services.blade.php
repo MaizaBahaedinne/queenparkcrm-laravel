@@ -2,87 +2,140 @@
     $l = app()->getLocale();
     $site = app(\App\Services\Vitrine\SiteVitrine::class);
     $troupe = config('queenpark.services_lies.troupe');
+    $photoMedia = fn (string $page, int $rang = 0) => $site->medias($page)->where('type', 'photo')->values()->get($rang)?->urlPhoto();
+    $photoServices = app(\App\Services\Vitrine\Heros::class)->pour('services', $l)['image'];
+    $photoTroupe = $photoServices ?? $chanteurs->firstWhere('photo')['photo'] ?? null;
+    $portraits = $artistes->filter(fn ($a) => $a['photo'])->take(5)->values();
+    $photoPhotographe = $photoMedia('photographe') ?? $site->photosSite(1)->first()?->url();
+    $photoLimousine = $photoMedia('limousine') ?? app(\App\Services\Vitrine\Heros::class)->pour('limousine', $l)['image'];
+    $initiales = fn (string $nom) => collect(explode(' ', $nom))->filter()->take(2)->map(fn ($m) => mb_substr($m, 0, 1))->join('');
 @endphp
 <x-vitrine.page :titre="__('vitrine.services.titre')">
-    <x-vitrine.bandeau page="services" surtitre="Queen Park" :titre="__('vitrine.services.titre')" :intro="__('vitrine.services.intro')" />
+    <x-vitrine.bandeau page="services" surtitre="Queen Park" :titre="__('vitrine.services.titre')" :intro="__('vitrine.services.intro')" :image="$photoServices">
+        <ol class="mt-8 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            @foreach (['troupe', 'artistes', 'photographe', 'limousine'] as $ancre)
+                <li><a href="#{{ $ancre }}" class="group flex items-baseline gap-3 text-perle/80 transition hover:text-perle"><span class="font-titre text-or-300 italic">0{{ $loop->iteration }}</span> <span class="border-b border-transparent pb-0.5 transition group-hover:border-or-300">{{ __('vitrine.services.'.$ancre) }}</span></a></li>
+            @endforeach
+        </ol>
+    </x-vitrine.bandeau>
 
-    {{-- Troupe musicale --}}
-    <section id="troupe" class="scroll-mt-24 py-20">
-        <div class="v-conteneur grid items-center gap-12 lg:grid-cols-2">
-            <div class="v-revele">
-                <span class="flex size-14 items-center justify-center rounded-2xl bg-marque-50 text-2xl text-marque-700"><i class="bi bi-music-note-beamed"></i></span>
-                <h2 class="v-titre mt-5">{{ __('vitrine.services.troupe') }}</h2>
-                <p class="mt-2 font-titre text-xl text-or-600 italic">{{ $troupe['nom_troupe'] }}</p>
-                <p class="mt-5 text-lg leading-relaxed text-slate-600">{{ $site->texte('service_troupe', $l) }}</p>
-                <p class="mt-4 inline-flex items-center gap-2 rounded-full bg-marque-50 px-4 py-2 text-sm font-semibold text-marque-800"><i class="bi bi-people"></i> {{ __('vitrine.services.musiciens', ['min' => $troupe['musiciens_min'], 'max' => $troupe['musiciens_max']]) }}</p>
+    {{-- 01 · La troupe : le texte et l'effectif, puis la distribution comme au générique --}}
+    <section id="troupe" class="scroll-mt-20 py-24 lg:py-36">
+        <div class="v-conteneur grid gap-14 lg:grid-cols-12">
+            <div class="lg:col-span-5">
+                <p class="v-revele flex items-baseline gap-5"><span class="v-romain text-7xl">01</span><span class="v-etiquette text-marque-950/45">{{ __('vitrine.menu.prestations') }}</span></p>
+                <h2 class="v-titre v-revele mt-8" style="--d: 80ms">{{ __('vitrine.services.troupe') }}</h2>
+                <p class="v-revele mt-3 font-titre text-2xl text-or-700 italic" style="--d: 120ms">{{ $troupe['nom_troupe'] }}</p>
+                <p class="v-texte v-revele mt-7 max-w-md" style="--d: 160ms">{{ $site->texte('service_troupe', $l) }}</p>
+                <p class="v-revele mt-10 flex items-baseline gap-4 border-t border-marque-950/12 pt-6" style="--d: 200ms">
+                    <i class="bi bi-music-note-beamed text-or-500"></i>
+                    <span class="font-titre text-3xl font-light text-marque-800">{{ __('vitrine.services.musiciens', ['min' => $troupe['musiciens_min'], 'max' => $troupe['musiciens_max']]) }}</span>
+                </p>
             </div>
-            @if ($chanteurs->isNotEmpty())
-                <div class="v-revele">
-                    <h3 class="text-center text-sm font-semibold tracking-widest text-slate-400 uppercase">{{ __('vitrine.services.chanteurs') }}</h3>
-                    <ul class="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3">
-                        @foreach ($chanteurs as $c)
-                            <li class="text-center">
-                                <div class="mx-auto size-28 overflow-hidden rounded-full ring-4 ring-white shadow-lg">@if ($c['photo'])<x-vitrine.image :src="$c['photo']" :alt="$c['nom']" />@else<span class="flex size-full items-center justify-center bg-gradient-to-br from-marque-700 to-marque-900 font-titre text-3xl text-or-200" aria-hidden="true">{{ collect(explode(' ', $c['nom']))->filter()->take(2)->map(fn ($m) => mb_substr($m, 0, 1))->join('') }}</span>@endif</div>
-                                <p class="mt-3 font-titre text-lg text-marque-900">{{ $c['nom'] }}</p>
-                            </li>
-                        @endforeach
-                    </ul>
+            @if ($photoTroupe)
+                <div class="lg:col-span-6 lg:col-start-7">
+                    <div class="v-rideau aspect-[4/5] overflow-hidden bg-nuit sm:aspect-[5/4] lg:aspect-[4/5]"><img src="{{ $photoTroupe }}" alt="{{ __('vitrine.services.troupe') }}" loading="lazy" class="v-photo"></div>
                 </div>
             @endif
         </div>
+
+        @if ($chanteurs->isNotEmpty())
+            <div class="v-conteneur mt-24">
+                <h3 class="v-etiquette v-revele flex items-center gap-4 text-marque-950/50"><span class="h-px w-10 bg-or-400"></span>{{ __('vitrine.services.chanteurs') }}</h3>
+                {{-- La distribution : des noms en grand, la photo apparaît au survol --}}
+                <ul class="v-revele mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 font-titre text-3xl leading-tight font-light text-marque-950 sm:text-5xl" x-data="{ photo: null }">
+                    @foreach ($chanteurs as $c)
+                        <li class="group relative inline-flex items-center gap-4" @mouseenter="photo = {{ $loop->index }}" @mouseleave="photo = null">
+                            @if ($c['photo'])
+                                <span class="inline-block size-10 shrink-0 overflow-hidden rounded-full bg-ivoire sm:size-14"><img src="{{ $c['photo'] }}" alt="" loading="lazy" class="v-photo grayscale transition duration-700 group-hover:grayscale-0"></span>
+                            @else
+                                <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-ivoire font-titre text-base text-marque-800 sm:size-14 sm:text-xl" aria-hidden="true">{{ $initiales($c['nom']) }}</span>
+                            @endif
+                            <span class="transition duration-500 group-hover:text-marque-800 group-hover:italic">{{ $c['nom'] }}</span>
+                            @unless ($loop->last)<span class="text-or-400" aria-hidden="true">·</span>@endunless
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     </section>
 
-    {{-- Artistes --}}
-    <section id="artistes" class="scroll-mt-24 bg-white py-20">
-        <div class="v-conteneur grid items-center gap-12 lg:grid-cols-2">
-            @if ($artistes->isNotEmpty())
-                <div class="v-revele order-2 lg:order-1">
-                    <h3 class="text-center text-sm font-semibold tracking-widest text-slate-400 uppercase">{{ __('vitrine.services.nos_artistes') }}</h3>
-                    <ul class="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-3">
-                        @foreach ($artistes as $a)
-                            <li class="text-center">
-                                <div class="mx-auto size-28 overflow-hidden rounded-full ring-4 ring-or-100 shadow-lg">@if ($a['photo'])<x-vitrine.image :src="$a['photo']" :alt="$a['nom']" />@else<span class="flex size-full items-center justify-center bg-gradient-to-br from-marque-700 to-marque-900 font-titre text-3xl text-or-200" aria-hidden="true">{{ collect(explode(' ', $a['nom']))->filter()->take(2)->map(fn ($m) => mb_substr($m, 0, 1))->join('') }}</span>@endif</div>
-                                <p class="mt-3 font-titre text-lg text-marque-900">{{ $a['nom'] }}</p>
-                            </li>
-                        @endforeach
-                    </ul>
+    {{-- 02 · Artistes & DJ : un mur de portraits en arches sur l'aubergine --}}
+    <section id="artistes" class="v-sombre v-grain scroll-mt-20 bg-nuit py-24 text-perle lg:py-36">
+        <div class="v-conteneur grid gap-14 lg:grid-cols-12 lg:items-end">
+            <div class="lg:col-span-5">
+                <p class="v-revele flex items-baseline gap-5"><span class="v-romain text-7xl">02</span><span class="v-etiquette text-perle/50">{{ __('vitrine.menu.prestations') }}</span></p>
+                <h2 class="v-titre v-revele mt-8" style="--d: 80ms">{{ __('vitrine.services.artistes') }}</h2>
+                <p class="v-texte v-revele mt-7 max-w-md" style="--d: 160ms">{{ $site->texte('service_artistes', $l) }}</p>
+                <a href="{{ route('vitrine.artistes') }}" class="v-bouton-or v-clair v-revele mt-10" style="--d: 220ms">{{ __('vitrine.artistes.titre') }}</a>
+            </div>
+            @if ($portraits->isNotEmpty())
+                <div class="grid grid-cols-3 gap-3 sm:gap-4 lg:col-span-7">
+                    @foreach ($portraits->take(3) as $a)
+                        <figure @class(['v-rideau', 'lg:-mb-16' => $loop->index === 1, 'lg:mb-10' => $loop->index !== 1]) style="--d: {{ $loop->index * 120 }}ms">
+                            <div class="v-arche aspect-[3/4] bg-marque-900"><img src="{{ $a['photo'] }}" alt="{{ $a['nom'] }}" loading="lazy" class="v-photo"></div>
+                            <figcaption class="mt-4 font-titre text-lg text-perle/85">{{ $a['nom'] }}</figcaption>
+                        </figure>
+                    @endforeach
                 </div>
             @endif
-            <div class="v-revele order-1 lg:order-2">
-                <span class="flex size-14 items-center justify-center rounded-2xl bg-or-100 text-2xl text-or-600"><i class="bi bi-mic-fill"></i></span>
-                <h2 class="v-titre mt-5">{{ __('vitrine.services.artistes') }}</h2>
-                <p class="mt-5 text-lg leading-relaxed text-slate-600">{{ $site->texte('service_artistes', $l) }}</p>
-                <a href="{{ route('vitrine.artistes') }}" class="v-bouton mt-8"><i class="bi bi-play-circle"></i> {{ __('vitrine.artistes.titre') }}</a>
-            </div>
         </div>
+        @if ($artistes->count() > 3)
+            <div class="v-conteneur mt-24">
+                <ul class="v-revele flex flex-wrap gap-x-8 gap-y-3 border-t border-perle/15 pt-8 text-sm text-perle/70">
+                    @foreach ($artistes as $a)<li>{{ $a['nom'] }}</li>@endforeach
+                </ul>
+            </div>
+        @endif
     </section>
 
-    {{-- Photographe et limousine --}}
-    <section class="py-20">
-        <div class="v-conteneur grid gap-8 lg:grid-cols-2">
-            <article id="photographe" class="v-carte v-revele scroll-mt-24 p-10">
-                <span class="flex size-14 items-center justify-center rounded-2xl bg-marque-50 text-2xl text-marque-700"><i class="bi bi-camera-fill"></i></span>
-                <h2 class="mt-6 font-titre text-3xl text-marque-900">{{ __('vitrine.services.photographe') }}</h2>
-                <p class="mt-4 leading-relaxed text-slate-600">{{ $site->texte('service_photographe', $l) }}</p>
-                <a href="{{ route('vitrine.photographe') }}" class="v-lien mt-6">{{ __('vitrine.accueil.voir_photographe') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
+    {{-- 03 · Photographe : photo panoramique, puis les formules en liste numérotée --}}
+    <section id="photographe" class="scroll-mt-20 py-24 lg:py-36">
+        <div class="v-conteneur grid gap-14 lg:grid-cols-12">
+            <div class="order-2 lg:order-1 lg:col-span-7">
+                <div class="v-rideau aspect-[4/3] overflow-hidden bg-nuit"><x-vitrine.image :src="$photoPhotographe" :alt="__('vitrine.services.photographe')" classe="v-photo" /></div>
+            </div>
+            <div class="order-1 lg:order-2 lg:col-span-4 lg:col-start-9 lg:self-center">
+                <p class="v-revele flex items-baseline gap-5"><span class="v-romain text-7xl">03</span><span class="v-etiquette text-marque-950/45">{{ __('vitrine.menu.prestations') }}</span></p>
+                <h2 class="v-titre v-revele mt-8" style="--d: 80ms">{{ __('vitrine.services.photographe') }}</h2>
+                <p class="v-texte v-revele mt-7" style="--d: 160ms">{{ $site->texte('service_photographe', $l) }}</p>
                 @if ($packs->isNotEmpty())
-                    <ul class="mt-6 flex flex-wrap gap-2">
+                    <ol class="v-revele mt-10 border-t border-marque-950/12" style="--d: 200ms">
                         @foreach ($packs as $pack)
-                            <li class="rounded-full border border-or-300 bg-or-100/60 px-4 py-1.5 text-sm font-semibold text-or-600"><i class="bi bi-gem"></i> {{ $pack }}</li>
+                            <li class="flex items-baseline gap-5 border-b border-marque-950/12 py-4"><span class="font-titre text-sm text-or-700 italic">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span><span class="font-titre text-2xl text-marque-950">{{ $pack }}</span></li>
                         @endforeach
-                    </ul>
+                    </ol>
                 @endif
-            </article>
-            <article id="limousine" class="v-carte v-revele relative scroll-mt-24 overflow-hidden bg-marque-900 p-10 text-white">
-                <div class="absolute -top-20 size-64 rounded-full bg-or-500/20 blur-3xl ltr:-right-20 rtl:-left-20"></div>
-                <span class="relative flex size-14 items-center justify-center rounded-2xl bg-white/10 text-2xl text-or-300"><i class="bi bi-car-front-fill"></i></span>
-                <h2 class="relative mt-6 font-titre text-3xl">{{ __('vitrine.services.limousine') }}</h2>
-                <p class="relative mt-4 leading-relaxed text-marque-100">{{ $site->texte('service_limousine', $l) }}</p>
-                <p class="relative mt-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold"><span class="text-marque-200">{{ __('vitrine.services.voiture') }} :</span> {{ config('queenpark.limousine.voiture') }}</p>
-                <a href="{{ route('vitrine.limousine') }}" class="relative mt-6 flex w-max items-center gap-2 text-sm font-semibold text-or-300 hover:text-or-200">{{ __('vitrine.accueil.voir_limousine') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
-            </article>
+                <a href="{{ route('vitrine.photographe') }}" class="v-lien v-revele mt-9">{{ __('vitrine.accueil.voir_photographe') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
+            </div>
         </div>
-        <p class="mt-14 flex flex-wrap justify-center gap-3"><a href="{{ route('vitrine.programmer') }}" class="v-bouton-or"><i class="bi bi-stars"></i> {{ __('vitrine.menu.programmer') }}</a> <a href="{{ route('vitrine.devis') }}" class="v-bouton-clair"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.menu.devis') }}</a></p>
-        <p class="mt-3 text-center text-sm text-slate-400">{{ __('vitrine.services.sur_devis') }}</p>
+    </section>
+
+    {{-- 04 · Limousine : la voiture en plein cadre, le texte posé dessus --}}
+    <section id="limousine" class="v-sombre relative isolate flex min-h-[80svh] scroll-mt-20 items-end overflow-hidden bg-nuit py-20 text-perle">
+        @if ($photoLimousine)
+            <img src="{{ $photoLimousine }}" alt="" loading="lazy" class="v-parallaxe absolute inset-0 -z-20 size-full object-cover opacity-70">
+        @endif
+        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-nuit via-nuit/50 to-transparent ltr:lg:bg-gradient-to-r rtl:lg:bg-gradient-to-l"></div>
+        <div class="v-conteneur w-full">
+            <div class="max-w-xl">
+                <p class="v-revele flex items-baseline gap-5"><span class="v-romain text-7xl">04</span><span class="v-etiquette text-perle/55">{{ __('vitrine.menu.prestations') }}</span></p>
+                <h2 class="v-titre v-revele mt-8" style="--d: 80ms">{{ __('vitrine.services.limousine') }}</h2>
+                <p class="v-texte v-revele mt-7" style="--d: 160ms">{{ $site->texte('service_limousine', $l) }}</p>
+                <p class="v-revele mt-8 flex items-baseline gap-4 border-t border-perle/20 pt-5" style="--d: 200ms"><span class="v-etiquette text-or-300">{{ __('vitrine.services.voiture') }}</span> <span class="font-titre text-2xl">{{ config('queenpark.limousine.voiture') }}</span></p>
+                <a href="{{ route('vitrine.limousine') }}" class="v-lien v-revele mt-9 !text-perle" style="--d: 240ms">{{ __('vitrine.accueil.voir_limousine') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
+            </div>
+        </div>
+    </section>
+
+    {{-- Tout réunir --}}
+    <section class="bg-ivoire py-20">
+        <div class="v-conteneur flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+            <p class="v-titre v-revele max-w-2xl">{{ __('vitrine.services.sur_devis') }}</p>
+            <div class="v-revele flex flex-wrap items-center gap-x-8 gap-y-4">
+                <a href="{{ route('vitrine.programmer') }}" class="v-bouton">{{ __('vitrine.menu.programmer') }}</a>
+                <a href="{{ route('vitrine.devis') }}" class="v-lien">{{ __('vitrine.menu.devis') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
+            </div>
+        </div>
     </section>
 </x-vitrine.page>

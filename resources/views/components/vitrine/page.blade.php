@@ -1,7 +1,7 @@
-@props(['titre' => null, 'description' => null, 'transparent' => false, 'image' => null, 'jsonLd' => [], 'ariane' => [], 'titreSeo' => null])
+@props(['titre' => null, 'description' => null, 'transparent' => true, 'image' => null, 'jsonLd' => [], 'ariane' => [], 'titreSeo' => null])
 {{--
     🌐 Mise en page du site vitrine : en-tête (menu, langues, devis), contenu, pied de page, bouton WhatsApp.
-    transparent : l'en-tête est posé sur la grande photo de l'accueil, puis devient blanc au défilement.
+    transparent (par défaut) : l'en-tête est posé sur la grande photo sombre du haut de page, puis devient clair au défilement.
 --}}
 @php
     use App\Services\Vitrine\SiteVitrine;
@@ -107,7 +107,7 @@
     <meta name="geo.placename" content="{{ $seo['adresse']['ville'] }}, {{ $seo['adresse']['region'] }}">
     <meta name="geo.position" content="{{ $seo['geo']['lat'] }};{{ $seo['geo']['lng'] }}">
     <meta name="ICBM" content="{{ $seo['geo']['lat'] }}, {{ $seo['geo']['lng'] }}">
-    <meta name="theme-color" content="#4b1f5c">
+    <meta name="theme-color" content="#211527">
     {{-- Connecteurs réglés dans l'administration (Site vitrine → Connecteurs & SEO) --}}
     @if ($cx['google_verification'])<meta name="google-site-verification" content="{{ $cx['google_verification'] }}">@endif
     @if ($cx['bing_verification'])<meta name="msvalidate.01" content="{{ $cx['bing_verification'] }}">@endif
@@ -119,87 +119,95 @@
     @livewireStyles
     <script type="application/ld+json">{!! $schema !!}</script>
 </head>
-<body x-data="{ menu: false, haut: {{ $transparent ? 'true' : 'false' }} }" @scroll.window="haut = {{ $transparent ? 'window.scrollY < 40' : 'false' }}" @keydown.escape.window="menu = false" :class="menu && 'overflow-hidden'">
-    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-marque-800">{{ $rtl ? 'إلى المحتوى' : ($langue === 'en' ? 'Skip to content' : 'Aller au contenu') }}</a>
+<body x-data="{ menu: false, haut: {{ $transparent ? 'true' : 'false' }} }" @scroll.window="haut = {{ $transparent ? 'window.scrollY < 60' : 'false' }}" @keydown.escape.window="menu = false" :class="menu && 'overflow-hidden'">
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:bg-perle focus:px-4 focus:py-2 focus:text-marque-800">{{ $rtl ? 'إلى المحتوى' : ($langue === 'en' ? 'Skip to content' : 'Aller au contenu') }}</a>
 
-    {{-- Fil doré : avancement de la lecture --}}
-    <div class="v-barre-lecture pointer-events-none fixed inset-x-0 top-0 z-[70] h-0.5 origin-left bg-gradient-to-r from-or-600 via-or-300 to-or-600 rtl:origin-right" aria-hidden="true"></div>
+    {{-- Filet champagne : avancement de la lecture --}}
+    <div class="v-barre-lecture pointer-events-none fixed inset-x-0 top-0 z-[70] h-px origin-left bg-or-400 rtl:origin-right" aria-hidden="true"></div>
 
-    {{-- En-tête --}}
-    <header class="fixed inset-x-0 top-0 z-50 transition-all duration-700 ease-luxe"
-        :class="haut && ! menu ? 'bg-transparent py-5' : (menu ? 'bg-transparent py-3' : 'bg-creme/85 py-2.5 shadow-[0_10px_40px_-20px_rgb(38_13_48/0.35)] backdrop-blur-xl')">
-        <div class="v-conteneur flex items-center justify-between gap-3 xl:gap-6">
-            <a href="{{ route('vitrine.accueil') }}" class="relative z-10 flex shrink-0 items-center" aria-label="Queen Park — {{ __('vitrine.menu.accueil') }}">
-                <img src="{{ asset('images/logo.png') }}" alt="Queen Park" class="h-12 w-auto transition-all duration-700 ease-luxe sm:h-14" :class="haut || menu ? 'drop-shadow-[0_2px_10px_rgb(0_0_0/0.4)] sm:h-16' : ''">
+    @php
+        // Navigation « palace » : la moitié à gauche du logo, l'autre moitié à droite (grands écrans).
+        $cles = array_keys($menu);
+        $moitie = (int) ceil(count($cles) / 2);
+        $navGauche = array_slice($menu, 0, $moitie, true);
+        $navDroite = array_slice($menu, $moitie, null, true);
+        $lienNav = 'relative py-2 text-[0.68rem] font-medium tracking-[0.24em] uppercase whitespace-nowrap transition duration-500 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-or-400 after:transition after:duration-700 hover:after:scale-x-100 rtl:text-sm rtl:tracking-normal rtl:after:origin-right';
+    @endphp
+
+    {{-- En-tête : logo au centre, navigation de part et d'autre ; transparent sur la grande photo de l'accueil --}}
+    <header class="fixed inset-x-0 top-0 z-50 transition-[background-color,padding,border-color] duration-700 ease-luxe"
+        :class="haut && ! menu ? 'border-b border-transparent bg-transparent py-6' : (menu ? 'border-b border-transparent bg-transparent py-4' : 'border-b border-marque-950/8 bg-perle/92 py-3 backdrop-blur-md')">
+        <div class="v-conteneur grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+            {{-- Gauche : menu (mobile) ou première moitié de la navigation --}}
+            <div class="flex items-center gap-8">
+                <button type="button" class="relative z-10 flex items-center gap-3 xl:hidden" @click="menu = ! menu" :aria-expanded="menu" aria-controls="menu-mobile" aria-label="{{ __('vitrine.menu.ouvrir_menu') }}"
+                    :class="haut || menu ? 'text-perle' : 'text-marque-950'">
+                    <span class="relative block h-3 w-7" aria-hidden="true">
+                        <span class="absolute inset-x-0 top-0 h-px bg-current transition duration-500" :class="menu && 'translate-y-1.5 rotate-45'"></span>
+                        <span class="absolute inset-x-0 bottom-0 h-px bg-current transition duration-500" :class="menu && '-translate-y-1.5 -rotate-45'"></span>
+                    </span>
+                    <span class="v-etiquette hidden sm:inline" x-text="menu ? @js(__('vitrine.palace.fermer')) : @js(__('vitrine.palace.menu'))"></span>
+                </button>
+                <nav class="hidden items-center gap-9 xl:flex" aria-label="Menu">
+                    @foreach ($navGauche as $cle => $routes)
+                        @include('components.vitrine.partials.lien-nav')
+                    @endforeach
+                </nav>
+            </div>
+
+            {{-- Logo --}}
+            <a href="{{ route('vitrine.accueil') }}" class="relative z-10 flex flex-col items-center" aria-label="Queen Park — {{ __('vitrine.menu.accueil') }}">
+                <img src="{{ asset('images/logo.png') }}" alt="Queen Park" class="w-auto transition-all duration-700 ease-luxe" :class="haut || menu ? 'h-14 sm:h-16 brightness-0 invert' : 'h-11 sm:h-12'">
             </a>
 
-            <nav class="hidden items-center lg:flex" aria-label="Menu">
-                @foreach ($menu as $cle => $routes)
-                    @php $actif = in_array($nomRoute, $routes, true); @endphp
-                    @if ($cle === 'prestations')
-                        <div class="relative" x-data="{ o: false }" @mouseenter="o = true" @mouseleave="o = false" @keydown.escape.stop="o = false">
-                            <button type="button" @click="o = ! o" :aria-expanded="o" aria-controls="sous-menu-prestations"
-                                class="relative flex items-center gap-1 rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap transition xl:px-4 after:absolute after:inset-x-4 after:bottom-1 after:h-px after:origin-center after:scale-x-0 after:bg-or-500 after:transition after:duration-500 hover:after:scale-x-100 {{ $actif ? 'after:scale-x-100' : '' }}"
-                                :class="haut && ! menu ? 'text-white hover:text-or-200' : '{{ $actif ? 'text-marque-900' : 'text-slate-600 hover:text-marque-900' }}'">
-                                {{ __('vitrine.menu.prestations') }} <i class="bi bi-chevron-down text-[0.6rem] transition duration-300" :class="o && 'rotate-180'"></i>
-                            </button>
-                            <div id="sous-menu-prestations" x-show="o" x-cloak x-transition:enter="transition duration-500 ease-luxe" x-transition:enter-start="opacity-0 translate-y-2" x-transition:leave="transition duration-200" x-transition:leave-end="opacity-0"
-                                class="absolute top-full w-80 pt-3 ltr:left-1/2 ltr:-translate-x-1/2 rtl:right-1/2 rtl:translate-x-1/2">
-                                <div class="overflow-hidden rounded-3xl bg-white p-2 shadow-2xl shadow-marque-950/20 ring-1 ring-marque-900/5">
-                                    @foreach ($prestations as [$route, $icone, $libelle, $ancre])
-                                        <a href="{{ route($route).$ancre }}" class="group flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-marque-50">
-                                            <span class="flex size-10 items-center justify-center rounded-xl bg-marque-50 text-marque-700 transition duration-500 group-hover:bg-or-500 group-hover:text-white"><i class="bi {{ $icone }}"></i></span>
-                                            <span class="text-sm font-semibold text-marque-900">{{ $libelle }}</span>
-                                            <i class="bi bi-arrow-right ms-auto text-or-500 opacity-0 transition duration-500 group-hover:opacity-100 rtl:rotate-180"></i>
-                                        </a>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    @else
-                        <a href="{{ route($routes[0]) }}" @if ($actif) aria-current="page" @endif
-                            class="relative rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap transition xl:px-4 after:absolute after:inset-x-4 after:bottom-1 after:h-px after:origin-center after:scale-x-0 after:bg-or-500 after:transition after:duration-500 hover:after:scale-x-100 {{ $actif ? 'after:scale-x-100' : '' }}"
-                            :class="haut && ! menu ? 'text-white hover:text-or-200' : '{{ $actif ? 'text-marque-900' : 'text-slate-600 hover:text-marque-900' }}'">{{ __("vitrine.menu.$cle") }}</a>
-                    @endif
-                @endforeach
-            </nav>
-
-            <div class="relative z-10 flex items-center gap-2">
-                <div class="hidden items-center rounded-full border p-0.5 text-xs font-semibold sm:flex" :class="haut || menu ? 'border-white/25' : 'border-marque-100'">
+            {{-- Droite : seconde moitié de la navigation, langues, espace mariés, réservation --}}
+            <div class="flex items-center justify-end gap-6 xl:gap-8">
+                <nav class="hidden items-center gap-9 xl:flex" aria-label="Menu">
+                    @foreach ($navDroite as $cle => $routes)
+                        @include('components.vitrine.partials.lien-nav')
+                    @endforeach
+                </nav>
+                <div class="hidden items-center gap-3 text-[0.68rem] font-medium tracking-[0.18em] sm:flex" :class="haut || menu ? 'text-perle/60' : 'text-marque-950/45'">
                     @foreach ($libellesLangues as $l => $lib)
                         <a href="{{ $lienLangue($l) }}" hreflang="{{ $l }}" lang="{{ $l }}" @if ($l === $langue) aria-current="true" @endif
-                            class="rounded-full px-2.5 py-1 transition {{ $l === $langue ? 'bg-or-500 text-marque-950' : '' }}"
-                            @if ($l !== $langue) :class="haut || menu ? 'text-white/75 hover:text-white' : 'text-slate-500 hover:text-marque-800'" @endif>{{ $lib }}</a>
+                            class="transition {{ $l === $langue ? 'underline decoration-or-400 underline-offset-[6px]' : '' }}"
+                            :class="haut || menu ? '{{ $l === $langue ? 'text-perle' : 'hover:text-perle' }}' : '{{ $l === $langue ? 'text-marque-950' : 'hover:text-marque-950' }}'">{{ $lib }}</a>
                     @endforeach
                 </div>
-                <a href="{{ route('vitrine.disponibilite') }}" title="{{ __('vitrine.menu.disponibilite') }}" class="hidden size-10 items-center justify-center rounded-full border text-base transition xl:flex"
-                    :class="haut ? 'border-white/30 text-white hover:bg-white/10' : 'border-marque-100 text-marque-800 hover:border-or-400'"><i class="bi bi-calendar-heart"></i><span class="sr-only">{{ __('vitrine.menu.disponibilite') }}</span></a>
-                <a href="{{ route('client.connexion') }}" title="{{ __('vitrine.menu.espace_maries') }}" class="hidden size-10 items-center justify-center rounded-full border text-base transition lg:flex"
-                    :class="haut ? 'border-white/30 text-white hover:bg-white/10' : 'border-marque-100 text-marque-800 hover:border-or-400'"><i class="bi bi-heart-fill text-or-500"></i><span class="sr-only">{{ __('vitrine.menu.espace_maries') }}</span></a>
-                <a href="{{ route('vitrine.programmer') }}" class="v-bouton-or hidden !px-5 !py-2.5 whitespace-nowrap md:inline-flex"><i class="bi bi-stars"></i> {{ __('vitrine.menu.programmer') }}</a>
-                <button type="button" class="flex size-11 items-center justify-center rounded-full text-2xl transition lg:hidden" @click="menu = ! menu"
-                    :class="haut || menu ? 'text-white' : 'text-marque-800 hover:bg-marque-50'" :aria-expanded="menu" aria-controls="menu-mobile" aria-label="{{ __('vitrine.menu.ouvrir_menu') }}">
-                    <i class="bi" :class="menu ? 'bi-x-lg' : 'bi-list'"></i>
-                </button>
+                <a href="{{ route('client.connexion') }}" title="{{ __('vitrine.menu.espace_maries') }}" class="hidden text-lg transition lg:block" :class="haut || menu ? 'text-perle/80 hover:text-perle' : 'text-marque-950/60 hover:text-marque-800'">
+                    <i class="bi bi-person"></i><span class="sr-only">{{ __('vitrine.menu.espace_maries') }}</span></a>
+                <a href="{{ route('vitrine.disponibilite') }}" class="hidden border px-5 py-3 text-[0.66rem] font-semibold tracking-[0.22em] whitespace-nowrap uppercase transition duration-500 md:inline-flex rtl:text-xs rtl:tracking-normal"
+                    :class="haut || menu ? 'border-perle/50 text-perle hover:bg-perle hover:text-nuit' : 'border-marque-800 bg-marque-800 text-perle hover:bg-nuit hover:border-nuit'">{{ __('vitrine.palace.reserver') }}</a>
             </div>
         </div>
     </header>
 
-    {{-- Menu mobile : plein écran, liens qui montent un à un --}}
-    <div id="menu-mobile" x-show="menu" x-cloak x-transition:enter="transition duration-500 ease-luxe" x-transition:enter-start="opacity-0" x-transition:leave="transition duration-300" x-transition:leave-end="opacity-0"
-        class="v-grain fixed inset-0 z-40 overflow-y-auto bg-nuit lg:hidden">
-        <div class="pointer-events-none absolute -top-32 size-96 rounded-full bg-marque-700/40 blur-3xl ltr:-right-24 rtl:-left-24"></div>
-        <div class="pointer-events-none absolute -bottom-40 size-96 rounded-full bg-or-600/20 blur-3xl ltr:-left-24 rtl:-right-24"></div>
-        <nav class="v-conteneur relative flex min-h-full flex-col pt-28 pb-10" aria-label="Menu">
-            @foreach ($liensMobile as [$route, $cle])
-                <a href="{{ route($route) }}" class="animate-monte border-b border-white/10 py-3.5 font-titre text-3xl text-white transition hover:text-or-300 {{ $nomRoute === $route ? '!text-or-300' : '' }}" style="animation-delay: {{ 60 + $loop->index * 55 }}ms">{{ __("vitrine.menu.$cle") }}</a>
-            @endforeach
-            <a href="{{ route('vitrine.programmer') }}" class="v-bouton-or mt-8 animate-monte" style="animation-delay: 650ms"><i class="bi bi-stars"></i> {{ __('vitrine.menu.programmer') }}</a>
-            <a href="{{ route('client.connexion') }}" class="v-bouton-verre mt-3 animate-monte" style="animation-delay: 700ms"><i class="bi bi-heart-fill text-or-400"></i> {{ __('vitrine.menu.espace_maries') }}</a>
-            <div class="mt-8 flex justify-center gap-2">
-                @foreach ($libellesLangues as $l => $lib)
-                    <a href="{{ $lienLangue($l) }}" lang="{{ $l }}" class="rounded-full border px-4 py-2 text-sm font-semibold {{ $l === $langue ? 'border-or-500 bg-or-500 text-marque-950' : 'border-white/20 text-white/80' }}">{{ __('vitrine.langue', [], $l) }}</a>
+    {{-- Menu plein écran : sommaire numéroté sur fond aubergine --}}
+    <div id="menu-mobile" x-show="menu" x-cloak x-transition:enter="transition duration-700 ease-luxe" x-transition:enter-start="opacity-0" x-transition:leave="transition duration-300" x-transition:leave-end="opacity-0"
+        class="v-grain v-sombre fixed inset-0 z-40 overflow-y-auto bg-nuit xl:hidden">
+        <nav class="v-conteneur relative grid min-h-full gap-12 pt-32 pb-28 lg:grid-cols-[1.4fr_1fr]" aria-label="Menu">
+            <ol>
+                @foreach ($liensMobile as [$route, $cle])
+                    <li class="animate-monte border-b border-perle/10" style="animation-delay: {{ 80 + $loop->index * 45 }}ms">
+                        <a href="{{ route($route) }}" class="group flex items-baseline gap-5 py-3.5 {{ $nomRoute === $route ? 'text-or-300' : 'text-perle' }}">
+                            <span class="w-7 font-titre text-sm text-or-400 italic">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="font-titre text-[2rem] leading-none font-light transition duration-500 group-hover:translate-x-2 group-hover:text-or-300 sm:text-5xl rtl:group-hover:-translate-x-2">{{ __("vitrine.menu.$cle") }}</span>
+                        </a>
+                    </li>
                 @endforeach
+            </ol>
+            <div class="flex animate-fondu flex-col justify-end gap-6 [animation-delay:.4s]">
+                <p class="v-etiquette text-or-300">{{ __('vitrine.palace.signature') }}</p>
+                <p class="font-titre text-2xl leading-snug font-light text-perle/85">{{ __('vitrine.palace.manifeste') }}</p>
+                <div class="flex flex-col gap-3">
+                    <a href="{{ route('vitrine.programmer') }}" class="v-bouton-or">{{ __('vitrine.menu.programmer') }}</a>
+                    <a href="{{ route('client.connexion') }}" class="v-bouton-verre">{{ __('vitrine.menu.espace_maries') }}</a>
+                </div>
+                <div class="flex gap-6 pt-2 text-sm">
+                    @foreach ($libellesLangues as $l => $lib)
+                        <a href="{{ $lienLangue($l) }}" lang="{{ $l }}" class="{{ $l === $langue ? 'text-or-300 underline underline-offset-8' : 'text-perle/60 hover:text-perle' }}">{{ __('vitrine.langue', [], $l) }}</a>
+                    @endforeach
+                </div>
             </div>
         </nav>
     </div>
@@ -209,92 +217,97 @@
     </main>
 
     {{-- Pied de page --}}
-    <footer class="v-grain relative isolate overflow-hidden bg-nuit text-marque-100">
-        <div class="pointer-events-none absolute -top-48 left-1/2 -z-10 size-[40rem] -translate-x-1/2 rounded-full bg-marque-700/30 blur-3xl"></div>
-
-        @unless ($nomRoute === 'vitrine.programmer')
-            {{-- Invitation au simulateur --}}
-            <div class="v-conteneur relative pt-20 text-center">
-                <p class="v-surtitre v-revele !text-or-300">{{ __('vitrine.luxe.programmer_surtitre') }}</p>
-                <h2 class="v-revele mx-auto mt-4 max-w-3xl font-titre text-4xl leading-tight text-white sm:text-5xl" style="--d: 100ms">{{ __('vitrine.luxe.programmer_titre') }}</h2>
-                <p class="v-revele mx-auto mt-5 max-w-2xl text-marque-200" style="--d: 180ms">{{ __('vitrine.luxe.programmer_texte') }}</p>
-                <div class="v-revele mt-9 flex flex-wrap justify-center gap-3" style="--d: 260ms">
-                    <a href="{{ route('vitrine.programmer') }}" class="v-bouton-or"><i class="bi bi-stars"></i> {{ __('vitrine.menu.programmer') }}</a>
-                    <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="v-bouton-verre"><i class="bi bi-whatsapp"></i> {{ __('vitrine.contact.whatsapp') }}</a>
+    <footer class="v-grain v-sombre relative isolate overflow-hidden bg-nuit">
+        @unless (in_array($nomRoute, ['vitrine.programmer', 'vitrine.devis', 'vitrine.disponibilite'], true))
+            {{-- Invitation : vérifier une date, composer sa soirée --}}
+            <div class="v-conteneur grid gap-14 border-b border-perle/10 pt-28 pb-24 lg:grid-cols-[1.2fr_1fr] lg:items-end">
+                <div>
+                    <p class="v-surtitre v-revele !text-or-300">{{ __('vitrine.palace.invitation_surtitre') }}</p>
+                    <h2 class="v-titre-geant v-revele mt-8 text-perle" style="--d: 80ms">{{ __('vitrine.palace.invitation_titre') }} <em class="text-or-300">{{ __('vitrine.palace.invitation_em') }}</em></h2>
+                </div>
+                <div class="v-revele" style="--d: 160ms">
+                    <p class="v-texte max-w-md">{{ __('vitrine.palace.invitation_texte') }}</p>
+                    <form action="{{ route('vitrine.disponibilite') }}" method="get" class="mt-10 flex items-end gap-4 border-b border-perle/30 pb-3 focus-within:border-or-400">
+                        <label class="min-w-0 flex-1">
+                            <span class="v-etiquette block text-perle/50">{{ __('vitrine.dispo.date') }}</span>
+                            <input type="date" name="date" min="{{ today()->toDateString() }}" required class="mt-2 w-full bg-transparent font-titre text-2xl text-perle [color-scheme:dark] focus:outline-none">
+                        </label>
+                        <button type="submit" class="v-lien shrink-0 !text-or-300">{{ __('vitrine.accueil.verifier') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></button>
+                    </form>
+                    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+                        <span class="text-perle/45">{{ __('vitrine.palace.ou') }}</span>
+                        <a href="{{ route('vitrine.programmer') }}" class="v-lien">{{ __('vitrine.menu.programmer') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a>
+                        <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="v-lien"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+                    </div>
                 </div>
             </div>
         @endunless
 
-        {{-- Mots qui défilent --}}
-        <div class="v-defile relative mt-20 overflow-hidden border-y border-white/10 py-6" aria-hidden="true">
-            <div class="flex w-max animate-defile gap-12 font-titre text-3xl whitespace-nowrap text-white/80 italic sm:text-4xl">
-                @foreach ([1, 2] as $_)
-                    @foreach (__('vitrine.luxe.marquee') as $mot)
-                        <span class="flex items-center gap-12">{{ $mot }} <i class="bi bi-suit-diamond-fill text-sm text-or-500 not-italic"></i></span>
-                    @endforeach
-                @endforeach
-            </div>
-        </div>
-
-        <div class="v-conteneur relative grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+        <div class="v-conteneur grid gap-14 py-20 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
             <div>
-                <img src="{{ asset('images/logo.png') }}" alt="Queen Park" class="h-16 w-auto">
-                <p class="mt-5 max-w-sm text-sm leading-relaxed text-marque-200">{{ app(SiteVitrine::class)->texte('apropos_texte', $langue) }}</p>
-                <div class="mt-6 flex gap-3">
+                <img src="{{ asset('images/logo.png') }}" alt="Queen Park" class="h-16 w-auto brightness-0 invert">
+                <p class="v-etiquette mt-6 text-or-300">{{ __('vitrine.palace.signature') }}</p>
+                <p class="mt-4 max-w-xs text-sm leading-relaxed text-perle/55">{{ __('vitrine.palace.manifeste') }}</p>
+                <div class="mt-8 flex gap-5">
                     @foreach (['facebook' => 'bi-facebook', 'instagram' => 'bi-instagram', 'tiktok' => 'bi-tiktok', 'youtube' => 'bi-youtube', 'linkedin' => 'bi-linkedin'] as $reseau => $icone)
                         @if (! empty($societe[$reseau]))
-                            <a href="{{ $societe[$reseau] }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($reseau) }}"
-                                class="flex size-11 items-center justify-center rounded-full border border-white/15 text-lg text-white transition duration-500 hover:-translate-y-1 hover:border-or-400 hover:bg-or-500 hover:text-marque-950"><i class="bi {{ $icone }}"></i></a>
+                            <a href="{{ $societe[$reseau] }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($reseau) }}" class="text-lg text-perle/60 transition hover:text-or-300"><i class="bi {{ $icone }}"></i></a>
                         @endif
                     @endforeach
                 </div>
             </div>
             @foreach ($colonnesPied as $titreColonne => $liens)
                 <div>
-                    <h2 class="font-titre text-lg text-white">{{ $titreColonne }}</h2>
-                    <ul class="mt-5 space-y-2.5 text-sm">
+                    <h2 class="v-etiquette text-or-300">{{ $titreColonne }}</h2>
+                    <ul class="mt-6 space-y-3 text-sm">
                         @foreach ($liens as [$route, $cle])
-                            <li><a href="{{ route($route) }}" class="text-marque-200 transition hover:text-or-300">{{ __("vitrine.menu.$cle") }}</a></li>
+                            <li><a href="{{ route($route) }}" class="text-perle/65 transition hover:text-perle">{{ __("vitrine.menu.$cle") }}</a></li>
                         @endforeach
                     </ul>
                 </div>
             @endforeach
             <div>
-                <h2 class="font-titre text-lg text-white">{{ __('vitrine.contact.titre') }}</h2>
-                <ul class="mt-5 space-y-3 text-sm">
-                    <li class="flex gap-3"><i class="bi bi-geo-alt-fill text-or-400"></i>
-                        <a href="{{ config('queenpark.limousine.lien_queen_park') }}" target="_blank" rel="noopener" class="text-marque-200 hover:text-or-300">{{ $societe['adresse'] }}</a></li>
+                <h2 class="v-etiquette text-or-300">{{ __('vitrine.contact.titre') }}</h2>
+                <ul class="mt-6 space-y-3 text-sm text-perle/65">
+                    <li><a href="{{ config('queenpark.limousine.lien_queen_park') }}" target="_blank" rel="noopener" class="hover:text-perle">{{ $societe['adresse'] }}</a></li>
                     @foreach ($societe['telephones'] as $tel)
-                        <li class="flex gap-3"><i class="bi bi-telephone-fill text-or-400"></i> <a href="tel:{{ preg_replace('/[^\d+]/', '', $tel) }}" dir="ltr" class="text-marque-200 hover:text-or-300">{{ $tel }}</a></li>
+                        <li><a href="tel:{{ preg_replace('/[^\d+]/', '', $tel) }}" dir="ltr" class="hover:text-perle">{{ $tel }}</a></li>
                     @endforeach
-                    <li class="flex gap-3"><i class="bi bi-envelope-fill text-or-400"></i> {{-- adresse écrite par le navigateur (à l'envers dans la page) : invisible pour les robots qui ramassent les e-mails --}}
-                        <a href="{{ route('vitrine.devis', ['langue' => $langue]) }}" data-m="{{ strrev((string) $societe['email']) }}" x-data
+                    {{-- adresse écrite par le navigateur (à l'envers dans la page) : invisible pour les robots qui ramassent les e-mails --}}
+                    <li><a href="{{ route('vitrine.devis', ['langue' => $langue]) }}" data-m="{{ strrev((string) $societe['email']) }}" x-data
                             x-init="const m = $el.dataset.m.split('').reverse().join(''); $el.href = 'mailto:' + m; $el.textContent = m"
-                            class="break-all text-marque-200 hover:text-or-300">{{ __('vitrine.contact.ecrire') }}</a></li>
-                    <li class="flex gap-3"><i class="bi bi-heart-fill text-or-400"></i> <a href="{{ route('client.connexion') }}" class="text-marque-200 hover:text-or-300">{{ __('vitrine.menu.espace_maries') }}</a></li>
+                            class="break-all hover:text-perle">{{ __('vitrine.contact.ecrire') }}</a></li>
+                    <li class="pt-2"><a href="{{ route('client.connexion') }}" class="v-lien">{{ __('vitrine.menu.espace_maries') }} <i class="bi bi-arrow-right rtl:rotate-180"></i></a></li>
                 </ul>
             </div>
         </div>
-        <div class="relative border-t border-white/10">
-            <p class="v-conteneur py-6 text-center text-xs text-marque-300">© {{ date('Y') }} Queen Park — {{ __('vitrine.pied.droits') }}</p>
+
+        {{-- Grand logotype --}}
+        <div class="v-conteneur overflow-hidden" aria-hidden="true">
+            <p class="text-center font-titre text-[19vw] leading-[0.8] font-light whitespace-nowrap text-perle/[0.06] lg:text-[15rem]" dir="ltr">Queen Park</p>
+        </div>
+        <div class="border-t border-perle/10">
+            <p class="v-conteneur flex flex-wrap justify-between gap-3 py-6 text-xs text-perle/40">
+                <span>© {{ date('Y') }} Queen Park — {{ __('vitrine.pied.droits') }}</span>
+                <span>{{ __('vitrine.palace.lieu') }}</span>
+            </p>
         </div>
     </footer>
 
-    {{-- 📱 Mobile : barre d'action en bas (appeler, WhatsApp, devis) ; elle remplace le bouton flottant qui cachait le haut des pages --}}
-    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-marque-100 bg-white/95 pb-[env(safe-area-inset-bottom)] text-xs font-semibold shadow-[0_-8px_24px_-12px_rgb(38_13_48/0.35)] backdrop-blur sm:hidden" aria-label="{{ __('vitrine.contact.actions') }}">
+    {{-- 📱 Mobile : barre d'action en bas (appeler, WhatsApp, devis) --}}
+    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-marque-950/10 bg-perle/95 pb-[env(safe-area-inset-bottom)] text-[0.62rem] font-semibold tracking-[0.16em] uppercase backdrop-blur sm:hidden rtl:text-xs rtl:tracking-normal" aria-label="{{ __('vitrine.contact.actions') }}">
         @if ($telAppel = $societe['telephones'][0] ?? null)
-            <a href="tel:{{ preg_replace('/[^\d+]/', '', $telAppel) }}" class="flex flex-col items-center gap-0.5 py-2.5 text-marque-800"><i class="bi bi-telephone-fill text-lg"></i> {{ __('vitrine.contact.appeler') }}</a>
+            <a href="tel:{{ preg_replace('/[^\d+]/', '', $telAppel) }}" class="flex flex-col items-center gap-1 py-3 text-marque-950"><i class="bi bi-telephone text-base"></i> {{ __('vitrine.contact.appeler') }}</a>
         @endif
-        <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="flex flex-col items-center gap-0.5 py-2.5 text-[#128c4a]"><i class="bi bi-whatsapp text-lg"></i> WhatsApp</a>
-        <a href="{{ route('vitrine.devis', ['langue' => $langue]) }}" class="m-1.5 flex flex-col items-center justify-center gap-0.5 rounded-xl bg-marque-800 py-1.5 text-white"><i class="bi bi-envelope-paper-heart text-lg"></i> {{ __('vitrine.contact.devis_court') }}</a>
+        <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="flex flex-col items-center gap-1 border-x border-marque-950/10 py-3 text-marque-950"><i class="bi bi-whatsapp text-base"></i> WhatsApp</a>
+        <a href="{{ route('vitrine.devis', ['langue' => $langue]) }}" class="flex flex-col items-center justify-center gap-1 bg-marque-800 py-3 text-perle"><i class="bi bi-envelope text-base"></i> {{ __('vitrine.contact.devis_court') }}</a>
     </nav>
     <div class="h-16 sm:hidden" aria-hidden="true"></div>
 
-    {{-- WhatsApp (ordinateur et tablette) --}}
+    {{-- WhatsApp (ordinateur et tablette) : discret --}}
     <a href="{{ $whatsapp }}" target="_blank" rel="noopener" aria-label="{{ __('vitrine.contact.whatsapp') }}"
-        class="group fixed bottom-5 z-30 hidden size-14 sm:flex items-center justify-center rounded-full bg-[#25d366] text-3xl text-white shadow-xl shadow-emerald-900/30 transition duration-500 hover:scale-110 {{ $rtl ? 'left-5' : 'right-5' }}">
-        <span class="absolute inset-0 animate-ping rounded-full bg-[#25d366]/40 [animation-duration:2.8s]"></span>
-        <i class="bi bi-whatsapp relative"></i>
+        class="fixed bottom-6 z-30 hidden size-12 items-center justify-center border border-perle/20 bg-nuit text-xl text-perle shadow-lg shadow-nuit/30 transition duration-500 hover:bg-marque-800 sm:flex {{ $rtl ? 'left-6' : 'right-6' }}">
+        <i class="bi bi-whatsapp"></i>
     </a>
 
     @livewireScripts

@@ -5,17 +5,17 @@
 {{-- Demande de devis dans la page (salle, artiste, photographe, limousine) --}}
 <div class="relative">
     @if ($envoye)
-        <div class="animate-monte py-8 text-center" role="status">
-            <span class="mx-auto flex size-20 items-center justify-center rounded-full bg-gradient-to-br from-or-300 to-or-600 text-4xl text-white shadow-lg shadow-or-600/30"><i class="bi bi-check2"></i></span>
-            <h3 class="mt-6 font-titre text-2xl text-marque-900">{{ __('vitrine.devis.merci_titre') }}</h3>
-            <p class="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-slate-600">{{ __('vitrine.devis.merci_texte', ['tel' => $telephone ?: '—']) }}</p>
-            <div class="mt-7 flex flex-wrap justify-center gap-3">
-                <a href="https://wa.me/{{ $societe['whatsapp'] }}" target="_blank" rel="noopener" class="v-bouton !bg-[#25d366] hover:!bg-[#1ebe5a]"><i class="bi bi-whatsapp"></i> WhatsApp</a>
-                <button type="button" wire:click="nouvelle" class="v-bouton-clair">{{ __('vitrine.devis.nouvelle') }}</button>
+        <div class="animate-monte py-8" role="status">
+            <span class="v-romain block text-7xl">✓</span>
+            <h3 class="v-titre mt-6">{{ __('vitrine.devis.merci_titre') }}</h3>
+            <p class="v-texte mt-5 max-w-md">{{ __('vitrine.devis.merci_texte', ['tel' => $telephone ?: '—']) }}</p>
+            <div class="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
+                <a href="https://wa.me/{{ $societe['whatsapp'] }}" target="_blank" rel="noopener" class="v-bouton"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+                <button type="button" wire:click="nouvelle" class="v-lien">{{ __('vitrine.devis.nouvelle') }}</button>
             </div>
         </div>
     @else
-        <form wire:submit="envoyer" class="grid gap-4 sm:grid-cols-2" novalidate>
+        <form wire:submit="envoyer" class="grid gap-x-8 gap-y-8 sm:grid-cols-2" novalidate>
             {{-- Champ piège pour les robots : caché aux personnes et aux lecteurs d'écran --}}
             <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true" inert>
                 <label for="{{ $id }}-site">Site web</label><input id="{{ $id }}-site" type="text" wire:model="site_web" tabindex="-1" autocomplete="off">
@@ -64,7 +64,7 @@
                     <span wire:loading.remove wire:target="envoyer"><i class="bi bi-send"></i> {{ __('vitrine.devis.envoyer') }}</span>
                     <span wire:loading wire:target="envoyer"><i class="bi bi-arrow-repeat inline-block animate-spin"></i> {{ __('vitrine.devis.envoi') }}</span>
                 </button>
-                <p class="mt-3 text-center text-xs text-slate-400"><i class="bi bi-shield-lock"></i> {{ __('vitrine.devis.confidentialite') }}</p>
+                <p class="mt-4 text-xs text-marque-950/45"><i class="bi bi-shield-lock"></i> {{ __('vitrine.devis.confidentialite') }}</p>
             </div>
         </form>
     @endif

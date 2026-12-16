@@ -5,61 +5,67 @@
 @endphp
 <div>
     <x-vitrine.bandeau page="disponibilite" :surtitre="__('vitrine.menu.disponibilite')" :titre="__('vitrine.dispo.titre')" :intro="__('vitrine.dispo.intro')">
-        <form wire:submit="$refresh" class="mx-auto mt-10 flex max-w-lg flex-col gap-2 rounded-3xl bg-white/10 p-2 ring-1 ring-white/20 backdrop-blur-md sm:flex-row sm:rounded-full">
-            <label for="date-dispo" class="sr-only">{{ __('vitrine.dispo.date') }}</label>
-            <div class="flex flex-1 items-center gap-3 rounded-full bg-white px-5 text-slate-700">
-                <i class="bi bi-calendar-heart text-lg text-or-500"></i>
-                <input id="date-dispo" type="date" wire:model.live="date" min="{{ today()->toDateString() }}" max="{{ today()->addYears(\App\Services\Vitrine\SiteVitrine::MAX_ANNEES)->toDateString() }}" class="w-full bg-transparent py-3.5 text-sm focus:outline-none">
+        <form wire:submit="$refresh" class="mt-9 max-w-md">
+            <label for="date-dispo" class="v-etiquette text-or-300">{{ __('vitrine.dispo.date') }}</label>
+            <div class="mt-3 flex items-end gap-4 border-b border-perle/40 pb-3 focus-within:border-or-300">
+                <input id="date-dispo" type="date" wire:model.live="date" min="{{ today()->toDateString() }}" max="{{ today()->addYears(\App\Services\Vitrine\SiteVitrine::MAX_ANNEES)->toDateString() }}" class="w-full bg-transparent font-titre text-3xl text-perle [color-scheme:dark] focus:outline-none">
+                <button type="submit" class="v-bouton-or shrink-0">{{ __('vitrine.dispo.verifier') }}</button>
             </div>
-            <button type="submit" class="v-bouton-or">{{ __('vitrine.dispo.verifier') }}</button>
         </form>
     </x-vitrine.bandeau>
 
-    <section class="py-16" aria-live="polite">
+    <section class="py-20 lg:py-28" aria-live="polite">
         <div class="v-conteneur">
-            <div wire:loading.delay class="mb-6 w-full text-center text-sm text-slate-400"><i class="bi bi-arrow-repeat inline-block animate-spin"></i></div>
+            <div wire:loading.delay class="mb-6 w-full text-sm text-marque-950/45"><i class="bi bi-arrow-repeat inline-block animate-spin"></i></div>
 
             @if ($etat === 'passe' || $etat === 'loin')
-                <p class="mx-auto max-w-xl rounded-2xl bg-amber-50 px-6 py-4 text-center text-amber-800"><i class="bi bi-info-circle"></i> {{ $etat === 'passe' ? __('vitrine.dispo.passe') : __('vitrine.dispo.trop_loin') }}</p>
+                <p class="v-chapeau max-w-2xl border-s-2 border-or-400 ps-6">{{ $etat === 'passe' ? __('vitrine.dispo.passe') : __('vitrine.dispo.trop_loin') }}</p>
             @elseif ($etat === 'ok')
-                <h2 class="text-center font-titre text-3xl text-marque-900">{{ __('vitrine.dispo.resultat', ['date' => Carbon::parse($date)->translatedFormat('l j F Y')]) }}</h2>
-                <div class="v-filet"></div>
+                <p class="v-surtitre">{{ __('vitrine.menu.disponibilite') }}</p>
+                <h2 class="v-titre mt-7 first-letter:uppercase">{{ __('vitrine.dispo.resultat', ['date' => Carbon::parse($date)->translatedFormat('l j F Y')]) }}</h2>
 
                 @if ($aucune)
-                    <p class="mx-auto mt-10 max-w-xl rounded-2xl bg-marque-50 px-6 py-5 text-center text-marque-800">{{ __('vitrine.dispo.aucune') }}</p>
+                    <p class="v-chapeau mt-10 max-w-2xl border-s-2 border-or-400 ps-6">{{ __('vitrine.dispo.aucune') }}</p>
                 @endif
 
-                <div class="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+                {{-- Une rangée par salle : photo, nom, les deux réceptions de la journée, et la suite --}}
+                <div class="mt-14 border-t border-marque-950/12">
                     @foreach ($resultats as $r)
                         @php $s = $r['salle']; $libre = $r['journee'] || $r['soiree']; $partiel = $r['journee'] xor $r['soiree']; @endphp
-                        <article wire:key="dispo-{{ $s->id_salle }}-{{ $date }}" class="v-carte animate-monte flex flex-col" style="animation-delay: {{ $loop->index * 90 }}ms">
-                            <div class="relative aspect-[16/9] overflow-hidden">
-                                <x-vitrine.image :src="$s->photos->first()?->url()" :alt="$s->salle->nom" @class(['grayscale' => ! $libre]) />
-                                <span @class(['absolute top-4 rounded-full px-3 py-1 text-xs font-bold ltr:right-4 rtl:left-4', 'bg-emerald-500 text-white' => $libre && ! $partiel, 'bg-amber-500 text-white' => $partiel, 'bg-slate-700/80 text-white' => ! $libre])>
-                                    <i class="bi {{ $partiel ? 'bi-circle-half' : ($libre ? 'bi-check-circle-fill' : 'bi-x-circle-fill') }}"></i> {{ $partiel ? __('vitrine.dispo.partiel') : ($libre ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise')) }}</span>
+                        <article wire:key="dispo-{{ $s->id_salle }}-{{ $date }}" class="grid animate-monte items-center gap-6 border-b border-marque-950/12 py-8 sm:grid-cols-[11rem_1fr] lg:grid-cols-[14rem_1fr_1.2fr_auto] lg:gap-10" style="animation-delay: {{ $loop->index * 90 }}ms">
+                            <div class="aspect-[4/3] overflow-hidden bg-ivoire">
+                                <x-vitrine.image :src="$s->photos->first()?->url()" :alt="$s->salle->nom" @class(['v-photo', 'grayscale opacity-60' => ! $libre]) />
                             </div>
-                            <div class="flex flex-1 flex-col p-6">
-                                <h3 class="font-titre text-2xl text-marque-900">{{ $s->salle->nom }}</h3>
-                                <ul class="mt-4 space-y-2 text-sm">
-                                    @foreach (['journee', 'soiree'] as $creneau)
-                                        <li class="flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 {{ $r[$creneau] ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-50 text-slate-400' }}">
-                                            <span>{{ __("vitrine.dispo.$creneau") }}</span>
-                                            <span class="font-semibold"><i class="bi {{ $r[$creneau] ? 'bi-check-lg' : 'bi-dash-lg' }}"></i> {{ $r[$creneau] ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise') }}</span>
-                                        </li>
-                                    @endforeach
-                                </ul>
+                            <div>
+                                <p @class(['v-etiquette', 'text-emerald-700' => $libre && ! $partiel, 'text-or-700' => $partiel, 'text-marque-950/40' => ! $libre])>
+                                    <span @class(['me-2 inline-block size-1.5 rounded-full align-middle', 'bg-emerald-600' => $libre && ! $partiel, 'bg-or-500' => $partiel, 'bg-marque-950/30' => ! $libre])></span>{{ $partiel ? __('vitrine.dispo.partiel') : ($libre ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise')) }}</p>
+                                <h3 class="mt-2 font-titre text-3xl font-light text-marque-950 sm:text-4xl">{{ $s->salle->nom }}</h3>
+                            </div>
+                            <dl class="grid grid-cols-2 text-sm sm:col-span-2 lg:col-span-1">
+                                @foreach (['journee', 'soiree'] as $creneau)
+                                    <div class="border-marque-950/12 py-2 {{ $loop->first ? 'pe-4' : 'border-s ps-5' }}">
+                                        <dt class="v-etiquette text-marque-950/45">{{ __("vitrine.dispo.$creneau") }}</dt>
+                                        <dd @class(['mt-1.5 font-titre text-xl', 'text-marque-950' => $r[$creneau], 'text-marque-950/35 line-through decoration-1' => ! $r[$creneau]])>{{ $r[$creneau] ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise') }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                            <div class="sm:col-span-2 lg:col-span-1">
                                 @if ($libre)
-                                    <a href="{{ route('vitrine.devis', ['date' => $date, 'salle' => $s->id_salle]) }}" class="v-bouton-or mt-6"><i class="bi bi-envelope-paper-heart"></i> {{ __('vitrine.dispo.reserver') }}</a>
+                                    <a href="{{ route('vitrine.devis', ['date' => $date, 'salle' => $s->id_salle]) }}" class="v-bouton">{{ __('vitrine.dispo.reserver') }}</a>
                                 @endif
                             </div>
                         </article>
                     @endforeach
                 </div>
-                <p class="mt-10 text-center text-sm text-slate-400"><i class="bi bi-info-circle"></i> {{ __('vitrine.dispo.note') }}</p>
+                <p class="mt-8 text-sm text-marque-950/50"><i class="bi bi-info-circle"></i> {{ __('vitrine.dispo.note') }}</p>
             @else
-                <div class="mx-auto max-w-md text-center text-slate-400">
-                    <i class="bi bi-calendar2-heart text-6xl text-or-300"></i>
-                    <p class="mt-4">{{ __('vitrine.dispo.choisir') }}</p>
+                <div class="grid gap-12 lg:grid-cols-12 lg:items-center">
+                    <p class="v-titre lg:col-span-6">{{ __('vitrine.dispo.choisir') }}</p>
+                    <ol class="border-t border-marque-950/12 lg:col-span-5 lg:col-start-8">
+                        @foreach (app(\App\Services\Vitrine\SiteVitrine::class)->salles() as $s)
+                            <li class="flex items-baseline gap-5 border-b border-marque-950/12 py-5"><span class="v-romain text-2xl">{{ ['I', 'II', 'III', 'IV', 'V', 'VI'][$loop->index] ?? $loop->iteration }}</span><span class="font-titre text-2xl text-marque-950">{{ $s->salle->nom }}</span>@if ($s->capacite)<span class="ms-auto text-xs text-marque-950/50">{{ __('vitrine.salles.jusqu_a', ['n' => $s->capacite]) }}</span>@endif</li>
+                        @endforeach
+                    </ol>
                 </div>
             @endif
         </div>
