@@ -92,6 +92,27 @@ class GrilleTarifaireTest extends TestCase
             ->assertSee('Haute saison')->assertSee('7 000,000')->assertSee('Cuisine')->assertSee('1 500,000');
     }
 
+    public function test_calendrier_annuel_et_choix_d_une_periode_en_deux_clics(): void
+    {
+        $haute = $this->hauteSaison();
+        $aid = DB::table('tarif_saisons')->insertGetId(['nom' => 'Après l\'Aïd', 'couleur' => 'vert']);
+        DB::table('tarif_periodes')->insert(['id_saison' => $aid, 'date_debut' => '2027-07-10', 'date_fin' => '2027-07-12']);
+
+        $cal = app(GrilleTarifaire::class)->calendrier(2027);
+        $this->assertSame(62 + 0, count($cal)); // juillet + août, l'Aïd est à l'intérieur
+        $this->assertSame(["Après l'Aïd", 'Haute saison', 'Haute saison'], [$cal['2027-07-11']->nom, $cal['2027-07-13']->nom, $cal['2027-08-31']->nom]);
+        $this->assertArrayNotHasKey('2027-09-01', $cal);
+        $this->assertSame([], app(GrilleTarifaire::class)->calendrier(2026));
+
+        Livewire::actingAs($this->gerant)->test(Grille::class)->call('choisirOnglet', 'saisons')->set('annee', 2027)
+            ->assertSee('juillet')->assertSee('Haute saison')
+            ->call('choisirJour', '2027-12-20')->call('choisirJour', '2027-12-31')
+            ->assertSet('nouvellePeriode.debut', '2027-12-20')->assertSet('nouvellePeriode.fin', '2027-12-31')
+            ->call('choisirJour', '2027-12-01')->assertSet('nouvellePeriode.debut', '2027-12-01')->assertSet('nouvellePeriode.fin', '')
+            ->call('changerAnnee', 1)->assertSet('annee', 2028);
+        $this->assertNotNull($haute);
+    }
+
     public function test_copier_les_periodes_sur_l_annee_suivante_et_les_prix(): void
     {
         $haute = $this->hauteSaison();

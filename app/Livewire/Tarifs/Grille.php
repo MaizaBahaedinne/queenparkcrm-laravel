@@ -51,6 +51,10 @@ class Grille extends Component
 
     public array $nouvellePeriode = ['saison' => '', 'debut' => '', 'fin' => ''];
 
+    /** Année du calendrier des saisons. */
+    #[Url(as: 'annee', except: 0)]
+    public int $annee = 0;
+
     // Formules
     public array $formules = [];
 
@@ -63,6 +67,7 @@ class Grille extends Component
             $this->onglet = 'consulter';
         }
         $this->date = $this->dateValide($this->date) ? $this->date : today()->toDateString();
+        $this->annee = $this->annee >= 2000 && $this->annee <= 2100 ? $this->annee : (int) today()->year;
         $this->saisonPrix = $this->saisonPrix ?: (int) DB::table('tarif_saisons')->orderBy('id')->value('id');
         $this->chargerFormules();
     }
@@ -192,6 +197,25 @@ class Grille extends Component
         $this->nouvellePeriode = ['saison' => $d['saison'], 'debut' => '', 'fin' => ''];
         unset($this->saisons);
         session()->now('succes', 'Période ajoutée.');
+    }
+
+    public function changerAnnee(int $pas): void
+    {
+        $this->annee = max(2000, min(2100, $this->annee + $pas));
+    }
+
+    /** Clic sur un jour du calendrier : 1er clic = début de la période, 2e clic = fin. */
+    public function choisirJour(string $jour): void
+    {
+        $this->gerer();
+        abort_unless($this->dateValide($jour), 404);
+        $p = &$this->nouvellePeriode;
+        if ($p['debut'] === '' || $p['fin'] !== '' || $jour < $p['debut']) {
+            [$p['debut'], $p['fin']] = [$jour, ''];
+        } else {
+            $p['fin'] = $jour;
+        }
+        $this->resetValidation();
     }
 
     public function supprimerPeriode(int $id): void
@@ -329,6 +353,7 @@ class Grille extends Component
 
         return view('livewire.tarifs.grille', [
             'consultation' => $this->onglet === 'consulter' ? $grille->grille($this->date) : null,
+            'calendrier' => $this->onglet === 'saisons' ? $grille->calendrier($this->annee) : [],
             'listeFormules' => $grille->formules(),
             'lignes' => $lignes,
             'optionsSalle' => config('queenpark.options_salle'),

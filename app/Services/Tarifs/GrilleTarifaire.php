@@ -23,6 +23,41 @@ class GrilleTarifaire
         'gris' => 'bg-gray-100 text-gray-700 border-gray-200',
     ];
 
+    /** Couleur d'un jour dans le calendrier annuel. */
+    public const COULEURS_JOUR = [
+        'violet' => 'bg-violet-300 text-violet-950',
+        'rouge' => 'bg-red-300 text-red-950',
+        'orange' => 'bg-amber-300 text-amber-950',
+        'vert' => 'bg-emerald-300 text-emerald-950',
+        'bleu' => 'bg-sky-300 text-sky-950',
+        'gris' => 'bg-gray-300 text-gray-900',
+    ];
+
+    /**
+     * Calendrier d'une année : la saison de chaque jour (même règle que saison() : la période la plus courte l'emporte).
+     *
+     * @return array<string, object> [Y-m-d => saison (id, nom, couleur)] ; un jour sans saison n'y est pas
+     */
+    public function calendrier(int $annee): array
+    {
+        $periodes = DB::table('tarif_periodes as p')->join('tarif_saisons as s', 's.id', '=', 'p.id_saison')
+            ->whereDate('p.date_debut', '<=', "$annee-12-31")->whereDate('p.date_fin', '>=', "$annee-01-01")
+            ->get(['s.id', 's.nom', 's.couleur', 'p.id as pid', 'p.date_debut', 'p.date_fin'])
+            // la plus longue d'abord : les plus courtes passent ensuite par-dessus
+            ->sortBy([fn ($a, $b) => (strtotime($b->date_fin) - strtotime($b->date_debut)) <=> (strtotime($a->date_fin) - strtotime($a->date_debut)), ['pid', 'asc']]);
+        $jours = [];
+        foreach ($periodes as $p) {
+            $saison = (object) ['id' => $p->id, 'nom' => $p->nom, 'couleur' => $p->couleur];
+            $j = max(strtotime($p->date_debut), strtotime("$annee-01-01"));
+            $fin = min(strtotime($p->date_fin), strtotime("$annee-12-31"));
+            for (; $j <= $fin; $j = strtotime('+1 day', $j)) {
+                $jours[date('Y-m-d', $j)] = $saison;
+            }
+        }
+
+        return $jours;
+    }
+
     /** La saison d'une date (avec la période trouvée), ou null si aucune période ne la contient. */
     public function saison(string $date): ?object
     {
@@ -117,6 +152,12 @@ class GrilleTarifaire
         $o = is_array($json) ? $json : (json_decode((string) $json, true) ?: []);
 
         return collect($o)->filter(fn ($v) => is_numeric($v))->map(fn ($v) => (float) $v)->all();
+    }
+
+    /** Case d'un jour coloré par sa saison. */
+    public static function classesJour(?string $couleur): string
+    {
+        return self::COULEURS_JOUR[$couleur] ?? self::COULEURS_JOUR['violet'];
     }
 
     /** Badge d'une couleur de saison. */
