@@ -2,6 +2,7 @@
     use App\Support\{Format, Telephone};
     $services = $this->services;
     $rep = $this->reponse;
+    $tarifs = $this->tarifs;
     $ok = $this->confirmation;
     $jour = $rep ? Format::date(\Illuminate\Support\Carbon::parse($date)) : '';
     $peutReserver = $this->peutReserver();
@@ -162,6 +163,15 @@
                 </div>
             @endif
 
+            {{-- Grille tarifaire : saison et formule de la date --}}
+            @if ($tarifs)
+                <p class="mt-4 flex flex-wrap items-center gap-2 text-sm text-gray-700">
+                    <i class="bi bi-tags text-qp-600"></i> Tarif
+                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ \App\Services\Tarifs\GrilleTarifaire::classes($tarifs['saison']->couleur) }}">{{ $tarifs['saison']->nom }}</span>
+                    · {{ $tarifs['formule']->nom }} ({{ Format::heure($tarifs['formule']->heure_debut) }} → {{ Format::heure($tarifs['formule']->heure_fin) }})
+                </p>
+            @endif
+
             {{-- Détail --}}
             @if ($rep['lignes'])
                 <ul class="qp-carte mt-4 divide-y divide-gray-200 overflow-hidden">
@@ -170,6 +180,15 @@
                             <div class="min-w-0">
                                 <p class="font-semibold break-words text-gray-900">{{ $l['nom'] }}</p>
                                 @if ($l['detail'] !== '')<p class="text-sm text-gray-500">{{ $l['detail'] }}</p>@endif
+                                @php $t = $tarifs && $l['salle'] ? ($tarifs['prix'][$l['salle']] ?? null) : null; @endphp
+                                @if ($t)
+                                    <p class="text-sm font-bold text-qp-800">{{ Format::montant($t->prix) }}
+                                        @foreach ($t->options as $o => $sup)<span class="font-normal text-gray-600"> · {{ $o }} +{{ Format::montant($sup) }}</span>@endforeach
+                                    </p>
+                                    @if ($t->note)<p class="text-xs text-gray-500">{{ $t->note }}</p>@endif
+                                @elseif ($tarifs && $l['salle'])
+                                    <p class="text-xs text-gray-400">Pas de prix dans la grille</p>
+                                @endif
                             </div>
                             @if ($service === 'salle' && $l['libre'] && $peutReserver)
                                 <div class="flex shrink-0 flex-col items-end gap-1">

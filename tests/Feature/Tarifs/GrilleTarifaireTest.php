@@ -56,6 +56,22 @@ class GrilleTarifaireTest extends TestCase
         return $id;
     }
 
+    public function test_formules_par_heure_de_depart_et_prix_sur_la_page_disponibilite(): void
+    {
+        DB::table('tarif_formules')->insert(['nom' => 'Déjeuner', 'heure_debut' => '12:00', 'heure_fin' => '15:00', 'ordre' => 99]);
+        $this->assertSame(['Déjeuner', 'Réception', 'Soirée'], app(GrilleTarifaire::class)->formules()->pluck('nom')->all());
+        Livewire::actingAs($this->gerant)->test(Grille::class)->call('choisirOnglet', 'formules')
+            ->assertSeeHtmlInOrder(array_map(fn ($n) => 'wire:key="f-'.$this->formule($n).'"', ['Déjeuner', 'Réception', 'Soirée']));
+
+        $this->hauteSaison();
+        $accueil = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        $this->actingAs($accueil)->get(route('disponibilite', ['service' => 'salle', 'date' => '2027-07-15', 'debut' => '21:00', 'fin' => '23:59']))->assertOk()
+            ->assertSee('Haute saison')->assertSeeInOrder(['Farhet el Amor', '7', 'Cuisine +'])->assertDontSee('Pas de prix dans la grille');
+        // Hors saison : aucun prix affiché
+        $this->actingAs($accueil)->get(route('disponibilite', ['service' => 'salle', 'date' => '2027-10-15', 'debut' => '21:00', 'fin' => '23:59']))->assertOk()
+            ->assertDontSee('Haute saison')->assertDontSee('Cuisine +');
+    }
+
     public function test_acces(): void
     {
         $this->actingAs(Utilisateur::factory()->avecPermissions(['crm'])->create())->get(route('tarifs.grille'))->assertForbidden();

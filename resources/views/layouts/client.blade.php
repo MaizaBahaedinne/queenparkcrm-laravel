@@ -9,7 +9,8 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ isset($title) ? $title.' · ' : '' }}Queen Park</title>
-    <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ asset('images/favicon.png') }}?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=2">
     @include('layouts.partials.pwa', ['manifeste' => 'espace-client.webmanifest'])
     @include('layouts.partials.theme')
     @vite(['resources/css/app.css', 'resources/js/app.js'])

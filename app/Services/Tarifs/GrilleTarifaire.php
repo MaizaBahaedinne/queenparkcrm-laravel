@@ -67,10 +67,10 @@ class GrilleTarifaire
             ->first(['s.id', 's.nom', 's.couleur', 'p.date_debut', 'p.date_fin']);
     }
 
-    /** @return Collection<int, object> les formules, dans l'ordre */
+    /** @return Collection<int, object> les formules, par heure de départ */
     public function formules(): Collection
     {
-        return DB::table('tarif_formules')->orderBy('ordre')->orderBy('id')->get();
+        return DB::table('tarif_formules')->orderBy('heure_debut')->orderBy('heure_fin')->orderBy('id')->get();
     }
 
     /** La formule qui recouvre le plus l'horaire (null si aucune ne le touche). */

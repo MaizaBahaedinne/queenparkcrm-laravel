@@ -20,7 +20,8 @@
 <meta property="og:description" content="{{ $resume }}">
 <meta property="og:image" content="{{ asset('images/logo.png') }}">
 <meta property="og:url" content="{{ $invitation->lien() }}">
-<link rel="icon" href="{{ asset('images/q-menu.png') }}">
+<link rel="icon" type="image/png" sizes="96x96" href="{{ asset('images/favicon.png') }}?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Great+Vibes&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>

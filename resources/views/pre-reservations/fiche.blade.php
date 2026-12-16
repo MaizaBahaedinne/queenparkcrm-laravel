@@ -19,7 +19,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>Pré-réservation N° {{ $r->numero ?? $r->id }} · Queen Park</title>
-    <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ asset('images/favicon.png') }}?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=2">
     @vite(['resources/css/app.css'])
     <style>
         /* Petite fiche A7 (74 × 105 mm) : à garder à l'accueil ou à donner au client. */

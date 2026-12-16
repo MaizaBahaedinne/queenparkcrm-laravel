@@ -290,7 +290,7 @@
                 <h2 class="mb-1 font-bold text-qp-900"><i class="bi bi-clock"></i> Formules</h2>
                 <p class="mb-3 text-xs text-gray-500">Un horaire vendu. À la création d'un contrat, la formule est trouvée d'après l'horaire choisi.</p>
                 <ul class="space-y-3">
-                    @foreach ($formules as $id => $f)
+                    @foreach (collect($formules)->sortBy(fn ($f) => $f['debut'].$f['fin']) as $id => $f)
                         <li wire:key="f-{{ $id }}" class="grid grid-cols-[1fr_auto_auto_auto] items-start gap-2">
                             <div><input wire:model="formules.{{ $id }}.nom" aria-label="Nom" class="qp-champ" maxlength="60">@error("formules.$id.nom") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
                             <input type="time" wire:model="formules.{{ $id }}.debut" aria-label="Début" class="qp-champ w-auto">

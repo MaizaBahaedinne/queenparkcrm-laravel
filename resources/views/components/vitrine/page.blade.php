@@ -82,7 +82,8 @@
     <title>{{ $titreComplet }}</title>
     <meta name="description" content="{{ $description }}">
     <meta name="robots" content="{{ config('queenpark.vitrine.noindex') ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1' }}">
-    <link rel="icon" href="{{ asset('images/q-menu.png') }}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ asset('images/favicon.png') }}?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=2">
     <link rel="canonical" href="{{ url()->current() }}">
     @foreach (SiteVitrine::LANGUES as $l)
         <link rel="alternate" hreflang="{{ $l }}" href="{{ $lienLangue($l) }}">

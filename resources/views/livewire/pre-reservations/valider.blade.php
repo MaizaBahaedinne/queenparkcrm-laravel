@@ -46,6 +46,7 @@
                 <span class="flex flex-wrap items-center gap-2">
                     @include('livewire.partials.statut-impression', ['r' => $p])
                     <a href="{{ route('pre-reservations.fiche', $p) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Fiche de pré-réservation'), url: $el.href })" class="rounded-lg bg-surface/70 px-3 py-1 hover:bg-surface"><i class="bi bi-file-earmark-text"></i> Fiche</a>
+                    <button type="button" wire:click="ouvrirDate" class="rounded-lg bg-surface/70 px-3 py-1 hover:bg-surface"><i class="bi bi-calendar-heart"></i> Changer la date</button>
                     <button type="button" wire:click="ouvrirDateLimite" class="rounded-lg bg-surface/70 px-3 py-1 hover:bg-surface"><i class="bi bi-calendar-event"></i> Changer la date limite</button>
                     <button type="button" wire:click="ouvrirAnnulation" class="rounded-lg bg-red-700 px-3 py-1 text-white hover:bg-red-800"><i class="bi bi-x-octagon"></i> Annuler la pré-réservation</button>
                 </span>
@@ -142,7 +143,43 @@
     @if ($fenetre)
         <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-16" x-data @keydown.escape.window="$wire.fermer()">
             <div class="qp-carte w-full max-w-md p-6" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
-                @if ($fenetre === 'date_limite')
+                @if ($fenetre === 'date')
+                    @php $occ = $this->occupantNouvelleDate; @endphp
+                    <h2 id="titre-fenetre" class="text-lg font-bold text-qp-900">Changer la date</h2>
+                    <p class="mt-1 text-sm text-gray-500">Même salle ({{ $p->salle?->nom ?? '—' }}). La pré-réservation reste une pré-réservation.</p>
+                    <form wire:submit="enregistrerDate" class="mt-5 space-y-3">
+                        <div>
+                            <label for="nd-date" class="qp-label">Nouvelle date</label>
+                            <input wire:model.live.blur="nouvelleDate.date" id="nd-date" type="date" min="{{ today()->toDateString() }}" required class="qp-champ">
+                            @error('nouvelleDate.date') <p class="qp-erreur">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="nd-debut" class="qp-label">Début</label>
+                                <input wire:model.live.blur="nouvelleDate.debut" id="nd-debut" type="time" required class="qp-champ">
+                                @error('nouvelleDate.debut') <p class="qp-erreur">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="nd-fin" class="qp-label">Fin</label>
+                                <input wire:model.live.blur="nouvelleDate.fin" id="nd-fin" type="time" required class="qp-champ">
+                                @error('nouvelleDate.fin') <p class="qp-erreur">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                        @if ($occ)
+                            <p class="rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700" role="alert">
+                                <i class="bi bi-exclamation-triangle me-1"></i> Salle déjà prise : {{ $occ->noms_maries ?: $occ->nom_complet }},
+                                {{ Format::heure($occ->heure_debut) }} – {{ Format::heure($occ->heure_fin) }} ({{ $occ->estPreContrat() ? 'pré-réservation' : 'contrat' }} n° {{ $occ->numero ?? $occ->id }}).
+                            </p>
+                        @endif
+                        @if ($p->date_limite)
+                            <p class="text-xs text-gray-500">Date limite actuelle : {{ Format::date($p->date_limite, 'd/m/Y') }} (ramenée au jour de la fête si elle tombe après).</p>
+                        @endif
+                        <div class="mt-6 flex justify-end gap-3">
+                            <button type="button" wire:click="fermer" class="qp-bouton-clair">Fermer</button>
+                            <button type="submit" class="qp-bouton" wire:loading.attr="disabled" wire:target="enregistrerDate">Enregistrer</button>
+                        </div>
+                    </form>
+                @elseif ($fenetre === 'date_limite')
                     <h2 id="titre-fenetre" class="text-lg font-bold text-qp-900">Changer la date limite</h2>
                     <p class="mt-1 text-sm text-gray-500">Dernier jour pour verser l'avance. Ensuite, la salle est libérée.</p>
                     <form wire:submit="enregistrerDateLimite" class="mt-5">

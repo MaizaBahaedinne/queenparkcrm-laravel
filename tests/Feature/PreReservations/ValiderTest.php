@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\PreReservations;
 
+use App\Exceptions\RegleMetier;
 use App\Livewire\PreReservations\Valider;
 use App\Models\Client;
 use App\Models\HistoriqueModification;
@@ -10,6 +11,7 @@ use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
 use App\Services\Salles\ContratSalleService;
+use App\Services\Salles\PreReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -66,6 +68,36 @@ class ValiderTest extends TestCase
             ->assertSet('telephones.1', ['numero' => '22 123 456', 'nom' => 'Le marié'])
             ->assertSet('prix_total', '9000')
             ->assertSee('Valider en contrat officiel');
+    }
+
+    public function test_changer_la_date_d_une_pre_reservation(): void
+    {
+        $jour = today()->addDays(3)->toDateString();
+        $autre = Reservation::factory()->create(['service_id' => $this->salle->id, 'date_reservation' => $jour, 'heure_debut' => '19:00:00', 'heure_fin' => '23:59:00']);
+
+        // salle prise ce jour-là : refus, rien ne change
+        $this->page()->call('ouvrirDate')->assertSet('fenetre', 'date')
+            ->set('nouvelleDate', ['date' => $jour, 'debut' => '20:00', 'fin' => '23:00'])->assertSee('Salle déjà prise')
+            ->call('enregistrerDate')->assertHasErrors('nouvelleDate.date');
+        $this->assertNotSame($jour, $this->pre->fresh()->date_reservation->toDateString());
+
+        // date passée, horaire à l'envers
+        $this->page()->call('ouvrirDate')->set('nouvelleDate', ['date' => today()->subDay()->toDateString(), 'debut' => '20:00', 'fin' => '19:00'])
+            ->call('enregistrerDate')->assertHasErrors(['nouvelleDate.date', 'nouvelleDate.fin']);
+
+        // matin libre : enregistré, la date limite (dans 5 jours) est ramenée au jour de la fête, et c'est toujours une pré-réservation
+        $this->page()->call('ouvrirDate')->set('nouvelleDate', ['date' => $jour, 'debut' => '10:00', 'fin' => '15:00'])->call('enregistrerDate')
+            ->assertHasNoErrors()->assertSet('fenetre', null)->assertSet('date_reservation', $jour)->assertSet('heure_debut', '10:00');
+        $p = $this->pre->fresh();
+        $this->assertSame([$jour, '10:00', '15:00', $jour, 'pre_contrat'],
+            [$p->date_reservation->toDateString(), substr($p->heure_debut, 0, 5), substr($p->heure_fin, 0, 5), $p->date_limite->toDateString(), $p->type_contrat]);
+        $this->assertTrue(HistoriqueModification::where('id_reservation', $p->id)->where('action', 'like', 'Date de la pré-réservation%')->exists());
+        $this->assertSame('valide', $autre->fresh()->statut);
+
+        // un contrat validé ne passe plus par là
+        $p->forceFill(['type_contrat' => 'contrat', 'date_limite' => null])->save();
+        $this->expectException(RegleMetier::class);
+        app(PreReservationService::class)->changerDate($p, $jour, '16:00', '18:00', $this->accueil);
     }
 
     public function test_la_validation_cree_le_contrat_avec_son_avance(): void

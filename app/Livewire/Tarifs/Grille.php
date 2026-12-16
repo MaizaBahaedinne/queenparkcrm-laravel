@@ -344,7 +344,7 @@ class Grille extends Component
         if ($this->onglet === 'prix' && $this->saisonPrix) {
             $salles = DB::table('tarif_ligne_salle as ls')->join('salles as s', 's.id', '=', 'ls.id_salle')->get(['ls.id_ligne', 's.nom'])->groupBy('id_ligne');
             $lignes = DB::table('tarif_lignes as l')->join('tarif_formules as f', 'f.id', '=', 'l.id_formule')->where('l.id_saison', $this->saisonPrix)
-                ->orderBy('f.ordre')->orderBy('l.id')->get(['l.*', 'f.nom as formule', 'f.heure_debut', 'f.heure_fin'])
+                ->orderBy('f.heure_debut')->orderBy('f.heure_fin')->orderBy('l.id')->get(['l.*', 'f.nom as formule', 'f.heure_debut', 'f.heure_fin'])
                 ->each(function ($l) use ($salles) {
                     $l->salles = $salles->get($l->id, collect())->pluck('nom')->all();
                     $l->options = GrilleTarifaire::options($l->options);

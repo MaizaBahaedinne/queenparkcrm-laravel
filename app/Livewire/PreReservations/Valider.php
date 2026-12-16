@@ -40,12 +40,15 @@ class Valider extends Component
 
     public string $heure_fin = '';
 
-    /** null | date_limite | annuler */
+    /** null | date | date_limite | annuler */
     public ?string $fenetre = null;
 
     public string $nouvelle_date_limite = '';
 
     public string $motif = '';
+
+    /** Fenêtre « Changer la date » : jour et horaire, même salle */
+    public array $nouvelleDate = ['date' => '', 'debut' => '', 'fin' => ''];
 
     public function mount(Reservation $reservation, PreReservationService $service)
     {
@@ -141,6 +144,62 @@ class Valider extends Component
         session()->flash('succes', 'Pré-réservation validée : c\'est maintenant un contrat officiel.');
 
         return $this->redirectRoute('contrats.fiche', $contrat, navigate: true);
+    }
+
+    // ── Date de la fête (pré-réservation seulement) ─────────────────────
+
+    public function ouvrirDate(): void
+    {
+        $this->verifierAcces();
+        abort_unless($this->estOuverte(), 409);
+        $p = $this->pre;
+        $this->nouvelleDate = ['date' => (string) $p->date_reservation?->toDateString(),
+            'debut' => substr((string) $p->heure_debut, 0, 5), 'fin' => substr((string) $p->heure_fin, 0, 5)];
+        $this->resetErrorBag();
+        $this->fenetre = 'date';
+    }
+
+    /** Qui occupe déjà la salle au nouveau jour et horaire (avertissement dans la fenêtre). */
+    #[Computed]
+    public function occupantNouvelleDate(): ?Reservation
+    {
+        ['date' => $d, 'debut' => $h1, 'fin' => $h2] = $this->nouvelleDate + ['date' => '', 'debut' => '', 'fin' => ''];
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $d) || ! preg_match('/^\d{2}:\d{2}$/', (string) $h1)
+            || ! preg_match('/^\d{2}:\d{2}$/', (string) $h2) || $h2 <= $h1 || ! $this->pre->service_id) {
+            return null;
+        }
+
+        return app(Disponibilite::class)->conflit((int) $this->pre->service_id, $d, $h1, $h2, $this->preId);
+    }
+
+    public function enregistrerDate(PreReservationService $service): void
+    {
+        $this->verifierAcces();
+        $this->validate([
+            'nouvelleDate.date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'nouvelleDate.debut' => ['required', 'date_format:H:i'],
+            'nouvelleDate.fin' => ['required', 'date_format:H:i', 'after:nouvelleDate.debut'],
+        ], [
+            'nouvelleDate.date.after_or_equal' => 'La fête ne peut pas être dans le passé.',
+            'nouvelleDate.fin.after' => "L'heure de fin doit être après l'heure de début (un événement ne passe pas minuit).",
+        ], ['nouvelleDate.date' => 'date', 'nouvelleDate.debut' => 'début', 'nouvelleDate.fin' => 'fin']);
+
+        try {
+            $service->changerDate($this->pre, $this->nouvelleDate['date'], $this->nouvelleDate['debut'], $this->nouvelleDate['fin'], $this->utilisateur());
+        } catch (RegleMetier $e) {
+            $champ = ['date_reservation' => 'nouvelleDate.date', 'heure_fin' => 'nouvelleDate.fin'][$e->champ] ?? 'nouvelleDate.date';
+            $this->addError($champ, $e->getMessage());
+
+            return;
+        }
+
+        $this->fenetre = null;
+        unset($this->pre, $this->occupant);
+        // le formulaire de validation reprend la nouvelle date
+        $this->date_reservation = $this->nouvelleDate['date'];
+        $this->heure_debut = $this->nouvelleDate['debut'];
+        $this->heure_fin = $this->nouvelleDate['fin'];
+        session()->flash('succes', 'Date de la pré-réservation modifiée.');
     }
 
     // ── Date limite ─────────────────────────────────────────────────────

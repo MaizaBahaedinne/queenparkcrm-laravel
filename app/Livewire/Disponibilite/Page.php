@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Disponibilite\DisponibiliteJour;
 use App\Services\Salles\PreReservationService;
+use App\Services\Tarifs\GrilleTarifaire;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -93,7 +94,7 @@ class Page extends Component
         $this->horaireParDefaut(true);
         $this->resetValidation();
         $this->ok = '';
-        unset($this->reponse, $this->confirmation);
+        unset($this->tarifs, $this->reponse, $this->confirmation);
     }
 
     /** La pré-réservation de ?ok=…, si elle est bien une pré-réservation de ce service que l'utilisateur peut voir. */
@@ -122,7 +123,7 @@ class Page extends Component
             'fin.after' => "L'heure de fin doit être après l'heure de début (une salle ne passe pas minuit).",
             'fin.different' => "L'heure de fin ne peut pas être la même que l'heure de début.",
         ]);
-        unset($this->reponse);
+        unset($this->tarifs, $this->reponse);
     }
 
     /** @return array<string, list<string>> */
@@ -141,7 +142,7 @@ class Page extends Component
         if (in_array($champ, ['date', 'debut', 'fin'], true)) {
             $this->resetValidation($champ);
             $this->ok = '';
-            unset($this->reponse, $this->confirmation);
+            unset($this->tarifs, $this->reponse, $this->confirmation);
         }
     }
 
@@ -165,6 +166,27 @@ class Page extends Component
         app(PreReservationService::class)->expirer(); // une pré-réservation dépassée ne bloque plus la date
 
         return app(DisponibiliteJour::class)->verifier($this->service, $this->date, $this->debut ?: null, $this->fin ?: null);
+    }
+
+    /**
+     * Salles : les prix de la grille tarifaire pour la date et l'horaire (saison, formule, [id salle => ligne]).
+     *
+     * @return array{saison: object, formule: object, prix: array<int, object>}|null
+     */
+    #[Computed]
+    public function tarifs(): ?array
+    {
+        if ($this->service !== 'salle' || ! $this->reponse) {
+            return null;
+        }
+        $grille = app(GrilleTarifaire::class);
+        $saison = $grille->saison($this->date);
+        $formule = $grille->formulePour($this->debut, $this->fin);
+        if (! $saison || ! $formule) {
+            return null;
+        }
+
+        return ['saison' => $saison, 'formule' => $formule, 'prix' => $grille->prixSaison($saison->id)[(int) $formule->id] ?? []];
     }
 
     public function aVenir(): bool

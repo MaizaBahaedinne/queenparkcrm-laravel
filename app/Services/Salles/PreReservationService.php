@@ -3,10 +3,12 @@
 namespace App\Services\Salles;
 
 use App\Exceptions\RegleMetier;
+use App\Exceptions\SalleOccupee;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Activite\Activite;
 use App\Services\Historique;
+use App\Support\Format;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +66,45 @@ class PreReservationService
         $this->historique->noter($pre, $par, 'Date limite de la pré-réservation modifiée.',
             ['Date limite : '.($ancienne?->format('d/m/Y') ?? '—')],
             ['Date limite : '.$nouvelle->format('d/m/Y')]);
+    }
+
+    /**
+     * Change le jour et l'horaire d'une pré-réservation encore ouverte (même salle), sans la valider.
+     * La salle doit être libre ; les services liés suivent la nouvelle date ; une date limite après la fête est ramenée au jour de la fête.
+     *
+     * @throws RegleMetier
+     */
+    public function changerDate(Reservation $pre, string $date, string $debut, string $fin, Utilisateur $par): void
+    {
+        $this->verifierOuverte($pre);
+        $jour = Carbon::createFromFormat('!Y-m-d', $date);
+        if ($jour->lt(today())) {
+            throw new RegleMetier('La fête ne peut pas être dans le passé.', 'date_reservation');
+        }
+        if ($fin <= $debut) {
+            throw new RegleMetier("L'heure de fin doit être après l'heure de début (un événement ne passe pas minuit).", 'heure_fin');
+        }
+        $disponibilite = app(Disponibilite::class);
+
+        $disponibilite->sousVerrou((int) $pre->service_id, $date, fn () => DB::transaction(function () use ($pre, $jour, $date, $debut, $fin, $par, $disponibilite) {
+            $ligne = Reservation::whereKey($pre->id)->lockForUpdate()->firstOrFail();
+            $this->verifierOuverte($ligne);
+            $occupant = $disponibilite->conflit((int) $ligne->service_id, $date, $debut, $fin, $ligne->id);
+            if ($occupant) {
+                throw new SalleOccupee($occupant);
+            }
+
+            $avant = ['Date : '.$ligne->date_reservation?->format('d/m/Y').' de '.Format::heure($ligne->heure_debut).' à '.Format::heure($ligne->heure_fin)];
+            $limite = $ligne->date_limite && $ligne->date_limite->gt($jour) ? $jour->toDateString() : $ligne->date_limite?->toDateString();
+            $ligne->forceFill(['date_reservation' => $date, 'heure_debut' => $debut, 'heure_fin' => $fin, 'date_limite' => $limite])->save();
+            Reservation::where('id_contrat_salle', $ligne->id)->update(['date_reservation' => $date]);
+
+            $apres = ['Date : '.$jour->format('d/m/Y').' de '.Format::heure($debut).' à '.Format::heure($fin)];
+            if ($limite !== $pre->date_limite?->toDateString()) {
+                $apres[] = 'Date limite : '.$jour->format('d/m/Y');
+            }
+            $this->historique->noter($ligne, $par, 'Date de la pré-réservation modifiée.', $avant, $apres);
+        }));
     }
 
     /**
