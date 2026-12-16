@@ -95,6 +95,7 @@ Route::middleware('auth:web')->group(function () {
     // Pré-réservations : liste, puis validation en contrat / date limite / annulation
     // 🎯 CRM : prospects
     Route::middleware('can:crm')->group(function () {
+        Route::livewire('/crm/clients', Crm\Clients::class)->name('crm.clients');
         Route::livewire('/crm/prospects', Crm\Prospects::class)->name('crm.prospects');
         Route::livewire('/crm/prospects/{prospect}', Crm\FicheProspect::class)->whereNumber('prospect')->name('crm.prospects.fiche');
     });

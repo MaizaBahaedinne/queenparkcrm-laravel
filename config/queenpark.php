@@ -252,6 +252,7 @@ return [
         'dashboard' => ['label' => 'Tableau de bord', 'icone' => 'bi-grid-1x2-fill', 'permission' => 'dashboard', 'route' => 'tableau-de-bord', 'ancien' => 'index.php?page=dashboard'],
         // CRM
         'prospects' => ['label' => 'Prospects', 'icone' => 'bi-person-plus-fill', 'permission' => 'crm', 'route' => 'crm.prospects', 'ancien' => null],
+        'clients' => ['label' => 'Clients', 'icone' => 'bi-people-fill', 'permission' => 'crm', 'route' => 'crm.clients'],
         'pre_reservations' => ['label' => 'Pré-réservations (devis)', 'icone' => 'bi-hourglass-split', 'permission' => 'pre_reservation', 'route' => 'pre-reservations', 'ancien' => 'index.php?page=pre_reservations'],
         // Réservation
         'salles' => ['label' => 'Salles', 'icone' => 'bi-building', 'permission' => 'salle', 'route' => 'salles', 'ancien' => 'index.php?page=salles'],
@@ -292,7 +293,7 @@ return [
     // Groupes du menu (sous-menus), dans l'ordre. Les modules hors groupe (tableau de bord) restent en haut.
     'menu' => [
         'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['disponibilite', 'salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
-        'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'pre_reservations']],
+        'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'clients', 'pre_reservations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
         'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'emails', 'modeles_messages', 'site_vitrine']],
