@@ -85,6 +85,37 @@ class EnvoiAutomatiqueTest extends TestCase
         $this->assertSame('22123456', Sms::numero('21622123456', 'local'));
     }
 
+    public function test_le_sms_a_son_propre_texte_court(): void
+    {
+        Http::fake(['sms.test/*' => Http::response('OK')]);
+        $this->allumerSms();
+        DB::table('whatsapp_modeles')->where('code', 'paiement_recu')->update(['texte_sms' => 'Queen Park : paiement de {montant} TND recu, reste {reste} TND.']);
+        DB::table('whatsapp_modeles')->where('code', 'contrat_nouveau')->update(['texte_sms' => null]);
+        $r = Reservation::factory()->create(['telephone' => '22123456', 'prix_total' => 9000, 'avance' => 2000, 'date_reservation' => today()->addMonths(3)->toDateString(), 'date_creation' => now()->subDays(10)]);
+        DB::table('paiements')->insert(['id_reservation' => $r->id, 'montant' => 1000, 'type_service' => 'Salle', 'date_paiement' => now()]);
+
+        app(Notifications::class)->synchroniser();
+
+        // Texte SMS à part : court, variables remplies ; le WhatsApp garde son texte
+        $sms = DB::table('sms_messages')->where('type', 'paiement_recu')->sole();
+        $this->assertSame('Queen Park : paiement de 1 000,000 TND recu, reste 7 000,000 TND.', $sms->message);
+        $this->assertStringContainsString('Nous confirmons la réception', DB::table('whatsapp_messages')->where('type', 'paiement_recu')->value('message'));
+        // Pas de texte SMS : le texte WhatsApp sans émojis
+        $contrat = DB::table('sms_messages')->where('cle', "contrat:{$r->id}")->sole();
+        $this->assertStringContainsString('Merci pour votre confiance', $contrat->message);
+        $this->assertStringNotContainsString('📅', $contrat->message);
+    }
+
+    public function test_compte_des_sms_selon_l_alphabet_gsm(): void
+    {
+        $this->assertTrue(Sms::gsm('Réglé à 100 € : merci !'));
+        $this->assertFalse(Sms::gsm('Votre fête')); // ê : hors alphabet GSM
+        $this->assertSame(1, Sms::parts(str_repeat('a', 70)));
+        $this->assertSame(2, Sms::parts(str_repeat('a', 70).'ê'));
+        $this->assertSame(2, Sms::parts(str_repeat('a', 159).'€')); // € compte double
+        $this->assertSame(3, Sms::parts(str_repeat('a', 307)));
+    }
+
     public function test_sms_refuses_trois_fois_de_suite_on_arrete(): void
     {
         Http::fake(['sms.test/*' => Http::response('clé SECRET42 refusée', 401)]);

@@ -115,14 +115,31 @@ class Sms
         return trim(preg_replace("/\n{3,}/", "\n\n", $m));
     }
 
-    /** Nombre de SMS facturés (160 caractères, ou 70 avec des lettres arabes / spéciales). */
+    /** Lettres d'un SMS « normal » (alphabet GSM) ; toute autre lettre (ê, ç, î, émoji, arabe…) fait passer le SMS à 70 caractères. */
+    public const GSM = "@£\$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,\-.\/0-9:;<=>?¡A-ZÄÖÑÜ§¿a-zäöñüà";
+
+    /** Comptent pour deux dans un SMS normal. */
+    public const GSM_DOUBLES = '\^{}\\\[~\]|€';
+
+    /** Le texte tient dans l'alphabet GSM (SMS de 160 caractères). */
+    public static function gsm(string $texte): bool
+    {
+        return ! preg_match('/[^'.self::GSM.self::GSM_DOUBLES.']/u', $texte);
+    }
+
+    /** Nombre de SMS facturés : 160 caractères (153 par SMS au-delà), ou 70 (67) dès qu'une lettre sort de l'alphabet GSM. */
     public static function parts(string $texte): int
     {
-        $n = mb_strlen($texte);
-        if ($n === 0) {
+        if ($texte === '') {
             return 0;
         }
-        [$un, $plusieurs] = preg_match('/[^\x{0}-\x{FF}\x{20AC}]/u', $texte) ? [70, 67] : [160, 153];
+        if (self::gsm($texte)) {
+            $n = mb_strlen($texte) + preg_match_all('/['.self::GSM_DOUBLES.']/u', $texte);
+            [$un, $plusieurs] = [160, 153];
+        } else {
+            $n = mb_strlen($texte);
+            [$un, $plusieurs] = [70, 67];
+        }
 
         return $n <= $un ? 1 : (int) ceil($n / $plusieurs);
     }

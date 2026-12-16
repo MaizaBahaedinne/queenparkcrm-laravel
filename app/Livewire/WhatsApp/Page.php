@@ -102,12 +102,12 @@ class Page extends Component
             'contacts' => $this->telephones = collect($this->listeContacts())->map(fn ($l) => $l[2]->mapWithKeys(fn ($c) => [$c->id => (string) $c->telephone])->all())->all(),
             'modeles' => [
                 $this->modeles = DB::table('whatsapp_modeles')->where('code', 'not like', 'fete\_%')->orderBy('code')->get()
-                    ->mapWithKeys(fn ($m) => [$m->code => ['texte' => $m->texte, 'actif' => (bool) $m->actif]])->all(),
+                    ->mapWithKeys(fn ($m) => [$m->code => ['texte' => $m->texte, 'sms' => (string) $m->texte_sms, 'actif' => (bool) $m->actif]])->all(),
                 $this->urlEspaceClient = (string) Parametres::lire('url_espace_client', ''),
             ],
             'fetes' => [
                 $this->fetes = DB::table('whatsapp_modeles')->where('code', 'like', 'fete\_%')->get()->filter(fn ($m) => isset(Fetes::LISTE[$m->code]))
-                    ->mapWithKeys(fn ($m) => [$m->code => ['texte' => $m->texte, 'actif' => (bool) $m->actif, 'date' => Fetes::date($m->code)]])
+                    ->mapWithKeys(fn ($m) => [$m->code => ['texte' => $m->texte, 'sms' => (string) $m->texte_sms, 'actif' => (bool) $m->actif, 'date' => Fetes::date($m->code)]])
                     ->sortBy('date')->all(),
                 $this->fetesClients = Parametres::lire('fetes_clients', 'avenir') === 'tous' ? 'tous' : 'avenir',
             ],
@@ -326,12 +326,13 @@ class Page extends Component
         $this->authorize('whatsapp');
         $this->validate([
             'modeles.*.texte' => ['required', 'string', 'max:4000'],
+            'modeles.*.sms' => ['nullable', 'string', 'max:1000'],
             'urlEspaceClient' => ['nullable', 'regex:#^https?://[^\s<>"\']+$#i', 'max:255'],
-        ], ['urlEspaceClient.regex' => 'Adresse invalide (exemple : https://www.queenpark.tn/espace-client/).'], ['modeles.*.texte' => 'texte']);
+        ], ['urlEspaceClient.regex' => 'Adresse invalide (exemple : https://www.queenpark.tn/espace-client/).'], ['modeles.*.texte' => 'texte', 'modeles.*.sms' => 'texte SMS']);
         DB::transaction(function () {
             foreach ($this->modeles as $code => $m) {
                 DB::table('whatsapp_modeles')->where('code', (string) $code)->where('code', 'not like', 'fete\_%')
-                    ->update(['texte' => trim($m['texte']), 'actif' => ! empty($m['actif'])]);
+                    ->update(['texte' => trim($m['texte']), 'texte_sms' => self::texteSms($m['sms'] ?? null), 'actif' => ! empty($m['actif'])]);
             }
             $url = trim($this->urlEspaceClient);
             Parametres::ecrire('url_espace_client', $url === '' ? '' : rtrim($url, '/').'/');
@@ -340,19 +341,27 @@ class Page extends Component
         session()->now('succes', 'Textes enregistrés.');
     }
 
+    /** Texte SMS à enregistrer : vide = le SMS reprend le texte WhatsApp. */
+    private static function texteSms(?string $t): ?string
+    {
+        $t = trim((string) $t);
+
+        return $t === '' ? null : $t;
+    }
+
     // ─────────────── Fêtes ───────────────
 
     public function enregistrerFetes(): void
     {
         $this->authorize('whatsapp');
-        $this->validate(['fetes.*.texte' => ['required', 'string', 'max:4000'], 'fetes.*.date' => ['required', 'date_format:Y-m-d'],
-            'fetesClients' => ['in:avenir,tous']], attributes: ['fetes.*.texte' => 'texte', 'fetes.*.date' => 'date']);
+        $this->validate(['fetes.*.texte' => ['required', 'string', 'max:4000'], 'fetes.*.sms' => ['nullable', 'string', 'max:1000'], 'fetes.*.date' => ['required', 'date_format:Y-m-d'],
+            'fetesClients' => ['in:avenir,tous']], attributes: ['fetes.*.texte' => 'texte', 'fetes.*.sms' => 'texte SMS', 'fetes.*.date' => 'date']);
         $refusees = 0;
         foreach ($this->fetes as $code => $f) {
             if (! isset(Fetes::LISTE[$code])) {
                 continue;
             }
-            DB::table('whatsapp_modeles')->where('code', $code)->update(['texte' => trim($f['texte']), 'actif' => ! empty($f['actif'])]);
+            DB::table('whatsapp_modeles')->where('code', $code)->update(['texte' => trim($f['texte']), 'texte_sms' => self::texteSms($f['sms'] ?? null), 'actif' => ! empty($f['actif'])]);
             if (! Fetes::LISTE[$code][4] || $f['date'] === Fetes::date($code)) {
                 continue; // fête à date fixe, ou date inchangée
             }

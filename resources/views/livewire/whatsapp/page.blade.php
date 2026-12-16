@@ -72,6 +72,7 @@
                         @error("fetes.$code.date") <p class="qp-erreur">{{ $message }}</p> @enderror
                         <textarea wire:model="fetes.{{ $code }}.texte" rows="5" dir="auto" aria-label="Texte : {{ $nom }}" class="qp-champ text-sm"></textarea>
                         @error("fetes.$code.texte") <p class="qp-erreur">{{ $message }}</p> @enderror
+                        @include('livewire.whatsapp.partials.texte-sms', ['champ' => "fetes.$code.sms", 'titre' => $nom])
                         <button type="button" wire:click="preparerFete('{{ $code }}')" wire:confirm="Préparer les vœux « {{ $nom }} » pour {{ $nbClientsFetes }} client(s) ?" class="qp-bouton-clair mt-2 py-1.5 text-sm"><i class="bi bi-send"></i> Préparer maintenant</button>
                     </div>
                 @endforeach
@@ -226,6 +227,7 @@
                         </div>
                         <textarea wire:model="modeles.{{ $code }}.texte" rows="7" dir="auto" aria-label="Texte : {{ $titresModeles[$code] ?? $code }}" class="qp-champ font-mono text-xs"></textarea>
                         @error("modeles.$code.texte") <p class="qp-erreur">{{ $message }}</p> @enderror
+                        @include('livewire.whatsapp.partials.texte-sms', ['champ' => "modeles.$code.sms", 'titre' => $titresModeles[$code] ?? $code])
                     </div>
                 @endforeach
             </div>

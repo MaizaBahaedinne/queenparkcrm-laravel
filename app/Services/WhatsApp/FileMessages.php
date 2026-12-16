@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\DB;
  * File des messages WhatsApp (table whatsapp_messages), comme l'ancienne application :
  *  - chaque message a une clé unique (`cle`) : relancer la préparation n'ajoute jamais deux fois le même ;
  *  - `groupe` = même opération (ex. « creation:53 ») : un numéro qui a plusieurs rôles ne reçoit qu'un message ;
- *  - statuts : en_attente · erreur · numero_invalide · envoye · ignore.
+ *  - statuts : en_attente · erreur · numero_invalide · envoye · ignore ;
+ *  - le SMS a son propre texte, plus court (whatsapp_modeles.texte_sms) : rempli avec les variables du dernier
+ *    texte() du même modèle (texte() puis enfiler(), toujours dans cet ordre) ; vide = le texte WhatsApp.
  */
 class FileMessages
 {
@@ -20,6 +22,12 @@ class FileMessages
     /** @var array<string, ?string> */
     private array $modeles = [];
 
+    /** @var array<string, ?string> textes SMS, par modèle */
+    private array $textesSms = [];
+
+    /** @var array<string, array> variables du dernier texte() de chaque modèle */
+    private array $vars = [];
+
     /** Texte d'un modèle actif, avec {variables} remplacées ; null si le modèle est désactivé ou absent. */
     public function texte(string $code, array $vars): ?string
     {
@@ -29,8 +37,28 @@ class FileMessages
         if ($this->modeles[$code] === null) {
             return null;
         }
+        $this->vars[$code] = $vars;
 
-        return strtr($this->modeles[$code], collect($vars)->mapWithKeys(fn ($v, $k) => ['{'.$k.'}' => (string) $v])->all());
+        return self::remplir($this->modeles[$code], $vars);
+    }
+
+    /** Texte SMS du modèle, avec les variables de son dernier texte() ; null : pas de texte SMS à part. */
+    public function texteSms(string $code): ?string
+    {
+        if (! isset($this->vars[$code])) {
+            return null;
+        }
+        if (! array_key_exists($code, $this->textesSms)) {
+            $t = trim((string) DB::table('whatsapp_modeles')->where('code', $code)->value('texte_sms'));
+            $this->textesSms[$code] = $t !== '' ? $t : null;
+        }
+
+        return $this->textesSms[$code] === null ? null : self::remplir($this->textesSms[$code], $this->vars[$code]);
+    }
+
+    private static function remplir(string $modele, array $vars): string
+    {
+        return strtr($modele, collect($vars)->mapWithKeys(fn ($v, $k) => ['{'.$k.'}' => (string) $v])->all());
     }
 
     /** Ajoute un message (une seule fois par clé). Renvoie true s'il est ajouté. */
@@ -49,7 +77,7 @@ class FileMessages
         ]) > 0;
         if ($ajoute) {
             // Le même en SMS (si le canal est allumé pour ce destinataire)
-            app(Sms::class)->enfiler($cle, $type, $idReservation, $destinataire, $source, $tel, $telBrut === null ? null : (string) $telBrut, $message);
+            app(Sms::class)->enfiler($cle, $type, $idReservation, $destinataire, $source, $tel, $telBrut === null ? null : (string) $telBrut, $this->texteSms($type) ?? $message);
         }
 
         return $ajoute;
