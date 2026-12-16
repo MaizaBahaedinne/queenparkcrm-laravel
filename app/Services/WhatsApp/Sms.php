@@ -30,8 +30,15 @@ class Sms
 
     public const FORMATS = ['international' => '216XXXXXXXX', 'plus' => '+216XXXXXXXX', '00' => '00216XXXXXXXX', 'local' => 'XXXXXXXX (8 chiffres)'];
 
+    /**
+     * Nom d'expéditeur validé chez TunisieSMS, écrit exactement comme dans l'ancienne application (QueenOnline) :
+     * « Queen park », p minuscule. Écrit autrement (« Queen Park »), le fournisseur refuse le SMS (code 442).
+     */
+    public const EXPEDITEUR = 'Queen park';
+
     /** Réglages TunisieSMS (envoi d'un SMS en GET ; le code « key » va dans le champ Code). */
     public const TUNISIESMS = [
+        'expediteur' => self::EXPEDITEUR,
         'url' => 'https://app.tunisiesms.tn/Api/Api.aspx?fct=sms&key={cle}&mobile={to}&sms={message}&sender={from}',
         'methode' => 'GET', 'corps' => '', 'entete' => '', 'format_tel' => 'international', 'succes' => '<status_code>200</status_code>',
     ];
@@ -55,7 +62,7 @@ class Sms
     public static function reglages(): array
     {
         $c = Reglages::lire('sms', [
-            'url' => '', 'methode' => 'GET', 'corps' => '', 'entete' => '', 'cle' => '', 'expediteur' => 'Queen Park',
+            'url' => '', 'methode' => 'GET', 'corps' => '', 'entete' => '', 'cle' => '', 'expediteur' => self::EXPEDITEUR,
             'format_tel' => 'international', 'succes' => '', 'sans_emoji' => true, 'actif' => false, 'categories' => [],
         ]);
         $c['categories'] = (array) $c['categories'] + ['client' => true, 'prestataire' => true, 'admin' => true, 'fete' => false];

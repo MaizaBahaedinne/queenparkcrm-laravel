@@ -12,8 +12,9 @@ use Throwable;
  *
  *  - Administration : nouveau contrat / service, paiement (selon les services et opérations de chaque personne).
  *  - Clients : nouveau contrat (avec les accès à l'espace client), pré-réservation, paiement reçu,
- *    rappel du reste (à partir de 30 jours avant, une fois par semaine).
+ *    relances du reste à payer (calendrier RELANCES, comme l'ancienne application).
  *  - Prestataires : nouvelle réservation, modification, annulation, rappel la veille, trajet du jour au chauffeur.
+ *  - Administration : alerte le jour de la fête si le reste n'est pas payé.
  *  - Vœux des fêtes.
  *
  * L'ordre compte : le message le plus détaillé d'abord (administration, puis client, puis prestataire) ;
@@ -26,7 +27,18 @@ class Notifications
 
     public const SERVICES = ['salle' => 'Salles', 'limousine' => 'Limousine', 'troupe' => 'Troupe', 'photographe' => 'Photographe', 'prestation' => 'Prestation'];
 
-    public const EVENEMENTS_ADMIN = ['contrat' => 'Création de contrat', 'paiement' => 'Paiement'];
+    public const EVENEMENTS_ADMIN = ['contrat' => 'Création de contrat', 'paiement' => 'Paiement', 'reste' => 'Reste non payé le jour J'];
+
+    /**
+     * Relances du reste à payer (ancienne application, SMS::autoRelanceCronTest) : jours avant la fête => [modèle, aussi au 2e numéro].
+     * Le jour J, l'administration est prévenue (« admin_reste_jour_j », événement « reste »).
+     */
+    public const RELANCES = [
+        40 => ['rappel_reste_doux', false], 31 => ['rappel_reste_doux', false],
+        29 => ['rappel_reste', false], 25 => ['rappel_reste', false], 20 => ['rappel_reste', false],
+        15 => ['rappel_reste_urgent', true], 12 => ['rappel_reste_urgent', true], 7 => ['rappel_reste_urgent', true], 5 => ['rappel_reste_urgent', true],
+        3 => ['rappel_reste_ultime', true],
+    ];
 
     private ?array $admins = null;
 
@@ -245,19 +257,27 @@ class Notifications
             }
         }
 
-        // 3) Rappel du reste : à partir de 30 jours avant la fête, une fois par semaine (pas les 3 premiers jours du contrat)
-        $semaine = now()->format('o-W');
+        // 3) Relances du reste à payer, aux jours de RELANCES (pas pendant les 3 premiers jours du contrat)
+        $jours = array_keys(self::RELANCES);
+        $dates = array_map(fn ($j) => today()->addDays($j)->toDateString(), $jours);
         $ids = DB::table('reservations')->where('type_contrat', 'contrat')->whereNull('id_contrat_salle')->whereRaw(self::NON_ANNULE)
-            ->where('date_creation', '<=', now()->subDays(3))
-            ->whereBetween('date_reservation', [today()->toDateString(), today()->addDays(30)->toDateString()])->pluck('id');
+            ->where('date_creation', '<=', now()->subDays(3))->whereIn('date_reservation', $dates)->pluck('id');
         foreach ($ids as $id) {
             $c = $this->contrat($id);
             if (! $c || $c->reste_contrat <= 0) {
                 continue;
             }
-            $vars = $this->varsClient($c) + ['jours' => (string) max(0, (int) today()->diffInDays($c->date_reservation, false))];
-            $msg = $this->file->texte('rappel_reste', $vars);
-            if ($msg !== null && $this->file->enfiler("rappel_reste:$id:$semaine", 'rappel_reste', $id, self::nomClient($c), "client:$id", self::telClient($c), $msg)) {
+            $j = (int) today()->diffInDays($c->date_reservation, false);
+            [$modele, $deuxNumeros] = self::RELANCES[$j] ?? [null, false];
+            if ($modele === null || ($msg = $this->file->texte($modele, $this->varsClient($c) + ['jours' => (string) $j])) === null) {
+                continue;
+            }
+            // Même groupe : un numéro donné deux fois ne reçoit qu'un message
+            if ($this->file->enfiler("rappel_reste:$id:J$j", $modele, $id, self::nomClient($c), "client:$id", self::telClient($c), $msg, "relance:$id:J$j")) {
+                $n++;
+            }
+            $tel2 = trim((string) ($c->telephone2 ?? ''));
+            if ($deuxNumeros && $tel2 !== '' && $this->file->enfiler("rappel_reste:$id:J$j:2", $modele, $id, self::nomClient($c), "client:$id", $tel2, $msg, "relance:$id:J$j")) {
                 $n++;
             }
         }
@@ -572,6 +592,22 @@ class Notifications
                 // Le premier paiement fait partie de la création : un seul message pour un même numéro
                 $groupe = $initiale ? "creation:{$r->id}" : "paiement:{$r->pid}";
                 if ($msg !== null && $this->file->enfiler("admin_paiement:{$r->pid}:{$a->id}", 'admin_paiement', (int) $r->id, $a->nom, "admin:{$a->id}", $a->telephone, $msg, $groupe)) {
+                    $n++;
+                }
+            }
+        }
+
+        // 3) Le jour de la fête, le reste n'est toujours pas payé : alerte
+        $ids = DB::table('reservations')->where('type_contrat', 'contrat')->whereNull('id_contrat_salle')->whereRaw(self::NON_ANNULE)
+            ->where('date_reservation', today()->toDateString())->pluck('id');
+        foreach ($ids as $id) {
+            $c = $this->contrat($id);
+            if (! $c || $c->reste_contrat <= 0 || ! ($admins = $this->admins((string) $c->type_service, 'reste'))) {
+                continue;
+            }
+            foreach ($admins as $a) {
+                $msg = $this->file->texte('admin_reste_jour_j', $this->varsClient($c) + ['admin' => $a->nom]);
+                if ($msg !== null && $this->file->enfiler("admin_reste:$id:{$a->id}", 'admin_reste_jour_j', $id, $a->nom, "admin:{$a->id}", $a->telephone, $msg)) {
                     $n++;
                 }
             }

@@ -41,7 +41,8 @@ class Page extends Component
 
     public const TYPES = [
         'pre_contrat_nouveau' => 'Pré-réservation', 'contrat_nouveau' => 'Nouveau contrat', 'paiement_recu' => 'Paiement reçu',
-        'rappel_reste' => 'Rappel du reste', 'presta_nouveau' => 'Prestataire : nouveau', 'presta_modif' => 'Prestataire : modification',
+        'rappel_reste_doux' => 'Relance douce', 'rappel_reste' => 'Rappel du reste', 'rappel_reste_urgent' => 'Relance urgente', 'rappel_reste_ultime' => 'Dernière relance',
+        'admin_reste_jour_j' => 'Admin : reste jour J', 'presta_nouveau' => 'Prestataire : nouveau', 'presta_modif' => 'Prestataire : modification',
         'presta_annul' => 'Prestataire : annulé', 'presta_rappel' => 'Prestataire : J-1', 'limo_jour' => 'Chauffeur : jour J',
         'admin_contrat' => 'Admin : contrat', 'admin_paiement' => 'Admin : paiement', 'acces_client' => 'Accès espace client',
         'client_reponse' => 'Réponse au client', 'admin_message_client' => 'Admin : message client',

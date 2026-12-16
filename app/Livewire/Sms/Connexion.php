@@ -18,7 +18,7 @@ class Connexion extends Component
 
     public string $cle = '';
 
-    public string $expediteur = 'Queen Park';
+    public string $expediteur = Sms::EXPEDITEUR;
 
     public string $formatTel = 'international';
 
@@ -64,8 +64,9 @@ class Connexion extends Component
         $this->entete = $t['entete'];
         $this->formatTel = $t['format_tel'];
         $this->succes = $t['succes'];
+        $this->expediteur = $t['expediteur'];
         $this->resetValidation();
-        session()->now('succes', "Réglages TunisieSMS remplis. Collez le code (clé API) si besoin, vérifiez le nom d'expéditeur, puis Enregistrer.");
+        session()->now('succes', 'Réglages TunisieSMS remplis, expéditeur « '.$t['expediteur'].' » (le nom validé chez TunisieSMS). Collez le code (clé API) si besoin, puis Enregistrer.');
     }
 
     public function enregistrer(): void
@@ -88,7 +89,7 @@ class Connexion extends Component
         ], [
             'url.regex' => "L'adresse d'envoi doit commencer par https:// (donnée par votre fournisseur SMS).",
             'corps.required' => 'Avec POST, remplissez le corps de la demande.',
-            'expediteur.max' => "Le nom d'expéditeur fait de 1 à 11 caractères (ex. Queen Park).",
+            'expediteur.max' => "Le nom d'expéditeur fait de 1 à 11 caractères (ex. Queen park).",
         ], ['url' => "adresse d'envoi", 'expediteur' => "nom d'expéditeur"]);
 
         $tout = $this->url.' '.$this->corps;

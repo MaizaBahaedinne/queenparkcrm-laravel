@@ -82,9 +82,48 @@ class NotificationsTest extends TestCase
         $this->synchroniser();
         $this->assertNull($this->message("paiement:$initial")); // déjà annoncé avec le contrat
         $this->assertStringContainsString('paiement de 1 000,000 TND', $this->message("paiement:$suivant")->message);
-        $rappel = $this->message("rappel_reste:{$r->id}:".now()->format('o-W'));
+        $rappel = $this->message("rappel_reste:{$r->id}:J20");
+        $this->assertSame('rappel_reste', $rappel->type);
         $this->assertStringContainsString('(J-20)', $rappel->message);
         $this->assertStringContainsString('Il reste 6 000,000 TND', $rappel->message);
+    }
+
+    public function test_calendrier_des_relances_et_alerte_du_jour_j(): void
+    {
+        $admin = $this->admin('Propriétaire', '21654000111', 'salle', 'paiement,reste');
+        $contrat = fn (int $jours, array $d = []) => Reservation::factory()->create($d + ['telephone' => '22123456', 'telephone2' => '98765432', 'prix_total' => 9000, 'avance' => 3000,
+            'date_reservation' => today()->addDays($jours)->toDateString(), 'date_creation' => now()->subDays(60)]);
+        $doux = $contrat(40);
+        $urgent = $contrat(15);
+        $sansRelance = $contrat(18);
+        $paye = $contrat(7, ['avance' => 9000]);
+        $recent = $contrat(5, ['date_creation' => now()->subDay()]);
+        $memeNumero = $contrat(3, ['telephone2' => '22 123 456']);
+        $jourJ = $contrat(0);
+
+        $this->synchroniser();
+        // J-40 : relance douce, au premier numéro seulement
+        $this->assertSame('rappel_reste_doux', $this->message("rappel_reste:{$doux->id}:J40")->type);
+        $this->assertNull($this->message("rappel_reste:{$doux->id}:J40:2"));
+        // J-15 : relance urgente, aux deux numéros
+        $this->assertSame('21622123456', $this->message("rappel_reste:{$urgent->id}:J15")->telephone);
+        $this->assertSame(['rappel_reste_urgent', '21698765432'], [$this->message("rappel_reste:{$urgent->id}:J15:2")->type, $this->message("rappel_reste:{$urgent->id}:J15:2")->telephone]);
+        $this->assertStringContainsString('Plus que 15 jours', $this->message("rappel_reste:{$urgent->id}:J15")->message);
+        // Pas un jour de relance, déjà payé, contrat de la veille : rien
+        foreach ([$sansRelance, $paye, $recent] as $r) {
+            $this->assertSame(0, DB::table('whatsapp_messages')->where('id_reservation', $r->id)->where('cle', 'like', 'rappel_reste:%')->count());
+        }
+        // J-3 : dernière relance ; le 2e numéro est le même, un seul message
+        $this->assertSame('rappel_reste_ultime', $this->message("rappel_reste:{$memeNumero->id}:J3")->type);
+        $this->assertNull($this->message("rappel_reste:{$memeNumero->id}:J3:2"));
+        // Jour J : l'administration est prévenue, pas le client
+        $alerte = $this->message("admin_reste:{$jourJ->id}:$admin");
+        $this->assertSame(['admin_reste_jour_j', '21654000111'], [$alerte->type, $alerte->telephone]);
+        $this->assertStringContainsString('Reste : 6 000,000 TND', $alerte->message);
+        $this->assertSame(0, DB::table('whatsapp_messages')->where('id_reservation', $jourJ->id)->where('cle', 'like', 'rappel_reste:%')->count());
+
+        // Relancer le même jour n'ajoute rien
+        $this->assertSame(0, $this->synchroniser());
     }
 
     public function test_prestataires_nouveau_modification_annulation_et_veille(): void

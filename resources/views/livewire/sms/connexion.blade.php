@@ -47,7 +47,7 @@
                 <div>
                     <label class="qp-label" for="s-exp">Nom d'expéditeur</label>
                     <input id="s-exp" wire:model="expediteur" maxlength="11" class="qp-champ">
-                    <p class="mt-1 text-xs text-gray-500">Le nom validé chez le fournisseur, écrit exactement pareil (11 caractères au plus).</p>
+                    <p class="mt-1 text-xs text-gray-500">Le nom validé chez le fournisseur, écrit exactement pareil (11 caractères au plus). Chez TunisieSMS : « {{ Sms::EXPEDITEUR }} », p minuscule.</p>
                     @error('expediteur') <p class="qp-erreur">{{ $message }}</p> @enderror
                 </div>
                 <div>
