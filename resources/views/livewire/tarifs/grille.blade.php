@@ -161,7 +161,7 @@
             $presentes = collect($calendrier)->unique('id')->sortBy('nom');
         @endphp
         <div class="qp-carte mb-5 p-4">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <button type="button" wire:click="changerAnnee(-1)" class="qp-bouton-clair px-2.5 py-1" aria-label="Année précédente"><i class="bi bi-chevron-left"></i></button>
                     <h2 class="min-w-20 text-center text-xl font-bold text-qp-900 tabular-nums">{{ $annee }}</h2>
@@ -176,16 +176,16 @@
                     <li class="inline-flex items-center gap-1.5 text-gray-500"><span class="size-3.5 rounded border border-gray-200 bg-surface"></span> Sans saison</li>
                 </ul>
             </div>
-            <div class="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                 @foreach (range(1, 12) as $m)
                     @php
                         $premier = \Illuminate\Support\Carbon::create($annee, $m, 1);
                         $vides = $premier->dayOfWeekIso - 1;
                     @endphp
                     <div>
-                        <h3 class="mb-1.5 text-sm font-bold text-qp-900 capitalize">{{ $premier->locale('fr')->isoFormat('MMMM') }}</h3>
-                        <div class="grid grid-cols-7 gap-0.5 text-center text-[0.7rem]">
-                            @foreach (['L', 'M', 'M', 'J', 'V', 'S', 'D'] as $jl)<span class="pb-0.5 font-semibold text-gray-400">{{ $jl }}</span>@endforeach
+                        <h3 class="mb-1 text-xs font-bold text-qp-900 capitalize">{{ $premier->locale('fr')->isoFormat('MMMM') }}</h3>
+                        <div class="grid grid-cols-7 gap-px text-center text-[0.6rem]">
+                            @foreach (['L', 'M', 'M', 'J', 'V', 'S', 'D'] as $jl)<span class="font-semibold text-gray-400">{{ $jl }}</span>@endforeach
                             @for ($v = 0; $v < $vides; $v++)<span></span>@endfor
                             @for ($d = 1; $d <= $premier->daysInMonth; $d++)
                                 @php
@@ -194,16 +194,16 @@
                                     $choisi = $sel['debut'] !== '' && ($cle === $sel['debut'] || ($sel['fin'] !== '' && $cle >= $sel['debut'] && $cle <= $sel['fin']));
                                 @endphp
                                 <button type="button" wire:click="choisirJour('{{ $cle }}')" title="{{ \Illuminate\Support\Carbon::parse($cle)->format('d/m/Y') }}{{ $sa ? ' · '.$sa->nom : ' · sans saison' }}"
-                                    @class(['aspect-square rounded tabular-nums leading-none transition hover:ring-2 hover:ring-marque-700',
+                                    @class(['h-4.5 rounded-sm tabular-nums leading-none transition hover:ring-1 hover:ring-marque-700',
                                         GrilleTarifaire::classesJour($sa?->couleur) => $sa, 'bg-gray-50 text-gray-500' => ! $sa,
-                                        'ring-2 ring-marque-900 ring-offset-1 font-bold' => $choisi, 'outline outline-2 outline-qp-900' => $cle === $aujourdhui && ! $choisi,
+                                        'ring-2 ring-marque-900 font-bold' => $choisi, 'outline outline-1 outline-qp-900' => $cle === $aujourdhui && ! $choisi,
                                         'font-semibold' => in_array(($vides + $d - 1) % 7, [5, 6], true)])>{{ $d }}</button>
                             @endfor
                         </div>
                     </div>
                 @endforeach
             </div>
-            <p class="mt-4 text-xs text-gray-500"><i class="bi bi-hand-index"></i> Cliquez sur le premier jour puis sur le dernier : la période se remplit dans « Ajouter une période », vous n'avez plus qu'à choisir la saison.
+            <p class="mt-3 text-xs text-gray-500"><i class="bi bi-hand-index"></i> Cliquez sur le premier jour puis sur le dernier : la période se remplit dans « Ajouter une période », vous n'avez plus qu'à choisir la saison.
                 @if ($sel['debut'] !== '')<b class="text-qp-800">Sélection : {{ \Illuminate\Support\Carbon::parse($sel['debut'])->format('d/m/Y') }}{{ $sel['fin'] !== '' ? ' → '.\Illuminate\Support\Carbon::parse($sel['fin'])->format('d/m/Y') : ' → cliquez le dernier jour' }}</b>@endif</p>
         </div>
 
