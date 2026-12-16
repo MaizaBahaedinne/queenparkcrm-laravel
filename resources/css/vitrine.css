@@ -190,7 +190,7 @@
 
     /* Choix (simulateur, cases à cocher) : panneaux plats, liseré violet quand c'est coché */
     .v-choix { @apply relative flex cursor-pointer flex-col gap-1 border border-marque-950/15 bg-white/70 p-5 text-start transition duration-500 ease-(--ease-luxe) select-none hover:border-marque-800/60 has-checked:border-marque-800 has-checked:bg-white has-checked:shadow-[inset_0_0_0_1px_var(--color-marque-800)] has-focus-visible:outline has-focus-visible:outline-or-400; }
-    .v-sombre .v-choix { @apply bg-perle hover:border-or-400; }
+    .v-sombre .v-choix { @apply border-perle/15 bg-perle/[0.04] text-perle hover:border-or-300/60 hover:bg-perle/[0.07] has-checked:border-or-400 has-checked:bg-or-400/10 has-checked:shadow-[inset_0_0_0_1px_var(--color-or-400)]; }
     .v-choix-coche { @apply absolute top-4 flex size-5 items-center justify-center border border-marque-950/30 text-[0.6rem] text-transparent transition ltr:right-4 rtl:left-4; }
     .v-choix:has(:checked) .v-choix-coche { @apply border-marque-800 bg-marque-800 text-perle; }
 }
@@ -246,3 +246,20 @@
     .js .v-revele, .js .v-rideau, .js .v-rideau > * { opacity: 1; transform: none; clip-path: none !important; }
     .v-mots > span > span { opacity: 1; transform: none; }
 }
+
+/* Sur l'aubergine (programmer mon mariage) : textes clairs dans les choix et les champs.
+   Hors couche, pour passer devant les utilitaires de couleur écrits dans les vues. */
+.v-sombre .v-choix :is(.text-marque-900, .text-marque-950) { color: var(--color-perle); }
+.v-sombre .v-choix :is(.text-slate-500, .text-slate-400) { color: color-mix(in srgb, var(--color-perle) 62%, transparent); }
+.v-sombre .v-choix :is(.text-or-700, .text-or-600, .text-or-500) { color: var(--color-or-300); }
+.v-sombre .v-choix-coche { border-color: color-mix(in srgb, var(--color-perle) 35%, transparent); }
+.v-sombre .v-choix:has(:checked) .v-choix-coche { border-color: var(--color-or-400); background: var(--color-or-400); color: var(--color-nuit); }
+.v-sombre .v-champ { color: var(--color-perle); border-color: color-mix(in srgb, var(--color-perle) 35%, transparent); color-scheme: dark; }
+.v-sombre .v-champ::placeholder { color: color-mix(in srgb, var(--color-perle) 40%, transparent); }
+.v-sombre .v-champ:focus { border-color: var(--color-or-300); }
+.v-sombre select.v-champ option { color: var(--color-nuit); }
+/* le formulaire de coordonnées reste un panneau perle : champs foncés */
+.v-sombre .bg-perle .v-champ { color: var(--color-marque-950); border-color: color-mix(in srgb, var(--color-marque-950) 25%, transparent); color-scheme: light; }
+.v-sombre .bg-perle .v-champ::placeholder { color: color-mix(in srgb, var(--color-marque-950) 35%, transparent); }
+.v-sombre select.v-champ { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23c3a477' stroke-width='1.2'/%3E%3C/svg%3E"); }
+.v-sombre .bg-perle select.v-champ { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234b1f5c' stroke-width='1.2'/%3E%3C/svg%3E"); }

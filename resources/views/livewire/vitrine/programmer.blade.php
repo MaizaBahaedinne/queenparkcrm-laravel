@@ -141,7 +141,7 @@
                                                     @foreach ($salles as $s)
                                                         <label class="v-choix !p-0 overflow-hidden" wire:key="salle-{{ $s->id_salle }}">
                                                             <input type="radio" wire:model.live="salle" value="{{ $s->id_salle }}" class="sr-only">
-                                                            <span class="v-choix-coche z-10 bg-white"><i class="bi bi-check-lg"></i></span>
+                                                            <span class="v-choix-coche z-10 bg-nuit/60"><i class="bi bi-check-lg"></i></span>
                                                             <span class="block aspect-[16/10] overflow-hidden"><x-vitrine.image :src="$s->photos->first()?->url()" :alt="$s->salle->nom" /></span>
                                                             <span class="block p-4">
                                                                 <span class="block font-titre text-lg text-marque-900">{{ $s->salle->nom }}</span>

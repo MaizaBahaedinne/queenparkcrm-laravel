@@ -28,7 +28,7 @@
         <p class="v-etiquette absolute top-1/2 hidden -translate-y-1/2 text-perle/50 [writing-mode:vertical-rl] lg:block ltr:right-10 rtl:left-10">{{ __('vitrine.palace.lieu') }}</p>
 
         <div class="v-conteneur pt-40 pb-14 lg:pb-16">
-            <p class="v-surtitre animate-monte !text-or-300">{{ __('vitrine.palace.signature') }}</p>
+            <p class="v-surtitre animate-monte !text-or-300">{{ $hero['surtitre'] }}</p>
             <x-vitrine.titre-anime :texte="$hero['titre']" :delai="150" class="v-titre-geant mt-7 max-w-6xl text-perle" />
             <div class="mt-10 grid animate-monte gap-8 [animation-delay:.5s] lg:grid-cols-[minmax(0,34rem)_1fr] lg:items-end">
                 <p class="v-texte max-w-xl !text-perle/80 sm:text-lg">{{ $hero['intro'] }}</p>
@@ -77,7 +77,8 @@
             <div class="lg:col-span-6 lg:col-start-7 lg:pt-10">
                 <p class="v-surtitre v-revele">{{ __('vitrine.palace.maison') }}</p>
                 <h2 class="v-titre v-revele mt-8" style="--d: 80ms">{{ __('vitrine.palace.manifeste') }}</h2>
-                <p class="v-texte v-revele mt-8 max-w-xl" style="--d: 160ms">{{ $site->texte('apropos_texte', $l) }}</p>
+                <h3 class="v-revele mt-10 font-titre text-2xl text-marque-800 italic rtl:not-italic" style="--d: 140ms">{{ $site->texte('apropos_titre', $l) }}</h3>
+                <p class="v-texte v-revele mt-4 max-w-xl" style="--d: 160ms">{{ $site->texte('apropos_texte', $l) }}</p>
 
                 @if ($chiffres)
                     <dl class="v-revele mt-14 grid grid-cols-2 border-t border-marque-950/12 sm:grid-cols-{{ min(count($chiffres), 4) }}" style="--d: 220ms">
