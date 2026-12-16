@@ -162,14 +162,14 @@
                                         @case ('moments')
                                             <p class="-mt-4 mb-6 text-marque-950/65">{{ $t('moments.aide') }}</p>
                                             <div class="grid gap-4 sm:grid-cols-2">
-                                                @foreach (Programmer::MOMENTS as $cle => $icone)
+                                                @foreach ($this->momentsProposes as $cle => $mo)
                                                     <label class="v-choix flex-row items-center gap-4">
                                                         <input type="checkbox" wire:model.live="moments" value="{{ $cle }}" class="sr-only">
                                                         <span class="v-choix-coche"><i class="bi bi-check-lg"></i></span>
-                                                        <span class="flex size-14 shrink-0 items-center justify-center text-3xl text-or-700"><i class="bi {{ $icone }}"></i></span>
+                                                        <span class="flex size-14 shrink-0 items-center justify-center text-3xl text-or-700"><i class="bi {{ $mo['icone'] }}"></i></span>
                                                         <span class="pe-8">
-                                                            <span class="block font-titre text-lg text-marque-900">{{ $t("moments.$cle") }}</span>
-                                                            <span class="block text-sm text-slate-500">{{ $t("moments.{$cle}_texte") }}</span>
+                                                            <span class="block font-titre text-lg text-marque-900">{{ $mo['nom'] }}</span>
+                                                            <span class="block text-sm text-slate-500">{{ $mo['texte'] }}</span>
                                                         </span>
                                                     </label>
                                                 @endforeach

@@ -165,7 +165,9 @@ class PagesVitrineTest extends TestCase
         $t->set('espace', 'plein_air')->assertSee('Les Jardins')->assertDontSee('Ellila Ersi');
         $t->set('salle', (string) $jardin->id)->call('suivant')->assertSet('etape', 3);
         $t->call('suivant')->assertHasErrors('moments');
-        $t->set('moments', ['contrat', 'soiree'])->call('suivant')->assertSet('etape', 4);
+        $this->assertMatchesRegularExpression('/Réception.*16h – 19h.*Soirée.*21h – minuit/su', $t->html());
+        $t->set('moments', ['contrat'])->call('suivant')->assertHasErrors('moments.0')->assertSet('etape', 3)
+            ->set('moments', ['f'.\DB::table('tarif_formules')->where('nom', 'Soirée')->value('id')])->call('suivant')->assertSet('etape', 4);
         $t->set('invites', 320)->call('suivant')->assertSet('etape', 5);
         $t->set('troupe', true)->set('artistes', [(string) $this->hamza->id])->call('suivant')->assertSet('etape', 6);
         // Photographe et limousine : deux étapes séparées
@@ -185,7 +187,7 @@ class PagesVitrineTest extends TestCase
         $p = Prospect::sole();
         $this->assertSame([SiteVitrine::SOURCE, 'nouveau', $jardin->id, 350, $date, 'Mariage'], [$p->source, $p->statut, $p->id_salle, $p->nombre_invites, $p->date_souhaitee->toDateString(), $p->type_evenement]);
         foreach (['Origine : Simulateur « Programmer mon mariage »', '(au moins une salle libre ce jour-là)', 'Espace : En plein air', 'Salle souhaitée : Les Jardins',
-            'Moments : Table du contrat de mariage, Soirée', 'Invités : environ 350', 'Troupe musicale : oui', 'Artistes souhaités : Hamza DJ', 'Photographe : oui (Pack Gold)', 'Limousine : non'] as $ligne) {
+            'Moments : Soirée (21h – minuit)', 'Invités : environ 350', 'Troupe musicale : oui', 'Artistes souhaités : Hamza DJ', 'Photographe : oui (Pack Gold)', 'Limousine : non'] as $ligne) {
             $this->assertStringContainsString($ligne, $p->notes);
         }
     }

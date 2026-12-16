@@ -3,6 +3,7 @@
 namespace App\Livewire\Vitrine;
 
 use App\Models\PackPhoto;
+use App\Services\Tarifs\GrilleTarifaire;
 use App\Services\Vitrine\SiteVitrine;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -182,6 +183,49 @@ class Programmer extends Component
         return $site->salles()->filter(fn ($s) => ! $voulus || ! $s->espace || in_array($s->espace, $voulus, true))->values();
     }
 
+    /**
+     * Les moments proposés : les formules de la grille tarifaire (Réception, Soirée…, avec leurs heures, sans prix),
+     * ou à défaut les moments fixes (contrat, réception, dîner, soirée).
+     *
+     * @return array<string, array{nom: string, texte: string, icone: string}>
+     */
+    #[Computed]
+    public function momentsProposes(): array
+    {
+        return $this->listeMoments(app()->getLocale());
+    }
+
+    /** @return array<string, array{nom: string, texte: string, icone: string}> */
+    private function listeMoments(string $langue): array
+    {
+        $formules = app(GrilleTarifaire::class)->formules();
+        if ($formules->isEmpty()) {
+            return collect(self::MOMENTS)->map(fn ($icone, $cle) => ['nom' => (string) trans("vitrine.programmer.moments.$cle", [], $langue),
+                'texte' => (string) trans("vitrine.programmer.moments.{$cle}_texte", [], $langue), 'icone' => $icone])->all();
+        }
+
+        return $formules->mapWithKeys(function ($f) use ($langue) {
+            [$debut, $fin] = [substr((string) $f->heure_debut, 0, 5), substr((string) $f->heure_fin, 0, 5)];
+            $icone = match (true) {
+                $debut < '15:00' => 'bi-sun-fill',
+                $debut < '19:00' => 'bi-cup-hot',
+                default => 'bi-moon-stars-fill',
+            };
+
+            return ['f'.$f->id => ['nom' => (string) $f->nom, 'icone' => $icone,
+                'texte' => SiteVitrine::heure($debut, $langue).' – '.SiteVitrine::heure($fin, $langue)]];
+        })->all();
+    }
+
+    /** Les moments choisis, en clair : « Soirée (21h – minuit) ». */
+    private function texteMoments(string $langue): string
+    {
+        $liste = $this->listeMoments($langue);
+
+        return collect($this->moments)->filter(fn ($m) => isset($liste[$m]))
+            ->map(fn ($m) => $liste[$m]['nom'].(str_starts_with($m, 'f') ? ' ('.$liste[$m]['texte'].')' : ''))->join(', ');
+    }
+
     /** Date précise choisie : au moins une salle libre (journée ou soirée) ? null si pas de date valable. */
     #[Computed]
     public function dateLibre(): ?bool
@@ -190,7 +234,7 @@ class Programmer extends Component
             return null;
         }
 
-        return collect(app(SiteVitrine::class)->disponibilites($this->date))->contains(fn ($r) => $r['journee'] || $r['soiree']);
+        return collect(app(SiteVitrine::class)->disponibilites($this->date))->contains(fn ($r) => in_array(true, $r['creneaux'], true));
     }
 
     /** @return array<int, string> numéro du mois => nom dans la langue */
@@ -211,7 +255,7 @@ class Programmer extends Component
         return [
             1 => [$t('recap.date'), $this->texteQuand($this->langue)],
             2 => [$t('recap.lieu'), collect([$this->espace ? $t('lieu.'.$this->espace) : null, $this->salle !== '' ? $site->salles()->firstWhere('id_salle', (int) $this->salle)?->salle->nom : null])->filter()->join(' · ')],
-            3 => [$t('recap.moments'), collect($this->moments)->map(fn ($m) => $t("moments.$m"))->join(', ')],
+            3 => [$t('recap.moments'), $this->texteMoments($this->langue)],
             4 => [$t('recap.invites'), $this->invites.' '.$t('invites.unite')],
             5 => [$t('recap.animation'), collect([$this->troupe ? $t('animation.troupe') : null, ...$artistes])->filter()->join(', ')],
             6 => [$t('recap.photographe'), $this->photographe ? $t('extras.oui').($pack ? " ($pack)" : '') : $t('extras.non')],
@@ -250,7 +294,7 @@ class Programmer extends Component
                 'espace' => ['required', Rule::in(array_keys(self::ESPACES))],
                 'salle' => ['nullable', Rule::in($site->salles()->pluck('id_salle')->map(fn ($id) => (string) $id)->all())],
             ], ['espace.*' => __('vitrine.programmer.erreurs.lieu'), 'salle.*' => __('vitrine.programmer.erreurs.lieu')]),
-            'moments' => $this->validate(['moments' => ['required', 'array', 'min:1'], 'moments.*' => [Rule::in(array_keys(self::MOMENTS))]],
+            'moments' => $this->validate(['moments' => ['required', 'array', 'min:1'], 'moments.*' => [Rule::in(array_keys($this->momentsProposes))]],
                 ['moments.*' => __('vitrine.programmer.erreurs.moments'), 'moments.*.*' => __('vitrine.programmer.erreurs.moments')]),
             'invites' => $this->validate(['invites' => ['required', 'integer', 'min:10', 'max:5000']], ['invites.*' => __('vitrine.erreurs.invites')]),
             'animation' => $this->validate(['troupe' => ['boolean'], 'artistes' => ['array'], 'artistes.*' => [Rule::in($site->artistes()->pluck('id_artiste')->map(fn ($id) => (string) $id)->all())]]),
@@ -290,7 +334,7 @@ class Programmer extends Component
             },
             'Espace : '.$fr('lieu.'.$this->espace),
             $salle ? 'Salle souhaitée : '.$salle : null,
-            'Moments : '.collect($this->moments)->map(fn ($m) => $fr("moments.$m"))->join(', '),
+            'Moments : '.$this->texteMoments('fr'),
             'Invités : environ '.$this->invites,
             'Troupe musicale : '.($this->troupe ? 'oui' : 'non'),
             $artistes->isNotEmpty() ? 'Artistes souhaités : '.$artistes->join(', ') : null,

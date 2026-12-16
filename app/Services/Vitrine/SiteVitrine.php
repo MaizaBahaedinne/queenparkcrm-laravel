@@ -188,6 +188,12 @@ class SiteVitrine
             'debut' => substr((string) $f->heure_debut, 0, 5), 'fin' => substr((string) $f->heure_fin, 0, 5)]])->all();
     }
 
+    /** 16:00 → 16h, 16:30 → 16h30, 23:59 → minuit (dans la langue de la page). */
+    public static function heure(string $h, ?string $langue = null): string
+    {
+        return $h >= '23:59' ? (string) trans('vitrine.dispo.minuit', [], $langue) : ((int) substr($h, 0, 2)).'h'.(substr($h, 3, 2) === '00' ? '' : substr($h, 3, 2));
+    }
+
     /**
      * Pour chaque salle montrée : libre ou réservée, par créneau. Rien d'autre (ni client ni contrat, ni prix).
      *

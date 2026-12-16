@@ -2,7 +2,7 @@
     use Illuminate\Support\Carbon;
     $l = app()->getLocale();
     $aucune = $resultats && collect($resultats)->every(fn ($r) => ! in_array(true, $r['creneaux'], true));
-    $heure = fn (string $h) => $h === '23:59' ? __('vitrine.dispo.minuit') : ((int) substr($h, 0, 2)).'h'.(substr($h, 3, 2) === '00' ? '' : substr($h, 3, 2));
+    $heure = fn (string $h) => \App\Services\Vitrine\SiteVitrine::heure($h);
 @endphp
 <div>
     <x-vitrine.bandeau page="disponibilite" :surtitre="__('vitrine.menu.disponibilite')" :titre="__('vitrine.dispo.titre')" :intro="__('vitrine.dispo.intro')">
