@@ -137,7 +137,7 @@ class PagesVitrineTest extends TestCase
             ->set('nom', 'Karim')->set('telephone', '22 555 666')->call('envoyer')->assertSet('envoye', true);
         $notes = Prospect::latest('id')->first()->notes;
         $this->assertStringContainsString('Artiste souhaité : Hamza DJ', $notes);
-        $this->assertStringContainsString('Services : Artistes & DJ', $notes);
+        $this->assertStringContainsString('Services : Artistes', $notes);
 
         Livewire::test(DemandeDevis::class, ['sujet' => 'limousine'])->call('envoyer')->assertHasErrors(['nom', 'telephone']);
         // Robot : rien d'enregistré
@@ -168,17 +168,19 @@ class PagesVitrineTest extends TestCase
         $t->set('moments', ['contrat', 'soiree'])->call('suivant')->assertSet('etape', 4);
         $t->set('invites', 320)->call('suivant')->assertSet('etape', 5);
         $t->set('troupe', true)->set('artistes', [(string) $this->hamza->id])->call('suivant')->assertSet('etape', 6);
-        $t->set('photographe', true)->set('pack', (string) $pack->id)->set('limousine', false)->call('suivant')->assertSet('etape', 7);
+        // Photographe et limousine : deux étapes séparées
+        $t->set('photographe', true)->set('pack', (string) $pack->id)->call('suivant')->assertSet('etape', 7);
+        $t->set('limousine', false)->call('suivant')->assertSet('etape', 8);
         $t->call('suivant')->assertHasErrors(['nom', 'telephone']);
-        $t->set('nom', 'Sami & Rim')->set('telephone', '+216 22 444 555')->call('suivant')->assertSet('etape', 8)
+        $t->set('nom', 'Sami & Rim')->set('telephone', '+216 22 444 555')->call('suivant')->assertSet('etape', 9)
             ->assertSee('Hamza DJ')->assertSee('320');
 
         // Retour en arrière depuis le récapitulatif, puis envoi
         $t->call('allerA', 4)->assertSet('etape', 4)->set('invites', 350);
-        foreach (range(4, 7) as $_) {
+        foreach (range(4, 8) as $_) {
             $t->call('suivant');
         }
-        $t->assertSet('etape', 8)->call('envoyer')->assertHasNoErrors()->assertSet('envoye', true);
+        $t->assertSet('etape', 9)->call('envoyer')->assertHasNoErrors()->assertSet('envoye', true);
 
         $p = Prospect::sole();
         $this->assertSame([SiteVitrine::SOURCE, 'nouveau', $jardin->id, 350, $date, 'Mariage'], [$p->source, $p->statut, $p->id_salle, $p->nombre_invites, $p->date_souhaitee->toDateString(), $p->type_evenement]);

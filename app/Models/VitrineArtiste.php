@@ -32,6 +32,14 @@ class VitrineArtiste extends Model
         return SiteVitrine::nomPropre($this->artiste?->nom);
     }
 
+    /** Type de l'artiste (chanteur, animation…), réglé dans « Tarifs & artistes ». */
+    public function type(): ?string
+    {
+        $t = $this->artiste?->type;
+
+        return isset(Artiste::TYPES[$t]) ? $t : null;
+    }
+
     /** Texte dans la langue demandée, sinon en français. */
     public function traduit(string $champ, string $langue): ?string
     {

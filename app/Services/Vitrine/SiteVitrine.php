@@ -41,7 +41,7 @@ class SiteVitrine
         'apropos_titre' => ['À propos : titre', false],
         'apropos_texte' => ['À propos : texte', true],
         'service_troupe' => ['Service : troupe musicale', true],
-        'service_artistes' => ['Service : artistes & DJ', true],
+        'service_artistes' => ['Service : artistes', true],
         'service_photographe' => ['Service : photographe', true],
         'service_limousine' => ['Service : limousine', true],
         'devis_texte' => ['Page devis : texte', true],

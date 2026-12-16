@@ -78,6 +78,7 @@
                                             @endif
                                             <span class="size-3.5 shrink-0 rounded-full ring-2 ring-white shadow" style="background: {{ $x->couleur ?: $l['couleur'] }}" title="Couleur du planning"></span>
                                             <span class="font-semibold break-words text-gray-900">{{ $x->nom }}</span>
+                                            @if ($type === 'artiste' && $x->type)<span class="qp-badge bg-qp-50 text-qp-800">{{ \App\Models\Artiste::TYPES[$x->type] ?? $x->type }}</span>@endif
                                         </div>
                                     </td>
                                     <td class="px-4 py-2.5 text-xs">
@@ -180,6 +181,17 @@
                                 <p class="mt-1 text-xs text-gray-500">Si vous changez le nom, il est aussi changé dans les réservations existantes.</p>
                             @endif
                         </div>
+                        @if ($liste === 'artiste')
+                            <div>
+                                <label for="f-type" class="qp-label">Type d'artiste</label>
+                                <select wire:model="typeArtiste" id="f-type" class="qp-champ">
+                                    <option value="">— À préciser —</option>
+                                    @foreach (\App\Models\Artiste::TYPES as $cleType => $libelleType)<option value="{{ $cleType }}">{{ $libelleType }}</option>@endforeach
+                                </select>
+                                @error('typeArtiste') <p class="qp-erreur">{{ $message }}</p> @enderror
+                                <p class="mt-1 text-xs text-gray-500">Classe l'artiste sur le site et dans « Programmer mon mariage ».</p>
+                            </div>
+                        @endif
                         <div class="grid gap-4 sm:grid-cols-[1fr_10rem_5rem]">
                             <div>
                                 <label for="f-tel" class="qp-label">WhatsApp <span class="font-normal text-gray-400">(facultatif)</span></label>

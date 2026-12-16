@@ -260,6 +260,7 @@ return [
         'prestation' => ['label' => 'Prestation', 'icone' => 'bi-mic-fill', 'permission' => 'prestation', 'route' => 'prestation', 'ancien' => 'index.php?page=prestation'],
         'photographe' => ['label' => 'Photographe', 'icone' => 'bi-camera-fill', 'permission' => 'photographe', 'route' => 'photographe', 'ancien' => 'index.php?page=photographe'],
         'lieux' => ['label' => 'Lieux', 'icone' => 'bi-pin-map-fill', 'permission' => 'lieux', 'route' => 'lieux'],
+        'gestion_salles' => ['label' => 'Gestion des salles', 'icone' => 'bi-building-gear', 'permission' => 'gestion_salles', 'route' => 'salles.gestion'],
         'annulations' => ['label' => 'Annulations', 'icone' => 'bi-x-octagon', 'permission' => 'annulation', 'route' => 'annulations', 'ancien' => 'index.php?page=annulations'],
         'disponibilite' => ['label' => 'Disponibilité', 'icone' => 'bi-calendar-check', 'permission' => ['salle', 'limousine', 'troupe', 'prestation', 'photographe'], 'route' => 'disponibilite', 'ancien' => 'disponibilite.php', 'sans_partenaire' => true],
         // Finance
@@ -295,7 +296,7 @@ return [
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
         'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'emails', 'site_vitrine']],
         'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],
-        'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'lieux', 'connexion_whatsapp', 'connexion_sms', 'connexion_email', 'impression']],
+        'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'lieux', 'gestion_salles', 'connexion_whatsapp', 'connexion_sms', 'connexion_email', 'impression']],
     ],
 
     // 🔒 PC : écran verrouillé après « inactivite » secondes sans souris ni clavier ; sans mot de passe dans « delai » secondes, déconnexion.

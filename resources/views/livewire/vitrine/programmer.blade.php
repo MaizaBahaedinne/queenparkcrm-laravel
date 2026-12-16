@@ -3,65 +3,65 @@
     $t = fn ($k, $r = []) => __("vitrine.programmer.$k", $r);
     $societe = config('queenpark.societe');
     $etapeCle = Programmer::ETAPES[$etape - 1] ?? null;
-    $iconesEtapes = ['quand' => 'bi-calendar2-heart-fill', 'lieu' => 'bi-buildings-fill', 'moments' => 'bi-cup-hot', 'invites' => 'bi-people-fill', 'animation' => 'bi-music-note-beamed', 'extras' => 'bi-camera-reels-fill', 'coordonnees' => 'bi-telephone-fill'];
-    $titres = ['quand' => 'quand.titre', 'lieu' => 'lieu.titre', 'moments' => 'moments.titre', 'invites' => 'invites.titre', 'animation' => 'animation.titre', 'extras' => 'extras.titre', 'coordonnees' => 'coordonnees.titre'];
+    $iconesEtapes = ['quand' => 'bi-calendar2-heart-fill', 'lieu' => 'bi-buildings-fill', 'moments' => 'bi-cup-hot', 'invites' => 'bi-people-fill', 'animation' => 'bi-music-note-beamed', 'photographe' => 'bi-camera-reels-fill', 'limousine' => 'bi-car-front-fill', 'coordonnees' => 'bi-telephone-fill'];
+    $titres = ['quand' => 'quand.titre', 'lieu' => 'lieu.titre', 'moments' => 'moments.titre', 'invites' => 'invites.titre', 'animation' => 'animation.titre', 'photographe' => 'extras.photographe_titre', 'limousine' => 'extras.limousine_titre', 'coordonnees' => 'coordonnees.titre'];
     $pourcent = $etape > $total ? 100 : (int) round(($etape - 1) / $total * 100);
 @endphp
 <div>
-    <section class="v-grain v-sombre relative isolate min-h-[100svh] overflow-hidden bg-nuit pt-32 pb-24 text-perle sm:pt-40">
+    <section class="relative isolate min-h-[100svh] overflow-hidden bg-perle pt-36 pb-24 text-marque-950 sm:pt-44">
 
         <div class="v-conteneur">
             @if ($envoye)
                 {{-- Merci --}}
                 <div class="mx-auto max-w-2xl animate-monte text-center" role="status">
-                    <span class="relative mx-auto flex size-28 items-center justify-center rounded-t-full border border-or-400/60 text-5xl text-or-300">
+                    <span class="relative mx-auto flex size-28 items-center justify-center rounded-t-full border border-or-400/60 text-5xl text-or-700">
                         
                         <i class="bi bi-suit-heart-fill text-5xl"></i>
                     </span>
                     <h1 class="mt-10 font-titre text-4xl leading-tight sm:text-5xl">{{ $t('merci.titre') }}</h1>
-                    <p class="mx-auto mt-5 max-w-lg text-lg text-marque-200">{{ $t('merci.texte', ['tel' => $telephone ?: '—']) }}</p>
+                    <p class="mx-auto mt-5 max-w-lg text-lg text-marque-950/65">{{ $t('merci.texte', ['tel' => $telephone ?: '—']) }}</p>
                     @if ($resume)
-                        <dl class="mx-auto mt-10 grid max-w-xl gap-3 border-y border-perle/15 py-6 text-start text-sm">
+                        <dl class="mx-auto mt-10 grid max-w-xl gap-3 border-y border-marque-950/12 py-6 text-start text-sm">
                             @foreach ($resume as [$libelle, $valeur])
                                 @if ($valeur !== '')
-                                    <div class="flex justify-between gap-4 border-b border-white/5 pb-2 last:border-0 last:pb-0"><dt class="text-marque-300">{{ $libelle }}</dt><dd class="text-end font-medium">{{ $valeur }}</dd></div>
+                                    <div class="flex justify-between gap-4 border-b border-marque-950/8 pb-2 last:border-0 last:pb-0"><dt class="text-marque-950/50">{{ $libelle }}</dt><dd class="text-end font-medium">{{ $valeur }}</dd></div>
                                 @endif
                             @endforeach
                         </dl>
                     @endif
                     <div class="mt-10 flex flex-wrap justify-center gap-3">
-                        <a href="https://wa.me/{{ $societe['whatsapp'] }}" target="_blank" rel="noopener" class="v-bouton !bg-[#25d366] !text-white hover:!bg-[#1ebe5a]"><i class="bi bi-whatsapp"></i> {{ __('vitrine.contact.whatsapp') }}</a>
-                        <a href="{{ route('vitrine.accueil') }}" class="v-bouton-verre">{{ __('vitrine.menu.accueil') }}</a>
-                        <button type="button" wire:click="recommencer" class="v-bouton-verre">{{ $t('merci.recommencer') }}</button>
+                        <a href="https://wa.me/{{ $societe['whatsapp'] }}" target="_blank" rel="noopener" class="v-bouton"><i class="bi bi-whatsapp"></i> {{ __('vitrine.contact.whatsapp') }}</a>
+                        <a href="{{ route('vitrine.accueil') }}" class="v-bouton-clair">{{ __('vitrine.menu.accueil') }}</a>
+                        <button type="button" wire:click="recommencer" class="v-bouton-clair">{{ $t('merci.recommencer') }}</button>
                     </div>
                 </div>
             @elseif ($etape === 0)
                 {{-- Accueil du simulateur --}}
                 <div class="mx-auto max-w-4xl text-center">
-                    <p class="v-surtitre animate-monte !text-or-300">Queen Park · Mornag</p>
+                    <p class="v-surtitre animate-monte !text-or-700">Queen Park · Mornag</p>
                     <x-vitrine.titre-anime :texte="$t('titre')" :delai="120" class="mt-6 font-titre text-5xl leading-[1.05] sm:text-6xl lg:text-7xl" />
                     <span class="mx-auto mt-8 block h-px w-16 animate-fondu bg-or-400 [animation-delay:.3s]"></span>
-                    <p class="mx-auto mt-6 max-w-2xl animate-monte text-lg text-marque-200 [animation-delay:.35s]">{{ $t('intro') }}</p>
-                    <ol class="mx-auto mt-14 grid max-w-3xl animate-monte grid-cols-4 gap-4 [animation-delay:.45s] sm:grid-cols-7">
+                    <p class="mx-auto mt-6 max-w-2xl animate-monte text-lg text-marque-950/65 [animation-delay:.35s]">{{ $t('intro') }}</p>
+                    <ol class="mx-auto mt-14 grid max-w-4xl animate-monte grid-cols-4 gap-4 [animation-delay:.45s] sm:grid-cols-8">
                         @foreach (Programmer::ETAPES as $i => $cle)
                             <li class="flex flex-col items-center gap-2">
-                                <span class="flex size-14 items-center justify-center rounded-t-full border border-or-400/40 text-xl text-or-300" style="animation-delay: {{ $i * 250 }}ms"><i class="bi {{ $iconesEtapes[$cle] }}"></i></span>
-                                <span class="text-[0.7rem] font-semibold tracking-wider text-marque-200 uppercase rtl:tracking-normal">{{ $i + 1 }}. {{ $t('courts.'.$cle) }}</span>
+                                <span class="flex size-14 items-center justify-center rounded-t-full border border-or-400/40 text-xl text-or-700" style="animation-delay: {{ $i * 250 }}ms"><i class="bi {{ $iconesEtapes[$cle] }}"></i></span>
+                                <span class="text-[0.7rem] font-semibold tracking-wider text-marque-950/65 uppercase rtl:tracking-normal">{{ $i + 1 }}. {{ $t('courts.'.$cle) }}</span>
                             </li>
                         @endforeach
                     </ol>
                     <button type="button" wire:click="commencer" class="v-bouton-or mt-14 animate-monte !px-10 !py-4 text-base [animation-delay:.55s]"><i class="bi bi-stars"></i> {{ $t('commencer') }}</button>
-                    <p class="mt-4 animate-fondu text-sm text-marque-300 [animation-delay:.65s]">{{ $t('duree') }}</p>
+                    <p class="mt-4 animate-fondu text-sm text-marque-950/50 [animation-delay:.65s]">{{ $t('duree') }}</p>
                 </div>
             @else
                 <div class="grid gap-10 lg:grid-cols-[1fr_20rem]">
                     <div>
                         {{-- Avancement --}}
-                        <div class="flex items-center justify-between gap-4 text-xs font-semibold tracking-[0.2em] text-marque-300 uppercase rtl:tracking-normal">
+                        <div class="flex items-center justify-between gap-4 text-xs font-semibold tracking-[0.2em] text-marque-950/50 uppercase rtl:tracking-normal">
                             <span>{{ $etape <= $total ? $t('etape', ['n' => $etape, 'total' => $total]) : $t('recap.titre') }}</span>
                             <span dir="ltr">{{ $pourcent }} %</span>
                         </div>
-                        <div class="mt-3 h-px overflow-hidden bg-perle/15" role="progressbar" aria-valuenow="{{ $pourcent }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="mt-3 h-px overflow-hidden bg-marque-950/10" role="progressbar" aria-valuenow="{{ $pourcent }}" aria-valuemin="0" aria-valuemax="100">
                             <div class="h-full bg-or-400 transition-all duration-1000 ease-luxe" style="width: {{ max(4, $pourcent) }}%"></div>
                         </div>
 
@@ -92,25 +92,25 @@
                                             </div>
                                             @if ($quand === 'date')
                                                 <div class="mt-6 max-w-sm animate-monte">
-                                                    <label for="p-date" class="mb-2 block text-sm font-medium text-marque-200">{{ __('vitrine.devis.date') }}</label>
+                                                    <label for="p-date" class="mb-2 block text-sm font-medium text-marque-950/65">{{ __('vitrine.devis.date') }}</label>
                                                     <input id="p-date" type="date" wire:model.live="date" min="{{ today()->toDateString() }}" max="{{ today()->addYears(\App\Services\Vitrine\SiteVitrine::MAX_ANNEES)->toDateString() }}" class="v-champ" @error('date') aria-invalid="true" @enderror>
                                                 </div>
                                                 @if ($this->dateLibre === true)
-                                                    <p class="mt-4 flex animate-monte items-center gap-2 text-sm font-medium text-emerald-300" role="status"><i class="bi bi-check-circle-fill"></i> {{ $t('quand.libre') }}</p>
+                                                    <p class="mt-4 flex animate-monte items-center gap-2 text-sm font-medium text-emerald-700" role="status"><i class="bi bi-check-circle-fill"></i> {{ $t('quand.libre') }}</p>
                                                 @elseif ($this->dateLibre === false)
-                                                    <p class="mt-4 flex animate-monte items-center gap-2 text-sm font-medium text-amber-300" role="status"><i class="bi bi-exclamation-circle-fill"></i> {{ $t('quand.complet') }}</p>
+                                                    <p class="mt-4 flex animate-monte items-center gap-2 text-sm font-medium text-amber-700" role="status"><i class="bi bi-exclamation-circle-fill"></i> {{ $t('quand.complet') }}</p>
                                                 @endif
                                             @elseif ($quand === 'periode')
                                                 <div class="mt-6 grid max-w-md animate-monte grid-cols-2 gap-3">
                                                     <div>
-                                                        <label for="p-mois" class="mb-2 block text-sm font-medium text-marque-200">{{ $t('quand.mois') }}</label>
+                                                        <label for="p-mois" class="mb-2 block text-sm font-medium text-marque-950/65">{{ $t('quand.mois') }}</label>
                                                         <select id="p-mois" wire:model="mois" class="v-champ" @error('mois') aria-invalid="true" @enderror>
                                                             <option value="">—</option>
                                                             @foreach ($nomsMois as $n => $nom)<option value="{{ $n }}">{{ $nom }}</option>@endforeach
                                                         </select>
                                                     </div>
                                                     <div>
-                                                        <label for="p-annee" class="mb-2 block text-sm font-medium text-marque-200">{{ $t('quand.annee') }}</label>
+                                                        <label for="p-annee" class="mb-2 block text-sm font-medium text-marque-950/65">{{ $t('quand.annee') }}</label>
                                                         <select id="p-annee" wire:model="annee" class="v-champ">
                                                             @foreach (range(today()->year, today()->year + \App\Services\Vitrine\SiteVitrine::MAX_ANNEES) as $a)<option value="{{ $a }}">{{ $a }}</option>@endforeach
                                                         </select>
@@ -118,7 +118,7 @@
                                                 </div>
                                             @endif
                                             @foreach (['quand', 'date', 'mois', 'annee'] as $champ)
-                                                @error($champ) <p class="mt-3 text-sm text-red-300"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p> @break @enderror
+                                                @error($champ) <p class="mt-3 text-sm text-red-700"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p> @break @enderror
                                             @endforeach
                                             @break
 
@@ -134,7 +134,7 @@
                                                     </label>
                                                 @endforeach
                                             </div>
-                                            @error('espace') <p class="mt-3 text-sm text-red-300"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p> @enderror
+                                            @error('espace') <p class="mt-3 text-sm text-red-700"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p> @enderror
                                             @if ($espace !== '' && $salles->isNotEmpty())
                                                 <h2 class="mt-12 animate-monte font-titre text-2xl">{{ $t('lieu.salle') }}</h2>
                                                 <div class="mt-5 grid animate-monte gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -160,7 +160,7 @@
                                             @break
 
                                         @case ('moments')
-                                            <p class="-mt-4 mb-6 text-marque-200">{{ $t('moments.aide') }}</p>
+                                            <p class="-mt-4 mb-6 text-marque-950/65">{{ $t('moments.aide') }}</p>
                                             <div class="grid gap-4 sm:grid-cols-2">
                                                 @foreach (Programmer::MOMENTS as $cle => $icone)
                                                     <label class="v-choix flex-row items-center gap-4">
@@ -174,23 +174,23 @@
                                                     </label>
                                                 @endforeach
                                             </div>
-                                            @error('moments') <p class="mt-3 text-sm text-red-300"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p> @enderror
+                                            @error('moments') <p class="mt-3 text-sm text-red-700"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p> @enderror
                                             @break
 
                                         @case ('invites')
                                             <div x-data="{ n: $wire.entangle('invites') }" class="max-w-xl">
-                                                <p class="-mt-4 text-marque-200">{{ $t('invites.aide') }}</p>
-                                                <p class="mt-8 flex items-baseline gap-3"><span class="v-or font-titre text-7xl sm:text-8xl" dir="ltr" x-text="n">{{ $invites }}</span> <span class="text-lg text-marque-200">{{ $t('invites.unite') }}</span></p>
+                                                <p class="-mt-4 text-marque-950/65">{{ $t('invites.aide') }}</p>
+                                                <p class="mt-8 flex items-baseline gap-3"><span class="font-titre text-7xl font-light text-marque-800 sm:text-8xl" dir="ltr" x-text="n">{{ $invites }}</span> <span class="text-lg text-marque-950/65">{{ $t('invites.unite') }}</span></p>
                                                 <label for="p-invites" class="sr-only">{{ $t('invites.titre') }}</label>
                                                 <input id="p-invites" type="range" min="20" max="1200" step="10" x-model.number="n" class="mt-8 w-full accent-or-500">
                                                 <div class="mt-6 flex flex-wrap gap-2">
                                                     @foreach ([100, 200, 300, 500, 800] as $v)
-                                                        <button type="button" @click="n = {{ $v }}" class="border px-4 py-1.5 text-sm font-medium transition" :class="n === {{ $v }} ? 'border-or-400 bg-or-400 text-nuit' : 'border-perle/25 text-perle/80 hover:border-or-300'">{{ $v }}</button>
+                                                        <button type="button" @click="n = {{ $v }}" class="border px-4 py-1.5 text-sm font-medium transition" :class="n === {{ $v }} ? 'border-marque-800 bg-marque-800 text-perle' : 'border-marque-950/20 text-marque-950/75 hover:border-marque-800'">{{ $v }}</button>
                                                     @endforeach
-                                                    <input type="number" min="10" max="5000" x-model.number="n" aria-label="{{ $t('invites.titre') }}" class="w-28 border border-perle/25 bg-transparent px-4 py-1.5 text-sm text-white focus:border-or-300 focus:outline-none" dir="ltr">
+                                                    <input type="number" min="10" max="5000" x-model.number="n" aria-label="{{ $t('invites.titre') }}" class="w-28 border border-marque-950/20 bg-transparent px-4 py-1.5 text-sm text-marque-950 focus:border-marque-800 focus:outline-none" dir="ltr">
                                                 </div>
                                             </div>
-                                            @error('invites') <p class="mt-3 text-sm text-red-300"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p> @enderror
+                                            @error('invites') <p class="mt-3 text-sm text-red-700"><i class="bi bi-exclamation-circle"></i> {{ $message }}</p> @enderror
                                             @break
 
                                         @case ('animation')
@@ -205,9 +205,13 @@
                                             </label>
                                             @if ($listeArtistes->isNotEmpty())
                                                 <h2 class="mt-10 font-titre text-2xl">{{ $t('animation.artistes') }}</h2>
-                                                <p class="mt-1 text-sm text-marque-200">{{ $t('animation.artistes_aide') }}</p>
+                                                <p class="mt-1 text-sm text-marque-950/65">{{ $t('animation.artistes_aide') }}</p>
+                                                {{-- Rangés par type (chanteurs, animation…) quand les types sont renseignés --}}
+                                                @php $groupesArtistes = $listeArtistes->groupBy(fn ($a) => $a->type() ?? 'autres')->sortBy(fn ($g, $cle) => array_search($cle, [...array_keys(\App\Models\Artiste::TYPES), 'autres'], true)); @endphp
+                                                @foreach ($groupesArtistes as $typeGroupe => $groupe)
+                                                    @if ($groupesArtistes->count() > 1)<h3 class="v-etiquette mt-8 text-or-700">{{ __('vitrine.artistes.types.'.$typeGroupe) }}</h3>@endif
                                                 <div class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-                                                    @foreach ($listeArtistes as $a)
+                                                    @foreach ($groupe as $a)
                                                         <label class="v-choix items-center !p-4 text-center" wire:key="art-{{ $a->id_artiste }}">
                                                             <input type="checkbox" wire:model.live="artistes" value="{{ $a->id_artiste }}" class="sr-only">
                                                             <span class="v-choix-coche"><i class="bi bi-check-lg"></i></span>
@@ -217,29 +221,37 @@
                                                         </label>
                                                     @endforeach
                                                 </div>
+                                                @endforeach
                                             @endif
                                             @break
 
-                                        @case ('extras')
-                                            <div class="grid gap-4 sm:grid-cols-2">
-                                                @foreach (['photographe' => 'bi-camera-reels-fill', 'limousine' => 'bi-car-front-fill'] as $cle => $icone)
-                                                    <label class="v-choix flex-row items-center gap-4">
-                                                        <input type="checkbox" wire:model.live="{{ $cle }}" class="sr-only">
-                                                        <span class="v-choix-coche"><i class="bi bi-check-lg"></i></span>
-                                                        <span class="flex size-14 shrink-0 items-center justify-center text-3xl text-or-700"><i class="bi {{ $icone }}"></i></span>
-                                                        <span class="pe-8">
-                                                            <span class="block font-titre text-lg text-marque-900">{{ $t("extras.$cle") }}</span>
-                                                            <span class="block text-sm text-slate-500">{{ $t("extras.{$cle}_texte") }}</span>
-                                                        </span>
-                                                    </label>
-                                                @endforeach
-                                            </div>
-                                            @if ($photographe && $packs->isNotEmpty())
+                                        @case ('photographe')
+                                        @case ('limousine')
+                                            {{-- Un service par étape : la photo du service, une carte à cocher ; on peut continuer sans --}}
+                                            @php
+                                                $photoService = app(\App\Services\Vitrine\SiteVitrine::class)->medias($etapeCle)->firstWhere('type', 'photo')?->urlPhoto();
+                                            @endphp
+                                            <p class="-mt-4 mb-8 text-marque-950/65">{{ $t('extras.aide') }}</p>
+                                            <label class="v-choix !p-0 max-w-2xl overflow-hidden sm:flex-row">
+                                                <input type="checkbox" wire:model.live="{{ $etapeCle }}" class="sr-only">
+                                                <span class="v-choix-coche z-10 bg-perle"><i class="bi bi-check-lg"></i></span>
+                                                @if ($photoService)
+                                                    <span class="block aspect-[16/10] shrink-0 overflow-hidden sm:aspect-auto sm:w-56"><img src="{{ $photoService }}" alt="" loading="lazy" class="size-full object-cover"></span>
+                                                @endif
+                                                <span class="flex flex-1 items-center gap-4 p-6">
+                                                    <span class="flex size-12 shrink-0 items-center justify-center text-3xl text-or-700"><i class="bi {{ $etapeCle === 'photographe' ? 'bi-camera-reels-fill' : 'bi-car-front-fill' }}"></i></span>
+                                                    <span class="pe-8">
+                                                        <span class="block font-titre text-xl text-marque-900">{{ $t("extras.$etapeCle") }}</span>
+                                                        <span class="block text-sm text-slate-500">{{ $t("extras.{$etapeCle}_texte") }}</span>
+                                                    </span>
+                                                </span>
+                                            </label>
+                                            @if ($etapeCle === 'photographe' && $photographe && $packs->isNotEmpty())
                                                 <fieldset class="mt-8 animate-monte">
                                                     <legend class="font-titre text-xl">{{ $t('extras.pack') }}</legend>
                                                     <div class="mt-4 flex flex-wrap gap-2">
                                                         @foreach ([['', $t('extras.pack_conseil')], ...$packs->map(fn ($p) => [(string) $p->id, $p->nom])] as [$valeur, $libelle])
-                                                            <label class="cursor-pointer border border-perle/25 px-5 py-2 text-sm font-semibold text-white/85 transition select-none hover:border-or-300 has-checked:border-or-400 has-checked:bg-or-500 has-checked:text-marque-950 has-focus-visible:ring-4 has-focus-visible:ring-or-300/40">
+                                                            <label class="cursor-pointer border border-marque-950/20 px-5 py-2 text-sm font-semibold text-marque-950/80 transition select-none hover:border-marque-800 has-checked:border-marque-800 has-checked:bg-marque-800 has-checked:text-perle has-focus-visible:ring-4 has-focus-visible:ring-or-300/40">
                                                                 <input type="radio" wire:model.live="pack" value="{{ $valeur }}" class="sr-only"> {{ $libelle }}
                                                             </label>
                                                         @endforeach
@@ -249,8 +261,8 @@
                                             @break
 
                                         @case ('coordonnees')
-                                            <p class="-mt-4 mb-6 text-marque-200">{{ $t('coordonnees.aide') }}</p>
-                                            <div class="relative grid max-w-2xl gap-x-8 gap-y-6 bg-perle p-6 text-marque-950 sm:grid-cols-2 sm:p-10">
+                                            <p class="-mt-4 mb-6 text-marque-950/65">{{ $t('coordonnees.aide') }}</p>
+                                            <div class="relative grid max-w-2xl gap-x-8 gap-y-6 bg-ivoire p-6 text-marque-950 sm:grid-cols-2 sm:p-10">
                                                 <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true" inert>
                                                     <label for="p-site">Site web</label><input id="p-site" type="text" wire:model="site_web" tabindex="-1" autocomplete="off">
                                                 </div>
@@ -280,31 +292,31 @@
 
                                         @default
                                             {{-- Récapitulatif --}}
-                                            <dl class="divide-y divide-perle/15 border-y border-perle/15">
+                                            <dl class="divide-y divide-marque-950/12 border-y border-marque-950/12">
                                                 @foreach ($resume as $n => [$libelle, $valeur])
                                                     <div class="flex items-center gap-4 px-6 py-4">
-                                                        <span class="flex size-10 shrink-0 items-center justify-center text-or-300"><i class="bi {{ $iconesEtapes[Programmer::ETAPES[$n - 1]] }}"></i></span>
+                                                        <span class="flex size-10 shrink-0 items-center justify-center text-or-700"><i class="bi {{ $iconesEtapes[Programmer::ETAPES[$n - 1]] }}"></i></span>
                                                         <div class="min-w-0 flex-1">
-                                                            <dt class="text-xs font-semibold tracking-wider text-marque-300 uppercase rtl:tracking-normal">{{ $libelle }}</dt>
+                                                            <dt class="text-xs font-semibold tracking-wider text-marque-950/50 uppercase rtl:tracking-normal">{{ $libelle }}</dt>
                                                             <dd class="mt-0.5 font-medium">{{ $valeur !== '' ? $valeur : $t('recap.aucun') }}</dd>
                                                         </div>
-                                                        <button type="button" wire:click="allerA({{ $n }})" class="text-sm font-semibold text-or-300 hover:text-or-200">{{ $t('recap.modifier') }}</button>
+                                                        <button type="button" wire:click="allerA({{ $n }})" class="text-sm font-semibold text-or-700 hover:text-marque-800">{{ $t('recap.modifier') }}</button>
                                                     </div>
                                                 @endforeach
                                                 <div class="flex items-center gap-4 px-6 py-4">
-                                                    <span class="flex size-10 shrink-0 items-center justify-center text-or-300"><i class="bi bi-person-heart"></i></span>
+                                                    <span class="flex size-10 shrink-0 items-center justify-center text-or-700"><i class="bi bi-person-heart"></i></span>
                                                     <div class="min-w-0 flex-1"><dt class="sr-only">{{ __('vitrine.devis.nom') }}</dt><dd class="font-medium">{{ $nom }} · <span dir="ltr">{{ $telephone }}</span></dd></div>
-                                                    <button type="button" wire:click="allerA({{ $total }})" class="text-sm font-semibold text-or-300 hover:text-or-200">{{ $t('recap.modifier') }}</button>
+                                                    <button type="button" wire:click="allerA({{ $total }})" class="text-sm font-semibold text-or-700 hover:text-marque-800">{{ $t('recap.modifier') }}</button>
                                                 </div>
                                             </dl>
-                                            @error('telephone') <p class="mt-3 text-sm text-red-300">{{ $message }}</p> @enderror
+                                            @error('telephone') <p class="mt-3 text-sm text-red-700">{{ $message }}</p> @enderror
                                     @endswitch
                                 </div>
                             </div>
 
                             {{-- Navigation --}}
-                            <div class="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-8">
-                                <button type="button" wire:click="precedent" class="v-bouton-verre"><i class="bi bi-arrow-left rtl:rotate-180"></i> {{ $t('precedent') }}</button>
+                            <div class="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-marque-950/12 pt-8">
+                                <button type="button" wire:click="precedent" class="v-bouton-clair"><i class="bi bi-arrow-left rtl:rotate-180"></i> {{ $t('precedent') }}</button>
                                 <button type="submit" class="v-bouton-or !px-9" wire:loading.attr="disabled">
                                     <span wire:loading.remove wire:target="suivant,envoyer">{{ $etape > $total ? $t('recap.envoyer') : $t('suivant') }} <i class="bi {{ $etape > $total ? 'bi-send' : 'bi-arrow-right rtl:rotate-180' }}"></i></span>
                                     <span wire:loading wire:target="suivant,envoyer"><i class="bi bi-arrow-repeat inline-block animate-spin"></i></span>
@@ -315,8 +327,8 @@
 
                     {{-- Votre projet, au fil des réponses --}}
                     <aside class="hidden lg:block">
-                        <div class="sticky top-28 border-s border-perle/15 ps-8">
-                            <p class="v-surtitre !text-or-300">{{ $t('recap.titre') }}</p>
+                        <div class="sticky top-28 border-s border-marque-950/12 ps-8">
+                            <p class="v-surtitre !text-or-700">{{ $t('recap.titre') }}</p>
                             <ol class="mt-6 space-y-4">
                                 @foreach (Programmer::ETAPES as $i => $cle)
                                     @php
@@ -324,13 +336,13 @@
                                         $valeur = $resume[$n][1] ?? '';
                                         $fait = $n < $etape;
                                     @endphp
-                                    <li class="flex gap-3 {{ $n === $etape ? 'text-white' : ($fait ? 'text-marque-100' : 'text-marque-400') }}">
-                                        <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-sm transition duration-500 {{ $fait ? 'bg-or-500 text-marque-950' : ($n === $etape ? 'bg-white/15 ring-1 ring-or-300' : 'bg-white/5') }}">
+                                    <li class="flex gap-3 {{ $n === $etape ? 'text-marque-950' : ($fait ? 'text-marque-950/80' : 'text-marque-950/40') }}">
+                                        <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-sm transition duration-500 {{ $fait ? 'bg-or-500 text-marque-950' : ($n === $etape ? 'bg-perle ring-1 ring-or-500' : 'bg-ivoire') }}">
                                             @if ($fait)<i class="bi bi-check-lg"></i>@else<i class="bi {{ $iconesEtapes[$cle] }}"></i>@endif
                                         </span>
                                         <span class="min-w-0 pt-1 text-sm">
                                             <span class="block font-semibold">{{ $t($titres[$cle]) }}</span>
-                                            @if ($fait && $valeur !== '' && $cle !== 'coordonnees')<span class="mt-0.5 block truncate text-xs text-or-200">{{ $valeur }}</span>@endif
+                                            @if ($fait && $valeur !== '' && $cle !== 'coordonnees')<span class="mt-0.5 block truncate text-xs text-or-700">{{ $valeur }}</span>@endif
                                         </span>
                                     </li>
                                 @endforeach

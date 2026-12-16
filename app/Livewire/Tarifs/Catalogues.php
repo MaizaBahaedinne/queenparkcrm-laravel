@@ -3,11 +3,13 @@
 namespace App\Livewire\Tarifs;
 
 use App\Exceptions\RegleMetier;
+use App\Models\Artiste;
 use App\Models\TarifMusiciens;
 use App\Services\Tarifs\CatalogueService;
 use App\Support\Telephone;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -49,6 +51,9 @@ class Catalogues extends Component
     public string $nom = '';
 
     public string $telephone = '';
+
+    /** Type d'un artiste (chanteur, animation…) : liste « artiste » seulement. */
+    public string $typeArtiste = '';
 
     public string $prix = '';
 
@@ -119,6 +124,7 @@ class Catalogues extends Component
         $x = CatalogueService::modele($liste)::findOrFail($id);
         $this->nom = $x->nom;
         $this->telephone = (string) $x->telephone;
+        $this->typeArtiste = $liste === 'artiste' ? (string) $x->type : '';
         $this->prix = (string) (float) $x->prix;
         $this->couleur = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $x->couleur) ? $x->couleur : self::LISTES[$liste]['couleur'];
     }
@@ -132,7 +138,7 @@ class Catalogues extends Component
 
     public function fermer(): void
     {
-        $this->reset('liste', 'elementId', 'nom', 'telephone', 'prix', 'couleur', 'nombre', 'photo', 'cadre', 'enleverPhoto');
+        $this->reset('liste', 'elementId', 'nom', 'telephone', 'typeArtiste', 'prix', 'couleur', 'nombre', 'photo', 'cadre', 'enleverPhoto');
         $this->resetValidation();
     }
 
@@ -157,7 +163,13 @@ class Catalogues extends Component
                     'couleur' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
                     'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:15360'],
                     'cadre' => ['nullable', 'regex:/^[0-9.]+,[0-9.]+,[0-9.]+$/'],
-                ], ['photo.max' => 'Photo trop lourde (15 Mo maximum).'], ['telephone' => 'numéro WhatsApp']);
+                    'typeArtiste' => ['nullable', Rule::in(array_keys(Artiste::TYPES))],
+                ], ['photo.max' => 'Photo trop lourde (15 Mo maximum).'], ['telephone' => 'numéro WhatsApp', 'typeArtiste' => 'type d’artiste']);
+                $type = $d['typeArtiste'] ?? '';
+                unset($d['typeArtiste']);
+                if ($this->liste === 'artiste') {
+                    $d['type'] = $type;
+                }
                 [$x, $renommes] = $catalogues->enregistrer($this->liste, $this->elementId, $d, $this->photo ?: null, $this->cadre ?: null, $this->enleverPhoto);
                 $message = "« {$x->nom} » ".($this->elementId ? 'modifié' : 'ajouté').'.'
                     .($renommes ? " Nom mis à jour dans $renommes réservation".($renommes > 1 ? 's' : '').'.' : '');

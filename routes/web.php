@@ -144,6 +144,8 @@ Route::middleware('auth:web')->group(function () {
     // Satisfaction : notes par salle, évaluations de fin de soirée (photos de l'écran diaporama), avis des mariés
     // 📍 Base des lieux (coiffeurs, hôtels, salles…) pour les trajets et les services
     Route::livewire('/lieux', Page::class)->middleware('can:lieux')->name('lieux');
+    // 🏛 Gestion des salles : nom, active, type d'espace (filtre du site), capacité
+    Route::livewire('/gestion-salles', Salles\Gestion::class)->middleware('can:gestion_salles')->name('salles.gestion');
 
     // 🔔 Mes notifications : ce que je reçois, sur la cloche et sur mon téléphone
     Route::livewire('/mes-notifications', Reglages::class)->name('notifications.reglages');

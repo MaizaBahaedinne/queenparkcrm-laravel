@@ -11,6 +11,9 @@ class Artiste extends Model
 
     public const COLONNE_NOM = 'nom_artiste';
 
+    /** Types d'artiste (clé => libellé de l'administration) ; libellés du site : vitrine.artistes.types.* */
+    public const TYPES = ['chanteur' => 'Chanteur / chanteuse', 'animation' => 'Animation', 'musicien' => 'Musicien / instrumentiste', 'spectacle' => 'Spectacle', 'dj' => 'DJ'];
+
     protected function casts(): array
     {
         return ['prix' => 'decimal:3', 'ordre' => 'integer'];

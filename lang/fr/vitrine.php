@@ -43,7 +43,7 @@ return [
     'services' => [
         'titre' => 'Nos services',
         'intro' => 'La salle, la musique, les photos et la voiture des mariés : une seule équipe pour tout organiser.',
-        'troupe' => 'Troupe musicale', 'artistes' => 'Artistes & DJ', 'photographe' => 'Photographe', 'limousine' => 'Limousine',
+        'troupe' => 'Troupe musicale', 'artistes' => 'Artistes', 'photographe' => 'Photographe', 'limousine' => 'Limousine',
         'chanteurs' => 'Nos chanteurs', 'nos_artistes' => 'Nos artistes',
         'musiciens' => 'De :min à :max musiciens',
         'voiture' => 'Notre voiture',
@@ -118,7 +118,7 @@ return [
         'apropos_titre' => 'Queen Park',
         'apropos_texte' => "Depuis des années, Queen Park accueille les plus beaux jours des familles tunisiennes. Nos équipes s'occupent de tout : la salle, le service, la musique, les photos et la voiture des mariés, pour que vous n'ayez qu'à profiter.",
         'service_troupe' => 'Notre troupe et nos chanteurs animent votre soirée, de l’entrée des mariés jusqu’à la dernière danse.',
-        'service_artistes' => 'DJ et artistes pour une ambiance à votre image : chaâbi, oriental, moderne…',
+        'service_artistes' => 'Chanteurs, animateurs et musiciens pour une ambiance à votre image : chaâbi, oriental, moderne…',
         'service_photographe' => 'Un photographe pour garder chaque instant : packs photo et vidéo.',
         'service_limousine' => 'Arrivez comme des rois : notre limousine vous conduit le jour J.',
         'devis_texte' => 'Une question sur une salle ou un service ? Écrivez-nous, nous vous répondons rapidement.',
@@ -187,8 +187,10 @@ return [
     ],
 
     'artistes' => [
+        'types' => ['tous' => 'Tous', 'chanteur' => 'Chanteurs', 'animation' => 'Animation', 'musicien' => 'Musiciens', 'spectacle' => 'Spectacles', 'dj' => 'DJ', 'autres' => 'Autres artistes'],
+        'type' => ['chanteur' => 'Chant', 'animation' => 'Animation', 'musicien' => 'Musique', 'spectacle' => 'Spectacle', 'dj' => 'DJ'],
         'titre' => 'Nos artistes',
-        'intro' => 'Chanteurs, DJ et animateurs : découvrez-les en photos et en vidéos, et réservez celui qui fera danser vos invités.',
+        'intro' => 'Chanteurs, animateurs et musiciens : découvrez-les en photos et en vidéos, et réservez celui qui fera danser vos invités.',
         'vide' => 'Nos artistes arrivent bientôt sur le site.',
         'photos' => 'Photos', 'videos' => 'Vidéos',
         'nb_photos' => '{1} :count photo|[2,*] :count photos', 'nb_videos' => '{1} :count vidéo|[2,*] :count vidéos',
@@ -232,7 +234,7 @@ return [
     ],
 
     'programmer' => [
-        'courts' => ['quand' => 'Date', 'lieu' => 'Salle', 'moments' => 'Moments', 'invites' => 'Invités', 'animation' => 'Musique', 'extras' => 'Extras', 'coordonnees' => 'Contact'],
+        'courts' => ['quand' => 'Date', 'lieu' => 'Salle', 'moments' => 'Moments', 'invites' => 'Invités', 'animation' => 'Musique', 'photographe' => 'Photo', 'limousine' => 'Limousine', 'coordonnees' => 'Contact'],
         'titre' => 'Programmer mon mariage chez Queen Park',
         'intro' => 'Quelques questions pour comprendre votre projet : un conseiller vous rappelle avec une proposition sur mesure.',
         'commencer' => 'Commencer', 'duree' => 'Environ 2 minutes · sans engagement',
@@ -263,9 +265,12 @@ return [
         'animation' => [
             'titre' => 'Quelle ambiance pour votre soirée ?',
             'troupe' => 'Troupe musicale', 'troupe_texte' => 'Musiciens et chanteurs en live',
-            'artistes' => 'Artistes & DJ', 'artistes_aide' => 'Choisissez vos artistes préférés (facultatif).',
+            'artistes' => 'Artistes', 'artistes_aide' => 'Choisissez vos artistes préférés (facultatif).',
         ],
         'extras' => [
+            'photographe_titre' => 'Un photographe pour votre journée ?', 'limousine_titre' => 'La limousine pour votre arrivée ?',
+            'aide' => 'Cochez si le service vous intéresse, ou continuez sans : vous pourrez en reparler avec votre conseiller.',
+            'oui' => 'Oui', 'non' => 'Non, pas pour l’instant',
             'titre' => 'Les derniers détails',
             'photographe' => 'Photographe', 'photographe_texte' => 'Photos et vidéo de votre journée',
             'limousine' => 'Limousine', 'limousine_texte' => 'L’arrivée des mariés',
@@ -274,7 +279,7 @@ return [
         'coordonnees' => ['titre' => 'Comment vous joindre ?', 'aide' => 'Un conseiller vous appelle pour finaliser votre devis.'],
         'recap' => [
             'titre' => 'Votre mariage en résumé', 'modifier' => 'Modifier', 'envoyer' => 'Envoyer mon projet',
-            'date' => 'Date', 'lieu' => 'Lieu', 'salle' => 'Salle', 'moments' => 'Moments', 'invites' => 'Invités', 'animation' => 'Ambiance', 'extras' => 'Services',
+            'date' => 'Date', 'lieu' => 'Lieu', 'salle' => 'Salle', 'moments' => 'Moments', 'invites' => 'Invités', 'animation' => 'Ambiance', 'extras' => 'Services', 'photographe' => 'Photographe', 'limousine' => 'Limousine',
             'aucun' => 'Rien pour l’instant', 'a_definir' => 'À définir ensemble',
         ],
         'merci' => [

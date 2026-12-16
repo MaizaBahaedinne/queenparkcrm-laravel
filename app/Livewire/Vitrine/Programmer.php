@@ -18,13 +18,13 @@ use Livewire\Component;
  * À la fin, la demande devient un prospect « nouveau » du CRM (source « Site web ») avec toutes les réponses,
  * que l'équipe traite ensuite (appel, devis).
  */
-#[Layout('layouts.vitrine')]
+#[Layout('layouts.vitrine', ['transparent' => false])]
 class Programmer extends Component
 {
     use AvecLangue, ProtegeLesDemandes;
 
     /** Étapes dans l'ordre ; 0 = accueil, count + 1 = récapitulatif. */
-    public const ETAPES = ['quand', 'lieu', 'moments', 'invites', 'animation', 'extras', 'coordonnees'];
+    public const ETAPES = ['quand', 'lieu', 'moments', 'invites', 'animation', 'photographe', 'limousine', 'coordonnees'];
 
     public const MOMENTS = ['contrat' => 'bi-pen-fill', 'reception' => 'bi-cup-hot', 'diner' => 'bi-fork-knife', 'soiree' => 'bi-moon-stars-fill'];
 
@@ -214,7 +214,8 @@ class Programmer extends Component
             3 => [$t('recap.moments'), collect($this->moments)->map(fn ($m) => $t("moments.$m"))->join(', ')],
             4 => [$t('recap.invites'), $this->invites.' '.$t('invites.unite')],
             5 => [$t('recap.animation'), collect([$this->troupe ? $t('animation.troupe') : null, ...$artistes])->filter()->join(', ')],
-            6 => [$t('recap.extras'), collect([$this->photographe ? $t('extras.photographe').($pack ? " ($pack)" : '') : null, $this->limousine ? $t('extras.limousine') : null])->filter()->join(', ')],
+            6 => [$t('recap.photographe'), $this->photographe ? $t('extras.oui').($pack ? " ($pack)" : '') : $t('extras.non')],
+            7 => [$t('recap.limousine'), $this->limousine ? $t('extras.oui') : $t('extras.non')],
         ];
     }
 
@@ -253,7 +254,8 @@ class Programmer extends Component
                 ['moments.*' => __('vitrine.programmer.erreurs.moments'), 'moments.*.*' => __('vitrine.programmer.erreurs.moments')]),
             'invites' => $this->validate(['invites' => ['required', 'integer', 'min:10', 'max:5000']], ['invites.*' => __('vitrine.erreurs.invites')]),
             'animation' => $this->validate(['troupe' => ['boolean'], 'artistes' => ['array'], 'artistes.*' => [Rule::in($site->artistes()->pluck('id_artiste')->map(fn ($id) => (string) $id)->all())]]),
-            'extras' => $this->validate(['photographe' => ['boolean'], 'limousine' => ['boolean'], 'pack' => ['nullable', Rule::in(PackPhoto::pluck('id')->map(fn ($id) => (string) $id)->all())]]),
+            'photographe' => $this->validate(['photographe' => ['boolean'], 'pack' => ['nullable', Rule::in(PackPhoto::pluck('id')->map(fn ($id) => (string) $id)->all())]]),
+            'limousine' => $this->validate(['limousine' => ['boolean']]),
             'coordonnees' => $this->validate($this->reglesCoordonnees() + ['message' => ['nullable', 'string', 'max:1500']],
                 $this->messagesCoordonnees() + ['message.*' => __('vitrine.erreurs.message')]),
         };

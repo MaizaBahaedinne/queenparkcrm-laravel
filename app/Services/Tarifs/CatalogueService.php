@@ -62,6 +62,9 @@ class CatalogueService
             // Numéro au format WhatsApp s'il est valide, sinon tel quel (affiché en rouge).
             'telephone' => ($t = trim((string) $d['telephone'])) === '' ? null : (Telephone::whatsappAncien($t) ?? $t),
         ];
+        if ($type === 'artiste' && array_key_exists('type', $d)) {
+            $valeurs['type'] = ($d['type'] ?? '') !== '' ? $d['type'] : null;
+        }
 
         [$element, $renommes] = DB::transaction(function () use ($modele, $id, $valeurs, $conf, $colonne, $nom) {
             if (! $id) {

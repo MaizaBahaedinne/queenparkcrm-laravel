@@ -43,7 +43,7 @@ return [
     'services' => [
         'titre' => 'Our services',
         'intro' => 'The venue, the music, the photos and the wedding car: one team takes care of everything.',
-        'troupe' => 'Live band', 'artistes' => 'Artists & DJs', 'photographe' => 'Photographer', 'limousine' => 'Limousine',
+        'troupe' => 'Live band', 'artistes' => 'Artists', 'photographe' => 'Photographer', 'limousine' => 'Limousine',
         'chanteurs' => 'Our singers', 'nos_artistes' => 'Our artists',
         'musiciens' => 'From :min to :max musicians',
         'voiture' => 'Our car',
@@ -118,7 +118,7 @@ return [
         'apropos_titre' => 'Queen Park',
         'apropos_texte' => 'For years, Queen Park has hosted the most beautiful days of Tunisian families. Our team takes care of everything: the venue, the service, the music, the photos and the wedding car, so all you have to do is enjoy.',
         'service_troupe' => 'Our band and singers bring your evening to life, from the couple’s entrance to the last dance.',
-        'service_artistes' => 'DJs and artists for an atmosphere that suits you: chaabi, oriental, modern…',
+        'service_artistes' => 'Singers, entertainers and musicians for an atmosphere that suits you: chaabi, oriental, modern…',
         'service_photographe' => 'A photographer to capture every moment: photo and video packages.',
         'service_limousine' => 'Arrive like royalty: our limousine drives you on the big day.',
         'devis_texte' => 'A question about a venue or a service? Write to us, we reply quickly.',
@@ -187,8 +187,10 @@ return [
     ],
 
     'artistes' => [
+        'types' => ['tous' => 'All', 'chanteur' => 'Singers', 'animation' => 'Entertainment', 'musicien' => 'Musicians', 'spectacle' => 'Shows', 'dj' => 'DJs', 'autres' => 'Other artists'],
+        'type' => ['chanteur' => 'Singer', 'animation' => 'Entertainment', 'musicien' => 'Musician', 'spectacle' => 'Show', 'dj' => 'DJ'],
         'titre' => 'Our artists',
-        'intro' => 'Singers, DJs and entertainers: discover them in photos and videos, and book the one who will get your guests dancing.',
+        'intro' => 'Singers, entertainers and musicians: discover them in photos and videos, and book the one who will get your guests dancing.',
         'vide' => 'Our artists are coming to the website soon.',
         'photos' => 'Photos', 'videos' => 'Videos',
         'nb_photos' => '{1} :count photo|[2,*] :count photos', 'nb_videos' => '{1} :count video|[2,*] :count videos',
@@ -232,7 +234,7 @@ return [
     ],
 
     'programmer' => [
-        'courts' => ['quand' => 'Date', 'lieu' => 'Venue', 'moments' => 'Moments', 'invites' => 'Guests', 'animation' => 'Music', 'extras' => 'Extras', 'coordonnees' => 'Contact'],
+        'courts' => ['quand' => 'Date', 'lieu' => 'Venue', 'moments' => 'Moments', 'invites' => 'Guests', 'animation' => 'Music', 'photographe' => 'Photo', 'limousine' => 'Limousine', 'coordonnees' => 'Contact'],
         'titre' => 'Plan my wedding at Queen Park',
         'intro' => 'A few questions to understand your project: an advisor calls you back with a tailor-made proposal.',
         'commencer' => 'Start', 'duree' => 'About 2 minutes · no commitment',
@@ -263,9 +265,12 @@ return [
         'animation' => [
             'titre' => 'What atmosphere for your evening?',
             'troupe' => 'Live band', 'troupe_texte' => 'Live musicians and singers',
-            'artistes' => 'Artists & DJs', 'artistes_aide' => 'Choose your favourite artists (optional).',
+            'artistes' => 'Artists', 'artistes_aide' => 'Choose your favourite artists (optional).',
         ],
         'extras' => [
+            'photographe_titre' => 'A photographer for your day?', 'limousine_titre' => 'The limousine for your arrival?',
+            'aide' => 'Tick it if you are interested, or continue without: you can discuss it with your advisor later.',
+            'oui' => 'Yes', 'non' => 'Not for now',
             'titre' => 'The final details',
             'photographe' => 'Photographer', 'photographe_texte' => 'Photos and video of your day',
             'limousine' => 'Limousine', 'limousine_texte' => 'The couple’s arrival',
@@ -274,7 +279,7 @@ return [
         'coordonnees' => ['titre' => 'How can we reach you?', 'aide' => 'An advisor will call you to finalise your quote.'],
         'recap' => [
             'titre' => 'Your wedding at a glance', 'modifier' => 'Edit', 'envoyer' => 'Send my project',
-            'date' => 'Date', 'lieu' => 'Setting', 'salle' => 'Venue', 'moments' => 'Moments', 'invites' => 'Guests', 'animation' => 'Atmosphere', 'extras' => 'Services',
+            'date' => 'Date', 'lieu' => 'Setting', 'salle' => 'Venue', 'moments' => 'Moments', 'invites' => 'Guests', 'animation' => 'Atmosphere', 'extras' => 'Services', 'photographe' => 'Photographer', 'limousine' => 'Limousine',
             'aucun' => 'Nothing yet', 'a_definir' => 'To be decided together',
         ],
         'merci' => [

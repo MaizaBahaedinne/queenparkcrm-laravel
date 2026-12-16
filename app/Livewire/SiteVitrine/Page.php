@@ -26,7 +26,7 @@ class Page extends Component
     use WithFileUploads;
 
     public const ONGLETS = [
-        'salles' => ['Salles', 'bi-building'], 'artistes' => ['Artistes', 'bi-mic-fill'], 'prestations' => ['Photographe & limousine', 'bi-camera-fill'], 'heros' => ['En-têtes des pages', 'bi-window-fullscreen'], 'galerie' => ['Galerie', 'bi-images'], 'textes' => ['Textes du site', 'bi-fonts'],
+        'salles' => ['Salles', 'bi-building'], 'artistes' => ['Artistes', 'bi-mic-fill'], 'photographe' => ['Photographe', 'bi-camera-fill'], 'limousine' => ['Limousine', 'bi-car-front-fill'], 'heros' => ['En-têtes des pages', 'bi-window-fullscreen'], 'galerie' => ['Galerie', 'bi-images'], 'textes' => ['Textes du site', 'bi-fonts'],
         'faq' => ['FAQ', 'bi-question-circle'], 'connecteurs' => ['Connecteurs & SEO', 'bi-plug'],
     ];
 
@@ -57,6 +57,7 @@ class Page extends Component
     public function mount(SiteVitrine $site): void
     {
         $this->authorize('vitrine');
+        $this->onglet = $this->onglet === 'prestations' ? 'photographe' : $this->onglet; // ancien onglet « Photographe & limousine »
         $this->onglet = isset(self::ONGLETS[$this->onglet]) ? $this->onglet : 'salles';
         $fiches = $site->fiches();
         if (! $fiches->contains('id_salle', $this->ouverte)) {

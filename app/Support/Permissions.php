@@ -17,6 +17,7 @@ final class Permissions
         'caisse_limousine' => 'Caisse limousine',
         'suivi_limousine' => 'Suivi GPS de la limousine',
         'lieux' => 'Lieux (adresses)',
+        'gestion_salles' => 'Gestion des salles',
         'troupe' => 'Troupe',
         'prestation' => 'Prestation',
         'photographe' => 'Photographe',
@@ -48,7 +49,7 @@ final class Permissions
         'Statistique' => ['statistiques' => ['Statistiques', 'bi-bar-chart-line'], 'satisfaction' => ['Satisfaction', 'bi-star']],
         'Communication' => ['messages' => ['Messages clients', 'bi-chat-dots'], 'whatsapp' => ['WhatsApp & SMS', 'bi-whatsapp'], 'email' => ['E-mails', 'bi-envelope'], 'vitrine' => ['Site vitrine', 'bi-globe2']],
         'Ressources humaines' => ['service' => ['Personnel', 'bi-person-vcard'], 'comptabilite' => ['Salaires', 'bi-wallet2']],
-        'Administration' => ['utilisateur' => ['Comptes & accès', 'bi-shield-lock'], 'lieux' => ['Lieux (adresses)', 'bi-pin-map']],
+        'Administration' => ['utilisateur' => ['Comptes & accès', 'bi-shield-lock'], 'lieux' => ['Lieux (adresses)', 'bi-pin-map'], 'gestion_salles' => ['Gestion des salles', 'bi-building-gear']],
     ];
 
     public const SERVICES_PARTENAIRES = ['photographe', 'troupe', 'limousine', 'prestation'];

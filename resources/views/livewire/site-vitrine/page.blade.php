@@ -120,18 +120,15 @@
         @include('livewire.site-vitrine.photos', ['galerie' => true])
     @elseif ($onglet === 'artistes')
         <livewire:site-vitrine.artistes :key="'vitrine-artistes'" />
-    @elseif ($onglet === 'prestations')
-        <div class="grid gap-5 xl:grid-cols-2">
-            @foreach (\App\Services\Vitrine\MediasVitrine::PAGES as $pagePrestation)
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <h2 class="text-lg font-bold text-qp-900"><i class="bi {{ $pagePrestation === 'photographe' ? 'bi-camera-fill' : 'bi-car-front-fill' }} text-qp-500"></i> Page {{ $pagePrestation === 'photographe' ? 'Photographe' : 'Limousine' }}</h2>
-                        <a href="{{ route('vitrine.'.$pagePrestation, ['langue' => 'fr']) }}" target="_blank" rel="noopener" class="text-sm font-semibold text-qp-700 hover:underline"><i class="bi bi-box-arrow-up-right"></i> Voir la page</a>
-                    </div>
-                    <p class="text-xs text-gray-500">Le texte de présentation se modifie dans « Textes du site » ({{ $pagePrestation === 'photographe' ? 'Service : photographe' : 'Service : limousine' }}).@if ($pagePrestation === 'photographe') Les packs viennent de « Tarifs & artistes ».@endif</p>
-                    <livewire:site-vitrine.medias :cible="$pagePrestation" :key="'medias-'.$pagePrestation" />
-                </div>
-            @endforeach
+    @elseif ($onglet === 'photographe' || $onglet === 'limousine')
+        {{-- Deux services distincts : chacun sa page sur le site, ses photos et ses vidéos --}}
+        <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-bold text-qp-900"><i class="bi {{ $onglet === 'photographe' ? 'bi-camera-fill' : 'bi-car-front-fill' }} text-qp-500"></i> Page {{ $onglet === 'photographe' ? 'Photographe' : 'Limousine' }}</h2>
+                <a href="{{ route('vitrine.'.$onglet, ['langue' => 'fr']) }}" target="_blank" rel="noopener" class="text-sm font-semibold text-qp-700 hover:underline"><i class="bi bi-box-arrow-up-right"></i> Voir la page</a>
+            </div>
+            <p class="text-xs text-gray-500">Le texte de présentation se modifie dans « Textes du site » ({{ $onglet === 'photographe' ? 'Service : photographe' : 'Service : limousine' }}).@if ($onglet === 'photographe') Les packs viennent de « Tarifs & artistes ».@endif</p>
+            <livewire:site-vitrine.medias :cible="$onglet" :key="'medias-'.$onglet" />
         </div>
     @elseif ($onglet === 'heros')
         <livewire:site-vitrine.heros :key="'vitrine-heros'" />

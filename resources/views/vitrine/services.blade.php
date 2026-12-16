@@ -60,7 +60,7 @@
         @endif
     </section>
 
-    {{-- 02 · Artistes & DJ : un mur de portraits en arches sur l'aubergine --}}
+    {{-- 02 · Artistes : un mur de portraits en arches sur l'aubergine --}}
     <section id="artistes" class="v-sombre v-grain scroll-mt-20 bg-nuit py-24 text-perle lg:py-36">
         <div class="v-conteneur grid gap-14 lg:grid-cols-12 lg:items-end">
             <div class="lg:col-span-5">
