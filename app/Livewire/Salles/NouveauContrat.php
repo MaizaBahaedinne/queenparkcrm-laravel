@@ -10,6 +10,7 @@ use App\Models\Salle;
 use App\Services\Crm\ProspectsService;
 use App\Services\Salles\ContratSalleService;
 use App\Services\Salles\Disponibilite;
+use App\Services\Tarifs\GrilleTarifaire;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -214,6 +215,27 @@ class NouveauContrat extends Component
 
         if ($this->date_reservation === today()->toDateString() && $this->heure_debut < now()->format('H:i')) {
             throw ValidationException::withMessages(['heure_debut' => 'Cette heure est déjà passée (il est '.now()->format('H\hi').').']);
+        }
+    }
+
+    /** Prix de la grille tarifaire pour la salle, la date, l'horaire et les options choisis (null : pas de prix dans la grille). */
+    #[Computed]
+    public function prixConseille(): ?array
+    {
+        if (! $this->service_id || ! $this->date_reservation || ! $this->heure_debut || ! $this->heure_fin) {
+            return null;
+        }
+        $grille = app(GrilleTarifaire::class);
+        $formule = $grille->formulePour($this->heure_debut, $this->heure_fin);
+
+        return $formule ? $grille->prix($this->service_id, $this->date_reservation, $formule->id, $this->options) : null;
+    }
+
+    /** Reprend le prix de la grille dans « Prix total ». */
+    public function appliquerPrixConseille(): void
+    {
+        if ($p = $this->prixConseille) {
+            $this->prix_total = (string) $p['total'];
         }
     }
 

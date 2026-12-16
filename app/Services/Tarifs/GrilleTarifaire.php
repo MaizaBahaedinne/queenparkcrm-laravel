@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Services\Tarifs;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 💰 Grille tarifaire des salles : le prix d'une salle à une date, pour une formule (Soirée, Réception…), options comprises.
+ *  - la saison d'une date : celle dont une période contient la date (deux périodes se chevauchent : la plus courte gagne,
+ *    ex. « Fêtes de fin d'année » du 20/12 au 31/12 à l'intérieur d'une « Basse saison » d'octobre à mars) ;
+ *  - la formule d'un horaire : celle qui recouvre le plus l'horaire choisi (16:00 → 19:00 → Réception).
+ */
+class GrilleTarifaire
+{
+    /** Couleurs proposées pour les saisons (classes du badge). */
+    public const COULEURS = [
+        'violet' => 'bg-violet-100 text-violet-800 border-violet-200',
+        'rouge' => 'bg-red-100 text-red-800 border-red-200',
+        'orange' => 'bg-amber-100 text-amber-800 border-amber-200',
+        'vert' => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'bleu' => 'bg-sky-100 text-sky-800 border-sky-200',
+        'gris' => 'bg-gray-100 text-gray-700 border-gray-200',
+    ];
+
+    /** La saison d'une date (avec la période trouvée), ou null si aucune période ne la contient. */
+    public function saison(string $date): ?object
+    {
+        return DB::table('tarif_periodes as p')->join('tarif_saisons as s', 's.id', '=', 'p.id_saison')
+            ->whereDate('p.date_debut', '<=', $date)->whereDate('p.date_fin', '>=', $date)
+            ->orderByRaw('DATEDIFF(p.date_fin, p.date_debut)')->orderByDesc('p.id')
+            ->first(['s.id', 's.nom', 's.couleur', 'p.date_debut', 'p.date_fin']);
+    }
+
+    /** @return Collection<int, object> les formules, dans l'ordre */
+    public function formules(): Collection
+    {
+        return DB::table('tarif_formules')->orderBy('ordre')->orderBy('id')->get();
+    }
+
+    /** La formule qui recouvre le plus l'horaire (null si aucune ne le touche). */
+    public function formulePour(string $debut, string $fin): ?object
+    {
+        $min = fn (string $h) => ((int) substr($h, 0, 2)) * 60 + (int) substr($h, 3, 2);
+        [$d, $f] = [$min($debut), $min($fin)];
+        $meilleure = null;
+        $recouvre = 0;
+        foreach ($this->formules() as $fo) {
+            $r = min($f, $min($fo->heure_fin)) - max($d, $min($fo->heure_debut));
+            if ($r > $recouvre) {
+                [$meilleure, $recouvre] = [$fo, $r];
+            }
+        }
+
+        return $meilleure;
+    }
+
+    /**
+     * Prix d'une salle à une date pour une formule, avec les options choisies.
+     *
+     * @param  list<string>  $options
+     * @return array{saison: object, formule: object, prix: float, options: array<string, float>, sans_prix: list<string>, total: float, note: ?string}|null
+     */
+    public function prix(int $idSalle, string $date, int $idFormule, array $options = []): ?array
+    {
+        $saison = $this->saison($date);
+        $formule = DB::table('tarif_formules')->find($idFormule);
+        if (! $saison || ! $formule) {
+            return null;
+        }
+        $ligne = DB::table('tarif_lignes as l')->join('tarif_ligne_salle as ls', 'ls.id_ligne', '=', 'l.id')
+            ->where('l.id_saison', $saison->id)->where('l.id_formule', $idFormule)->where('ls.id_salle', $idSalle)
+            ->orderByDesc('l.id')->first(['l.*']);
+        if (! $ligne) {
+            return null;
+        }
+        $supplements = self::options($ligne->options);
+        $choisies = [];
+        $sansPrix = [];
+        foreach ($options as $o) {
+            isset($supplements[$o]) ? $choisies[$o] = $supplements[$o] : $sansPrix[] = $o;
+        }
+
+        return ['saison' => $saison, 'formule' => $formule, 'prix' => (float) $ligne->prix, 'options' => $choisies, 'sans_prix' => $sansPrix,
+            'total' => round((float) $ligne->prix + array_sum($choisies), 3), 'note' => $ligne->note];
+    }
+
+    /**
+     * La grille d'une date : [id formule => [id salle => ligne (prix, options, note)]] et la saison.
+     *
+     * @return array{saison: ?object, prix: array<int, array<int, object>>}
+     */
+    public function grille(string $date): array
+    {
+        $saison = $this->saison($date);
+
+        return ['saison' => $saison, 'prix' => $saison ? $this->prixSaison($saison->id) : []];
+    }
+
+    /** @return array<int, array<int, object>> [id formule => [id salle => ligne]] d'une saison */
+    public function prixSaison(int $idSaison): array
+    {
+        $grille = [];
+        $lignes = DB::table('tarif_lignes as l')->join('tarif_ligne_salle as ls', 'ls.id_ligne', '=', 'l.id')
+            ->where('l.id_saison', $idSaison)->orderBy('l.id')->get(['l.*', 'ls.id_salle']);
+        foreach ($lignes as $l) {
+            $l->options = self::options($l->options);
+            $grille[(int) $l->id_formule][(int) $l->id_salle] = $l;
+        }
+
+        return $grille;
+    }
+
+    /** @return array<string, float> */
+    public static function options(mixed $json): array
+    {
+        $o = is_array($json) ? $json : (json_decode((string) $json, true) ?: []);
+
+        return collect($o)->filter(fn ($v) => is_numeric($v))->map(fn ($v) => (float) $v)->all();
+    }
+
+    /** Badge d'une couleur de saison. */
+    public static function classes(?string $couleur): string
+    {
+        return self::COULEURS[$couleur] ?? self::COULEURS['violet'];
+    }
+}

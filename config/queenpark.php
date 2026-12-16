@@ -277,6 +277,7 @@ return [
         'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp', 'permission' => 'whatsapp', 'route' => 'whatsapp', 'ancien' => 'whatsapp.php'],
         'sms' => ['label' => 'SMS', 'icone' => 'bi-chat-left-text-fill', 'permission' => 'whatsapp', 'route' => 'sms', 'ancien' => 'sms.php'],
         'emails' => ['label' => 'E-mails', 'icone' => 'bi-envelope-fill', 'permission' => 'email', 'route' => 'emails'],
+        'grille_tarifaire' => ['label' => 'Grille tarifaire', 'icone' => 'bi-cash-stack', 'permission' => ['salle', 'grille_tarifaire'], 'route' => 'tarifs.grille'],
         'modeles_messages' => ['label' => 'Modèles de messages', 'icone' => 'bi-pencil-square', 'permission' => ['whatsapp', 'email'], 'route' => 'modeles'],
         'site_vitrine' => ['label' => 'Site vitrine', 'icone' => 'bi-globe2', 'permission' => 'vitrine', 'route' => 'site-vitrine'],
         // Ressources humaines
@@ -294,7 +295,7 @@ return [
     'menu' => [
         'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['disponibilite', 'salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
         'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'clients', 'pre_reservations']],
-        'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes']],
+        'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes', 'grille_tarifaire']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
         'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'emails', 'modeles_messages', 'site_vitrine']],
         'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],

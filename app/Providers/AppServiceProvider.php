@@ -37,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
         // Modèles de messages : un onglet WhatsApp / SMS (permission « whatsapp ») et un onglet E-mail (permission « email »).
         Gate::define('messages-modeles', fn ($user) => $user instanceof Utilisateur && $user->peutVoirUne(['whatsapp', 'email']));
 
+        // Grille tarifaire : la consulter (équipe des salles) ; la modifier demande « grille_tarifaire ».
+        Gate::define('grille-consulter', fn ($user) => $user instanceof Utilisateur && $user->peutVoirUne(['salle', 'grille_tarifaire']));
+
         Gate::define('connexions', fn ($user) => $user instanceof Utilisateur && in_array($user->role, ['admin', 'super_admin'], true));
     }
 }

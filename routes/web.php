@@ -131,6 +131,7 @@ Route::middleware('auth:web')->group(function () {
 
     // Tarifs & artistes : artistes, packs photo, chanteurs, tarifs des musiciens
     Route::livewire('/tarifs', Tarifs\Catalogues::class)->middleware('can:artiste')->name('tarifs');
+    Route::livewire('/grille-tarifaire', Tarifs\Grille::class)->middleware('can:grille-consulter')->name('tarifs.grille');
 
     // Revenus (tous les paiements) et statistiques
     Route::livewire('/revenus', Revenus\Liste::class)->middleware('can:revenu')->name('revenus');

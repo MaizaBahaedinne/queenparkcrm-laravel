@@ -76,7 +76,7 @@
 
             @include('livewire.salles.partials.champs-client', ['pre' => $pre])
 
-            @include('livewire.salles.partials.champs-prix', ['pre' => $pre])
+            @include('livewire.salles.partials.champs-prix', ['pre' => $pre, 'prixGrille' => $this->prixConseille])
 
             @error('general') <p class="qp-erreur">{{ $message }}</p> @enderror
             @if ($errors->any())
