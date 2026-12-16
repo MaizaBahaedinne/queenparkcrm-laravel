@@ -90,6 +90,28 @@
                 @error('date') <p class="qp-erreur">{{ $message }}</p> @enderror
             </div>
             @if ($horaire === 'debut_fin')
+                @if ($this->formules->isNotEmpty())
+                    <div class="col-span-2">
+                        <p class="qp-label">Formule</p>
+                        <div class="flex flex-wrap gap-2" role="group" aria-label="Formule">
+                            @foreach ($this->formules as $f)
+                                @php
+                                    $h1 = substr($f->heure_debut, 0, 5);
+                                    $h2 = substr($f->heure_fin, 0, 5);
+                                    $choisie = $debut === $h1 && $fin === $h2;
+                                @endphp
+                                <button type="button" wire:click="choisirFormule({{ $f->id }})" wire:key="formule-{{ $f->id }}" aria-pressed="{{ $choisie ? 'true' : 'false' }}"
+                                    @class(['min-h-11 rounded-xl border px-3 py-1.5 text-left text-sm transition',
+                                        'border-marque-800 bg-marque-800 text-white' => $choisie,
+                                        'border-gray-200 text-qp-800 hover:border-qp-400' => ! $choisie])>
+                                    <span class="block font-semibold">{{ $f->nom }}</span>
+                                    <span @class(['block text-xs', 'text-white/80' => $choisie, 'text-gray-500' => ! $choisie])>{{ Format::heure($h1) }} → {{ Format::heure($h2) }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">Choisissez une formule, ou mettez vos propres heures ci-dessous.</p>
+                    </div>
+                @endif
                 <div>
                     <label for="dispo-debut" class="qp-label">{{ $service === 'prestation' ? "Heure d'entrée" : 'De' }}</label>
                     <input wire:model.live.debounce.600ms="debut" id="dispo-debut" type="time" required class="qp-champ h-12 text-base">

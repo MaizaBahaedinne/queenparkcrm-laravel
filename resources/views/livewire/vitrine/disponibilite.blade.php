@@ -1,7 +1,8 @@
 @php
     use Illuminate\Support\Carbon;
     $l = app()->getLocale();
-    $aucune = $resultats && collect($resultats)->every(fn ($r) => ! $r['journee'] && ! $r['soiree']);
+    $aucune = $resultats && collect($resultats)->every(fn ($r) => ! in_array(true, $r['creneaux'], true));
+    $heure = fn (string $h) => $h === '23:59' ? __('vitrine.dispo.minuit') : ((int) substr($h, 0, 2)).'h'.(substr($h, 3, 2) === '00' ? '' : substr($h, 3, 2));
 @endphp
 <div>
     <x-vitrine.bandeau page="disponibilite" :surtitre="__('vitrine.menu.disponibilite')" :titre="__('vitrine.dispo.titre')" :intro="__('vitrine.dispo.intro')">
@@ -31,7 +32,7 @@
                 {{-- Une rangée par salle : photo, nom, les deux réceptions de la journée, et la suite --}}
                 <div class="mt-14 border-t border-marque-950/12">
                     @foreach ($resultats as $r)
-                        @php $s = $r['salle']; $libre = $r['journee'] || $r['soiree']; $partiel = $r['journee'] xor $r['soiree']; @endphp
+                        @php $s = $r['salle']; $nbLibres = count(array_filter($r['creneaux'])); $libre = $nbLibres > 0; $partiel = $libre && $nbLibres < count($r['creneaux']); @endphp
                         <article wire:key="dispo-{{ $s->id_salle }}-{{ $date }}" class="grid animate-monte items-center gap-6 border-b border-marque-950/12 py-8 sm:grid-cols-[11rem_1fr] lg:grid-cols-[14rem_1fr_1.2fr_auto] lg:gap-10" style="animation-delay: {{ $loop->index * 90 }}ms">
                             <div class="aspect-[4/3] overflow-hidden bg-ivoire">
                                 <x-vitrine.image :src="$s->photos->first()?->url()" :alt="$s->salle->nom" @class(['v-photo', 'grayscale opacity-60' => ! $libre]) />
@@ -41,11 +42,11 @@
                                     <span @class(['me-2 inline-block size-1.5 rounded-full align-middle', 'bg-emerald-600' => $libre && ! $partiel, 'bg-or-500' => $partiel, 'bg-marque-950/30' => ! $libre])></span>{{ $partiel ? __('vitrine.dispo.partiel') : ($libre ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise')) }}</p>
                                 <h3 class="mt-2 font-titre text-3xl font-light text-marque-950 sm:text-4xl">{{ $s->salle->nom }}</h3>
                             </div>
-                            <dl class="grid grid-cols-2 text-sm sm:col-span-2 lg:col-span-1">
-                                @foreach (['journee', 'soiree'] as $creneau)
-                                    <div class="border-marque-950/12 py-2 {{ $loop->first ? 'pe-4' : 'border-s ps-5' }}">
-                                        <dt class="v-etiquette text-marque-950/45">{{ __("vitrine.dispo.$creneau") }}</dt>
-                                        <dd @class(['mt-1.5 font-titre text-xl', 'text-marque-950' => $r[$creneau], 'text-marque-950/35 line-through decoration-1' => ! $r[$creneau]])>{{ $r[$creneau] ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise') }}</dd>
+                            <dl class="grid grid-cols-2 gap-y-3 text-sm sm:col-span-2 lg:col-span-1">
+                                @foreach ($creneaux as $cle => $c)
+                                    <div class="border-marque-950/12 py-2 {{ $loop->odd ? 'pe-4' : 'border-s ps-5' }}">
+                                        <dt class="v-etiquette text-marque-950/45">{{ $c['nom'] }} <span class="block font-normal normal-case tracking-normal">{{ $heure($c['debut']) }} – {{ $heure($c['fin']) }}</span></dt>
+                                        <dd @class(['mt-1.5 font-titre text-xl', 'text-marque-950' => $r['creneaux'][$cle], 'text-marque-950/35 line-through decoration-1' => ! $r['creneaux'][$cle]])>{{ $r['creneaux'][$cle] ? __('vitrine.dispo.libre') : __('vitrine.dispo.prise') }}</dd>
                                     </div>
                                 @endforeach
                             </dl>

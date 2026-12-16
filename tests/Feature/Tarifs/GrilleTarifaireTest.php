@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tarifs;
 
+use App\Livewire\Disponibilite\Page;
 use App\Livewire\Salles\NouveauContrat;
 use App\Livewire\Tarifs\Grille;
 use App\Models\Salle;
@@ -70,6 +71,17 @@ class GrilleTarifaireTest extends TestCase
         // Hors saison : aucun prix affiché
         $this->actingAs($accueil)->get(route('disponibilite', ['service' => 'salle', 'date' => '2027-10-15', 'debut' => '21:00', 'fin' => '23:59']))->assertOk()
             ->assertDontSee('Haute saison')->assertDontSee('Cuisine +');
+    }
+
+    public function test_choisir_une_formule_sur_la_page_disponibilite(): void
+    {
+        $accueil = Utilisateur::factory()->avecPermissions(['salle', 'limousine'])->create();
+        Livewire::actingAs($accueil)->test(Page::class, ['service' => 'salle'])
+            ->assertSeeInOrder(['Réception', 'Soirée'])
+            ->call('choisirFormule', $this->formule('Réception'))->assertSet('debut', '16:00')->assertSet('fin', '19:00')
+            // heures libres ensuite
+            ->set('fin', '20:30')->assertSet('debut', '16:00')
+            ->call('choisirService', 'limousine')->assertDontSee('Réception');
     }
 
     public function test_acces(): void

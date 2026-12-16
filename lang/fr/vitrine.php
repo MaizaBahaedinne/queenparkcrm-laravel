@@ -73,7 +73,7 @@ return [
         'date' => 'Date de votre fête',
         'verifier' => 'Vérifier',
         'libre' => 'Libre', 'prise' => 'Déjà réservée',
-        'journee' => 'Journée (12h – 19h)', 'soiree' => 'Soirée (19h – minuit)',
+        'minuit' => 'minuit', 'journee' => 'Journée (12h – 19h)', 'soiree' => 'Soirée (19h – minuit)',
         'resultat' => 'Le :date',
         'aucune' => 'Toutes nos salles sont déjà réservées ce jour-là. Essayez une autre date ou contactez-nous.',
         'reserver' => 'Demander un devis pour cette date',

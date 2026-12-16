@@ -23,6 +23,7 @@ class Disponibilite extends Component
         return view('livewire.vitrine.disponibilite', [
             'etat' => $etat,
             'resultats' => $etat === 'ok' ? $site->disponibilites($this->date) : [],
+            'creneaux' => $etat === 'ok' ? $site->creneaux() : [],
         ])->title(__('vitrine.dispo.titre'));
     }
 }

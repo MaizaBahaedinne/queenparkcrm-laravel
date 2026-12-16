@@ -73,7 +73,7 @@ return [
         'date' => 'Date of your event',
         'verifier' => 'Check',
         'libre' => 'Available', 'prise' => 'Already booked',
-        'journee' => 'Daytime (12pm – 7pm)', 'soiree' => 'Evening (7pm – midnight)',
+        'minuit' => 'midnight', 'journee' => 'Daytime (12pm – 7pm)', 'soiree' => 'Evening (7pm – midnight)',
         'resultat' => 'On :date',
         'aucune' => 'All our venues are already booked that day. Try another date or contact us.',
         'reserver' => 'Request a quote for this date',

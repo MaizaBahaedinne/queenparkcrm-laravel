@@ -87,6 +87,25 @@ class Page extends Component
         return array_filter(DisponibiliteJour::SERVICES, fn ($cle) => $u->peutVoir($cle), ARRAY_FILTER_USE_KEY);
     }
 
+    /** Salles : les formules de la grille tarifaire (Réception, Soirée…), par heure de départ. */
+    #[Computed]
+    public function formules()
+    {
+        return $this->service === 'salle' ? app(GrilleTarifaire::class)->formules() : collect();
+    }
+
+    /** Une formule remplit l'horaire ; les heures restent modifiables ensuite. */
+    public function choisirFormule(int $id): void
+    {
+        $f = $this->formules->firstWhere('id', $id);
+        abort_unless($f, 404);
+        $this->debut = substr((string) $f->heure_debut, 0, 5);
+        $this->fin = substr((string) $f->heure_fin, 0, 5);
+        $this->resetValidation(['debut', 'fin']);
+        $this->ok = '';
+        unset($this->tarifs, $this->reponse, $this->confirmation);
+    }
+
     public function choisirService(string $service): void
     {
         abort_unless(isset($this->services()[$service]), 403);

@@ -14,6 +14,7 @@ use App\Models\VitrineSalle;
 use App\Models\VitrineTexte;
 use App\Services\Activite\Activite;
 use App\Services\Salles\Disponibilite;
+use App\Services\Tarifs\GrilleTarifaire;
 use App\Services\Tarifs\PhotoArtiste;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -171,21 +172,37 @@ class SiteVitrine
     }
 
     /**
-     * Pour chaque salle montrée : libre ou réservée, par créneau. Rien d'autre (ni client ni contrat).
+     * Les créneaux montrés au visiteur : les formules de la grille tarifaire (Réception, Soirée…, sans prix),
+     * ou à défaut journée et soirée.
      *
-     * @return list<array{salle: VitrineSalle, journee: bool, soiree: bool}>
+     * @return array<string, array{nom: string, debut: string, fin: string}>
+     */
+    public function creneaux(): array
+    {
+        $formules = app(GrilleTarifaire::class)->formules();
+        if ($formules->isEmpty()) {
+            return collect(self::CRENEAUX)->map(fn ($h, $cle) => ['nom' => __("vitrine.dispo.$cle"), 'debut' => $h[0], 'fin' => $h[1]])->all();
+        }
+
+        return $formules->mapWithKeys(fn ($f) => ['f'.$f->id => ['nom' => (string) $f->nom,
+            'debut' => substr((string) $f->heure_debut, 0, 5), 'fin' => substr((string) $f->heure_fin, 0, 5)]])->all();
+    }
+
+    /**
+     * Pour chaque salle montrée : libre ou réservée, par créneau. Rien d'autre (ni client ni contrat, ni prix).
+     *
+     * @return list<array{salle: VitrineSalle, creneaux: array<string, bool>}>
      */
     public function disponibilites(string $date): array
     {
         $libres = [];
-        foreach (self::CRENEAUX as $cle => [$debut, $fin]) {
-            $libres[$cle] = $this->disponibilite->sallesLibres($date, $debut, $fin)->pluck('id')->all();
+        foreach ($this->creneaux() as $cle => $c) {
+            $libres[$cle] = $this->disponibilite->sallesLibres($date, $c['debut'], $c['fin'])->pluck('id')->all();
         }
 
         return $this->salles()->map(fn (VitrineSalle $f) => [
             'salle' => $f,
-            'journee' => in_array($f->id_salle, $libres['journee'], true),
-            'soiree' => in_array($f->id_salle, $libres['soiree'], true),
+            'creneaux' => array_map(fn (array $ids) => in_array($f->id_salle, $ids, true), $libres),
         ])->all();
     }
 

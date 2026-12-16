@@ -129,6 +129,21 @@ class SiteVitrineTest extends TestCase
         $this->get(route('vitrine.salles', ['langue' => 'fr']))->assertDontSee('9876')->assertDontSee('Zitouni');
     }
 
+    public function test_disponibilite_par_formule_sans_prix(): void
+    {
+        $date = today()->addMonth()->toDateString();
+        $saison = \DB::table('tarif_saisons')->insertGetId(['nom' => 'Haute saison', 'couleur' => 'rouge']);
+        \DB::table('tarif_periodes')->insert(['id_saison' => $saison, 'date_debut' => $date, 'date_fin' => $date]);
+        $ligne = \DB::table('tarif_lignes')->insertGetId(['id_saison' => $saison, 'id_formule' => \DB::table('tarif_formules')->where('nom', 'Soirée')->value('id'), 'prix' => 7345]);
+        \DB::table('tarif_ligne_salle')->insert(['id_ligne' => $ligne, 'id_salle' => $this->ellila->id]);
+        Reservation::factory()->create(['service_id' => $this->ellila->id, 'date_reservation' => $date, 'heure_debut' => '20:00:00', 'heure_fin' => '23:59:00']);
+
+        $creneaux = collect(app(SiteVitrine::class)->disponibilites($date))->firstWhere('salle.id_salle', $this->ellila->id)['creneaux'];
+        $this->assertSame([false, true], [$creneaux['f'.\DB::table('tarif_formules')->where('nom', 'Soirée')->value('id')], $creneaux['f'.\DB::table('tarif_formules')->where('nom', 'Réception')->value('id')]]);
+        Livewire::test(Disponibilite::class, ['date' => $date])
+            ->assertSeeInOrder(['Réception', '16h – 19h', 'Soirée', '21h – minuit'])->assertSee('Partiellement libre')->assertDontSee('7345')->assertDontSee('7 345');
+    }
+
     public function test_avis_montres_seulement_si_choisis_et_prenoms_seulement(): void
     {
         $montre = $this->avis();
