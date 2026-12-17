@@ -210,9 +210,11 @@ Route::middleware('auth:web')->group(function () {
 | Espace client
 |--------------------------------------------------------------------------
 */
-// Carte d'invitation en ligne partagée par le couple (lien secret, public)
 // Scan de la pièce d'identité par téléphone (QR code du formulaire de contrat : lien secret de 15 minutes, sans connexion)
 Route::get('/scan-cin/{jeton}', Telephone::class)->where('jeton', '[A-Za-z0-9]{40}')->middleware('throttle:30,1')->name('scan-cin');
+// Course de la limousine : le client partage sa position en direct avec le chauffeur (lien secret envoyé par le chauffeur)
+Route::get('/ma-limousine/{jeton}', Limousine\PartagePosition::class)->where('jeton', '[A-Za-z0-9]{40}')->middleware('throttle:30,1')->name('limousine.partage');
+// Carte d'invitation en ligne partagée par le couple (lien secret, public)
 Route::get('/invitation/{jeton}', InvitationCarteController::class)->where('jeton', '[A-Za-z0-9]{32}')->middleware('throttle:120,1')->name('invitation');
 
 Route::prefix('espace-client')->name('client.')->group(function () {

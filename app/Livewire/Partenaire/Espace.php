@@ -6,6 +6,7 @@ use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Historique;
 use App\Services\Lieux\LieuxService;
+use App\Services\Limousine\Course;
 use App\Support\DetailsService;
 use App\Support\Permissions;
 use App\Support\TrajetLimousine;
@@ -24,7 +25,8 @@ use Livewire\Component;
  *  - À venir / Passé : les fêtes du service, en cartes (date, couple, heure, salle, détails) ;
  *  - recherche d'une date (passée ou à venir) ;
  *  - Stat (troupe, photographe) : fêtes par nombre de musiciens ou par pack, par année ;
- *  - limousine : trajet avec liens Maps, position GPS enregistrée par le chauffeur sur place.
+ *  - limousine : course du jour en direct (carte, itinéraire, position du client : CourseLimousine),
+ *    trajet avec liens Maps, position GPS enregistrée par le chauffeur sur place.
  * Pas de lien vers la fiche (modifiable) : le partenaire consulte seulement.
  */
 #[Layout('layouts.partenaire')]
@@ -122,6 +124,17 @@ class Espace extends Component
         }
 
         return $fetes;
+    }
+
+    /**
+     * Limousine : courses d'aujourd'hui (et le retour d'hier après minuit), en tête de la page.
+     *
+     * @return Collection<int, Reservation>
+     */
+    #[Computed]
+    public function coursesDuJour(): Collection
+    {
+        return $this->service === 'limousine' ? Course::duJour() : collect();
     }
 
     /** @return list<int> */

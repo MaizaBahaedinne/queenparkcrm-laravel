@@ -40,6 +40,15 @@
 
     <p x-show="message" x-cloak x-transition class="rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> <span x-text="message"></span></p>
 
+    {{-- 🚘 Limousine : la course du jour, en direct --}}
+    @if ($service === 'limousine' && $this->coursesDuJour->isNotEmpty())
+        <section class="space-y-3" aria-label="Courses du jour">
+            @foreach ($this->coursesDuJour as $course)
+                <livewire:partenaire.course-limousine :limo-id="$course->id" :key="'course-'.$course->id" />
+            @endforeach
+        </section>
+    @endif
+
     {{-- Planning : onglets + recherche d'une date --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="flex items-center gap-2 font-bold text-gray-900"><i class="bi bi-calendar-check text-marque-700"></i> Planning des événements</h2>
