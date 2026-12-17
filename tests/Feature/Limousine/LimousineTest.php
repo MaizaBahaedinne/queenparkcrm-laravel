@@ -282,12 +282,12 @@ class LimousineTest extends TestCase
         $this->assertSame('16:50', $calcul['aller']['fin']);
         $this->assertSame(['km' => 18.0, 'conduite' => 25, 'arrets' => 0, 'nb_arrets' => 0, 'total' => 25, 'depart' => '01:30', 'fin' => '01:55'], $calcul['retour']);
         $this->assertSame(60.3, $calcul['km']);
-        $this->assertTrue($calcul['approx']); // La Marsa : position de la ville
+        $this->assertTrue($calcul['approx']); // La Marsa : centre de la ville (relevé OpenStreetMap)
         $t->assertSee('60,3 km')->assertSee('2 h 15 min')->assertDontSee('Salon Rania|');
 
         // Queen Park est le départ et la fin de l'aller ; le retour part aussi de Queen Park et y revient.
         $qp = '10.270139,36.705756';
-        Http::assertSent(fn ($r) => str_contains($r->url(), "driving/$qp;10.18,36.8;10.3247,36.878;10.2"));
+        Http::assertSent(fn ($r) => str_contains($r->url(), "driving/$qp;10.18,36.8;10.327678,36.879088;10.2"));
         Http::assertSent(fn ($r) => str_starts_with(explode('driving/', $r->url())[1] ?? '', $qp) && str_contains($r->url(), ";$qp"));
         Http::assertNotSent(fn ($r) => str_contains(urldecode($r->url()), 'Salon Rania') || str_contains(urldecode($r->url()), 'Ghariani'));
     }

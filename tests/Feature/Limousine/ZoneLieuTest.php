@@ -30,17 +30,27 @@ class ZoneLieuTest extends TestCase
         $c = app(CalculItineraire::class);
         // point précis : gardé
         $this->assertSame('point', $c->zone(['coords' => '36.81,10.18'])['niveau']);
-        // sans géocodage : centre du gouvernorat
-        $z = $c->zone(['nom' => 'Coiffeur', 'ville' => 'La Marsa', 'gouvernorat' => 'Tunis']);
-        $this->assertSame(['gouvernorat', '36.806500,10.181500', 'La Marsa, gouvernorat de Tunis'], [$z['niveau'], $z['coords'], $z['zone']]);
+        // la ville seule, avec son contour relevé sur OpenStreetMap (sans appel réseau : pas de service de géocodage ici)
+        $z = $c->zone(['nom' => 'Coiffeur', 'ville' => 'Mornag', 'gouvernorat' => 'Ben Arous']);
+        $this->assertSame(['ville', 'Mornag (Ben Arous)'], [$z['niveau'], $z['zone']]);
+        $this->assertLessThan(1500, $z['rayon']);
+        $this->assertGreaterThan(5, count($z['contour']));
+        $this->assertTrue(CalculItineraire::dansLaZone('36.6807,10.2902', $z, 0.25)); // centre de Mornag
+        $this->assertFalse(CalculItineraire::dansLaZone('36.7531,10.2189', $z, 0.25)); // Ben Arous : ville voisine
+        $z = $c->zone(['nom' => 'Coiffeur La Marsa']); // ville trouvée dans le nom ; pas de contour : petit cercle
+        $this->assertSame(['ville', 'La Marsa (Tunis)'], [$z['niveau'], $z['zone']]);
+        $this->assertLessThanOrEqual(2500, $z['rayon']);
         $this->assertNull($c->zone(['nom' => 'Maison de la mariée']));
+        // gouvernorat seul : son centre
+        $z = $c->zone(['gouvernorat' => 'Tunis']);
+        $this->assertSame(['gouvernorat', '36.806500,10.181500'], [$z['niveau'], $z['coords']]);
 
-        // avec géocodage (OpenStreetMap) : la ville ; seul le nom de la ville part, jamais celui du lieu
+        // ville absente du relevé : géocodée (OpenStreetMap) ; seul le nom de la ville part, jamais celui du lieu
         config(['queenpark.limousine.itineraire.geocodage_url' => 'https://geo.test']);
-        Http::fake(['geo.test/*' => Http::response([['lat' => '36.8782', 'lon' => '10.3247']])]);
-        $z = $c->zone(['nom' => 'Coiffeur Sana La Marsa']);
-        $this->assertSame(['ville', '36.878200,10.324700', 'La Marsa (Tunis)'], [$z['niveau'], $z['coords'], $z['zone']]);
-        Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), 'La Marsa, Tunis, Tunisie') && ! str_contains($r->url(), 'Sana'));
+        Http::fake(['geo.test/*' => Http::response([['lat' => '35.9', 'lon' => '9.2']])]);
+        $z = $c->zone(['nom' => 'Salle Sana', 'ville' => 'Er Rouhia', 'gouvernorat' => 'Siliana']);
+        $this->assertSame(['ville', '35.900000,9.200000', 'Er Rouhia (Siliana)'], [$z['niveau'], $z['coords'], $z['zone']]);
+        Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), 'Er Rouhia, Siliana, Tunisie') && ! str_contains($r->url(), 'Sana'));
     }
 
     public function test_la_fiche_admin_et_la_course_montrent_la_zone(): void
@@ -55,14 +65,15 @@ class ZoneLieuTest extends TestCase
         ]);
 
         $this->actingAs($gerant)->get(route('limousine.fiche', $limo))->assertOk()
-            ->assertSee('Zone : Mornag, gouvernorat de Ben Arous')->assertSee('Zone : Ennasr, gouvernorat de Ariana')->assertSee('Zone : Hammamet, gouvernorat de Nabeul')
-            ->assertSee('maps/search/?api=1&amp;query=Ben%20Arous%2C%20Tunisie', false)
+            ->assertSee('Zone : Mornag (Ben Arous)')->assertSee('Zone : Ennasr (Ariana)')->assertSee('Zone : Hammamet (Nabeul)')
+            ->assertSee('maps/search/?api=1&amp;query=Mornag%2C%20Ben%20Arous%2C%20Tunisie', false)
             ->assertDontSee('Pas de point sur la carte');
 
         $points = Course::points($limo);
         $this->assertTrue($points[0]['approx']);
-        $this->assertSame('36.753100,10.218900', $points[0]['coords']);
-        $this->assertSame(8000, $points[0]['rayon']);
+        $this->assertSame('Mornag (Ben Arous)', $points[0]['zone']);
+        $this->assertLessThan(1500, $points[0]['rayon']);
+        $this->assertNotEmpty($points[0]['contour']);
         $this->assertFalse($points[2]['approx']); // Queen Park
     }
 }
