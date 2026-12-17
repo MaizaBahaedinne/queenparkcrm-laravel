@@ -68,7 +68,7 @@
                         x-on:click="if (! (panneau || menuOuvert)) { panneau = true; ouverts[{{ $cleJs }}] = true } else { ouverts[{{ $cleJs }}] = ! ouverts[{{ $cleJs }}] }"
                         x-on:mouseenter="if (! (panneau || menuOuvert)) bulle = { texte: {{ \Illuminate\Support\Js::from($g['label']) }}, y: $el.getBoundingClientRect().top + $el.offsetHeight / 2 }" x-on:mouseleave="bulle.texte = ''"
                         @class([
-                            'flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-[0.7rem] font-semibold tracking-wider uppercase transition hover:text-white',
+                            'relative flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-[0.7rem] font-semibold tracking-wider uppercase transition hover:text-white',
                             'group-data-[etroit=true]/menu:justify-center group-data-[etroit=true]/menu:py-2.5 group-data-[etroit=true]/menu:text-xl group-data-[etroit=true]/menu:hover:bg-white/10',
                             'text-white group-data-[etroit=true]/menu:bg-white/15' => $g['cle'] === $groupeActif,
                             'text-marque-300' => $g['cle'] !== $groupeActif,
@@ -76,6 +76,9 @@
                         :aria-expanded="(ouverts[{{ $cleJs }}] ?? false).toString()" aria-label="{{ $g['label'] }}">
                         <i class="bi {{ $g['icone'] }} text-sm group-data-[etroit=true]/menu:text-xl"></i>
                         <span class="flex-1 truncate group-data-[etroit=true]/menu:hidden">{{ $g['label'] }}</span>
+                        @if ($nbGroupe = \App\Support\AlertesMenu::groupe(array_keys($g['modules'])))
+                            <span x-show="! ouverts[{{ $cleJs }}] || ! (panneau || menuOuvert)" class="size-2 shrink-0 rounded-full bg-amber-400 group-data-[etroit=true]/menu:absolute group-data-[etroit=true]/menu:top-1 group-data-[etroit=true]/menu:right-1" title="{{ $nbGroupe }} en attente"></span>
+                        @endif
                         <i class="bi bi-chevron-down text-[0.65rem] transition-transform duration-200 group-data-[etroit=true]/menu:hidden" :class="ouverts[{{ $cleJs }}] && 'rotate-180'"></i>
                     </button>
                     <div x-show="ouverts[{{ $cleJs }}] && (panneau || menuOuvert)" x-collapse @if ($g['cle'] !== $groupeActif) x-cloak @endif class="ms-3 space-y-0.5 border-s border-white/10 ps-2 pt-0.5">

@@ -114,4 +114,23 @@ class ProspectsTest extends TestCase
             ->assertSee('Prospects à relancer')->assertSee('Ines Relance')->assertDontSee('Plus tard')->assertDontSee('Ines Gagne')
             ->assertViewHas('totalAFaire', 1);
     }
+
+    public function test_pastille_du_menu_pour_les_prospects_en_attente(): void
+    {
+        $this->prospect(['nom' => 'Nouveau']); // nouveau, à contacter
+        $this->prospect(['nom' => 'Relance', 'statut' => 'contacte', 'date_relance' => today()->subDay()->toDateString()]);
+        $this->prospect(['nom' => 'Les deux', 'date_relance' => today()->toDateString()]); // compté une seule fois
+        $this->prospect(['nom' => 'Plus tard', 'statut' => 'contacte', 'date_relance' => today()->addDays(3)->toDateString()]);
+        $this->prospect(['nom' => 'Gagne', 'statut' => 'gagne', 'date_relance' => today()->toDateString()]);
+
+        $crm = Utilisateur::factory()->avecPermissions(['crm', 'dashboard'])->create();
+        $this->actingAs($crm)->get(route('crm.prospects'))->assertOk()
+            ->assertSee('title="2 nouveaux à contacter · 2 à relancer">3</span>', false)
+            ->assertSee('en attente', false);
+
+        Prospect::query()->update(['statut' => 'perdu']);
+        $this->actingAs($crm)->get(route('crm.prospects'))->assertOk()->assertDontSee('à contacter')->assertDontSee('en attente');
+        // sans le module CRM, pas de pastille
+        $this->actingAs(Utilisateur::factory()->avecPermissions(['salle'])->create())->get(route('salles'))->assertDontSee('à contacter');
+    }
 }
