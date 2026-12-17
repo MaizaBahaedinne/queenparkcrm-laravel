@@ -85,21 +85,25 @@
         </div>
 
         {{-- Boutons de la carte --}}
-        <div class="absolute right-3 z-10 flex flex-col gap-2" style="bottom: calc(min(58vh, 30rem) + .75rem)">
+        <div class="absolute right-3 z-10 flex flex-col gap-2 transition-[bottom] duration-200" x-bind:style="'bottom: ' + (hauteurPanneau + 12) + 'px'">
             <button type="button" x-on:click="toutVoir()" class="flex size-11 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-lg" title="Voir tout le trajet" aria-label="Voir tout le trajet"><i class="bi bi-arrows-fullscreen"></i></button>
             <button type="button" x-on:click="recentrer()" class="flex size-11 items-center justify-center rounded-full bg-white text-lg shadow-lg" x-bind:class="suivre ? 'text-[#4B1F5C]' : 'text-gray-500'" title="Me suivre" aria-label="Me suivre"><i class="bi bi-cursor-fill"></i></button>
         </div>
 
         {{-- Panneau du bas --}}
-        <section x-ref="panneau" class="absolute inset-x-0 bottom-0 z-10 max-h-[58vh] overflow-y-auto rounded-t-3xl bg-white text-gray-900 shadow-[0_-8px_30px_rgba(0,0,0,.25)]" style="padding-bottom: max(1rem, env(safe-area-inset-bottom))">
-            <div class="sticky top-0 flex justify-center bg-white pt-2 pb-1"><span class="h-1.5 w-12 rounded-full bg-gray-300"></span></div>
-            <div class="space-y-4 px-4 pb-2">
+        <section x-ref="panneau" class="absolute inset-x-0 bottom-0 z-10 overflow-y-auto rounded-t-3xl bg-white text-gray-900 shadow-[0_-8px_30px_rgba(0,0,0,.25)]"
+                 x-bind:class="grand ? 'max-h-[75vh]' : 'max-h-[38vh]'" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))"
+                 x-on:touchstart.passive="debutGlisse($event)" x-on:touchend.passive="finGlisse($event)">
+            <button type="button" x-on:click="agrandir(!grand)" class="sticky top-0 z-10 flex w-full flex-col items-center bg-white pt-2 pb-1" x-bind:aria-label="grand ? 'Réduire le panneau' : 'Agrandir le panneau'" x-bind:aria-expanded="grand">
+                <span class="h-1.5 w-12 rounded-full bg-gray-300"></span>
+            </button>
+            <div class="px-4 pb-1" x-bind:class="grand ? 'space-y-4' : 'space-y-2'">
                 <p x-show="message" x-cloak x-transition class="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800" role="status" x-text="message"></p>
 
                 {{-- ▸ Préparation --}}
                 <template x-if="d.etape === 'preparation'">
-                    <div class="space-y-3">
-                        <h2 class="text-xl font-black">Avant de partir</h2>
+                    <div x-bind:class="grand ? 'space-y-3' : 'space-y-2'">
+                        <h2 x-show="grand" class="text-xl font-black">Avant de partir</h2>
                         <div class="rounded-2xl border border-gray-200 p-3">
                             <div class="flex items-center gap-3">
                                 <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-black" x-bind:class="d.confirme_a ? 'bg-emerald-500 text-white' : 'bg-[#4B1F5C] text-white'">
@@ -126,25 +130,32 @@
                     <div>
                         <p class="text-xs font-bold tracking-wide text-gray-500 uppercase" x-text="point.type === 'prise_en_charge' ? 'Vers la prise en charge' : (point.type === 'arrivee' ? 'Vers la fête' : (point.type === 'retour' ? 'Retour des mariés' : 'Vers l\'étape ' + (d.courant + 1)))"></p>
                         <p class="mt-0.5 text-xl leading-tight font-black break-words" x-text="point.nom"></p>
-                        <p class="text-sm text-gray-500" x-show="point.libelle" x-text="point.libelle"></p>
-                        <div class="mt-3 flex items-end gap-3" x-show="point.eta">
-                            <p class="text-4xl leading-none font-black text-[#4B1F5C]" x-text="point.eta"></p>
+                        <p class="text-sm text-gray-500" x-show="grand && point.libelle" x-text="point.libelle"></p>
+                        <div class="flex items-end gap-3" x-bind:class="grand ? 'mt-3' : 'mt-1'" x-show="point.eta">
+                            <p class="leading-none font-black text-[#4B1F5C]" x-bind:class="grand ? 'text-4xl' : 'text-3xl'" x-text="point.eta"></p>
                             <p class="pb-0.5 text-sm font-semibold text-gray-600">dans <span x-text="dureeTexte(point.dans)"></span> · <span x-text="String(point.km).replace('.', ',')"></span> km</p>
                         </div>
-                        <p x-show="point.lat === null" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><i class="bi bi-exclamation-triangle-fill"></i> Ce point n'a pas de localisation : appelez le client, ou demandez-lui de partager sa position.</p>
-                        <p x-show="point.approx" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><i class="bi bi-bullseye"></i> Pas de point précis : itinéraire vers la zone <span x-text="point.zone"></span>. Appelez le client ou demandez-lui sa position pour l'adresse exacte.</p>
-                        <p x-show="sansTrace" class="mt-3 rounded-xl bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700">
+                        <p x-show="!grand && (point.lat === null || point.approx || sansTrace)" class="mt-1 truncate text-xs font-semibold text-amber-800">
+                            <i class="bi bi-info-circle-fill"></i> <span x-text="point.lat === null ? 'Point sans localisation' : (point.approx ? 'Zone approximative : ' + point.zone : 'Itinéraire en attente du GPS')"></span>
+                            · <button type="button" class="underline" x-on:click="agrandir(true)">détails</button></p>
+                        <p x-show="grand && point.lat === null" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><i class="bi bi-exclamation-triangle-fill"></i> Ce point n'a pas de localisation : appelez le client, ou demandez-lui de partager sa position.</p>
+                        <p x-show="grand && point.approx" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><i class="bi bi-bullseye"></i> Pas de point précis : itinéraire vers la zone <span x-text="point.zone"></span>. Appelez le client ou demandez-lui sa position pour l'adresse exacte.</p>
+                        <p x-show="grand && sansTrace" class="mt-3 rounded-xl bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700">
                             <i class="bi bi-hourglass-split"></i>
                             <span x-text="gps === 'refuse' ? 'Localisation refusée : sans votre position, pas d\'itinéraire. Autorisez-la, ou utilisez Google Maps / Waze.'
                                 : (gps === 'indisponible' ? 'Position GPS introuvable : pas d\'itinéraire. Utilisez Google Maps / Waze ci-dessous.'
                                 : 'Calcul de l\'itinéraire… (en attente de votre position GPS)')"></span></p>
-                        <p x-show="d.estime" class="mt-2 text-xs text-gray-500"><i class="bi bi-info-circle"></i> Temps estimé à vol d'oiseau : itinéraire indisponible pour le moment.</p>
-                        <button type="button" x-on:click="faire('arrive')" x-bind:disabled="envoi"
-                                class="{{ $bouton }} mt-4 w-full py-4 text-lg" x-bind:class="d.proche ? 'bg-[#C3A477] text-[#211527] ring-4 ring-[#C3A477]/40' : 'bg-[#4B1F5C] text-white'">
-                            <i class="bi bi-geo-alt-fill"></i> Je suis arrivé</button>
-                        <div class="mt-2 grid grid-cols-2 gap-2" x-show="point.lat !== null">
-                            <button type="button" x-on:click="navigation('google')" class="{{ $bouton }} bg-gray-100 py-2.5 text-sm text-gray-800"><i class="bi bi-google"></i> Google Maps</button>
-                            <button type="button" x-on:click="navigation('waze')" class="{{ $bouton }} bg-gray-100 py-2.5 text-sm text-gray-800"><i class="bi bi-sign-turn-right-fill"></i> Waze</button>
+                        <p x-show="grand && d.estime" class="mt-2 text-xs text-gray-500"><i class="bi bi-info-circle"></i> Temps estimé à vol d'oiseau : itinéraire indisponible pour le moment.</p>
+                        <div class="flex gap-2" x-bind:class="grand ? 'mt-4' : 'mt-2'">
+                            <button type="button" x-on:click="faire('arrive')" x-bind:disabled="envoi"
+                                    class="{{ $bouton }} flex-1 py-3 text-lg" x-bind:class="d.proche ? 'bg-[#C3A477] text-[#211527] ring-4 ring-[#C3A477]/40' : 'bg-[#4B1F5C] text-white'">
+                                <i class="bi bi-geo-alt-fill"></i> Je suis arrivé</button>
+                            <template x-if="point.lat !== null">
+                                <div class="flex gap-2">
+                                    <button type="button" x-on:click="navigation('google')" class="{{ $bouton }} bg-gray-100 px-3.5 text-lg text-gray-800" title="Ouvrir dans Google Maps" aria-label="Ouvrir dans Google Maps"><i class="bi bi-google"></i></button>
+                                    <button type="button" x-on:click="navigation('waze')" class="{{ $bouton }} bg-gray-100 px-3.5 text-lg text-gray-800" title="Ouvrir dans Waze" aria-label="Ouvrir dans Waze"><i class="bi bi-sign-turn-right-fill"></i></button>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </template>
@@ -154,8 +165,8 @@
                     <div>
                         <p class="text-xs font-bold tracking-wide text-emerald-700 uppercase"><i class="bi bi-geo-alt-fill"></i> Sur place depuis <span x-text="d.sur_place"></span></p>
                         <p class="mt-0.5 text-xl leading-tight font-black break-words" x-text="point.nom"></p>
-                        <p class="mt-2 text-3xl font-black text-[#4B1F5C]"><span x-text="d.attente_minutes"></span> min <span class="text-base font-semibold text-gray-500">d'attente</span></p>
-                        <button type="button" x-on:click="faire('repartir')" x-bind:disabled="envoi" class="{{ $bouton }} mt-4 w-full bg-[#4B1F5C] py-4 text-lg text-white">
+                        <p class="mt-1 text-3xl font-black text-[#4B1F5C]"><span x-text="d.attente_minutes"></span> min <span class="text-base font-semibold text-gray-500">d'attente</span></p>
+                        <button type="button" x-on:click="faire('repartir')" x-bind:disabled="envoi" class="{{ $bouton }} w-full bg-[#4B1F5C] py-3 text-lg text-white" x-bind:class="grand ? 'mt-4' : 'mt-2'">
                             <i class="bi" x-bind:class="dernier ? 'bi-flag-fill' : 'bi-play-fill'"></i>
                             <span x-text="dernier ? 'Terminer la course' : (point.type === 'arrivee' ? 'Mariés déposés, continuer' : 'Client à bord, repartir')"></span></button>
                     </div>
@@ -170,8 +181,15 @@
                     </div>
                 </template>
 
-                {{-- Client en direct --}}
-                <div x-show="d.etape !== 'termine'" class="rounded-2xl border p-3" x-bind:class="d.client ? (d.ecart && !d.ecart.bon_endroit ? 'border-amber-300 bg-amber-50' : 'border-blue-200 bg-blue-50') : 'border-gray-200'">
+                {{-- Client en direct (réduit : une ligne seulement s'il partage sa position) --}}
+                <button type="button" x-show="!grand && d.client && d.etape !== 'termine'" x-on:click="agrandir(true)"
+                        class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold"
+                        x-bind:class="d.ecart && !d.ecart.bon_endroit ? 'bg-amber-50 text-amber-900' : 'bg-blue-50 text-blue-800'">
+                    <span class="inline-block size-2 shrink-0 animate-pulse rounded-full bg-blue-600"></span>
+                    <span class="min-w-0 flex-1 truncate" x-text="'Client en direct' + (d.ecart ? (d.ecart.bon_endroit ? ' · au point ✓' : ' · à ' + distanceTexte(d.ecart.metres) + ' du point') : '')"></span>
+                    <i class="bi bi-chevron-up"></i>
+                </button>
+                <div x-show="grand && d.etape !== 'termine'" class="rounded-2xl border p-3" x-bind:class="d.client ? (d.ecart && !d.ecart.bon_endroit ? 'border-amber-300 bg-amber-50' : 'border-blue-200 bg-blue-50') : 'border-gray-200'">
                     <div class="flex items-center gap-3">
                         <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#211527] text-sm font-black text-[#E8D5B0]">{{ $initiales ?: '?' }}</span>
                         <div class="min-w-0 flex-1">
@@ -206,14 +224,18 @@
                 {{-- Démarrer --}}
                 <template x-if="d.etape === 'preparation'">
                     <div>
-                        <button type="button" x-on:click="faire('demarrer')" x-bind:disabled="envoi || !d.confirme_a" class="{{ $bouton }} w-full bg-[#4B1F5C] py-4 text-lg text-white">
+                        <button type="button" x-on:click="faire('demarrer')" x-bind:disabled="envoi || !d.confirme_a" class="{{ $bouton }} w-full bg-[#4B1F5C] py-3 text-lg text-white">
                             <i class="bi bi-play-fill"></i> Démarrer la course</button>
-                        <p x-show="!d.confirme_a" class="mt-1 text-center text-xs text-gray-500">Appelez d'abord le client pour vérifier le point de prise en charge.</p>
+                        <p x-show="grand && !d.confirme_a" class="mt-1 text-center text-xs text-gray-500">Appelez d'abord le client pour vérifier le point de prise en charge.</p>
                     </div>
                 </template>
 
+                <button type="button" x-show="!grand" x-on:click="agrandir(true)" class="flex w-full items-center justify-center gap-1 pt-1 text-sm font-semibold text-[#4B1F5C]">
+                    <i class="bi bi-chevron-up"></i> <span x-text="d.etape === 'termine' ? 'Étapes et options' : 'Étapes, client et options'"></span>
+                </button>
+
                 {{-- Étapes de la course, avec l'heure d'arrivée estimée --}}
-                <div>
+                <div x-show="grand">
                     <h3 class="mb-2 text-sm font-bold tracking-wide text-gray-500 uppercase">Étapes de la course</h3>
                     <ol class="relative space-y-0">
                         <template x-for="(p, i) in d.points" :key="i">
@@ -238,7 +260,7 @@
                     </ol>
                 </div>
 
-                <div class="flex justify-center gap-4 border-t border-gray-100 pt-3 text-sm">
+                <div x-show="grand" class="flex justify-center gap-4 border-t border-gray-100 pt-3 text-sm">
                     <button type="button" x-show="d.etape === 'en_route'" x-on:click="faire('terminer')" class="font-semibold text-red-600 hover:underline">Terminer la course</button>
                     <button type="button" x-show="d.etape !== 'preparation'" x-on:click="faire('reprendre')" class="font-semibold text-gray-500 hover:underline">Remettre au début</button>
                 </div>

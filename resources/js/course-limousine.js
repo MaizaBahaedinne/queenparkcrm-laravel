@@ -102,6 +102,7 @@ export const courseChauffeur = (initial) => {
     let route = null;
     let routeFond = null;
     let ligneDirecte = null;
+    let observateur = null;
     let surveillance = null;
     let minuteur = null;
     let verrou = null;
@@ -121,6 +122,9 @@ export const courseChauffeur = (initial) => {
         lien: null,
         message: '',
         listeOuverte: false,
+        grand: false, // panneau du bas : réduit (l'essentiel) ou agrandi (étapes, client, options)
+        hauteurPanneau: 0,
+        glisse: null,
 
         get point() {
             return this.d.points[this.d.courant] ?? null;
@@ -166,10 +170,38 @@ export const courseChauffeur = (initial) => {
             } else {
                 carte.invalidateSize();
             }
+            // hauteur du panneau du bas : les boutons de la carte restent juste au-dessus
+            if (!observateur) {
+                observateur = new ResizeObserver(() => { this.hauteurPanneau = this.$refs.panneau.offsetHeight; });
+                observateur.observe(this.$refs.panneau);
+            }
             this.dessiner();
             this.demarrerGps();
             minuteur = setInterval(() => this.actualiser(), 10000);
             verrou = await garderEcranAllume();
+        },
+
+        /** Panneau du bas réduit / agrandi ; la carte garde la voiture visible au-dessus. */
+        agrandir(oui) {
+            this.grand = oui;
+            if (!oui) this.$refs.panneau.scrollTop = 0;
+            this.$nextTick(() => setTimeout(() => {
+                const ici = this.moi || (this.d.chauffeur ? [this.d.chauffeur.lat, this.d.chauffeur.lng] : null);
+                if (this.suivre && ici && this.d.etape === 'en_route') this.centrerSur(ici);
+            }, 220));
+        },
+
+        debutGlisse(e) {
+            this.glisse = { y: e.touches[0].clientY, haut: this.$refs.panneau.scrollTop <= 0 };
+        },
+
+        /** Glisser vers le haut : agrandir ; vers le bas (en haut de la liste) : réduire. */
+        finGlisse(e) {
+            if (!this.glisse) return;
+            const dy = e.changedTouches[0].clientY - this.glisse.y;
+            if (dy < -40 && !this.grand) this.agrandir(true);
+            else if (dy > 40 && this.grand && this.glisse.haut) this.agrandir(false);
+            this.glisse = null;
         },
 
         fermer() {
