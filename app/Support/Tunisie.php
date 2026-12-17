@@ -24,6 +24,21 @@ final class Tunisie
         return config('tunisie.gouvernorats')[(string) $gouvernorat]['centre'] ?? null;
     }
 
+    /**
+     * Contour d'une ville (OpenStreetMap, relevé une fois : resources/data/tunisie-villes.json) :
+     * centre, rayon en mètres, et le tracé de la ville quand OpenStreetMap le connaît.
+     *
+     * @return array{centre: string, rayon: int, contour: list<array{0: float, 1: float}>}|null
+     */
+    public static function zoneVille(?string $gouvernorat, ?string $ville): ?array
+    {
+        static $villes = null;
+        $villes ??= json_decode((string) @file_get_contents(resource_path('data/tunisie-villes.json')), true) ?: [];
+        $v = $villes[$gouvernorat.'|'.$ville] ?? null;
+
+        return $v ? ['centre' => (string) $v['c'], 'rayon' => (int) $v['r'], 'contour' => $v['p'] ?? []] : null;
+    }
+
     public static function villeValide(?string $gouvernorat, ?string $ville): bool
     {
         return in_array((string) $ville, self::villes($gouvernorat), true);

@@ -7,8 +7,10 @@ use App\Livewire\Partenaire\CourseLimousine;
 use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
+use App\Services\Limousine\Course;
 use App\Services\Limousine\InstructionsFr;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -97,9 +99,17 @@ class CourseLimousineTest extends TestCase
         $this->assertSame('Au rond-point, prenez la deuxième sortie vers Rue des Jasmins', $d['instructions'][2]['texte']);
         $this->assertCount(3, $d['trace']);
 
+        // la position est gardée à part : un envoi GPS en même temps qu'un bouton n'efface pas l'étape de la course
+        $etatAvantPosition = app(Course::class)->etat($limo);
+        app(Course::class)->positionChauffeur($limo, 36.81, 10.19);
+        $this->assertArrayNotHasKey('chauffeur', Cache::get('limousine:course:'.$limo->id));
+        $this->assertSame('en_route', app(Course::class)->etat($limo)['etape']);
+        $this->assertEqualsWithDelta(36.81, app(Course::class)->etat($limo)['chauffeur']['lat'], 0.0001);
+        $this->assertSame('en_route', $etatAvantPosition['etape']);
+
         // hors de Tunisie : ignorée
         $c->call('position', 48.85, 2.35);
-        $this->assertEqualsWithDelta(36.80, $c->call('donnees')->effects['returns'][0]['chauffeur']['lat'], 0.0001);
+        $this->assertEqualsWithDelta(36.81, $c->call('donnees')->effects['returns'][0]['chauffeur']['lat'], 0.0001);
 
         $d = $c->call('action', 'arrive')->effects['returns'][0];
         $this->assertSame('sur_place', $d['points'][0]['statut']);

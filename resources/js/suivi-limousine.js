@@ -67,7 +67,9 @@ export const suiviLimousine = (initial, secondes) => {
             if (!points.getLayers().length) this.d.points.forEach((p, i) => {
                 const atteint = !!p.atteint_a;
                 // lieu sans point précis : sa zone (ville, gouvernorat) en pointillés
-                if (p.rayon > 0) L.circle([p.lat, p.lng], { radius: p.rayon, color: '#b45309', weight: 2, dashArray: '6 6', fillOpacity: 0.06 }).addTo(points);
+                const style = { color: '#b45309', weight: 2, dashArray: '6 6', fillOpacity: 0.06 };
+                if (p.contour?.length) L.polygon(p.contour, style).addTo(points); // la ville elle-même
+                else if (p.rayon > 0) L.circle([p.lat, p.lng], { radius: p.rayon, ...style }).addTo(points);
                 L.marker([p.lat, p.lng], {
                     icon: L.divIcon({
                         className: '',

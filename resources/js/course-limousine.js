@@ -101,6 +101,7 @@ export const courseChauffeur = (initial) => {
     let lienClient = null;
     let route = null;
     let routeFond = null;
+    let ligneDirecte = null;
     let surveillance = null;
     let minuteur = null;
     let verrou = null;
@@ -135,6 +136,10 @@ export const courseChauffeur = (initial) => {
 
             return { ...i, distance: ici ? distanceTexte(metres(ici, [i.lat, i.lng])) : '' };
         },
+        /** Pas d'itinéraire par la route (pas encore de position envoyée, ou serveur de route injoignable). */
+        get sansTrace() {
+            return this.d.etape === 'en_route' && !this.d.sur_place && this.point?.lat != null && !(this.d.trace || []).length;
+        },
         get puis() {
             return (this.d.instructions || [])[2] ?? null;
         },
@@ -156,6 +161,7 @@ export const courseChauffeur = (initial) => {
                 couches = L.layerGroup().addTo(carte);
                 routeFond = L.polyline([], { color: '#fff', weight: 10, opacity: 0.9 }).addTo(carte);
                 route = L.polyline([], { color: VIOLET, weight: 6, opacity: 0.95 }).addTo(carte);
+                ligneDirecte = L.polyline([], { color: VIOLET, weight: 4, opacity: 0.8, dashArray: '2 10', lineCap: 'round' }).addTo(carte);
                 carte.on('dragstart', () => { this.suivre = false; });
             } else {
                 carte.invalidateSize();
@@ -232,6 +238,17 @@ export const courseChauffeur = (initial) => {
                 this.dessiner();
             } finally {
                 this.envoi = false;
+            }
+            // itinéraire tout de suite depuis la position actuelle, sans attendre le prochain envoi GPS
+            if (this.moi && this.d.etape === 'en_route') {
+                dernierEnvoi = Date.now();
+                dernierePosEnvoyee = this.moi;
+                try {
+                    this.d = await this.$wire.position(this.moi[0], this.moi[1], null, this.cap, null);
+                    this.dessiner();
+                } catch {
+                    // réseau coupé
+                }
             }
         },
 
@@ -322,6 +339,8 @@ export const courseChauffeur = (initial) => {
             if (!voiture) voiture = L.marker(ici, { icon: iconeVoiture(L, this.cap), zIndexOffset: 1000 }).addTo(carte);
             voiture.setLatLng(ici);
             voiture.setIcon(iconeVoiture(L, this.cap ?? this.d.chauffeur?.cap));
+            // en attendant l'itinéraire : pointillés en ligne droite vers le point en cours
+            ligneDirecte.setLatLngs(this.sansTrace ? [ici, [this.point.lat, this.point.lng]] : []);
             if (this.suivre && this.d.etape === 'en_route') this.centrerSur(ici, Math.max(carte.getZoom(), 15));
         },
 
@@ -338,7 +357,9 @@ export const courseChauffeur = (initial) => {
                     const courant = p.statut === 'en_cours' || p.statut === 'sur_place';
                     const texte = fait ? '✓' : p.type === 'arrivee' ? '★' : p.type === 'retour' ? '↩' : i + 1;
                     // pas de point précis : la zone (ville, gouvernorat) en pointillés
-                    if (p.approx && !fait) L.circle([p.lat, p.lng], { radius: p.rayon, color: '#b45309', weight: 2, dashArray: '6 6', fillOpacity: 0.07 }).addTo(couches);
+                    const style = { color: '#b45309', weight: 2, dashArray: '6 6', fillOpacity: 0.07 };
+                    if (p.approx && !fait && p.contour?.length) L.polygon(p.contour, style).addTo(couches); // la ville elle-même
+                    else if (p.approx && !fait) L.circle([p.lat, p.lng], { radius: p.rayon, ...style }).addTo(couches);
                     L.marker([p.lat, p.lng], {
                         icon: pastille(L, texte, fait ? '#059669' : courant ? VIOLET : '#a679ba', courant ? 38 : 30, courant ? CHAMPAGNE : '#fff'),
                         zIndexOffset: courant ? 500 : 0,

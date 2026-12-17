@@ -141,7 +141,7 @@ class SuiviGps
         $placer = function (array $lieu, string $nom, string $type) use ($calcul): ?array {
             $z = $calcul->zone($lieu);
 
-            return $z ? ['nom' => $nom, 'coords' => $z['coords'], 'type' => $type, 'rayon' => $z['rayon'], 'zone' => $z['zone']] : null;
+            return $z ? ['nom' => $nom, 'coords' => $z['coords'], 'type' => $type, 'rayon' => $z['rayon'], 'zone' => $z['zone'], 'contour' => $z['contour']] : null;
         };
         $points = [];
         foreach ($t->etapes as $i => $e) {
@@ -151,7 +151,7 @@ class SuiviGps
         }
         $nomArrivee = 'Arrivée · '.($t->arrivee ?: 'Queen Park');
         if (($t->arriveeLieu['coords'] ?? '') === '' && $t->lienArrivee() !== null) {
-            $points[] = ['nom' => $nomArrivee, 'coords' => (string) config('queenpark.limousine.itineraire.queen_park'), 'type' => 'arrivee', 'rayon' => 0, 'zone' => '']; // arrivée à la salle
+            $points[] = ['nom' => $nomArrivee, 'coords' => (string) config('queenpark.limousine.itineraire.queen_park'), 'type' => 'arrivee', 'rayon' => 0, 'zone' => '', 'contour' => []]; // arrivée à la salle
         } elseif ($p = $placer($t->arriveeLieu + ['nom' => $t->arrivee], $nomArrivee, 'arrivee')) {
             $points[] = $p;
         }
@@ -184,7 +184,7 @@ class SuiviGps
         foreach ($points as $i => $p) {
             $points[$i]['atteint_a'] = null;
             for ($k = $depuis; $k < $trace->count(); $k++) {
-                if (CalculItineraire::distanceKm($trace[$k]->lat.','.$trace[$k]->lng, $p['coords']) <= max($rayon, $p['rayon'] / 1000)) {
+                if (CalculItineraire::dansLaZone($trace[$k]->lat.','.$trace[$k]->lng, $p, $rayon)) {
                     $points[$i]['atteint_a'] = Format::heure(Carbon::parse($trace[$k]->date_gps)->format('H:i'));
                     $depuis = $k;
                     break;
@@ -206,7 +206,7 @@ class SuiviGps
             $reste = $this->itineraire->entre($ici, $points[$prochain]['coords']);
             $vers = ['nom' => $points[$prochain]['nom'], 'km' => $reste['km'], 'minutes' => $reste['minutes'],
                 'arrivee_vers' => $maintenant->copy()->addMinutes($reste['minutes'])->format('H:i'),
-                'sur_place' => CalculItineraire::distanceKm($ici, $points[$prochain]['coords']) <= max($rayon, $points[$prochain]['rayon'] / 1000)];
+                'sur_place' => CalculItineraire::dansLaZone($ici, $points[$prochain], $rayon)];
         }
 
         return [
@@ -224,7 +224,7 @@ class SuiviGps
             'hors_ligne' => $horsLigne,
             'en_route' => ! $horsLigne && $position && $position['vitesse'] > 3,
             'trace' => $trace->map(fn ($p) => [(float) $p->lat, (float) $p->lng])->all(),
-            'points' => array_map(fn ($p) => ['nom' => $p['nom'], 'type' => $p['type'], 'atteint_a' => $p['atteint_a'], 'rayon' => $p['rayon'], 'zone' => $p['zone'],
+            'points' => array_map(fn ($p) => ['nom' => $p['nom'], 'type' => $p['type'], 'atteint_a' => $p['atteint_a'], 'rayon' => $p['rayon'], 'zone' => $p['zone'], 'contour' => $p['contour'],
                 'lat' => (float) explode(',', $p['coords'])[0], 'lng' => (float) explode(',', $p['coords'])[1]], $points),
             'termine' => $points !== [] && $prochain === false,
             'vers' => $vers,

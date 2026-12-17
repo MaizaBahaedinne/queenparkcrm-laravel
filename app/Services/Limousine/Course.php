@@ -63,8 +63,8 @@ final class Course
         $place = function (array $lieu) use ($calcul): array {
             $z = $calcul->zone($lieu);
 
-            return $z ? ['coords' => $z['coords'], 'approx' => $z['niveau'] !== 'point', 'zone' => $z['zone'], 'rayon' => $z['rayon']]
-                : ['coords' => '', 'approx' => false, 'zone' => '', 'rayon' => 0];
+            return $z ? ['coords' => $z['coords'], 'approx' => $z['niveau'] !== 'point', 'zone' => $z['zone'], 'rayon' => $z['rayon'], 'contour' => $z['contour']]
+                : ['coords' => '', 'approx' => false, 'zone' => '', 'rayon' => 0, 'contour' => []];
         };
         foreach ($t->etapes as $i => $e) {
             if ($e['nom'] === '') {
@@ -97,16 +97,19 @@ final class Course
      */
     public function etat(Reservation $r): array
     {
-        return (Cache::get(self::cle($r->id)) ?? []) + [
+        // les positions ont leur propre clé : un envoi GPS ne peut pas écraser « Démarrer » (requêtes simultanées)
+        return [
+            'chauffeur' => Cache::get(self::cle($r->id).':chauffeur'),
+            'client' => Cache::get(self::cle($r->id).':client'),
+        ] + (Cache::get(self::cle($r->id)) ?? []) + [
             'etape' => 'preparation', 'point' => 0, 'sur_place' => null,
-            'confirme_a' => null, 'demarre_a' => null, 'termine_a' => null,
-            'jeton' => null, 'chauffeur' => null, 'client' => null,
+            'confirme_a' => null, 'demarre_a' => null, 'termine_a' => null, 'jeton' => null,
         ];
     }
 
     private function garder(Reservation $r, array $etat): array
     {
-        Cache::put(self::cle($r->id), $etat, now()->addHours(self::HEURES));
+        Cache::put(self::cle($r->id), array_diff_key($etat, ['chauffeur' => 0, 'client' => 0]), now()->addHours(self::HEURES));
 
         return $etat;
     }
@@ -185,13 +188,11 @@ final class Course
         if (! Tunisie::contient(sprintf('%.6f,%.6f', $lat, $lng))) {
             return false;
         }
-        $e = $this->etat($r);
-        $e['chauffeur'] = [
+        Cache::put(self::cle($r->id).':chauffeur', [
             'lat' => round($lat, 6), 'lng' => round($lng, 6), 'precision' => $precision !== null ? (int) round(min(max($precision, 0), 5000)) : null,
             'cap' => $cap !== null && $cap >= 0 && $cap <= 360 ? (int) round($cap) : null,
             'vitesse' => $vitesse !== null && $vitesse >= 0 ? (int) round(min($vitesse * 3.6, 250)) : null, 'a' => now()->toIso8601String(),
-        ];
-        $this->garder($r, $e);
+        ], now()->addHours(self::HEURES));
 
         return true;
     }
@@ -231,18 +232,14 @@ final class Course
         if (! Tunisie::contient(sprintf('%.6f,%.6f', $lat, $lng))) {
             return false;
         }
-        $e = $this->etat($r);
-        $e['client'] = ['lat' => round($lat, 6), 'lng' => round($lng, 6), 'precision' => $precision !== null ? (int) round(min(max($precision, 0), 5000)) : null, 'a' => now()->toIso8601String()];
-        $this->garder($r, $e);
+        Cache::put(self::cle($r->id).':client', ['lat' => round($lat, 6), 'lng' => round($lng, 6), 'precision' => $precision !== null ? (int) round(min(max($precision, 0), 5000)) : null, 'a' => now()->toIso8601String()], now()->addHours(self::HEURES));
 
         return true;
     }
 
     public function arreterPartage(Reservation $r): void
     {
-        $e = $this->etat($r);
-        $e['client'] = null;
-        $this->garder($r, $e);
+        Cache::forget(self::cle($r->id).':client');
     }
 
     /** Position du client si elle est récente, sinon null. */
@@ -379,7 +376,7 @@ final class Course
         }
         // point précis : à moins de 250 m ; zone seulement : dans la zone
         $proche = $chauffeur && $cible && $cible['coords'] !== ''
-            && CalculItineraire::distanceKm($chauffeur['lat'].','.$chauffeur['lng'], $cible['coords']) * 1000 <= max($rayon, $cible['rayon']);
+            && CalculItineraire::dansLaZone($chauffeur['lat'].','.$chauffeur['lng'], $cible, $rayon / 1000);
 
         return [
             'etape' => $etat['etape'], 'courant' => $courant, 'sur_place' => $etat['sur_place'] ? Carbon::parse($etat['sur_place'])->format('H:i') : null,

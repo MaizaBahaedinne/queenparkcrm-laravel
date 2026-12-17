@@ -141,7 +141,7 @@ class CalculItineraire
     }
 
     /** Rayon (m) de la zone affichée quand le lieu n'a pas de point précis. */
-    public const RAYON_ZONE = ['point' => 0, 'ville' => 1500, 'gouvernorat' => 8000];
+    public const RAYON_ZONE = ['point' => 0, 'ville' => 1000, 'gouvernorat' => 8000];
 
     /**
      * Où montrer un lieu sur la carte : son point s'il en a un, sinon sa zone géographique —
@@ -149,13 +149,13 @@ class CalculItineraire
      * on les cherche dans le nom et l'adresse du lieu (« Coiffeur La Marsa »).
      *
      * @param  array<string, string>  $lieu  nom, coords, adresse, ville, gouvernorat
-     * @return array{coords: string, niveau: string, zone: string, rayon: int, ville: string, gouvernorat: string}|null
+     * @return array{coords: string, niveau: string, zone: string, rayon: int, contour: list<array{0: float, 1: float}>, ville: string, gouvernorat: string}|null
      */
     public function zone(array $lieu): ?array
     {
         $coords = (string) ($lieu['coords'] ?? '');
         if (Tunisie::contient($coords)) {
-            return ['coords' => $coords, 'niveau' => 'point', 'zone' => '', 'rayon' => 0, 'ville' => '', 'gouvernorat' => ''];
+            return ['coords' => $coords, 'niveau' => 'point', 'zone' => '', 'rayon' => 0, 'contour' => [], 'ville' => '', 'gouvernorat' => ''];
         }
         $gouvernorat = (string) ($lieu['gouvernorat'] ?? '');
         $ville = (string) ($lieu['ville'] ?? '');
@@ -163,14 +163,47 @@ class CalculItineraire
             $devine = Tunisie::devinerLieu(trim(($lieu['nom'] ?? '').' '.($lieu['adresse'] ?? '').' '.$ville));
             [$gouvernorat, $ville] = [$devine['gouvernorat'] ?? '', $devine['ville'] ?? ''];
         }
-        if ($ville !== '' && Tunisie::villeValide($gouvernorat, $ville) && ($c = $this->geocoder($ville, $gouvernorat))) {
-            return ['coords' => $c, 'niveau' => 'ville', 'zone' => $ville.' ('.$gouvernorat.')', 'rayon' => self::RAYON_ZONE['ville'], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
+        $valide = $ville !== '' && Tunisie::villeValide($gouvernorat, $ville);
+        // la ville seule (son contour), pas les villes voisines
+        if ($valide && ($v = Tunisie::zoneVille($gouvernorat, $ville))) {
+            return ['coords' => $v['centre'], 'niveau' => 'ville', 'zone' => $ville.' ('.$gouvernorat.')', 'rayon' => $v['rayon'], 'contour' => $v['contour'], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
+        }
+        if ($valide && ($c = $this->geocoder($ville, $gouvernorat))) {
+            return ['coords' => $c, 'niveau' => 'ville', 'zone' => $ville.' ('.$gouvernorat.')', 'rayon' => self::RAYON_ZONE['ville'], 'contour' => [], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
         }
         if ($c = Tunisie::centre($gouvernorat)) {
-            return ['coords' => $c, 'niveau' => 'gouvernorat', 'zone' => ($ville !== '' ? $ville.', ' : '').'gouvernorat de '.$gouvernorat, 'rayon' => self::RAYON_ZONE['gouvernorat'], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
+            return ['coords' => $c, 'niveau' => 'gouvernorat', 'zone' => ($ville !== '' ? $ville.', ' : '').'gouvernorat de '.$gouvernorat, 'rayon' => self::RAYON_ZONE['gouvernorat'], 'contour' => [], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
         }
 
         return null;
+    }
+
+    /**
+     * La position est-elle arrivée au lieu ? À moins de $rayonKm de son point, ou, pour un lieu sans point précis,
+     * dans sa zone : à l'intérieur du contour de la ville, sinon dans le cercle de la zone.
+     *
+     * @param  array{coords: string, rayon?: int, contour?: list<array{0: float, 1: float}>}  $lieu
+     */
+    public static function dansLaZone(string $ici, array $lieu, float $rayonKm): bool
+    {
+        if (self::distanceKm($ici, $lieu['coords']) <= $rayonKm) {
+            return true;
+        }
+        if ($contour = $lieu['contour'] ?? []) {
+            [$y, $x] = array_map('floatval', explode(',', $ici));
+            $dedans = false;
+            for ($i = 0, $j = count($contour) - 1; $i < count($contour); $j = $i++) {
+                [$yi, $xi] = $contour[$i];
+                [$yj, $xj] = $contour[$j];
+                if (($yi > $y) !== ($yj > $y) && $x < ($xj - $xi) * ($y - $yi) / ($yj - $yi) + $xi) {
+                    $dedans = ! $dedans;
+                }
+            }
+
+            return $dedans;
+        }
+
+        return self::distanceKm($ici, $lieu['coords']) * 1000 <= ($lieu['rayon'] ?? 0);
     }
 
     /** Centre d'une ville (OpenStreetMap), gardé en cache. */

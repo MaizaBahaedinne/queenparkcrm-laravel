@@ -133,6 +133,11 @@
                         </div>
                         <p x-show="point.lat === null" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><i class="bi bi-exclamation-triangle-fill"></i> Ce point n'a pas de localisation : appelez le client, ou demandez-lui de partager sa position.</p>
                         <p x-show="point.approx" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><i class="bi bi-bullseye"></i> Pas de point précis : itinéraire vers la zone <span x-text="point.zone"></span>. Appelez le client ou demandez-lui sa position pour l'adresse exacte.</p>
+                        <p x-show="sansTrace" class="mt-3 rounded-xl bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700">
+                            <i class="bi bi-hourglass-split"></i>
+                            <span x-text="gps === 'refuse' ? 'Localisation refusée : sans votre position, pas d\'itinéraire. Autorisez-la, ou utilisez Google Maps / Waze.'
+                                : (gps === 'indisponible' ? 'Position GPS introuvable : pas d\'itinéraire. Utilisez Google Maps / Waze ci-dessous.'
+                                : 'Calcul de l\'itinéraire… (en attente de votre position GPS)')"></span></p>
                         <p x-show="d.estime" class="mt-2 text-xs text-gray-500"><i class="bi bi-info-circle"></i> Temps estimé à vol d'oiseau : itinéraire indisponible pour le moment.</p>
                         <button type="button" x-on:click="faire('arrive')" x-bind:disabled="envoi"
                                 class="{{ $bouton }} mt-4 w-full py-4 text-lg" x-bind:class="d.proche ? 'bg-[#C3A477] text-[#211527] ring-4 ring-[#C3A477]/40' : 'bg-[#4B1F5C] text-white'">
