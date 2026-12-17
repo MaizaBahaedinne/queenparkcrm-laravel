@@ -63,6 +63,31 @@ class CreationContratTest extends TestCase
             ->set('avance', '2000');
     }
 
+    public function test_les_formules_de_la_grille_remplissent_l_horaire_et_le_prix(): void
+    {
+        $saison = DB::table('tarif_saisons')->insertGetId(['nom' => 'Haute saison', 'couleur' => 'rouge']);
+        DB::table('tarif_periodes')->insert(['id_saison' => $saison, 'date_debut' => $this->date, 'date_fin' => $this->date]);
+        $soiree = (int) DB::table('tarif_formules')->where('nom', 'Soirée')->value('id');
+        $ligne = DB::table('tarif_lignes')->insertGetId(['id_saison' => $saison, 'id_formule' => $soiree, 'prix' => 7000, 'options' => json_encode(['Cuisine' => 500])]);
+        DB::table('tarif_ligne_salle')->insert(['id_ligne' => $ligne, 'id_salle' => $this->salle->id]);
+        $autre = Salle::factory()->create(['nom' => 'Laylina']);
+
+        $t = Livewire::actingAs($this->accueil)->withQueryParams(['type' => 'contrat', 'date' => $this->date])->test(NouveauContrat::class)
+            ->assertSee('Réception')->assertSee('Soirée')
+            ->call('choisirFormule', $soiree)
+            ->assertSet('heure_debut', '21:00')->assertSet('heure_fin', '23:59')
+            ->assertHasNoErrors();
+        $html = $t->html();
+        $this->assertStringContainsString('Haute saison', $html);
+        $this->assertMatchesRegularExpression('/Soltana.*7[\s\x{202F}\x{A0}.,]?000.*Cuisine : \+/su', $html);
+        $this->assertMatchesRegularExpression('/Laylina.*Pas de prix dans la grille/su', $html);
+
+        $t->call('choisirSalle', $this->salle->id)->assertSet('etape', 2)->assertSet('prix_total', '7000');
+        $t->call('changerHoraire')->set('prix_total', '6500')->call('choisirFormule', $soiree)->call('choisirSalle', $this->salle->id)
+            ->assertSet('prix_total', '6500'); // un prix déjà saisi n'est pas remplacé
+        $this->assertNotNull($autre);
+    }
+
     public function test_un_contrat_est_cree_avec_son_avance_et_le_client_dans_le_carnet(): void
     {
         $this->contratComplet()->set('whatsapp_numero', '22 123 456')->call('enregistrer')->assertHasNoErrors();

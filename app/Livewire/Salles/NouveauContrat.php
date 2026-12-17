@@ -139,12 +139,52 @@ class NouveauContrat extends Component
         abort_unless($this->sallesLibres?->contains('id', $id), 422);
         $this->service_id = $id;
         $this->etape = 2;
+        unset($this->prixConseille);
+        if ($this->prix_total === '' && $p = $this->prixConseille) {
+            $this->prix_total = (string) $p['total']; // prix de la grille, modifiable
+        }
     }
 
     public function changerHoraire(): void
     {
         $this->etape = 1;
         $this->service_id = null;
+    }
+
+    /** Formules de la grille tarifaire (Réception, Soirée…), par heure de départ. */
+    #[Computed]
+    public function formules()
+    {
+        return app(GrilleTarifaire::class)->formules();
+    }
+
+    /** Une formule remplit l'horaire (modifiable ensuite) et montre les salles libres. */
+    public function choisirFormule(int $id): void
+    {
+        $f = $this->formules->firstWhere('id', $id);
+        abort_unless($f, 404);
+        $this->heure_debut = substr((string) $f->heure_debut, 0, 5);
+        $this->heure_fin = substr((string) $f->heure_fin, 0, 5);
+        $this->resetValidation(['heure_debut', 'heure_fin']);
+        $this->date_reservation !== '' ? $this->chercher() : $this->service_id = null;
+    }
+
+    /**
+     * Prix de la grille de chaque salle pour la date et la formule de l'horaire.
+     *
+     * @return array{formule: ?object, saison: ?object, prix: array<int, object>}
+     */
+    #[Computed]
+    public function prixSalles(): array
+    {
+        $grille = app(GrilleTarifaire::class);
+        $formule = $this->heure_debut && $this->heure_fin ? $grille->formulePour($this->heure_debut, $this->heure_fin) : null;
+        if (! $formule || ! $this->date_reservation) {
+            return ['formule' => $formule, 'saison' => null, 'prix' => []];
+        }
+        $g = $grille->grille($this->date_reservation);
+
+        return ['formule' => $formule, 'saison' => $g['saison'], 'prix' => $g['prix'][(int) $formule->id] ?? []];
     }
 
     #[Computed]

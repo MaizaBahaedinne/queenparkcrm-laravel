@@ -20,6 +20,28 @@
     {{-- ÉTAPE 1 : date, horaire, salle --}}
     <x-qp.section titre="1. Date, horaire et salle" icone="bi-calendar-check">
         @if ($etape === 1)
+            @if ($this->formules->isNotEmpty())
+                <div class="mb-4">
+                    <p class="qp-label">Formule de la grille tarifaire</p>
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="Formule">
+                        @foreach ($this->formules as $f)
+                            @php
+                                $h1 = substr($f->heure_debut, 0, 5);
+                                $h2 = substr($f->heure_fin, 0, 5);
+                                $choisie = $heure_debut === $h1 && $heure_fin === $h2;
+                            @endphp
+                            <button type="button" wire:click="choisirFormule({{ $f->id }})" wire:key="formule-{{ $f->id }}" aria-pressed="{{ $choisie ? 'true' : 'false' }}"
+                                @class(['min-h-11 rounded-xl border px-3 py-1.5 text-left text-sm transition',
+                                    'border-marque-800 bg-marque-800 text-white' => $choisie,
+                                    'border-gray-200 text-qp-800 hover:border-qp-400' => ! $choisie])>
+                                <span class="block font-semibold">{{ $f->nom }}</span>
+                                <span @class(['block text-xs', 'text-white/80' => $choisie, 'text-gray-500' => ! $choisie])>{{ Format::heure($h1) }} → {{ Format::heure($h2) }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500">Choisissez une formule, ou mettez vos propres heures ci-dessous.</p>
+                </div>
+            @endif
             <form wire:submit="chercher" class="grid gap-4 sm:grid-cols-4 sm:items-end">
                 <div>
                     <label for="date_reservation" class="qp-label">Date</label>
@@ -44,13 +66,24 @@
                     @if ($this->sallesLibres->isEmpty())
                         <p class="rounded-lg bg-amber-50 p-4 text-sm text-amber-800"><i class="bi bi-exclamation-triangle me-1"></i> Aucune salle n'est libre sur cet horaire.</p>
                     @else
-                        <p class="mb-3 text-sm text-gray-600">Salles libres le {{ Format::date(\Illuminate\Support\Carbon::parse($date_reservation)) }}, de {{ Format::heure($heure_debut) }} à {{ Format::heure($heure_fin) }} :</p>
+                        @php $tarif = $this->prixSalles; @endphp
+                        <p class="mb-3 text-sm text-gray-600">Salles libres le {{ Format::date(\Illuminate\Support\Carbon::parse($date_reservation)) }}, de {{ Format::heure($heure_debut) }} à {{ Format::heure($heure_fin) }}
+                            @if ($tarif['formule']) · <b>{{ $tarif['formule']->nom }}</b>@endif
+                            @if ($tarif['saison']) · <span class="rounded-full bg-qp-100 px-2 py-0.5 text-xs font-semibold text-qp-800">{{ $tarif['saison']->nom }}</span>@endif :</p>
                         <div class="grid gap-3 sm:grid-cols-3">
                             @foreach ($this->sallesLibres as $s)
                                 @php $c = \App\Support\CouleursSalles::pour($s->nom); @endphp
                                 <button type="button" wire:click="choisirSalle({{ $s->id }})" wire:key="s{{ $s->id }}"
                                         class="rounded-xl border-2 p-4 text-left transition hover:shadow-md" style="border-color: {{ $c['bord'] }}; background: {{ $c['fond'] }}">
                                     <span class="text-lg font-bold" style="color: {{ $c['texte'] }}">{{ $s->nom }}</span>
+                                    @if ($ligne = $tarif['prix'][$s->id] ?? null)
+                                        <span class="mt-1 block text-base font-bold text-qp-900">{{ Format::montant($ligne->prix) }}</span>
+                                        @foreach (\App\Services\Tarifs\GrilleTarifaire::options($ligne->options) as $o => $sup)
+                                            <span class="block text-xs text-gray-600">{{ $o }} : + {{ Format::montant($sup) }}</span>
+                                        @endforeach
+                                    @elseif ($tarif['formule'])
+                                        <span class="mt-1 block text-xs text-gray-500">Pas de prix dans la grille</span>
+                                    @endif
                                     <span class="mt-1 block text-sm font-semibold" style="color: {{ $c['texte'] }}">Choisir cette salle <i class="bi bi-arrow-right"></i></span>
                                 </button>
                             @endforeach
