@@ -45,7 +45,7 @@
         @if ($espaceClient ?? false)
         @elseif ($document === 'contrat')
             <a href="{{ route('services.recu', $l) }}" class="qp-bouton-clair"><i class="bi bi-receipt"></i> Reçu de paiement</a>
-        @elseif ($l->type_service === 'troupe')
+        @else
             <a href="{{ route('services.contrat', $l) }}" class="qp-bouton-clair"><i class="bi bi-file-earmark-text"></i> Contrat</a>
         @endif
         <button type="button" onclick="window.print()" class="qp-bouton"><i class="bi bi-printer"></i> Imprimer</button>
@@ -80,27 +80,59 @@
     </div>
 
     @if ($document === 'contrat')
-        @php $nomTroupe = config('queenpark.services_lies.troupe.nom_troupe'); @endphp
-        <p style="text-align:center; font-size:21px; font-weight:700; text-transform:uppercase; text-decoration:underline; text-underline-offset:4px; margin:18px 0 16px">Contrat de prestation avec {{ $nomTroupe }}</p>
+        @php
+            $type = $l->type_service;
+            $nomTroupe = config('queenpark.services_lies.troupe.nom_troupe');
+            $heure = fn ($h) => $h ? substr((string) $h, 0, 5) : null;
+            $date = $l->date_reservation->format('d/m/Y');
+            $lieu = $details->lieuAffiche($l->contratSalle);
+            [$titreContrat, $prestataire, $leClient] = match ($type) {
+                'troupe' => ['Contrat de prestation avec '.$nomTroupe, mb_strtoupper($nomTroupe), ['le bailleur', 'le locataire']],
+                'prestation' => ['Contrat de prestation artistique', mb_strtoupper($societe['nom']), ['le prestataire', 'le client']],
+                default => ['Contrat de prestation photographique', mb_strtoupper($societe['nom']), ['le prestataire', 'le client']],
+            };
+        @endphp
+        <p style="text-align:center; font-size:21px; font-weight:700; text-transform:uppercase; text-decoration:underline; text-underline-offset:4px; margin:18px 0 16px">{{ $titreContrat }}</p>
 
         <p style="text-align:justify">
-            Entre <b>{{ mb_strtoupper($nomTroupe) }}</b> de la {{ $societe['nom'] }}, {{ $societe['adresse'] }}, désigné ci-après « le bailleur »,<br>
+            Entre <b>{{ $prestataire }}</b>@if ($type === 'troupe') de la {{ $societe['nom'] }}@endif, {{ $societe['adresse'] }}, désigné ci-après « {{ $leClient[0] }} »,<br>
             <b>et</b><br>
             <b>{{ $nomClient ?: '................................' }}</b>, titulaire de la carte d'identité nationale N° <b>{{ $client['cin'] ?: '................' }}</b>
             délivrée le <b>{{ $client['date_delivrance'] ? \Illuminate\Support\Carbon::parse($client['date_delivrance'])->format('d/m/Y') : '..../..../......' }}</b>
-            et demeurant à <b>{{ $client['adresse'] ?: '..................................' }}</b>, désigné(e) ci-après « le locataire ».
+            et demeurant à <b>{{ $client['adresse'] ?: '..................................' }}</b>, désigné(e) ci-après « {{ $leClient[1] }} ».
         </p>
 
         <h3>ARTICLE 1 – OBJET</h3>
-        <p>Animation de la cérémonie : <b>{{ $typeEvenement }}</b>@if ($client['noms_maries']) de <b>{{ $client['noms_maries'] }}</b>@endif, qui se déroulera le
-            <b>{{ $l->date_reservation->format('d/m/Y') }}</b>, de <b>{{ substr((string) $l->heure_debut, 0, 5) }}</b> à <b>{{ substr((string) $l->heure_fin, 0, 5) }}</b>,
-            lieu : <b>{{ $details->lieuAffiche($l->contratSalle) }}</b>.<br>
-            <small><i>N.B. : tout dépassement de l'horaire mentionné entraînera des frais supplémentaires pour le client.</i></small></p>
+        @if ($type === 'troupe')
+            <p>Animation de la cérémonie : <b>{{ $typeEvenement }}</b>@if ($client['noms_maries']) de <b>{{ $client['noms_maries'] }}</b>@endif, qui se déroulera le
+                <b>{{ $date }}</b>, de <b>{{ $heure($l->heure_debut) }}</b> à <b>{{ $heure($l->heure_fin) }}</b>,
+                lieu : <b>{{ $lieu }}</b>.<br>
+                <small><i>N.B. : tout dépassement de l'horaire mentionné entraînera des frais supplémentaires pour le client.</i></small></p>
+        @elseif ($type === 'prestation')
+            <p>Prestation artistique lors de la cérémonie : <b>{{ $typeEvenement }}</b>@if ($client['noms_maries']) de <b>{{ $client['noms_maries'] }}</b>@endif, qui se déroulera le
+                <b>{{ $date }}</b>@if ($heure($l->heure_debut)), à partir de <b>{{ $heure($l->heure_debut) }}</b>@endif,
+                lieu : <b>{{ $lieu }}</b>.<br>
+                <small><i>N.B. : tout dépassement de la durée convenue entraînera des frais supplémentaires pour le client.</i></small></p>
+        @else
+            <p>Couverture photographique de la cérémonie : <b>{{ $typeEvenement }}</b>@if ($client['noms_maries']) de <b>{{ $client['noms_maries'] }}</b>@endif, qui se déroulera le
+                <b>{{ $date }}</b>, lieu : <b>{{ $lieu }}</b>.</p>
+        @endif
 
-        <h3>ARTICLE 2 – PACK</h3>
-        <p>La troupe sera composée de <b>{{ $details->musiciens ?? '…' }} musiciens</b>
-            @if ($details->chanteurs) avec <b>{{ implode(', ', $details->chanteurs) }}</b>@else (instrumental)@endif.<br>
-            <b>{{ mb_strtoupper($nomTroupe) }}</b> s'engage à ce que les musiciens soient sur le lieu cité ci-dessus à l'horaire prévu.</p>
+        @if ($type === 'troupe')
+            <h3>ARTICLE 2 – PACK</h3>
+            <p>La troupe sera composée de <b>{{ $details->musiciens ?? '…' }} musiciens</b>
+                @if ($details->chanteurs) avec <b>{{ implode(', ', $details->chanteurs) }}</b>@else (instrumental)@endif.<br>
+                <b>{{ mb_strtoupper($nomTroupe) }}</b> s'engage à ce que les musiciens soient sur le lieu cité ci-dessus à l'horaire prévu.</p>
+        @elseif ($type === 'prestation')
+            <h3>ARTICLE 2 – ARTISTE</h3>
+            <p>La prestation sera assurée par <b>{{ $details->artiste ?: '................................' }}</b>.<br>
+                <b>{{ $societe['nom'] }}</b> s'engage à ce que l'artiste soit sur le lieu cité ci-dessus à l'horaire prévu.</p>
+        @else
+            <h3>ARTICLE 2 – PACK</h3>
+            <p>Pack choisi : <b>{{ $details->pack ?: '................................' }}</b>.<br>
+                <b>{{ $societe['nom'] }}</b> s'engage à ce que le photographe soit présent sur le lieu cité ci-dessus le jour de la cérémonie
+                et à remettre au client les photos prévues dans ce pack.</p>
+        @endif
 
         <h3>ARTICLE 3 – PRIX</h3>
         <p>Le client s'engage à payer la somme de <b>{{ $m($l->prix_total) }} DT</b>, payée comme suit :<br>
@@ -113,8 +145,8 @@
 
         <p style="text-align:right; margin:18px 0 8px"><b>Fait à {{ $societe['ville_signature'] }}, le {{ now()->format('d/m/Y') }}</b></p>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; text-align:center">
-            <div><b>Signature du bailleur</b><div class="signature"></div></div>
-            <div><b>Signature du locataire</b><br><small>précédée de la mention « Lu et approuvé »</small><div class="signature"></div></div>
+            <div><b>Signature du {{ mb_substr($leClient[0], 3) }}</b><div class="signature"></div></div>
+            <div><b>Signature du {{ mb_substr($leClient[1], 3) }}</b><br><small>précédée de la mention « Lu et approuvé »</small><div class="signature"></div></div>
         </div>
     @else
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:22px 0; padding:14px 0; border-top:2px dashed #e5e7eb; border-bottom:2px dashed #e5e7eb">

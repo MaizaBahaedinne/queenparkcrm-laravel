@@ -110,9 +110,8 @@
 
             <x-qp.section titre="Documents" icone="bi-printer">
                 <ul class="space-y-1 text-sm">
-                    @if ($s->type_service === 'troupe')
-                        <li><a href="{{ route('services.contrat', $s) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Contrat de la troupe'), url: $el.href })" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-file-earmark-text"></i> Contrat de prestation de la troupe</a></li>
-                    @endif
+                    @php $titreContrat = ['troupe' => 'Contrat de prestation de la troupe', 'prestation' => 'Contrat de prestation de l\'artiste', 'photographe' => 'Contrat du photographe'][$s->type_service] ?? 'Contrat'; @endphp
+                    <li><a href="{{ route('services.contrat', $s) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js($titreContrat), url: $el.href })" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-file-earmark-text"></i> {{ $titreContrat }}</a></li>
                     <li><a href="{{ route('services.recu', $s) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Reçu de paiement'), url: $el.href })" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-receipt"></i> Reçu de paiement</a></li>
                 </ul>
                 @if ($this->peutAnnuler())

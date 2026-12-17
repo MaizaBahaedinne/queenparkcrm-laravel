@@ -10,14 +10,12 @@ use Illuminate\Http\Request;
 
 /**
  * Documents d'une troupe / d'un artiste / d'un photographe (anciens voir_*.php) :
- * contrat de prestation de la troupe (articles 1 à 4) et reçu de paiement (historique cumulé) pour les trois.
+ * contrat de prestation (articles 1 à 4, adaptés au service) et reçu de paiement (historique cumulé), pour les trois.
  */
 class ImpressionController extends Controller
 {
     public function contrat(Request $request, Reservation $reservation)
     {
-        abort_unless($reservation->type_service === 'troupe', 404);
-
         return view('services-lies.document', $this->donnees($request, $reservation) + ['document' => 'contrat']);
     }
 

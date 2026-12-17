@@ -177,8 +177,13 @@ class ServicesLiesTest extends TestCase
             ->assertSee('Contrat de prestation avec Troupe Lahmedi')->assertSee('8 musiciens')->assertSee('Zahra Lahmedi');
         $this->actingAs($this->gerant)->get(route('services.recu', $s))->assertOk()->assertSeeInOrder(['+500,000', '+700,000']);
 
-        $photo = Reservation::factory()->service('photographe')->le($this->date)->create();
-        $this->actingAs($this->gerant)->get(route('services.contrat', $photo))->assertNotFound();
+        $photo = Reservation::factory()->service('photographe')->le($this->date)->create(['options_choisies' => json_encode(['pack' => 'Pack Gold'])]);
+        $this->actingAs($this->gerant)->get(route('services.contrat', $photo))->assertOk()
+            ->assertSee('Contrat de prestation photographique')->assertSee('Pack Gold')->assertSee('Signature du prestataire');
+        $artiste = Reservation::factory()->service('prestation')->le($this->date)->create(['options_choisies' => json_encode(['artiste' => 'Adel Chanteur'])]);
+        $this->actingAs($this->gerant)->get(route('services.contrat', $artiste))->assertOk()
+            ->assertSee('Contrat de prestation artistique')->assertSee('Adel Chanteur');
+        $this->actingAs($this->gerant)->get(route('services.contrat', $s))->assertSee('Signature du bailleur')->assertSee('Signature du locataire');
 
         $f->call('ouvrirAnnulation')->set('motif_choix', 'autre')->set('motif_details', 'Changement')->call('annuler')
             ->assertRedirect(route('annulations.feuille', ['reservation' => $s->id, 'imprimer' => 1]));
