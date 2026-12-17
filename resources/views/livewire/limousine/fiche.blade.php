@@ -73,6 +73,8 @@
                             <p class="font-medium text-gray-900">{{ $e['nom'] }}</p>
                             @if ($lien = TrajetLimousine::lien($e['coords']))
                                 <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
+                            @elseif ($z = TrajetLimousine::zone($e))
+                                <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-sm text-amber-700 hover:underline" title="Pas de point précis : zone géographique"><i class="bi bi-bullseye"></i> Zone : {{ $z['zone'] }}</a>
                             @else
                                 <p class="text-xs text-gray-400">Pas de point sur la carte</p>
                             @endif
@@ -85,6 +87,10 @@
                         <p class="font-medium text-gray-900">Arrivée : {{ $t->arrivee ?: 'Queen Park' }}</p>
                         @if ($lien = $t->lienArrivee())
                             <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Queen Park dans Google Maps</a>
+                        @elseif ($lien = TrajetLimousine::lien($t->arriveeLieu['coords'] ?? ''))
+                            <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
+                        @elseif ($z = TrajetLimousine::zone($t->arriveeLieu + ['nom' => $t->arrivee]))
+                            <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-sm text-amber-700 hover:underline" title="Pas de point précis : zone géographique"><i class="bi bi-bullseye"></i> Zone : {{ $z['zone'] }}</a>
                         @endif
                     </li>
                     @if ($t->aRetour)
@@ -96,6 +102,8 @@
                             @endif
                             @if ($lien = TrajetLimousine::lien($t->retour['coords']))
                                 <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
+                            @elseif ($t->retour['nom'] !== '' && ($z = TrajetLimousine::zone($t->retour)))
+                                <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-sm text-amber-700 hover:underline" title="Pas de point précis : zone géographique"><i class="bi bi-bullseye"></i> Zone : {{ $z['zone'] }}</a>
                             @endif
                         </li>
                     @endif

@@ -72,6 +72,7 @@
                                 </span>
                                 <span class="min-w-0">
                                     <span class="block" :class="p.atteint_a ? 'text-gray-500' : 'font-semibold text-gray-900'" x-text="p.nom"></span>
+                                    <span x-show="p.rayon > 0" class="block text-xs text-amber-700"><i class="bi bi-bullseye"></i> Zone approximative : <span x-text="p.zone"></span></span>
                                     <span x-show="p.atteint_a" class="block text-xs text-emerald-700" x-text="'Atteint à ' + p.atteint_a"></span>
                                 </span>
                             </li>

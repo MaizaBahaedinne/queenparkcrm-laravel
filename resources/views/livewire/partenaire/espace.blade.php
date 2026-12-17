@@ -216,7 +216,11 @@
                                             <a href="{{ $lien }}" target="_blank" rel="noopener" class="{{ $badge }} bg-marque-700 text-white shadow-sm hover:bg-marque-800" title="Ouvrir dans Maps"><i class="bi bi-geo-alt-fill"></i> {{ $etape['nom'] }}</a>
                                         @else
                                             <span class="{{ $badge }} border border-qp-200 bg-surface text-gray-800">
-                                                {{ $etape['nom'] }}
+                                                @if ($z = TrajetLimousine::zone($etape))
+                                                    <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-amber-700 hover:underline" title="Pas de point précis · zone : {{ $z['zone'] }}"><i class="bi bi-bullseye"></i> {{ $etape['nom'] }}</a>
+                                                @else
+                                                    {{ $etape['nom'] }}
+                                                @endif
                                                 <button type="button" x-on:click="gps({{ $r->id }}, 'etape', {{ $i }}, @js($etape['nom']))" class="ms-1 inline-flex size-6 items-center justify-center rounded-full border border-red-500 text-red-600 transition hover:scale-110 hover:bg-red-600 hover:text-white" title="Enregistrer ma position GPS" aria-label="Enregistrer ma position GPS pour {{ $etape['nom'] }}"><i class="bi bi-crosshair"></i></button>
                                             </span>
                                         @endif
@@ -235,7 +239,11 @@
                                             <a href="{{ $lien }}" target="_blank" rel="noopener" class="{{ $badge }} bg-amber-300 text-amber-950 shadow-sm hover:bg-amber-400"><i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}</a>
                                         @else
                                             <span class="{{ $badge }} border border-qp-200 bg-surface text-gray-800">
-                                                <i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}
+                                                @if ($z = TrajetLimousine::zone($trajet->retour))
+                                                    <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-amber-700 hover:underline" title="Pas de point précis · zone : {{ $z['zone'] }}"><i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}</a>
+                                                @else
+                                                    <i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}
+                                                @endif
                                                 <button type="button" x-on:click="gps({{ $r->id }}, 'retour', 0, @js($trajet->retour['nom']))" class="ms-1 inline-flex size-6 items-center justify-center rounded-full border border-red-500 text-red-600 transition hover:scale-110 hover:bg-red-600 hover:text-white" title="Enregistrer ma position GPS" aria-label="Enregistrer ma position GPS pour {{ $trajet->retour['nom'] }}"><i class="bi bi-crosshair"></i></button>
                                             </span>
                                         @endif

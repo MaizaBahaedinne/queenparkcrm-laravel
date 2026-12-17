@@ -53,7 +53,7 @@ class CalculItineraire
         if ($arrivee === null) {
             if (str_contains(mb_strtolower($t->arrivee), 'queen park')) {
                 $arrivee = $qp;
-            } elseif ($p = $this->localiser($t->arriveeLieu)) {
+            } elseif ($p = $this->localiser($t->arriveeLieu + ['nom' => $t->arrivee])) {
                 $arrivee = $p['coords'];
                 $approx = $approx || $p['approx'];
             } else {
@@ -135,17 +135,39 @@ class CalculItineraire
      */
     public function localiser(array $lieu): ?array
     {
+        $z = $this->zone($lieu);
+
+        return $z ? ['coords' => $z['coords'], 'approx' => $z['niveau'] !== 'point'] : null;
+    }
+
+    /** Rayon (m) de la zone affichée quand le lieu n'a pas de point précis. */
+    public const RAYON_ZONE = ['point' => 0, 'ville' => 1500, 'gouvernorat' => 8000];
+
+    /**
+     * Où montrer un lieu sur la carte : son point s'il en a un, sinon sa zone géographique —
+     * la ville (OpenStreetMap), sinon le centre du gouvernorat. Sans ville ni gouvernorat saisis,
+     * on les cherche dans le nom et l'adresse du lieu (« Coiffeur La Marsa »).
+     *
+     * @param  array<string, string>  $lieu  nom, coords, adresse, ville, gouvernorat
+     * @return array{coords: string, niveau: string, zone: string, rayon: int, ville: string, gouvernorat: string}|null
+     */
+    public function zone(array $lieu): ?array
+    {
         $coords = (string) ($lieu['coords'] ?? '');
         if (Tunisie::contient($coords)) {
-            return ['coords' => $coords, 'approx' => false];
+            return ['coords' => $coords, 'niveau' => 'point', 'zone' => '', 'rayon' => 0, 'ville' => '', 'gouvernorat' => ''];
         }
         $gouvernorat = (string) ($lieu['gouvernorat'] ?? '');
         $ville = (string) ($lieu['ville'] ?? '');
-        if (Tunisie::villeValide($gouvernorat, $ville) && ($c = $this->geocoder($ville, $gouvernorat))) {
-            return ['coords' => $c, 'approx' => true];
+        if (Tunisie::centre($gouvernorat) === null) {
+            $devine = Tunisie::devinerLieu(trim(($lieu['nom'] ?? '').' '.($lieu['adresse'] ?? '').' '.$ville));
+            [$gouvernorat, $ville] = [$devine['gouvernorat'] ?? '', $devine['ville'] ?? ''];
+        }
+        if ($ville !== '' && Tunisie::villeValide($gouvernorat, $ville) && ($c = $this->geocoder($ville, $gouvernorat))) {
+            return ['coords' => $c, 'niveau' => 'ville', 'zone' => $ville.' ('.$gouvernorat.')', 'rayon' => self::RAYON_ZONE['ville'], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
         }
         if ($c = Tunisie::centre($gouvernorat)) {
-            return ['coords' => $c, 'approx' => true];
+            return ['coords' => $c, 'niveau' => 'gouvernorat', 'zone' => ($ville !== '' ? $ville.', ' : '').'gouvernorat de '.$gouvernorat, 'rayon' => self::RAYON_ZONE['gouvernorat'], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
         }
 
         return null;
@@ -168,7 +190,9 @@ class CalculItineraire
             ]);
             $premier = $r->successful() ? ($r->json()[0] ?? null) : null;
         } catch (Throwable) {
-            return null; // pas de cache : on réessaiera
+            Cache::put($cle, '', now()->addMinutes(10)); // service injoignable : nouvel essai dans 10 min (la carte ne doit pas attendre à chaque fois)
+
+            return null;
         }
         $coords = $premier ? sprintf('%.6f,%.6f', (float) $premier['lat'], (float) $premier['lon']) : '';
         $coords = Tunisie::contient($coords) ? $coords : '';

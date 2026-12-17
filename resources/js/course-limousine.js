@@ -337,10 +337,12 @@ export const courseChauffeur = (initial) => {
                     const fait = p.statut === 'fait';
                     const courant = p.statut === 'en_cours' || p.statut === 'sur_place';
                     const texte = fait ? '✓' : p.type === 'arrivee' ? '★' : p.type === 'retour' ? '↩' : i + 1;
+                    // pas de point précis : la zone (ville, gouvernorat) en pointillés
+                    if (p.approx && !fait) L.circle([p.lat, p.lng], { radius: p.rayon, color: '#b45309', weight: 2, dashArray: '6 6', fillOpacity: 0.07 }).addTo(couches);
                     L.marker([p.lat, p.lng], {
                         icon: pastille(L, texte, fait ? '#059669' : courant ? VIOLET : '#a679ba', courant ? 38 : 30, courant ? CHAMPAGNE : '#fff'),
                         zIndexOffset: courant ? 500 : 0,
-                    }).bindTooltip(p.nom).addTo(couches);
+                    }).bindTooltip(p.nom + (p.approx ? ' · zone approximative : ' + p.zone : '')).addTo(couches);
                 });
             }
             route.setLatLngs(this.d.trace || []);

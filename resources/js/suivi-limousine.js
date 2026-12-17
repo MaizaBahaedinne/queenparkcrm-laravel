@@ -66,6 +66,8 @@ export const suiviLimousine = (initial, secondes) => {
             }
             if (!points.getLayers().length) this.d.points.forEach((p, i) => {
                 const atteint = !!p.atteint_a;
+                // lieu sans point précis : sa zone (ville, gouvernorat) en pointillés
+                if (p.rayon > 0) L.circle([p.lat, p.lng], { radius: p.rayon, color: '#b45309', weight: 2, dashArray: '6 6', fillOpacity: 0.06 }).addTo(points);
                 L.marker([p.lat, p.lng], {
                     icon: L.divIcon({
                         className: '',
@@ -73,7 +75,7 @@ export const suiviLimousine = (initial, secondes) => {
                         iconAnchor: [14, 14],
                         html: `<div style="width:28px;height:28px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font:700 13px sans-serif;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);background:${atteint ? '#059669' : '#a679ba'}">${atteint ? '✓' : i + 1}</div>`,
                     }),
-                }).bindTooltip(p.nom + (atteint ? ' · atteint à ' + p.atteint_a : '')).addTo(points);
+                }).bindTooltip(p.nom + (p.rayon > 0 ? ' · zone approximative : ' + p.zone : '') + (atteint ? ' · atteint à ' + p.atteint_a : '')).addTo(points);
             });
             const pos = this.d.position;
             if (pos) {

@@ -48,37 +48,42 @@ final class Course
 
     /**
      * Points de la course dans l'ordre : étapes (prise en charge…), arrivée à la salle, puis le retour.
-     * Un point sans localisation garde coords = '' (le chauffeur ou le client peut la donner sur place).
+     * Un lieu sans point précis est placé dans sa zone géographique (ville, sinon gouvernorat) : approx = true,
+     * rayon de la zone en mètres ; sans zone connue non plus, coords = ''.
      *
-     * @return list<array{nom: string, libelle: string, coords: string, type: string, cible: string, index: int, arret: bool}>
+     * @return list<array{nom: string, libelle: string, coords: string, approx: bool, zone: string, rayon: int, type: string, cible: string, index: int, arret: bool}>
      */
     public static function points(Reservation $r): array
     {
         $t = TrajetLimousine::depuis($r);
+        $calcul = app(CalculItineraire::class);
         $points = [];
         // le détail du lieu, s'il dit autre chose que le nom (« Coiffeur / Coiffeuse — Rue X »)
         $detail = fn (string $nom, string $libelle) => mb_strtolower(trim($libelle)) === mb_strtolower(trim($nom)) ? '' : $libelle;
+        $place = function (array $lieu) use ($calcul): array {
+            $z = $calcul->zone($lieu);
+
+            return $z ? ['coords' => $z['coords'], 'approx' => $z['niveau'] !== 'point', 'zone' => $z['zone'], 'rayon' => $z['rayon']]
+                : ['coords' => '', 'approx' => false, 'zone' => '', 'rayon' => 0];
+        };
         foreach ($t->etapes as $i => $e) {
             if ($e['nom'] === '') {
                 continue;
             }
-            $points[] = [
-                'nom' => $e['nom'], 'libelle' => $detail($e['nom'], TrajetLimousine::libelle($e)), 'coords' => Tunisie::contient($e['coords']) ? $e['coords'] : '',
+            $points[] = ['nom' => $e['nom'], 'libelle' => $detail($e['nom'], TrajetLimousine::libelle($e))] + $place($e) + [
                 'type' => $i === 0 ? 'prise_en_charge' : 'etape', 'cible' => 'etape', 'index' => $i, 'arret' => true,
             ];
         }
-        $arrivee = $t->arriveeLieu['coords'] ?? '';
-        if ($arrivee === '' && $t->lienArrivee() !== null) {
-            $arrivee = (string) config('queenpark.limousine.itineraire.queen_park');
-        }
-        $points[] = [
-            'nom' => $t->arrivee ?: ($r->contratSalle?->salle?->nom ?: 'Queen Park'), 'libelle' => 'Arrivée à la fête',
-            'coords' => Tunisie::contient($arrivee) ? $arrivee : '', 'type' => 'arrivee', 'cible' => 'arrivee', 'index' => 0, 'arret' => false,
+        $nomArrivee = $t->arrivee ?: ($r->contratSalle?->salle?->nom ?: 'Queen Park');
+        $lieuArrivee = ($t->arriveeLieu['coords'] ?? '') === '' && $t->lienArrivee() !== null
+            ? ['coords' => (string) config('queenpark.limousine.itineraire.queen_park')] // arrivée dans une de nos salles
+            : $t->arriveeLieu + ['nom' => $t->arrivee];
+        $points[] = ['nom' => $nomArrivee, 'libelle' => 'Arrivée à la fête'] + $place($lieuArrivee) + [
+            'type' => 'arrivee', 'cible' => 'arrivee', 'index' => 0, 'arret' => false,
         ];
         if ($t->aRetour && $t->retour['nom'] !== '') {
-            $points[] = [
-                'nom' => $t->retour['nom'], 'libelle' => 'Retour des mariés'.($t->heureTransfert ? ' · départ à '.$t->heureTransfert : ''),
-                'coords' => Tunisie::contient($t->retour['coords']) ? $t->retour['coords'] : '', 'type' => 'retour', 'cible' => 'retour', 'index' => 0, 'arret' => false,
+            $points[] = ['nom' => $t->retour['nom'], 'libelle' => 'Retour des mariés'.($t->heureTransfert ? ' · départ à '.$t->heureTransfert : '')] + $place($t->retour) + [
+                'type' => 'retour', 'cible' => 'retour', 'index' => 0, 'arret' => false,
             ];
         }
 
@@ -368,12 +373,13 @@ final class Course
         // Le client est-il au bon endroit ? Distance entre sa position et le point en cours
         $cible = $points[$courant] ?? null;
         $ecart = null;
-        if ($client && $cible && $cible['coords'] !== '') {
+        if ($client && $cible && $cible['coords'] !== '' && ! $cible['approx']) {
             $m = (int) round(CalculItineraire::distanceKm($client['lat'].','.$client['lng'], $cible['coords']) * 1000);
             $ecart = ['metres' => $m, 'bon_endroit' => $m <= max(150, (int) ($client['precision'] ?? 0))];
         }
+        // point précis : à moins de 250 m ; zone seulement : dans la zone
         $proche = $chauffeur && $cible && $cible['coords'] !== ''
-            && CalculItineraire::distanceKm($chauffeur['lat'].','.$chauffeur['lng'], $cible['coords']) * 1000 <= $rayon;
+            && CalculItineraire::distanceKm($chauffeur['lat'].','.$chauffeur['lng'], $cible['coords']) * 1000 <= max($rayon, $cible['rayon']);
 
         return [
             'etape' => $etat['etape'], 'courant' => $courant, 'sur_place' => $etat['sur_place'] ? Carbon::parse($etat['sur_place'])->format('H:i') : null,
@@ -406,7 +412,7 @@ final class Course
         return [
             'statut' => $statut, 'point' => $p ? $p['nom'] : null, 'eta' => $p['eta'] ?? null, 'dans' => $p['dans'] ?? null,
             'chauffeur' => $t['etape'] === 'en_route' && $t['chauffeur'] ? ['lat' => $t['chauffeur']['lat'], 'lng' => $t['chauffeur']['lng'], 'cap' => $t['chauffeur']['cap']] : null,
-            'cible' => $p && $p['lat'] !== null ? [$p['lat'], $p['lng']] : null,
+            'cible' => $p && $p['lat'] !== null && ! $p['approx'] ? [$p['lat'], $p['lng']] : null, // une zone n'est pas montrée comme un point
             'partage' => $this->clientEnDirect($this->etat($r)) !== null,
         ];
     }

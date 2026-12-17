@@ -70,6 +70,49 @@ final class Tunisie
         return ['adresse' => $adresse !== '' ? $adresse : null, 'wilaya' => $wilaya];
     }
 
+    /**
+     * Ville et gouvernorat cités dans un texte libre (« Coiffeur La Marsa », « Maison Hammamet ») :
+     * la ville la plus longue trouvée (avec son gouvernorat), sinon un gouvernorat, sinon null.
+     *
+     * @return array{gouvernorat: string, ville: ?string}|null
+     */
+    public static function devinerLieu(?string $texte): ?array
+    {
+        $mots = fn (string $s) => ' '.trim((string) preg_replace('/[^a-z0-9]+/', ' ', self::norme($s))).' ';
+        $t = $mots((string) $texte);
+        if (trim($t) === '') {
+            return null;
+        }
+        $sansArticle = fn (string $s) => preg_replace('/^ (le|la|el) /', ' ', $s);
+        $trouve = null;
+        $longueur = 0;
+        foreach ((array) config('tunisie.gouvernorats') as $g => $info) {
+            foreach ((array) ($info['villes'] ?? []) as $ville) {
+                foreach (array_unique([$mots($ville), $sansArticle($mots($ville))]) as $v) {
+                    if (strlen($v) > 4 && strlen($v) > $longueur && str_contains($t, $v)) {
+                        [$trouve, $longueur] = [['gouvernorat' => $g, 'ville' => $ville], strlen($v)];
+                    }
+                }
+            }
+        }
+        if ($trouve) {
+            return $trouve;
+        }
+        foreach (self::gouvernorats() as $g) {
+            if (str_contains($t, $mots($g)) || str_contains($t, (string) $sansArticle($mots($g)))) {
+                return ['gouvernorat' => $g, 'ville' => null];
+            }
+        }
+        $w = self::separerAdresse($texte)['wilaya'] ?? null; // variantes (La Manouba, Le Kef…)
+        foreach ($w ? self::gouvernorats() : [] as $g) {
+            if ($sansArticle($mots($g)) === $sansArticle($mots($w))) {
+                return ['gouvernorat' => $g, 'ville' => null];
+            }
+        }
+
+        return null;
+    }
+
     /** @return list<array{0: list<string>, 1: string, 2: bool}> mots normalisés → wilaya, gouvernorat ? */
     private static function alias(): array
     {

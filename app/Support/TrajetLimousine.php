@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Reservation;
 use App\Models\Salle;
+use App\Services\Limousine\CalculItineraire;
 
 /**
  * Trajet d'une limousine, rangé dans `reservations.options_choisies` (JSON) comme dans l'ancienne application :
@@ -108,6 +109,24 @@ final class TrajetLimousine
     public static function lien(?string $coords): ?string
     {
         return self::coordsValides($coords) ? 'https://www.google.com/maps?q='.$coords : null;
+    }
+
+    /**
+     * Lieu sans point sur la carte : sa zone géographique (ville, sinon gouvernorat), avec un lien Maps.
+     *
+     * @param  array<string, string>  $lieu
+     * @return array{coords: string, niveau: string, zone: string, rayon: int, ville: string, gouvernorat: string, lien: string}|null
+     */
+    public static function zone(array $lieu): ?array
+    {
+        $z = app(CalculItineraire::class)->zone($lieu);
+
+        if (! $z || $z['niveau'] === 'point') {
+            return null;
+        }
+        $recherche = implode(', ', array_filter([$z['niveau'] === 'ville' ? $z['ville'] : '', $z['gouvernorat'], 'Tunisie']));
+
+        return $z + ['lien' => 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($recherche)];
     }
 
     /** Arrivée dans une de nos salles (ou vide) → lien de Queen Park ; sinon rien (pas de localisation pour l'arrivée). */

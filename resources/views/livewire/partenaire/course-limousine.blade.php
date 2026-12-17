@@ -31,6 +31,7 @@
                         <p class="text-xs font-semibold text-white/50 uppercase">Prise en charge</p>
                         <p class="font-bold break-words">{{ $premier['nom'] }}</p>
                         @if ($premier['libelle'])<p class="text-sm text-white/60">{{ $premier['libelle'] }}</p>@endif
+                        @if ($premier['approx'])<p class="text-xs font-semibold text-amber-300"><i class="bi bi-bullseye"></i> Pas de point précis · zone : {{ $premier['zone'] }}</p>@endif
                     </div>
                 </div>
             @endif
@@ -131,6 +132,7 @@
                             <p class="pb-0.5 text-sm font-semibold text-gray-600">dans <span x-text="dureeTexte(point.dans)"></span> · <span x-text="String(point.km).replace('.', ',')"></span> km</p>
                         </div>
                         <p x-show="point.lat === null" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><i class="bi bi-exclamation-triangle-fill"></i> Ce point n'a pas de localisation : appelez le client, ou demandez-lui de partager sa position.</p>
+                        <p x-show="point.approx" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900"><i class="bi bi-bullseye"></i> Pas de point précis : itinéraire vers la zone <span x-text="point.zone"></span>. Appelez le client ou demandez-lui sa position pour l'adresse exacte.</p>
                         <p x-show="d.estime" class="mt-2 text-xs text-gray-500"><i class="bi bi-info-circle"></i> Temps estimé à vol d'oiseau : itinéraire indisponible pour le moment.</p>
                         <button type="button" x-on:click="faire('arrive')" x-bind:disabled="envoi"
                                 class="{{ $bouton }} mt-4 w-full py-4 text-lg" x-bind:class="d.proche ? 'bg-[#C3A477] text-[#211527] ring-4 ring-[#C3A477]/40' : 'bg-[#4B1F5C] text-white'">
@@ -185,7 +187,7 @@
                     </div>
                     <p x-show="d.client && d.ecart && !d.ecart.bon_endroit" class="mt-2 text-sm font-semibold text-amber-900">
                         <i class="bi bi-exclamation-triangle-fill"></i> Le client n'est pas au point prévu : appelez-le pour vérifier l'adresse.</p>
-                    <button type="button" x-show="d.client && point && (point.cible === 'etape' || point.cible === 'retour') && (point.lat === null || (d.ecart && !d.ecart.bon_endroit))"
+                    <button type="button" x-show="d.client && point && (point.cible === 'etape' || point.cible === 'retour') && (point.lat === null || point.approx || (d.ecart && !d.ecart.bon_endroit))"
                             x-on:click="utiliserPositionClient()" class="{{ $bouton }} mt-2 w-full bg-blue-600 py-2.5 text-sm text-white"><i class="bi bi-pin-map-fill"></i> Utiliser sa position comme point</button>
                     <div x-show="!d.client" class="mt-3 grid grid-cols-[1fr_auto_auto] gap-2">
                         <button type="button" x-on:click="envoyerLien('whatsapp')" class="{{ $bouton }} bg-[#25D366] py-2.5 text-sm text-white"><i class="bi bi-whatsapp"></i> Demander sa position</button>
@@ -224,6 +226,7 @@
                                     <p class="text-xs font-semibold" x-show="p.statut !== 'fait'"
                                        x-bind:class="p.lat === null ? 'text-amber-700' : 'text-gray-500'"
                                        x-text="p.statut === 'sur_place' ? 'Sur place' : (p.dans !== null ? 'dans ' + dureeTexte(p.dans) + (p.type !== 'arrivee' && p.type !== 'retour' ? ' · ' + {{ (int) config('queenpark.limousine.itineraire.arret_minutes') }} + ' min d\'arrêt prévues' : '') : (p.lat === null ? 'Localisation inconnue' : ''))"></p>
+                                    <p class="text-xs font-semibold text-amber-700" x-show="p.approx && p.statut !== 'fait'"><i class="bi bi-bullseye"></i> Zone approximative : <span x-text="p.zone"></span></p>
                                 </div>
                             </li>
                         </template>
