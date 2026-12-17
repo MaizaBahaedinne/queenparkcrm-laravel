@@ -18,7 +18,7 @@ class Prospect extends Model
 
     protected function casts(): array
     {
-        return ['date_souhaitee' => 'date', 'date_relance' => 'date', 'budget' => 'decimal:3', 'nombre_invites' => 'integer'];
+        return ['date_souhaitee' => 'date', 'date_relance' => 'date', 'budget' => 'decimal:3', 'nombre_invites' => 'integer', 'estimation' => 'array'];
     }
 
     public function salle(): BelongsTo

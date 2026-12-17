@@ -22,7 +22,8 @@
         <i @class(['bi text-base', $module['icone'], 'text-qp-700' => $actif, 'text-marque-300' => ! $actif])></i>
         <span class="flex-1 truncate group-data-[etroit=true]/menu:hidden">{{ $module['label'] }}</span>
         @if ($alerte = \App\Support\AlertesMenu::pour($cle))
-            <span class="qp-badge bg-amber-400 font-semibold text-amber-950 group-data-[etroit=true]/menu:absolute group-data-[etroit=true]/menu:-top-1 group-data-[etroit=true]/menu:-right-1 group-data-[etroit=true]/menu:px-1.5" title="{{ $alerte['titre'] }}">{{ $alerte['nombre'] }}</span>
+            <span @class(['qp-badge font-semibold group-data-[etroit=true]/menu:absolute group-data-[etroit=true]/menu:-top-1 group-data-[etroit=true]/menu:-right-1 group-data-[etroit=true]/menu:px-1.5',
+                'bg-red-600 text-white' => $alerte['urgent'] ?? false, 'bg-amber-400 text-amber-950' => ! ($alerte['urgent'] ?? false)]) title="{{ $alerte['titre'] }}">{{ $alerte['nombre'] }}</span>
         @endif
     </a>
 @endif

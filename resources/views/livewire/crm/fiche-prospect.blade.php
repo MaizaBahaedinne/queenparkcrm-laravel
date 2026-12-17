@@ -144,6 +144,193 @@
         </section>
     </div>
 
+    {{-- Estimation des coûts --}}
+    @php
+        $c = $this->calcul;
+        $ch = $this->choixEstimation;
+        $peutModifier = auth()->user()->can('gerer');
+        $groupes = ['salle' => 'Salle', 'animation' => 'Animation', 'services' => 'Services', 'autres' => 'Autres', 'remise' => 'Remise'];
+    @endphp
+    <section class="qp-carte mt-5 p-5" id="estimation">
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="font-semibold text-qp-900"><i class="bi bi-calculator"></i> Estimation des coûts</h2>
+                <p class="text-xs text-gray-500">Calculée avec les tarifs : grille tarifaire des salles, troupe, artistes, packs photo. La limousine et les autres lignes se saisissent à la main.</p>
+            </div>
+            @if ($peutModifier)
+                <button type="button" wire:click="recalculerEstimation" wire:confirm="Repartir de la demande du client ? Vos changements non enregistrés seront perdus." class="qp-bouton-clair px-3 py-1.5 text-sm"><i class="bi bi-arrow-counterclockwise"></i> Repartir de la demande</button>
+            @endif
+        </div>
+
+        <div class="grid gap-6 xl:grid-cols-[3fr_2fr]">
+            {{-- Choix --}}
+            <fieldset @disabled(! $peutModifier) class="space-y-5">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="est-salle" class="qp-label">Salle</label>
+                        <select id="est-salle" wire:model.live="estimation.salle" class="qp-champ">
+                            <option value="">— Choisir —</option>
+                            @foreach ($this->salles as $sa)<option value="{{ $sa->id }}">{{ $sa->nom }}</option>@endforeach
+                        </select>
+                        @error('estimation.salle') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="est-date" class="qp-label">Date</label>
+                        <input id="est-date" type="date" wire:model.live.blur="estimation.date" class="qp-champ">
+                        @if ($c['saison'])
+                            <p class="mt-1"><span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ \App\Services\Tarifs\GrilleTarifaire::classes($c['saison']->couleur) }}">{{ $c['saison']->nom }}</span></p>
+                        @elseif ($estimation['date'] !== '')
+                            <p class="mt-1 text-xs text-amber-700"><i class="bi bi-exclamation-triangle"></i> Date hors saison dans la grille tarifaire.</p>
+                        @endif
+                        @error('estimation.date') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div>
+                    <p class="qp-label">Formules</p>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($ch['formules'] as $f)
+                            <label wire:key="est-f-{{ $f->id }}" class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm has-checked:border-marque-700 has-checked:bg-marque-50">
+                                <input type="checkbox" wire:model.live="estimation.formules" value="{{ $f->id }}" class="rounded text-marque-700">
+                                <span><b>{{ $f->nom }}</b> <span class="text-xs text-gray-500">{{ Format::heure($f->heure_debut) }} → {{ Format::heure($f->heure_fin) }}</span></span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div>
+                    <p class="qp-label">Options de la salle</p>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($ch['options'] as $o)
+                            <label wire:key="est-o-{{ $loop->index }}" class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm has-checked:border-marque-700 has-checked:bg-marque-50">
+                                <input type="checkbox" wire:model.live="estimation.options" value="{{ $o }}" class="rounded text-marque-700"> {{ $o }}
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="est-musiciens" class="qp-label">Troupe</label>
+                        <select id="est-musiciens" wire:model.live="estimation.musiciens" class="qp-champ">
+                            <option value="">Sans troupe</option>
+                            @foreach ($ch['musiciens'] as $t)<option value="{{ $t->nombre }}">{{ $t->nombre }} musiciens · {{ Format::montant($t->prix) }}</option>@endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="est-pack" class="qp-label">Photographe</label>
+                        <select id="est-pack" wire:model.live="estimation.pack" class="qp-champ">
+                            <option value="">Sans photographe</option>
+                            @foreach ($ch['packs'] as $pk)<option value="{{ $pk->id }}">{{ $pk->nom }} · {{ Format::montant($pk->prix) }}</option>@endforeach
+                        </select>
+                    </div>
+                </div>
+
+                @if ($ch['artistes']->isNotEmpty())
+                    <div>
+                        <p class="qp-label">Artistes</p>
+                        <div class="grid max-h-52 gap-1 overflow-y-auto rounded-lg border border-gray-200 p-2 sm:grid-cols-2">
+                            @foreach ($ch['artistes'] as $a)
+                                <label wire:key="est-a-{{ $a->id }}" class="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-gray-50 has-checked:bg-marque-50">
+                                    <input type="checkbox" wire:model.live="estimation.artistes" value="{{ $a->id }}" class="rounded text-marque-700">
+                                    <span class="min-w-0 flex-1 truncate">{{ $a->nom }}</span><span class="text-xs text-gray-500 tabular-nums">{{ Format::montant($a->prix) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
+                            <input type="checkbox" class="rounded text-marque-700" @checked($estimation['limousine'] !== '')
+                                wire:click="$set('estimation.limousine', {{ $estimation['limousine'] !== '' ? "''" : "'0'" }})"> Limousine
+                        </label>
+                        @if ($estimation['limousine'] !== '')
+                            <input type="number" step="0.001" min="0" wire:model.live.debounce.500ms="estimation.limousine" class="qp-champ mt-1" placeholder="Prix selon le trajet" aria-label="Prix de la limousine">
+                            @error('estimation.limousine') <p class="qp-erreur">{{ $message }}</p> @enderror
+                        @endif
+                    </div>
+                    <div>
+                        <label for="est-remise" class="qp-label">Remise</label>
+                        <input id="est-remise" type="number" step="0.001" min="0" wire:model.live.debounce.500ms="estimation.remise" class="qp-champ" placeholder="0">
+                        @error('estimation.remise') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div>
+                    <p class="qp-label">Autres lignes</p>
+                    <div class="space-y-2">
+                        @foreach ($estimation['lignes'] as $i => $l)
+                            <div wire:key="est-l-{{ $i }}" class="grid grid-cols-[1fr_9rem_auto] items-start gap-2">
+                                <div><input wire:model.live.debounce.500ms="estimation.lignes.{{ $i }}.libelle" class="qp-champ" maxlength="100" placeholder="Ex. Décoration florale" aria-label="Libellé">@error("estimation.lignes.$i.libelle") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
+                                <div><input type="number" step="0.001" wire:model.live.debounce.500ms="estimation.lignes.{{ $i }}.montant" class="qp-champ" placeholder="Montant" aria-label="Montant">@error("estimation.lignes.$i.montant") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
+                                <button type="button" wire:click="retirerLigne({{ $i }})" class="pt-2 text-gray-400 hover:text-red-600" title="Retirer"><i class="bi bi-trash"></i></button>
+                            </div>
+                        @endforeach
+                    </div>
+                    <button type="button" wire:click="ajouterLigne" class="mt-2 text-sm font-semibold text-qp-700 hover:underline"><i class="bi bi-plus-lg"></i> Ajouter une ligne</button>
+                </div>
+            </fieldset>
+
+            {{-- Détail --}}
+            <div class="self-start rounded-xl border border-qp-100 bg-qp-50/40 p-4 xl:sticky xl:top-4" wire:loading.class="opacity-60">
+                @if ($c['lignes'] === [])
+                    <p class="text-sm text-gray-500">Choisissez au moins une formule ou un service.</p>
+                @else
+                    <table class="w-full text-sm">
+                        @foreach (collect($c['lignes'])->groupBy('groupe') as $groupe => $lignes)
+                            <tbody wire:key="est-g-{{ $groupe }}">
+                                <tr><th colspan="2" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-gray-500 uppercase first:pt-0">{{ $groupes[$groupe] ?? $groupe }}</th></tr>
+                                @foreach ($lignes as $l)
+                                    <tr class="border-t border-qp-100/70 align-top">
+                                        <td class="py-1.5 pe-3">
+                                            <span class="font-medium text-gray-900">{{ $l['libelle'] }}</span>
+                                            @if ($l['detail'] !== '')<span @class(['block text-xs', 'text-amber-700' => $l['montant'] === null, 'text-gray-500' => $l['montant'] !== null])>{{ $l['detail'] }}</span>@endif
+                                        </td>
+                                        <td @class(['py-1.5 text-right whitespace-nowrap tabular-nums', 'text-emerald-700' => ($l['montant'] ?? 0) < 0, 'text-amber-700 italic' => $l['montant'] === null])>{{ $l['montant'] === null ? 'à préciser' : Format::montant($l['montant']) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        @endforeach
+                        <tfoot>
+                            <tr class="border-t-2 border-qp-300">
+                                <th class="pt-3 text-left text-base text-qp-900">Total estimé</th>
+                                <td class="pt-3 text-right text-xl font-bold whitespace-nowrap text-qp-900 tabular-nums">{{ Format::montant($c['total']) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    @if ($c['manquants'])
+                        <p class="mt-2 text-xs text-amber-700"><i class="bi bi-exclamation-triangle"></i> {{ $c['manquants'] }} élément{{ $c['manquants'] > 1 ? 's' : '' }} à préciser, non compté{{ $c['manquants'] > 1 ? 's' : '' }} dans le total.</p>
+                    @endif
+                    @if ($p->budget)
+                        @php $ecart = round((float) $p->budget - $c['total'], 3); @endphp
+                        <p @class(['mt-2 rounded-lg px-3 py-2 text-sm font-medium', 'bg-emerald-50 text-emerald-800' => $ecart >= 0, 'bg-red-50 text-red-700' => $ecart < 0])>
+                            Budget du client : {{ Format::montant($p->budget) }} ·
+                            {{ $ecart >= 0 ? 'reste '.Format::montant($ecart) : 'dépasse de '.Format::montant(-$ecart) }}
+                        </p>
+                    @endif
+                    <div class="mt-4 flex flex-wrap gap-2" x-data="{ copie: false }">
+                        <button type="button" class="qp-bouton-clair px-3 py-1.5 text-sm"
+                            x-on:click="navigator.clipboard.writeText(@js($this->texteEstimation())).then(() => { copie = true; setTimeout(() => copie = false, 2000) })">
+                            <i class="bi" :class="copie ? 'bi-check2' : 'bi-clipboard'"></i> <span x-text="copie ? 'Copié' : 'Copier le détail'">Copier le détail</span>
+                        </button>
+                    </div>
+                @endif
+                @if ($peutModifier)
+                    <div class="mt-4 flex items-center justify-between gap-3 border-t border-qp-100 pt-3">
+                        <p class="text-xs text-gray-500">
+                            @if ($estimationModifiee) <span class="font-semibold text-amber-700">Modifications non enregistrées</span>
+                            @elseif ($p->estimation) Enregistrée sur la fiche
+                            @else Proposition d'après la demande @endif
+                        </p>
+                        <button type="button" wire:click="enregistrerEstimation" class="qp-bouton px-3 py-1.5 text-sm" wire:loading.attr="disabled" wire:target="enregistrerEstimation"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </section>
+
     {{-- Perdu : raison --}}
     @if ($perteOuverte)
         <div class="fixed inset-0 z-50 flex items-start justify-center bg-marque-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.set('perteOuverte', false)">

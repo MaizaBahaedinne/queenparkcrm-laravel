@@ -5,6 +5,8 @@ namespace Tests\Feature\Crm;
 use App\Livewire\Barre\Notifications;
 use App\Livewire\Crm\FicheProspect;
 use App\Livewire\Crm\Prospects;
+use App\Models\Artiste;
+use App\Models\PackPhoto;
 use App\Models\Prospect;
 use App\Models\Reservation;
 use App\Models\Salle;
@@ -132,5 +134,74 @@ class ProspectsTest extends TestCase
         $this->actingAs($crm)->get(route('crm.prospects'))->assertOk()->assertDontSee('à contacter')->assertDontSee('en attente');
         // sans le module CRM, pas de pastille
         $this->actingAs(Utilisateur::factory()->avecPermissions(['salle'])->create())->get(route('salles'))->assertDontSee('à contacter');
+    }
+
+    public function test_pastille_rouge_des_contrats_pas_soldes_par_service(): void
+    {
+        $salle = Salle::factory()->create();
+        $dans = fn (int $j) => today()->addDays($j)->toDateString();
+        Reservation::factory()->create(['service_id' => $salle->id, 'date_reservation' => $dans(10), 'prix_total' => 9000, 'avance' => 2000]);
+        Reservation::factory()->create(['service_id' => $salle->id, 'date_reservation' => $dans(20), 'prix_total' => 9000, 'avance' => 2000]);
+        Reservation::factory()->create(['service_id' => $salle->id, 'date_reservation' => $dans(12), 'prix_total' => 9000, 'avance' => 9000]); // soldé
+        Reservation::factory()->create(['service_id' => $salle->id, 'date_reservation' => $dans(60), 'prix_total' => 9000, 'avance' => 0]); // plus tard
+        Reservation::factory()->annulee()->create(['service_id' => $salle->id, 'date_reservation' => $dans(5), 'prix_total' => 9000, 'avance' => 0]);
+        Reservation::factory()->preContrat($dans(3))->create(['service_id' => $salle->id, 'date_reservation' => $dans(8), 'prix_total' => 9000, 'avance' => 0]);
+        Reservation::factory()->create(['type_service' => 'limousine', 'service_id' => null, 'date_reservation' => $dans(4), 'prix_total' => 800, 'avance' => 100]);
+
+        $this->actingAs(Utilisateur::factory()->avecPermissions(['salle', 'limousine'])->create())->get(route('salles'))->assertOk()
+            ->assertSee('title="2 contrats pas soldés (fête dans moins de 30 jours)">2</span>', false)
+            ->assertSee('title="1 contrat pas soldé (fête dans moins de 30 jours)">1</span>', false);
+        // seulement les services que l'on voit
+        $this->actingAs(Utilisateur::factory()->avecPermissions(['limousine', 'dashboard'])->create())->get(route('limousine'))->assertOk()
+            ->assertDontSee('2 contrats pas soldés')->assertSee('1 contrat pas soldé');
+        // un partenaire (limousine seule) ne voit pas les paiements
+        $this->actingAs(Utilisateur::factory()->avecPermissions(['limousine'])->create())->get(route('limousine'))->assertOk()->assertDontSee('pas soldé');
+    }
+
+    public function test_estimation_des_couts_d_apres_la_demande(): void
+    {
+        $salle = Salle::factory()->create(['nom' => 'Farhet el Amor']);
+        $date = today()->addMonths(3)->toDateString();
+        $saison = \DB::table('tarif_saisons')->insertGetId(['nom' => 'Haute saison', 'couleur' => 'rouge']);
+        \DB::table('tarif_periodes')->insert(['id_saison' => $saison, 'date_debut' => $date, 'date_fin' => $date]);
+        $soiree = (int) \DB::table('tarif_formules')->where('nom', 'Soirée')->value('id');
+        $reception = (int) \DB::table('tarif_formules')->where('nom', 'Réception')->value('id');
+        $ligne = \DB::table('tarif_lignes')->insertGetId(['id_saison' => $saison, 'id_formule' => $soiree, 'prix' => 7000, 'options' => json_encode(['Cuisine' => 500])]);
+        \DB::table('tarif_ligne_salle')->insert(['id_ligne' => $ligne, 'id_salle' => $salle->id]);
+        $artiste = Artiste::create(['nom_artiste' => 'Hamza DJ', 'type' => 'dj', 'prix' => 1200]);
+        $pack = PackPhoto::create(['nom_pack' => 'Pack Gold', 'prix' => 1800]);
+
+        // Demande venue du simulateur du site
+        $p = $this->prospect(['id_salle' => $salle->id, 'date_souhaitee' => $date, 'budget' => 12000, 'notes' => implode("\n", [
+            'Moments : Soirée (21h – minuit)', 'Troupe musicale : oui', 'Artistes souhaités : Hamza DJ', 'Photographe : oui (Pack Gold)', 'Limousine : oui',
+        ])]);
+        $crm = Utilisateur::factory()->avecPermissions(['crm', 'dashboard'])->create();
+        $t = Livewire::actingAs($crm)->test(FicheProspect::class, ['prospect' => $p])
+            ->assertSet('estimation.formules', [(string) $soiree])->assertSet('estimation.musiciens', '6')
+            ->assertSet('estimation.artistes', [(string) $artiste->id])->assertSet('estimation.pack', (string) $pack->id)->assertSet('estimation.limousine', '0')
+            ->assertSee('Estimation des coûts')->assertSee('Haute saison')->assertSee('Prix selon le trajet');
+        // 7000 + 2000 (6 musiciens) + 1200 + 1800 (limousine à préciser)
+        $this->assertSame([12000.0, 1], [$t->instance()->calcul['total'], $t->instance()->calcul['manquants']]);
+
+        // Cuisine, réception sans prix, limousine 600, ligne libre, remise
+        $t->set('estimation.options', ['Cuisine'])->set('estimation.formules', [(string) $reception, (string) $soiree])
+            ->set('estimation.limousine', '600')->call('ajouterLigne')->set('estimation.lignes.0', ['libelle' => 'Décoration', 'montant' => '300'])
+            ->set('estimation.remise', '400')->assertSet('estimationModifiee', true);
+        $c = $t->instance()->calcul;
+        $this->assertSame([13000.0, 1], [$c['total'], $c['manquants']]); // 7000+500+2000+1200+1800+600+300-400 ; réception à préciser
+        $this->assertStringContainsString('Total estimé : 13', $t->instance()->texteEstimation());
+
+        $t->call('enregistrerEstimation')->assertHasNoErrors()->assertSet('estimationModifiee', false);
+        $this->assertSame('600', $p->fresh()->estimation['limousine']);
+        // rechargée telle quelle
+        Livewire::actingAs($crm)->test(FicheProspect::class, ['prospect' => $p->fresh()])->assertSet('estimation.remise', '400')->assertSee('dépasse de');
+
+        // valeurs refusées
+        $t->set('estimation.musiciens', '99')->set('estimation.remise', '-5')->call('enregistrerEstimation')->assertHasErrors(['estimation.musiciens', 'estimation.remise']);
+        // lecture seule : pas d'enregistrement
+        $lecteur = Utilisateur::factory()->avecPermissions(['crm', 'dashboard'])->create();
+        $page = Livewire::actingAs($lecteur)->test(FicheProspect::class, ['prospect' => $p]);
+        config(["queenpark.types_comptes.{$lecteur->role}.lecture_seule" => true]);
+        $page->call('enregistrerEstimation')->assertForbidden();
     }
 }
