@@ -4,10 +4,12 @@ namespace App\Services\Reprise;
 
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\Chanteurs;
+use App\Support\Tunisie;
 use Closure;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -220,17 +222,22 @@ final class ImportAncienneBase
                 $prenom = $parts[0];
                 $nom = $parts[1] ?? '';
             }
-            $adresse = trim(implode(' ', array_filter([
-                ($u['n'] ?? null) ? (string) $u['n'] : '', $this->dechiffrer($u['rue'] ?? null), $this->dechiffrer($u['ville'] ?? null),
+            $ville = $this->dechiffrer($u['ville'] ?? null);
+            // adresse telle que la 1re version de l'import l'avait recopiée (sert à la correction)
+            $brute = trim(implode(' ', array_filter([
+                ($u['n'] ?? null) ? (string) $u['n'] : '', $this->dechiffrer($u['rue'] ?? null), $ville,
                 ($u['codepostal'] ?? null) ? (string) $u['codepostal'] : '',
             ])));
+            $sep = Tunisie::separerAdresse($brute);
             $this->personnes[(int) $u['userid']] = [
                 'role' => (int) ($u['roleid'] ?? 0),
                 'nom' => $nom, 'prenom' => $prenom,
                 'affiche' => trim(($prenom ?? '').' '.($nom ?? '')) ?: ($complet ?? ($email ? strtok($email, '@') : null)),
                 'tel' => self::tel($u['mobile'] ?? null), 'tel2' => self::tel($u['mobile2'] ?? null),
                 'cin' => self::limite($this->dechiffrer($u['cin'] ?? null), 20), 'date_cin' => self::date($u['datecin'] ?? null),
-                'adresse' => $adresse !== '' ? $adresse : null,
+                // la « Ville » de l'ancienne application est le gouvernorat : il va dans la wilaya, pas dans l'adresse
+                'adresse' => $sep['adresse'], 'adresse_brute' => $brute !== '' ? $brute : null,
+                'wilaya' => Tunisie::separerAdresse($ville)['wilaya'] ?? $sep['wilaya'],
                 'source' => self::SOURCES[mb_strtolower(trim((string) ($u['source'] ?? '')))] ?? null,
                 'cree' => self::date($u['createddtm'] ?? null),
                 'email' => $email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) ? self::limite($email, 150) : null,
@@ -258,7 +265,10 @@ final class ImportAncienneBase
                 $p['cin'] = self::limite(trim((string) ($c['cin'] ?? '')), 20) ?: null;
                 $p['tel'] = $mob[0] ?? null;
                 $p['tel2'] = $mob[1] ?? null;
-                $p['adresse'] = trim((string) ($c['adresse'] ?? '')) ?: null;
+                $p['adresse_brute'] = trim((string) ($c['adresse'] ?? '')) ?: null;
+                $sep = Tunisie::separerAdresse($p['adresse_brute']);
+                $p['adresse'] = $sep['adresse'];
+                $p['wilaya'] = Tunisie::separerAdresse($c['ville'] ?? $c['wilaya'] ?? null)['wilaya'] ?? $sep['wilaya'] ?? $p['wilaya'];
                 unset($p);
                 $n++;
             }
@@ -394,7 +404,7 @@ final class ImportAncienneBase
             $this->new->table('reservations')->insert($client + [
                 'id' => $id, 'id_contrat_salle' => null, 'type_service' => 'salle', 'service_id' => $salle,
                 'date_reservation' => $o['datedebut'], 'heure_debut' => $hd, 'heure_fin' => $hf,
-                'type_evenement' => self::evenement($o['type'] ?? null), 'nombre_invites' => (int) ($o['nbplace'] ?? 0) ?: null,
+                'type_evenement' => self::evenement($this->dechiffrer($o['type'] ?? null)), 'nombre_invites' => (int) ($o['nbplace'] ?? 0) ?: null,
                 'noms_maries' => self::limite($titre, 150), 'options_choisies' => $options ? implode(', ', $options) : null,
                 'prix_total' => $prix, 'avance' => $paye, 'reste' => max(0, $prix - $paye), 'type_contrat' => $typeContrat,
                 'date_creation' => self::date($contrat['createddate'] ?? null) ?? self::date($o['createddtm'] ?? null) ?? $o['datedebut'].' 00:00:00',
@@ -535,7 +545,7 @@ final class ImportAncienneBase
                     $date = (string) $date;
                 }
                 $statut = (int) ($o['statut'] ?? 0) === 3 ? 'annule' : 'valide';
-                $client = $salle ? array_fill_keys(['cin', 'date_delivrance', 'nom_client', 'prenom_client', 'adresse', 'telephone', 'telephone2', 'email'], null)
+                $client = $salle ? array_fill_keys(['cin', 'date_delivrance', 'nom_client', 'prenom_client', 'adresse', 'wilaya', 'telephone', 'telephone2', 'email'], null)
                     : $this->client((int) ($o['clientid'] ?? 0));
                 if ($type === 'limousine' && ! $salle) {
                     $client['telephone'] ??= self::tel($o['mobile1'] ?? null);
@@ -571,7 +581,7 @@ final class ImportAncienneBase
         $this->r['services : infos client copiées'] = $this->new->update("UPDATE reservations srv JOIN reservations salle ON salle.id = srv.id_contrat_salle
             SET srv.cin = COALESCE(NULLIF(srv.cin,''), salle.cin), srv.date_delivrance = COALESCE(srv.date_delivrance, salle.date_delivrance),
                 srv.nom_client = COALESCE(NULLIF(srv.nom_client,''), salle.nom_client), srv.prenom_client = COALESCE(NULLIF(srv.prenom_client,''), salle.prenom_client, ''),
-                srv.adresse = COALESCE(NULLIF(srv.adresse,''), salle.adresse), srv.telephone = COALESCE(NULLIF(srv.telephone,''), salle.telephone),
+                srv.adresse = COALESCE(NULLIF(srv.adresse,''), salle.adresse), srv.wilaya = COALESCE(NULLIF(srv.wilaya,''), salle.wilaya), srv.telephone = COALESCE(NULLIF(srv.telephone,''), salle.telephone),
                 srv.telephone2 = COALESCE(NULLIF(srv.telephone2,''), salle.telephone2), srv.noms_maries = COALESCE(NULLIF(srv.noms_maries,''), salle.noms_maries),
                 srv.email = COALESCE(NULLIF(srv.email,''), salle.email)
             WHERE srv.type_service <> 'salle' AND $ref");
@@ -828,13 +838,13 @@ final class ImportAncienneBase
 
     // ===== Outils =====
 
-    /** @return array{cin: ?string, date_delivrance: ?string, nom_client: ?string, prenom_client: ?string, adresse: ?string, telephone: ?string, telephone2: ?string, email: ?string} */
+    /** @return array{cin: ?string, date_delivrance: ?string, nom_client: ?string, prenom_client: ?string, adresse: ?string, wilaya: ?string, telephone: ?string, telephone2: ?string, email: ?string} */
     private function client(int $id): array
     {
         $p = $this->personnes[$id] ?? [];
 
         return ['cin' => $p['cin'] ?? null, 'date_delivrance' => $p['date_cin'] ?? null, 'nom_client' => self::limite($p['nom'] ?? null, 100),
-            'prenom_client' => self::limite($p['prenom'] ?? null, 100), 'adresse' => $p['adresse'] ?? null,
+            'prenom_client' => self::limite($p['prenom'] ?? null, 100), 'adresse' => $p['adresse'] ?? null, 'wilaya' => $p['wilaya'] ?? null,
             'telephone' => $p['tel'] ?? null, 'telephone2' => $p['tel2'] ?? null, 'email' => $p['email'] ?? null];
     }
 
@@ -939,17 +949,107 @@ final class ImportAncienneBase
         return $s;
     }
 
-    private static function evenement(mixed $t): string
+    /** Type de l'ancienne liste (« Marriage », « Outya », « Hena », « Finacailles »…, parfois entouré de tabulations). */
+    public static function evenement(mixed $t): string
     {
-        $t = mb_strtolower(trim((string) $t));
+        $t = mb_strtolower(trim(Str::ascii((string) $t)));
 
         return match (true) {
-            str_contains($t, 'mari') => 'Mariage',
-            str_contains($t, 'outya') || str_contains($t, 'outiya') => 'Outiya',
-            str_contains($t, 'hena') || str_contains($t, 'henna') => 'Henna',
-            str_contains($t, 'fian') || str_contains($t, 'fina') => 'Fiançailles',
+            (bool) preg_match('/mar+i/', $t) => 'Mariage',
+            (bool) preg_match('/ou?ti?y?a/', $t) => 'Outiya',
+            (bool) preg_match('/hen+a|hna/', $t) => 'Henna',
+            (bool) preg_match('/fian|fina/', $t) => 'Fiançailles',
+            str_contains($t, 'reception') => 'Réception',
             default => 'Événement',
         };
+    }
+
+    /**
+     * 🩹 Corrige ce qu'un premier import a mal repris, sans rien effacer :
+     *  - type d'événement : « Événement » → le vrai type de l'ancienne base (« Marriage » n'était pas reconnu) ;
+     *  - wilaya vide → le gouvernorat (champ « Ville » de l'ancienne application) ;
+     *  - adresse restée telle que l'import l'avait fusionnée → sans le gouvernorat.
+     * Une donnée modifiée depuis dans la nouvelle application n'est pas touchée.
+     *
+     * @return array<string, int|string>
+     */
+    public function corriger(bool $essai = false): array
+    {
+        $this->essai = $essai;
+        foreach (['tbl_users', 'tbl_reservation'] as $t) {
+            if (! $this->aTable($t)) {
+                throw new RuntimeException("La base source n'a pas la table $t : est-ce bien l'ancienne base QueenOnline ?");
+            }
+        }
+        $this->r = [];
+        $this->new->beginTransaction();
+        try {
+            $this->lirePersonnes();
+            $resa = $this->new->table('reservations');
+            $parClient = [];
+            $types = 0;
+            foreach ($this->lignes('tbl_reservation', 'reservationid') as $o) {
+                $ref = 'salle:'.(int) $o['reservationid'];
+                $type = self::evenement($this->dechiffrer($o['type'] ?? null));
+                if ($type !== 'Événement') {
+                    $types += (clone $resa)->where('ancienne_ref', $ref)->where('type_evenement', 'Événement')->update(['type_evenement' => $type]);
+                }
+                $parClient[(int) ($o['clientid'] ?? 0)][] = $ref;
+            }
+            foreach (self::SERVICES as $type => $cfg) {
+                if ($this->aTable($cfg['table'])) {
+                    foreach ($this->lignes($cfg['table']) as $o) {
+                        $parClient[(int) ($o['clientid'] ?? 0)][] = $type.':'.(int) $o[$cfg['id']];
+                    }
+                }
+            }
+            $wilayas = $adresses = $carnet = 0;
+            foreach ($parClient as $client => $refs) {
+                $p = $this->personnes[$client] ?? null;
+                if (! $p || ($p['wilaya'] === null && $p['adresse'] === $p['adresse_brute'])) {
+                    continue;
+                }
+                $ids = [];
+                foreach (array_chunk($refs, 500) as $paquet) {
+                    $ids = array_merge($ids, (clone $resa)->whereIn('ancienne_ref', $paquet)->pluck('id')->all());
+                }
+                if (! $ids) {
+                    continue;
+                }
+                // + les services rattachés à ces contrats (ils avaient reçu l'adresse du contrat)
+                $ids = array_merge($ids, (clone $resa)->whereIn('id_contrat_salle', $ids)->whereNotNull('ancienne_ref')->pluck('id')->all());
+                if ($p['wilaya'] !== null) {
+                    $wilayas += (clone $resa)->whereIn('id', $ids)->where(fn ($q) => $q->whereNull('wilaya')->orWhere('wilaya', ''))
+                        ->update(['wilaya' => $p['wilaya']]);
+                }
+                if ($p['adresse_brute'] !== null && $p['adresse'] !== $p['adresse_brute']) {
+                    $adresses += (clone $resa)->whereIn('id', $ids)->where('adresse', $p['adresse_brute'])->update(['adresse' => $p['adresse']]);
+                    $carnet += $this->new->table('clients')->where('adresse', $p['adresse_brute'])
+                        ->where(fn ($q) => $q->when($p['cin'], fn ($q) => $q->orWhere('cin', $p['cin']))->when($p['tel'], fn ($q) => $q->orWhere('telephone', $p['tel'])))
+                        ->when(! $p['cin'] && ! $p['tel'], fn ($q) => $q->whereRaw('0 = 1'))
+                        ->update(['adresse' => $p['adresse']]);
+                }
+            }
+            $this->r['types d\'événement corrigés'] = $types;
+            $this->r['wilayas ajoutées'] = $wilayas;
+            $this->r['adresses sans le gouvernorat'] = $adresses;
+            $this->r['carnet clients : adresses corrigées'] = $carnet;
+            foreach ((clone $resa)->where('type_service', 'salle')->whereNotNull('ancienne_ref')->where('statut', '<>', 'annule')
+                ->selectRaw('type_evenement t, COUNT(*) n')->groupBy('t')->orderByDesc('n')->get() as $l) {
+                $this->r['après : '.($l->t ?: '—')] = (int) $l->n;
+            }
+            $this->r['après : contrats sans wilaya'] = (clone $resa)->where('type_service', 'salle')->whereNotNull('ancienne_ref')
+                ->where('statut', '<>', 'annule')->where(fn ($q) => $q->whereNull('wilaya')->orWhere('wilaya', ''))->count();
+            $essai ? $this->new->rollBack() : $this->new->commit();
+        } catch (Throwable $e) {
+            if ($this->new->transactionLevel() > 0) {
+                $this->new->rollBack();
+            }
+            throw $e;
+        }
+        $this->r['champs chiffrés non lus'] = $this->nonLus;
+
+        return $this->r;
     }
 
     public static function tel(mixed $v): ?string

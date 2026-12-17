@@ -105,6 +105,40 @@ Artisan::command('queenpark:importer-ancienne-base {--source= : base de l\'ancie
     return 0;
 })->purpose('Importe les données de l\'ancienne application QueenOnline');
 
+// 🩹 Corrige un import déjà fait, sans rien effacer : type d'événement (« Marriage » était devenu « Événement »),
+// wilaya (le gouvernorat de l'ancienne fiche client) et adresse (sans le gouvernorat). Mêmes --cle / --clair que l'import.
+//   php artisan queenpark:corriger-reprise --source=quee_QueenDB --clair=releve.json --essai   puis   --confirmer
+Artisan::command('queenpark:corriger-reprise {--source= : base de l\'ancienne application} {--essai : tout annuler à la fin}
+        {--confirmer : corriger pour de vrai} {--cle= : fichier PHP qui retourne la fonction de déchiffrement} {--clair= : relevé lisible (JSON)}', function () {
+    $source = (string) $this->option('source');
+    $cible = config('database.connections.'.config('database.default'));
+    if (! preg_match('/^[A-Za-z0-9_-]+$/', $source) || $source === ($cible['database'] ?? null)) {
+        $this->error('Indiquez la base de l\'ancienne application : --source=NOM');
+
+        return 1;
+    }
+    $essai = (bool) $this->option('essai');
+    if (! $essai && ! $this->option('confirmer')) {
+        $this->error('Ajoutez --essai pour voir sans rien garder, ou --confirmer pour corriger (faites une sauvegarde avant).');
+
+        return 1;
+    }
+    config(['database.connections.ancienne' => array_merge($cible, ['database' => $source])]);
+    DB::purge('ancienne');
+    $cle = $this->option('cle') ?: storage_path('app/reprise/ancienne_cle.php');
+    try {
+        $r = (new ImportAncienneBase('ancienne', is_file($cle) ? $cle : null, $this->option('clair') ?: null))->corriger($essai);
+    } catch (Throwable $e) {
+        $this->error("Correction annulée, rien n'a changé : ".$e->getMessage());
+
+        return 1;
+    }
+    $this->table(['', ''], collect($r)->map(fn ($v, $k) => [$k, $v])->values()->all());
+    $this->info($essai ? 'Essai terminé : rien n\'a été gardé.' : 'Correction terminée.');
+
+    return 0;
+})->purpose('Corrige le type d\'événement, la wilaya et l\'adresse des données importées de l\'ancienne application');
+
 // 🎤 Répare les chanteurs des troupes déjà importés (crochets, guillemets d'une liste JSON coupée aux virgules).
 //   php artisan queenpark:reparer-chanteurs --essai   (montre seulement)   ·   php artisan queenpark:reparer-chanteurs
 Artisan::command('queenpark:reparer-chanteurs {--essai : montrer sans rien changer}', function () {

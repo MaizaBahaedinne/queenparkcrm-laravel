@@ -90,8 +90,8 @@ class ImportAncienneBaseTest extends TestCase
                 (12, NULL, NULL, 'Client', 'Existant', '55000111', NULL, NULL, NULL, 4, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL);
             INSERT INTO tbl_salle VALUES (1, 'Soltana'), (2, 'Terrasse Soltana'), (3, 'Laylina');
             INSERT INTO tbl_reservation VALUES
-                (100, 1, 10, '2030-06-20', '2030-06-20', '20:00', '02:00', 'mariage', 'Sarra & Youssef', 300, 12000, 1, 0, 1, 1, 'Client VIP', NULL, 1, '2023-01-10'),
-                (101, 2, 11, '2030-07-01', '2030-07-01', NULL, NULL, 'henna', 'Henna Y', 0, 5000, 0, 1, 0, 2, NULL, '2030-05-01', 1, '2023-02-11'),
+                (100, 1, 10, '2030-06-20', '2030-06-20', '20:00', '02:00', 'Marriage', 'Sarra & Youssef', 300, 12000, 1, 0, 1, 1, 'Client VIP', NULL, 1, '2023-01-10'),
+                (101, 2, 11, '2030-07-01', '2030-07-01', NULL, NULL, '\tHena\t', 'Henna Y', 0, 5000, 0, 1, 0, 2, NULL, '2030-05-01', 1, '2023-02-11'),
                 (102, 3, 12, '2020-08-01', '2020-08-01', '21:00', '23:00', 'fete', NULL, 100, 3000, 0, 0, 0, 3, 'Report', NULL, 1, '2020-01-01');
             INSERT INTO tbl_contrat VALUES (7, 100, '2023-01-01', 1), (55, 100, '2023-01-12', 1);
             INSERT INTO tbl_paiement VALUES (1, 100, 3000, 1, 'Espèces', '2023-01-12'), (2, 100, 2000, 2, 'Chèque 123', '2023-03-01'),
@@ -133,7 +133,7 @@ class ImportAncienneBaseTest extends TestCase
 
         // Clients : nouveaux champs ; client déjà là complété, pas en double ; e-mail invalide ignoré
         $this->assertDatabaseHas('clients', ['nom' => 'Ben Salah', 'prenom' => 'Sarra', 'telephone' => '98765432', 'telephone2' => '05123456',
-            'email' => 'sarra@client.tn', 'date_naissance' => '1995-02-03', 'sexe' => 'F', 'adresse' => '12 Rue Habib Sousse 4000']);
+            'email' => 'sarra@client.tn', 'date_naissance' => '1995-02-03', 'sexe' => 'F', 'adresse' => '12 Rue Habib 4000']);
         $this->assertDatabaseHas('clients', ['nom' => 'Trabelsi', 'cin' => null, 'email' => null, 'matricule_fiscal' => 'MF123', 'raison_sociale' => 'Société Y']);
         $this->assertSame(1, DB::table('clients')->where('telephone', '55000111')->count());
 
@@ -151,7 +151,10 @@ class ImportAncienneBaseTest extends TestCase
         $c = Reservation::findOrFail(55);
         $this->assertSame('salle:100', $c->ancienne_ref);
         $this->assertSame($soltana->id, $c->service_id);
-        $this->assertSame('Mariage', $c->type_evenement);
+        $this->assertSame('Mariage', $c->type_evenement); // « Marriage » dans l'ancienne liste
+        $this->assertSame('Sousse', $c->wilaya); // la « Ville » de l'ancienne fiche = le gouvernorat
+        $this->assertSame('12 Rue Habib 4000', $c->adresse);
+        $this->assertSame('Henna', Reservation::where('ancienne_ref', 'salle:101')->value('type_evenement'));
         $this->assertSame('Cuisine, Gâteau', $c->options_choisies);
         $this->assertSame('23:59:00', substr((string) $c->heure_fin, -8));
         $this->assertSame('sarra@client.tn', $c->email);
@@ -181,6 +184,7 @@ class ImportAncienneBaseTest extends TestCase
         $this->assertSame(['Maison', 'Coiffeuse'], $opt['destinations']);
         $this->assertSame('Hôtel', $opt['lieu_retour']);
         $this->assertSame('Ben Salah', $limo->nom_client);
+        $this->assertSame('Sousse', $limo->wilaya);
         $this->assertDatabaseHas('paiements', ['id_reservation' => $limo->id, 'type_service' => 'Limousine', 'libelle' => 'Avance limousine']);
         $this->assertDatabaseHas('historique_modifications', ['id_reservation' => $limo->id, 'details_nouveau' => 'Décorer la voiture']);
         // limousine sans date : date de la fête, paiement repris
@@ -217,6 +221,37 @@ class ImportAncienneBaseTest extends TestCase
         // Codes de l'espace client et pas de WhatsApp pour l'ancien
         $this->assertDatabaseHas('clients_espaces', ['telephone' => '98765432']);
         $this->assertSame((string) DB::table('paiements')->max('id'), DB::table('parametres')->where('cle', 'notif_paiement_min_id')->value('valeur'));
+    }
+
+    public function test_corriger_un_import_deja_fait_sans_rien_effacer(): void
+    {
+        Salle::factory()->create(['nom' => 'Soltana']);
+        $this->artisan('queenpark:importer-ancienne-base', ['--source' => self::SOURCE, '--confirmer' => true])->assertExitCode(0);
+        // état laissé par la 1re version de l'import
+        DB::table('reservations')->whereIn('ancienne_ref', ['salle:100', 'salle:101'])->update(['type_evenement' => 'Événement']);
+        DB::table('reservations')->whereNotNull('ancienne_ref')->update(['wilaya' => null]);
+        DB::table('reservations')->where('ancienne_ref', 'salle:100')->orWhere('id_contrat_salle', 55)->update(['adresse' => '12 Rue Habib Sousse 4000']);
+        DB::table('clients')->where('telephone', '98765432')->update(['adresse' => '12 Rue Habib Sousse 4000']);
+        // modifié depuis dans la nouvelle application : pas touché
+        DB::table('reservations')->where('ancienne_ref', 'limousine:1')->update(['adresse' => 'Nouvelle adresse', 'wilaya' => 'Monastir']);
+        $nouvelle = Reservation::factory()->create(['type_evenement' => 'Événement', 'wilaya' => null]);
+
+        $this->artisan('queenpark:corriger-reprise', ['--source' => self::SOURCE, '--essai' => true])->expectsOutputToContain('rien n\'a été gardé')->assertExitCode(0);
+        $this->assertSame('Événement', Reservation::find(55)->type_evenement);
+
+        $this->artisan('queenpark:corriger-reprise', ['--source' => self::SOURCE, '--confirmer' => true])
+            ->expectsOutputToContain('Correction terminée')->assertExitCode(0);
+
+        $c = Reservation::findOrFail(55);
+        $this->assertSame(['Mariage', 'Sousse', '12 Rue Habib 4000'], [$c->type_evenement, $c->wilaya, $c->adresse]);
+        $this->assertSame('Henna', Reservation::where('ancienne_ref', 'salle:101')->value('type_evenement'));
+        $this->assertSame('Sousse', Reservation::where('ancienne_ref', 'troupe:1')->value('wilaya'));
+        $this->assertSame('12 Rue Habib 4000', Reservation::where('ancienne_ref', 'troupe:1')->value('adresse'));
+        $limo = Reservation::where('ancienne_ref', 'limousine:1')->firstOrFail();
+        $this->assertSame(['Nouvelle adresse', 'Monastir'], [$limo->adresse, $limo->wilaya]);
+        $this->assertSame('12 Rue Habib 4000', DB::table('clients')->where('telephone', '98765432')->value('adresse'));
+        $this->assertSame('Événement', $nouvelle->fresh()->type_evenement);
+        $this->assertNull($nouvelle->fresh()->wilaya);
     }
 
     public function test_un_essai_ne_garde_rien(): void
