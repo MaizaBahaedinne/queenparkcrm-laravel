@@ -40,6 +40,7 @@ use App\Livewire\Salaires;
 use App\Livewire\Salles;
 use App\Livewire\Satisfaction;
 use App\Livewire\Sav;
+use App\Livewire\ScanCin\Telephone;
 use App\Livewire\Serveur;
 use App\Livewire\ServicesLies;
 use App\Livewire\SiteVitrine;
@@ -210,6 +211,8 @@ Route::middleware('auth:web')->group(function () {
 |--------------------------------------------------------------------------
 */
 // Carte d'invitation en ligne partagée par le couple (lien secret, public)
+// Scan de la pièce d'identité par téléphone (QR code du formulaire de contrat : lien secret de 15 minutes, sans connexion)
+Route::get('/scan-cin/{jeton}', Telephone::class)->where('jeton', '[A-Za-z0-9]{40}')->middleware('throttle:30,1')->name('scan-cin');
 Route::get('/invitation/{jeton}', InvitationCarteController::class)->where('jeton', '[A-Za-z0-9]{32}')->middleware('throttle:120,1')->name('invitation');
 
 Route::prefix('espace-client')->name('client.')->group(function () {

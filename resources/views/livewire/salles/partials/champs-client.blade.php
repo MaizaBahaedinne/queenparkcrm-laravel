@@ -1,4 +1,7 @@
 <x-qp.section :titre="$pre ? '3. Contact' : '3. Le client'" icone="bi-person-vcard">
+    @unless ($pre)
+        @include('livewire.salles.partials.scan-cin')
+    @endunless
     <div class="grid gap-4 sm:grid-cols-2">
         @unless ($pre)
             <div>

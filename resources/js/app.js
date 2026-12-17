@@ -13,6 +13,7 @@ import { installerApp } from './installer-app';
 import { notificationsPush } from './notifications-push';
 import { positionLimousine } from './position-limousine';
 import { preparerTelephone } from './preparer-telephone';
+import qrcode from 'qrcode-generator';
 import { recadrage } from './recadrage';
 import { selfie } from './selfie';
 import { suiviLimousine } from './suivi-limousine';
@@ -37,6 +38,16 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.directive('compteur', compteur);
     window.Alpine.data('choixTheme', choixTheme);
     window.Alpine.data('verrouSession', verrouSession);
+    // QR code dessiné dans la page (scan de la pièce d'identité par téléphone)
+    window.Alpine.data('qrCode', (texte) => ({
+        svg: '',
+        init() {
+            const q = qrcode(0, 'M');
+            q.addData(texte);
+            q.make();
+            this.svg = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+        },
+    }));
 });
 
 // Écran d'accueil de la fiche contrat : affiche des mariés dessinée par public/js/affiche-maries.js (chargé à la demande).

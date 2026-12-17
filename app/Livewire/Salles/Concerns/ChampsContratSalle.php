@@ -3,6 +3,7 @@
 namespace App\Livewire\Salles\Concerns;
 
 use App\Livewire\Concerns\ConfirmeClientParCin;
+use App\Livewire\Concerns\ScanCinParTelephone;
 use App\Models\Utilisateur;
 use App\Support\Telephone;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,7 @@ use InvalidArgumentException;
 trait ChampsContratSalle
 {
     use ConfirmeClientParCin;
+    use ScanCinParTelephone;
 
     // Événement
     public string $type_evenement = '';
