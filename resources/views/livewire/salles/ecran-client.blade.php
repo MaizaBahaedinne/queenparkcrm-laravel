@@ -49,6 +49,51 @@
                 <h1 class="mb-[3vh] text-center text-[5vh] font-semibold">{{ $point['ecran']['titre'] }}</h1>
                 <video src="{{ $point['video'] }}" autoplay playsinline controls class="max-h-[68vh] w-full rounded-3xl bg-black shadow-2xl ring-1 ring-[#C3A477]/30"></video>
             </div>
+        @elseif ($point['demo'])
+            {{-- Démo de l'espace client : ses vraies pages, dans un iPhone, qui défilent toutes seules --}}
+            <div class="qp-entree grid w-full grid-cols-[1fr_1fr] items-center gap-[4vw]" wire:key="demo-{{ $point['cle'] }}">
+                <div>
+                    <span class="flex size-[9vh] items-center justify-center rounded-full bg-[#C3A477]/15 text-[4.5vh] text-[#C3A477] ring-1 ring-[#C3A477]/40"><i class="bi {{ $point['icone'] }}"></i></span>
+                    <h1 class="mt-[3vh] text-[5.6vh] font-semibold leading-[1.1]">{{ $point['ecran']['titre'] }}</h1>
+                    <p class="mt-[1.5vh] text-[2.6vh] font-light text-white/75">{{ $point['ecran']['sous'] }}</p>
+                    <ul class="mt-[3.5vh] space-y-[1.4vh]">
+                        @foreach ($point['ecran']['puces'] as $puce)
+                            <li class="qp-puce flex items-center gap-[1.6vh] text-[2.5vh] text-white/90" style="--i: {{ $loop->index }}"><span class="size-[1.3vh] shrink-0 rounded-full bg-[#C3A477]"></span>{{ $puce }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                <div wire:ignore class="flex flex-col items-center" x-data="demoTelephone(@js($point['demo']))">
+                    <div x-ref="boite" class="relative h-[74vh]" style="aspect-ratio: 418 / 868">
+                        <div class="absolute left-0 top-0 origin-top-left" style="width: 418px; height: 868px" :style="{ transform: 'scale(' + echelle + ')' }">
+                            {{-- boutons latéraux --}}
+                            <span class="absolute -left-[3px] top-[150px] h-[30px] w-[4px] rounded-l-sm bg-[#3a3a40]"></span>
+                            <span class="absolute -left-[3px] top-[205px] h-[62px] w-[4px] rounded-l-sm bg-[#3a3a40]"></span>
+                            <span class="absolute -left-[3px] top-[280px] h-[62px] w-[4px] rounded-l-sm bg-[#3a3a40]"></span>
+                            <span class="absolute -right-[3px] top-[230px] h-[96px] w-[4px] rounded-r-sm bg-[#3a3a40]"></span>
+                            <div class="size-full rounded-[66px] bg-gradient-to-b from-[#2b2b31] to-[#141417] p-[14px] shadow-[0_40px_80px_-20px_rgba(0,0,0,.7),inset_0_0_0_2px_rgba(255,255,255,.12)]">
+                                <div class="relative size-full overflow-hidden rounded-[52px] bg-white">
+                                    {{-- barre d'état --}}
+                                    <div class="absolute inset-x-0 top-0 z-10 flex h-[54px] items-end justify-between px-[34px] pb-[8px] text-[16px] font-semibold text-white" :style="{ background: couleur }">
+                                        <span>9:41</span>
+                                        <span class="flex items-center gap-[6px] text-[15px]"><i class="bi bi-reception-4"></i><i class="bi bi-wifi"></i><i class="bi bi-battery-full text-[20px]"></i></span>
+                                    </div>
+                                    <div class="absolute left-1/2 top-[11px] z-20 h-[34px] w-[122px] -translate-x-1/2 rounded-full bg-black"></div>
+                                    <iframe x-ref="cadre" x-on:load="charge()" tabindex="-1" title="Démo de l'espace client"
+                                        class="pointer-events-none absolute inset-x-0 bottom-0 top-[54px] h-[calc(100%-54px)] w-full border-0 bg-white transition-all duration-500"
+                                        :class="pret ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-6'"></iframe>
+                                    <div class="absolute bottom-[8px] left-1/2 z-20 h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-black/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-[2.5vh] flex flex-wrap justify-center gap-[1vh]">
+                        <template x-for="(page, n) in pages" :key="n">
+                            <span class="rounded-full px-[1.6vh] py-[.6vh] text-[1.7vh] font-semibold transition-colors duration-500"
+                                :class="n === i ? 'bg-[#C3A477] text-[#211527]' : 'bg-white/10 text-white/60'" x-text="page[0]"></span>
+                        </template>
+                    </div>
+                </div>
+            </div>
         @elseif ($point['extrait'])
             {{-- Le point expliqué, avec la partie du contrat du client agrandie et mise en évidence --}}
             <div class="qp-entree grid w-full grid-cols-[0.85fr_1.25fr] items-center gap-[4vw]" wire:key="extrait-{{ $point['cle'] }}">

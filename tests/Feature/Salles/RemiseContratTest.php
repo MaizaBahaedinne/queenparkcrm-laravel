@@ -6,6 +6,7 @@ use App\Livewire\Salles\EcranClient;
 use App\Livewire\Salles\RemiseContrat;
 use App\Models\EspaceClient;
 use App\Models\HistoriqueModification;
+use App\Models\MessageClient;
 use App\Models\RemiseContrat as Remise;
 use App\Models\Reservation;
 use App\Models\Salle;
@@ -110,5 +111,34 @@ class RemiseContratTest extends TestCase
 
         $pre = Reservation::factory()->le('2027-07-01')->create(['type_contrat' => 'pre_contrat']);
         $this->actingAs($this->u)->get(route('contrats.remise', $pre))->assertNotFound();
+    }
+
+    public function test_l_ecran_client_montre_l_espace_du_client_en_demo_sans_rien_modifier(): void
+    {
+        $msg = MessageClient::create(['id_reservation' => $this->r->id, 'message' => 'Bienvenue chez Queen Park', 'auteur' => 'admin', 'lu' => false, 'date_message' => now()]);
+        $page = route('client.messagerie', ['demo' => 1]);
+
+        // avant que l'écran client montre la messagerie : pas de démo
+        $this->actingAs($this->u, 'web')->get($page)->assertRedirect(route('client.connexion'));
+
+        Livewire::actingAs($this->u)->test(RemiseContrat::class, ['reservation' => $this->r])->call('montrer', 'espace-messagerie');
+        Livewire::actingAs($this->u)->test(EcranClient::class, ['reservation' => $this->r])->assertSee('demoTelephone', false)->assertSee('messagerie?demo=1', false);
+
+        $this->actingAs($this->u, 'web')->get($page)->assertOk()->assertSee('Bienvenue chez Queen Park');
+        $this->assertNull($msg->fresh()->date_vu_client, 'En démo, le message ne devient pas « vu » par le client.');
+        $this->assertFalse(session()->has(auth('client')->getName()), 'La démo ne connecte pas le client.');
+
+        // ouverture normale de l'espace client par l'employé, ou hors du cadre : pas de démo
+        auth('client')->forgetUser();
+        $this->actingAs($this->u, 'web')->get(route('client.messagerie'))->assertRedirect(route('client.connexion'));
+        auth('client')->forgetUser();
+        $this->actingAs($this->u, 'web')->withHeader('Sec-Fetch-Dest', 'document')->get($page)->assertRedirect(route('client.connexion'));
+        // un autre employé sans accès aux salles : pas de démo
+        auth('client')->forgetUser();
+        $this->actingAs(Utilisateur::factory()->avecPermissions(['limousine'])->create(), 'web')->withHeader('Sec-Fetch-Dest', 'iframe')->get($page)->assertRedirect(route('client.connexion'));
+        // après 3 h, la démo se ferme
+        auth('client')->forgetUser();
+        $this->travel(181)->minutes();
+        $this->actingAs($this->u, 'web')->withHeader('Sec-Fetch-Dest', 'iframe')->get($page)->assertRedirect(route('client.connexion'));
     }
 }

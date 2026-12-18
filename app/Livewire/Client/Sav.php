@@ -3,6 +3,7 @@
 namespace App\Livewire\Client;
 
 use App\Exceptions\RegleMetier;
+use App\Http\Middleware\DemoEspaceClient;
 use App\Livewire\Client\Concerns\ContratOuvert;
 use App\Models\Reservation;
 use App\Models\SavDemande;
@@ -139,7 +140,7 @@ class Sav extends Component
 
     private function marquerLue(): void
     {
-        if ($this->demande && ! $this->demande->lu_client) {
+        if ($this->demande && ! $this->demande->lu_client && ! DemoEspaceClient::actif()) {
             $this->demande->update(['lu_client' => true]);
         }
     }

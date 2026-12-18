@@ -49,8 +49,8 @@ class RemiseContrat
     /** @return Collection<int, array<string, mixed>> */
     public function points(Reservation $r): Collection
     {
-        return collect([...$this->contrat($r), ...$this->connexion($r), ...$this->espace(), ...$this->services($r)])
-            ->map(fn (array $p) => $p + ['qr' => false, 'auto' => false, 'video' => self::video($p['cle']),
+        return collect([...$this->contrat($r), ...$this->connexion($r), ...$this->espace($r), ...$this->services($r)])
+            ->map(fn (array $p) => ['demo' => self::demo($p['demo'] ?? [], $r)] + $p + ['qr' => false, 'auto' => false, 'video' => self::video($p['cle']),
                 'extrait' => in_array($p['cle'], self::EXTRAITS, true) ? route('contrats.location', $r) : null]);
     }
 
@@ -116,6 +116,22 @@ class RemiseContrat
     public function affiche(Reservation $r): ?string
     {
         return Cache::get(self::cleEcran($r));
+    }
+
+    /**
+     * Pages de l'espace client montrées dans le téléphone de l'écran client (mode démo, lecture seule) :
+     * [libellé, nom de route, paramètres] → [libellé, adresse].
+     *
+     * @param  list<array{0: string, 1: string, 2?: array<string, int>}>  $pages
+     * @return list<array{0: string, 1: string}>
+     */
+    private static function demo(array $pages, Reservation $r): array
+    {
+        if ($r->espace_client_ferme) {
+            return [];
+        }
+
+        return array_map(fn ($p) => [$p[0], route($p[1], ($p[2] ?? []) + ['demo' => 1])], $pages);
     }
 
     public static function video(string $cle): ?string
@@ -189,9 +205,17 @@ class RemiseContrat
 
     // ───────────────────────── Les services de l'espace client ─────────────────────────
 
-    private function espace(): array
+    private function espace(Reservation $r): array
     {
-        $p = fn ($cle, $titre, $icone, $dire, $ecranTitre, $sous, $puces) => ['cle' => $cle, 'section' => 'espace', 'titre' => $titre, 'icone' => $icone, 'dire' => $dire, 'ecran' => ['titre' => $ecranTitre, 'sous' => $sous, 'puces' => $puces]];
+        $demo = [
+            'espace-contrats' => [['Accueil', 'client.accueil'], ['Contrat', 'client.contrat', ['contrat' => $r->id]], ['Documents', 'client.documents']],
+            'espace-messagerie' => [['Messagerie', 'client.messagerie']],
+            'espace-preparation' => [['Préparation', 'client.preparation']],
+            'espace-invitations' => [['Invitations', 'client.invitations']],
+            'espace-soiree' => [['Le jour J', 'client.soiree'], ['Avis', 'client.avis'], ['Après-vente', 'client.sav']],
+        ];
+        $p = fn ($cle, $titre, $icone, $dire, $ecranTitre, $sous, $puces) => ['cle' => $cle, 'section' => 'espace', 'titre' => $titre, 'icone' => $icone, 'dire' => $dire,
+            'ecran' => ['titre' => $ecranTitre, 'sous' => $sous, 'puces' => $puces], 'demo' => $demo[$cle]];
 
         return [
             $p('espace-contrats', 'Contrats, paiements et documents', 'bi-file-earmark-text',
@@ -227,7 +251,7 @@ class RemiseContrat
             if ($s->type_service === 'limousine') {
                 $trajet = TrajetLimousine::depuis($s);
                 $etapes = collect($trajet->etapes)->pluck('nom')->filter()->implode(' → ');
-                $points[] = $base + ['titre' => 'Limousine · '.$trajet->voiture, 'icone' => 'bi-car-front-fill',
+                $points[] = $base + ['titre' => 'Limousine · '.$trajet->voiture, 'icone' => 'bi-car-front-fill', 'demo' => [['Ma limousine', 'client.limousine', ['limousine' => $s->id]]],
                     'dire' => ["Départ le {$quand}. Trajet : ".($etapes ?: 'à préciser').' → '.($trajet->arrivee ?: 'Queen Park').'.', $prix,
                         'Dans l\'espace client : le couple indique sa localisation comme point du trajet, et suit la limousine le jour J.'],
                     'ecran' => ['titre' => 'Votre limousine', 'sous' => $trajet->voiture, 'puces' => ["Départ le {$quand}", 'Indiquez votre position dans l\'espace client', 'Suivez la limousine en direct le jour J']]];

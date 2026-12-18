@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Salles;
 
+use App\Http\Middleware\DemoEspaceClient;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Salles\RemiseContrat as Remise;
@@ -36,7 +37,13 @@ class EcranClient extends Component
         $cle = $remise->affiche($r);
         $points = $remise->points($r)->values();
         $point = $cle ? $points->firstWhere('cle', $cle) : null;
-        $comptes = $point && $point['qr'] ? $remise->comptes($r) : collect();
+        $comptes = $point && ($point['qr'] || $point['demo']) ? $remise->comptes($r) : collect();
+        // démo de l'espace client dans le téléphone : les pages du cadre s'affichent comme pour le client (lecture seule)
+        if ($point && $point['demo'] && $comptes->isNotEmpty()) {
+            DemoEspaceClient::ouvrir(Auth::user(), $comptes->first()['compte'], $r->id);
+        } elseif ($point && $point['demo']) {
+            $point['demo'] = [];
+        }
 
         return view('livewire.salles.ecran-client', [
             'c' => $r,

@@ -3,6 +3,7 @@
 namespace App\Services\EspaceClient;
 
 use App\Exceptions\RegleMetier;
+use App\Http\Middleware\DemoEspaceClient;
 use App\Models\FichierMessage;
 use App\Models\HistoriqueModification;
 use App\Models\MessageClient;
@@ -106,7 +107,10 @@ class EspaceClientService
     /** La discussion (60 derniers messages) ; nos messages deviennent « vus » par le client. */
     public function discussion(int $id): Collection
     {
-        MessageClient::where('id_reservation', $id)->where('auteur', 'admin')->whereNull('date_vu_client')->update(['date_vu_client' => now()]);
+        // en démo (écran de la remise du contrat), le client n'a rien lu lui-même
+        if (! DemoEspaceClient::actif()) {
+            MessageClient::where('id_reservation', $id)->where('auteur', 'admin')->whereNull('date_vu_client')->update(['date_vu_client' => now()]);
+        }
 
         return MessageClient::where('id_reservation', $id)->with('fichiers')->orderByDesc('date_message')->orderByDesc('id')->limit(60)->get()->reverse()->values();
     }

@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\DemoEspaceClient;
 use App\Http\Middleware\ExigerNouveauMotDePasse;
 use App\Http\Middleware\LectureSeule;
 use App\Http\Middleware\VerrouSession;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -31,8 +33,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Directeur : la base refuse les écritures pendant ses requêtes
         $middleware->web(append: [LectureSeule::class, VerrouSession::class]);
 
+        // La démo de l'espace client (écran de la remise du contrat) passe avant la vérification de connexion du client
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: DemoEspaceClient::class);
+
         $middleware->alias([
             'client.mot-de-passe' => ExigerNouveauMotDePasse::class,
+            'client.demo' => DemoEspaceClient::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

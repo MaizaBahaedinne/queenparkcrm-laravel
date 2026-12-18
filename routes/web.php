@@ -229,7 +229,8 @@ Route::prefix('espace-client')->name('client.')->group(function () {
         Route::livewire('/connexion', Client\Connexion::class)->name('connexion');
     });
 
-    Route::middleware(['auth:client', 'client.mot-de-passe'])->group(function () {
+    // client.demo : l'écran client de la remise du contrat montre ces pages en démo (lecture seule)
+    Route::middleware(['client.demo', 'auth:client', 'client.mot-de-passe'])->group(function () {
         Route::livewire('/', Client\Accueil::class)->name('accueil');
         Route::livewire('/contrats/{contrat}', Client\Contrat::class)->whereNumber('contrat')->name('contrat');
         Route::livewire('/messagerie', Client\Messagerie::class)->name('messagerie');

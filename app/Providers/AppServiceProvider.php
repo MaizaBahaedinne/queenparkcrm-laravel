@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\DemoEspaceClient;
 use App\Models\Utilisateur;
 use App\Services\EspaceClient\ContratsClient;
 use App\Support\Permissions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // En développement : erreur si on lit une relation non chargée ou un attribut absent.
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Démo de l'espace client (écran de la remise du contrat) : aussi pour les mises à jour Livewire de ces pages
+        Livewire::addPersistentMiddleware([DemoEspaceClient::class]);
 
         // 🔐 Une Gate par module : @can('salle'), ->can('salle'), Gate::authorize('salle')…
         // Les permissions sont relues en base à chaque requête (un retrait s'applique tout de suite).

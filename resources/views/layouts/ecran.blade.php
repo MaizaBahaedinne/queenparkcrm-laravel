@@ -23,6 +23,53 @@
         @media (prefers-reduced-motion: reduce) { .qp-rideau { display: none; } .qp-entree, .qp-entree h1, .qp-puce { animation: none; } }
     </style>
     <script>
+        // Démo de l'espace client dans le téléphone : chaque page s'affiche, défile doucement jusqu'en bas,
+        // puis la suivante arrive ; on recommence au début.
+        window.demoTelephone = (pages) => ({
+            pages, i: 0, pret: false, echelle: 1, couleur: '#3b1a4a', arret: false, minuteur: null,
+            init() {
+                this.$nextTick(() => {
+                    const boite = this.$root.querySelector('[x-ref=boite]');
+                    const mesurer = () => { this.echelle = boite.clientHeight / 868; };
+                    mesurer();
+                    new ResizeObserver(mesurer).observe(boite);
+                    this.charger();
+                });
+            },
+            destroy() { this.arret = true; clearTimeout(this.minuteur); },
+            charger() { this.pret = false; setTimeout(() => { this.$root.querySelector('iframe').src = this.pages[this.i][1]; }, 350); },
+            attendre(ms) { return new Promise((r) => { this.minuteur = setTimeout(r, ms); }); },
+            async charge() {
+                const f = this.$root.querySelector('iframe');
+                const d = f.contentDocument;
+                if (! d || this.arret) return;
+                const st = d.createElement('style');
+                st.textContent = 'html{scrollbar-width:none} ::-webkit-scrollbar{display:none} *{cursor:default!important}';
+                d.head.appendChild(st);
+                const entete = d.querySelector('header');
+                if (entete) this.couleur = getComputedStyle(entete).backgroundColor;
+                this.pret = true;
+                await this.attendre(2200);
+                const w = f.contentWindow;
+                const max = Math.max(0, d.documentElement.scrollHeight - w.innerHeight);
+                const duree = Math.min(10000, Math.max(2500, max * 7));
+                const t0 = performance.now();
+                await new Promise((fin) => {
+                    const pas = (t) => {
+                        if (this.arret) return fin();
+                        const k = Math.min(1, (t - t0) / duree);
+                        w.scrollTo(0, max * (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2));
+                        k < 1 ? requestAnimationFrame(pas) : fin();
+                    };
+                    requestAnimationFrame(pas);
+                });
+                await this.attendre(1800);
+                if (this.arret) return;
+                this.i = (this.i + 1) % this.pages.length;
+                this.charger();
+            },
+        });
+
         // Extrait du contrat : la page du contrat est chargée dans un cadre, puis agrandie sur la partie
         // marquée data-remise="{cle}" ; le reste est assombri autour d'un liseré champagne.
         window.extraitContrat = (cle) => ({
