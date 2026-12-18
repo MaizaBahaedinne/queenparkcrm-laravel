@@ -114,6 +114,93 @@
                     </div>
                 </figure>
             </div>
+        @elseif ($point['galerie'] && ($point['galerie']['image'] || $point['galerie']['personnes']))
+            {{-- Service réservé en images : la troupe et les chanteurs de la soirée, l'artiste, ou le photographe --}}
+            @php [$image, $personnes] = [$point['galerie']['image'], $point['galerie']['personnes']]; @endphp
+            <div class="qp-entree grid w-full grid-cols-[0.8fr_1.2fr] items-center gap-[4vw]" wire:key="galerie-{{ $point['cle'] }}">
+                <div>
+                    <span class="flex size-[9vh] items-center justify-center rounded-full bg-[#C3A477]/15 text-[4.5vh] text-[#C3A477] ring-1 ring-[#C3A477]/40"><i class="bi {{ $point['icone'] }}"></i></span>
+                    <h1 class="mt-[3vh] text-[5.6vh] font-semibold leading-[1.1]">{{ $point['ecran']['titre'] }}</h1>
+                    <p class="mt-[1.5vh] text-[2.6vh] font-light text-white/75">{{ $point['ecran']['sous'] }}</p>
+                    <ul class="mt-[3.5vh] space-y-[1.4vh]">
+                        @foreach ($point['ecran']['puces'] as $puce)
+                            <li class="qp-puce flex items-center gap-[1.6vh] text-[2.5vh] text-white/90" style="--i: {{ $loop->index }}"><span class="size-[1.3vh] shrink-0 rounded-full bg-[#C3A477]"></span>{{ $puce }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                <div class="flex flex-col items-center">
+                    @if ($image)
+                        <div class="relative h-[46vh] w-full overflow-hidden rounded-[3vh] shadow-2xl ring-1 ring-[#C3A477]/40">
+                            <img src="{{ $image }}" alt="" class="qp-kenburns size-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-b from-[#211527]/70 via-transparent to-[#211527]/60"></div>
+                            @if ($point['galerie']['legende'])
+                                <p class="absolute left-[3vh] top-[2.5vh] rounded-full bg-[#211527]/60 px-[2vh] py-[.8vh] text-[2.2vh] font-semibold tracking-wide text-[#C3A477] backdrop-blur">{{ $point['galerie']['legende'] }}</p>
+                            @endif
+                        </div>
+                    @endif
+                    @if ($personnes)
+                        @php $grand = ! $image && count($personnes) === 1; @endphp
+                        <div class="{{ $image ? '-mt-[7vh]' : '' }} relative flex flex-wrap justify-center gap-[3vh]">
+                            @foreach ($personnes as [$nom, $photo])
+                                <figure class="qp-puce flex flex-col items-center" style="--i: {{ $loop->index + 1 }}">
+                                    <div class="{{ $grand ? 'h-[52vh] w-[40vh] rounded-[3vh]' : 'size-[17vh] rounded-full' }} overflow-hidden bg-[#3a2442] shadow-2xl ring-4 ring-[#C3A477]">
+                                        @if ($photo)
+                                            <img src="{{ $photo }}" alt="{{ $nom }}" class="{{ $grand ? 'qp-kenburns' : '' }} size-full object-cover object-top">
+                                        @else
+                                            <span class="flex size-full items-center justify-center text-[5vh] font-light text-[#C3A477]">{{ collect(explode(' ', $nom))->filter()->take(2)->map(fn ($m) => mb_substr($m, 0, 1))->join('') }}</span>
+                                        @endif
+                                    </div>
+                                    <figcaption class="mt-[1.4vh] text-center {{ $grand ? 'text-[3.6vh] font-semibold' : 'text-[2.2vh] font-semibold' }}">{{ $nom }}</figcaption>
+                                    @unless ($grand)<span class="text-[1.6vh] uppercase tracking-[.2em] text-[#C3A477]">En chant</span>@endunless
+                                </figure>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+        @elseif ($point['vitrine'])
+            {{-- Services non réservés : une carte en image par service ; les artistes défilent en diaporama --}}
+            <div class="qp-entree w-full" wire:key="vitrine-{{ $point['cle'] }}">
+                <div class="mb-[4vh] flex items-end justify-between gap-6">
+                    <div>
+                        <h1 class="text-[6vh] font-semibold leading-none">{{ $point['ecran']['titre'] }}</h1>
+                        <p class="mt-[1.5vh] text-[2.6vh] font-light text-white/75">Ce que Queen Park peut ajouter à votre soirée</p>
+                    </div>
+                </div>
+                <div class="grid gap-[2.5vh]" style="grid-template-columns: repeat({{ count($point['vitrine']) }}, minmax(0, 1fr))">
+                    @foreach ($point['vitrine'] as $carte)
+                        <article class="qp-puce relative h-[54vh] overflow-hidden rounded-[3vh] bg-[#2d1b35] shadow-2xl ring-1 ring-[#C3A477]/30" style="--i: {{ $loop->index }}">
+                            @if ($carte['type'] === 'prestation' && $carte['personnes'])
+                                <div class="absolute inset-0" x-data="{ i: 0, n: {{ count($carte['personnes']) }} }" x-init="setInterval(() => i = (i + 1) % n, 2600)">
+                                    @foreach ($carte['personnes'] as [$nom, $photo])
+                                        <img src="{{ $photo }}" alt="" class="absolute inset-0 size-full object-cover object-top transition-all duration-[1400ms] ease-out"
+                                            :class="i === {{ $loop->index }} ? 'opacity-100 scale-110' : 'opacity-0 scale-100'">
+                                    @endforeach
+                                    <div class="absolute inset-x-0 bottom-[14vh] z-10 text-center [text-shadow:0_2px_12px_rgba(0,0,0,.8)]">
+                                        @foreach ($carte['personnes'] as [$nom, $photo])
+                                            <p x-show="i === {{ $loop->index }}" x-transition:enter="transition duration-700" x-transition:enter-start="opacity-0 translate-y-3" class="text-[2.8vh] font-semibold text-[#e6d8c0]">{{ $nom }}</p>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @elseif ($carte['image'])
+                                <img src="{{ $carte['image'] }}" alt="" class="qp-kenburns absolute inset-0 size-full object-cover">
+                            @endif
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#211527] via-[#211527]/30 to-transparent"></div>
+                            <div class="absolute inset-x-0 bottom-0 p-[3vh]">
+                                @if ($carte['type'] === 'troupe' && $carte['personnes'])
+                                    <div class="mb-[1.6vh] flex -space-x-[1.4vh]">
+                                        @foreach ($carte['personnes'] as [$nom, $photo])
+                                            <img src="{{ $photo }}" alt="{{ $nom }}" title="{{ $nom }}" class="size-[6vh] rounded-full object-cover object-top ring-2 ring-[#211527]">
+                                        @endforeach
+                                    </div>
+                                @endif
+                                <p class="text-[3.4vh] font-semibold leading-tight">{{ $carte['nom'] }}</p>
+                                <p class="mt-[.6vh] text-[2vh] text-white/70">{{ $carte['sous'] }}</p>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
         @else
             {{-- Diapositive du point --}}
             <div class="qp-entree grid w-full items-center gap-[6vw] {{ $point['qr'] ? 'grid-cols-[1.1fr_1fr]' : 'grid-cols-[1fr_1.1fr]' }}" wire:key="diapo-{{ $point['cle'] }}">

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\Middleware\DemoEspaceClient;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -44,8 +45,12 @@ class Invitation extends Model
         }
         $noms = preg_split('/\s*(?:&|\bet\b|\+|\/)\s*/u', trim(html_entity_decode((string) $c->noms_maries, ENT_QUOTES, 'UTF-8')), 2) ?: [];
 
-        return self::create(['id_reservation' => $c->id, 'jeton' => self::nouveauJeton(), 'actif' => true,
-            'prenom_1' => Str::limit(trim($noms[0] ?? '') ?: (string) $c->prenom_client, 60, ''), 'prenom_2' => Str::limit(trim($noms[1] ?? ''), 60, '')]);
+        $champs = ['id_reservation' => $c->id, 'jeton' => self::nouveauJeton(), 'actif' => true,
+            'prenom_1' => Str::limit(trim($noms[0] ?? '') ?: (string) $c->prenom_client, 60, ''), 'prenom_2' => Str::limit(trim($noms[1] ?? ''), 60, '')];
+
+        // démo de l'espace client (écran de la remise du contrat, en lecture seule) : la carte est montrée sans être créée ;
+        // elle le sera à la première visite du client
+        return DemoEspaceClient::actif() ? (new self)->forceFill($champs + ['vues' => 0]) : self::create($champs);
     }
 
     public function lien(?string $invite = null): string

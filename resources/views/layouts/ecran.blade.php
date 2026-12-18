@@ -20,7 +20,10 @@
         .qp-entree h1 { animation: qp-entree .9s cubic-bezier(.2,.8,.2,1) .6s both; }
         @keyframes qp-puce { from { opacity: 0; transform: translateX(6vw); } to { opacity: 1; transform: none; } }
         .qp-puce { animation: qp-puce .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.9s + var(--i, 0) * .18s); }
-        @media (prefers-reduced-motion: reduce) { .qp-rideau { display: none; } .qp-entree, .qp-entree h1, .qp-puce { animation: none; } }
+        /* Photos : léger zoom lent (effet « Ken Burns ») */
+        @keyframes qp-kenburns { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.14) translate(-2%, -1.5%); } }
+        .qp-kenburns { animation: qp-kenburns 14s ease-in-out infinite alternate; }
+        @media (prefers-reduced-motion: reduce) { .qp-rideau { display: none; } .qp-entree, .qp-entree h1, .qp-puce, .qp-kenburns { animation: none; } }
     </style>
     <script>
         // Démo de l'espace client dans le téléphone : chaque page s'affiche, défile doucement jusqu'en bas,

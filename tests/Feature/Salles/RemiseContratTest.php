@@ -4,6 +4,8 @@ namespace Tests\Feature\Salles;
 
 use App\Livewire\Salles\EcranClient;
 use App\Livewire\Salles\RemiseContrat;
+use App\Models\Artiste;
+use App\Models\Chanteur;
 use App\Models\EspaceClient;
 use App\Models\HistoriqueModification;
 use App\Models\MessageClient;
@@ -140,5 +142,23 @@ class RemiseContratTest extends TestCase
         auth('client')->forgetUser();
         $this->travel(181)->minutes();
         $this->actingAs($this->u, 'web')->withHeader('Sec-Fetch-Dest', 'iframe')->get($page)->assertRedirect(route('client.connexion'));
+    }
+
+    public function test_l_ecran_montre_la_troupe_ses_chanteurs_et_les_services_a_proposer_en_images(): void
+    {
+        Chanteur::create(['nom_chanteur' => 'Adel Tlili', 'prix' => 0, 'photo' => 'chanteur_2_485f12173f.jpg']);
+        Artiste::create(['nom_artiste' => 'Saif Echem', 'type' => 'chanteur', 'prix' => 0, 'photo' => 'artiste_8_4b8797827b.jpg']);
+        $troupe = Reservation::factory()->le('2027-06-12')->create(['type_service' => 'troupe', 'id_contrat_salle' => $this->r->id,
+            'options_choisies' => json_encode(['nom_troupe' => 'Troupe Lahmedi', 'musiciens' => 6, 'chanteurs' => ['adel tlili', 'amira said']])]);
+
+        Livewire::actingAs($this->u)->test(RemiseContrat::class, ['reservation' => $this->r])->call('montrer', "service-{$troupe->id}");
+        Livewire::actingAs($this->u)->test(EcranClient::class, ['reservation' => $this->r])
+            ->assertSee('Adel Tlili')->assertSee('uploads/artistes/chanteur_2_485f12173f.jpg', false)
+            ->assertSee('Amira Said')->assertSee('AS'); // sans photo : ses initiales
+
+        Livewire::actingAs($this->u)->test(RemiseContrat::class, ['reservation' => $this->r])->call('montrer', 'services-proposer');
+        Livewire::actingAs($this->u)->test(EcranClient::class, ['reservation' => $this->r])
+            ->assertSee('Complétez votre soirée')->assertSee('Limousine')->assertSee('Photographe')->assertDontSee('Troupe musicale')
+            ->assertSee('uploads/artistes/artiste_8_4b8797827b', false)->assertSee('Saif Echem');
     }
 }

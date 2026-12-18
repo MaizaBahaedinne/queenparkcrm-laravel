@@ -3,6 +3,7 @@
 namespace App\Livewire\Client;
 
 use App\Exceptions\RegleMetier;
+use App\Http\Middleware\DemoEspaceClient;
 use App\Models\EspaceClient;
 use App\Models\Reservation;
 use App\Services\EspaceClient\EspaceClientService;
@@ -29,7 +30,8 @@ class Soiree extends Component
 
     public function mount(): void
     {
-        abort_unless(EspaceClientService::jourJOuvert($this->contrat), 404);
+        // ouverte à partir du jour de l'événement ; en démo (écran de la remise du contrat), montrée en aperçu
+        abort_unless(EspaceClientService::jourJOuvert($this->contrat) || DemoEspaceClient::actif(), 404);
         if ($a = app(EspaceClientService::class)->avis($this->contrat->id)) {
             $this->noteSalle = (int) $a->note_salle;
             $this->noteService = (int) $a->note_service;

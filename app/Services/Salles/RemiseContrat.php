@@ -2,11 +2,16 @@
 
 namespace App\Services\Salles;
 
+use App\Models\Artiste;
+use App\Models\Chanteur;
 use App\Models\EspaceClient;
 use App\Models\RemiseContrat as Remise;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Historique;
+use App\Services\Tarifs\PhotoArtiste;
+use App\Services\Vitrine\Heros;
+use App\Services\Vitrine\SiteVitrine;
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\DetailsService;
 use App\Support\Format;
@@ -51,7 +56,7 @@ class RemiseContrat
     {
         return collect([...$this->contrat($r), ...$this->connexion($r), ...$this->espace($r), ...$this->services($r)])
             ->map(fn (array $p) => ['demo' => self::demo($p['demo'] ?? [], $r)] + $p + ['qr' => false, 'auto' => false, 'video' => self::video($p['cle']),
-                'extrait' => in_array($p['cle'], self::EXTRAITS, true) ? route('contrats.location', $r) : null]);
+                'extrait' => in_array($p['cle'], self::EXTRAITS, true) ? route('contrats.location', $r) : null, 'galerie' => null, 'vitrine' => null]);
     }
 
     /** Comptes de l'espace client du contrat (un par numéro), avec la date de dernière connexion. */
@@ -259,11 +264,17 @@ class RemiseContrat
                 $d = DetailsService::depuis($s);
                 $conf = config("queenpark.services_lies.{$s->type_service}");
                 [$detail, $puces] = match ($s->type_service) {
-                    'troupe' => [($d->musiciens ? "{$d->musiciens} musiciens" : 'Troupe').($d->chanteurs ? ' avec '.implode(', ', $d->chanteurs) : ''), ['Vos musiques : dans « Préparation »', 'Contrat et reçus dans « Documents »']],
-                    'prestation' => ['Artiste : '.($d->artiste ?: 'à préciser'), ['L\'artiste est là à l\'heure prévue', 'Contrat et reçus dans « Documents »']],
+                    'troupe' => [($d->musiciens ? "{$d->musiciens} musiciens" : 'Troupe').($d->chanteurs ? ' avec '.implode(', ', array_map(SiteVitrine::nomPropre(...), $d->chanteurs)) : ''), ['Vos musiques : dans « Préparation »', 'Contrat et reçus dans « Documents »']],
+                    'prestation' => ['Artiste : '.($d->artiste ? SiteVitrine::nomPropre($d->artiste) : 'à préciser'), ['L\'artiste est là à l\'heure prévue', 'Contrat et reçus dans « Documents »']],
                     default => ['Pack : '.($d->pack ?: 'à préciser'), ['Le photographe est présent le jour J', 'Contrat et reçus dans « Documents »']],
                 };
-                $points[] = $base + ['titre' => ($conf['titre'] ?? ucfirst($s->type_service)).' · '.$detail, 'icone' => $conf['icone'] ?? 'bi-star',
+                // photos : la troupe et les chanteurs de la soirée, l'artiste, ou le travail du photographe
+                $galerie = match ($s->type_service) {
+                    'troupe' => ['legende' => config('queenpark.services_lies.troupe.nom_troupe'), 'image' => $this->photoTroupe(), 'personnes' => array_map(fn ($n) => [SiteVitrine::nomPropre($n), PhotoArtiste::parNom('chanteur', $n)], $d->chanteurs)],
+                    'prestation' => ['legende' => null, 'image' => null, 'personnes' => $d->artiste ? [[SiteVitrine::nomPropre($d->artiste), PhotoArtiste::parNom('artiste', $d->artiste)]] : []],
+                    default => ['legende' => 'Photographe · '.($d->pack ?: 'Queen Park'), 'image' => $this->photoService('photographe'), 'personnes' => []],
+                };
+                $points[] = $base + ['galerie' => $galerie, 'titre' => ($conf['titre'] ?? ucfirst($s->type_service)).' · '.$detail, 'icone' => $conf['icone'] ?? 'bi-star',
                     'dire' => ["{$detail}, le {$quand}.", $prix, 'Son contrat et ses reçus sont dans l\'espace client.'],
                     'ecran' => ['titre' => $conf['titre'] ?? ucfirst($s->type_service), 'sous' => $detail, 'puces' => ["Le {$quand}", ...$puces]]];
             }
@@ -274,9 +285,48 @@ class RemiseContrat
         if ($libres->isNotEmpty()) {
             $points[] = ['cle' => 'services-proposer', 'section' => 'services', 'titre' => 'Proposer les services non réservés', 'icone' => 'bi-plus-circle',
                 'dire' => ['Présenter : '.$libres->implode(', ').'.', 'Ils s\'ajoutent au contrat et apparaissent dans l\'espace client.'],
-                'ecran' => ['titre' => 'Complétez votre soirée', 'sous' => 'Nos services', 'puces' => $libres->values()->all()]];
+                'ecran' => ['titre' => 'Complétez votre soirée', 'sous' => 'Nos services', 'puces' => $libres->values()->all()],
+                'vitrine' => $libres->map(fn ($nom, $type) => $this->carteService($type, $nom))->values()->all()];
         }
 
         return $points;
+    }
+
+    // ───────────────────────── Photos (site vitrine, tarifs & artistes) ─────────────────────────
+
+    /** Photo de la troupe : celle de la page « Services » du site, sinon la photo d'un chanteur. */
+    private function photoTroupe(): ?string
+    {
+        return app(Heros::class)->pour('services', 'fr')['image']
+            ?? Chanteur::whereNotNull('photo')->where('photo', '<>', '')->orderBy('ordre')->get()->map(fn ($c) => PhotoArtiste::url($c->photo))->filter()->first();
+    }
+
+    /** Première photo d'une page du site vitrine (photographe, limousine), sinon l'image de sa page. */
+    private function photoService(string $page): ?string
+    {
+        $site = app(SiteVitrine::class);
+
+        return $site->medias($page)->firstWhere('type', 'photo')?->urlPhoto()
+            ?? app(Heros::class)->pour($page, 'fr')['image']
+            ?? ($page === 'photographe' ? $site->photosSite(1)->first()?->url() : null);
+    }
+
+    /**
+     * Carte d'un service non réservé : nom, image, phrase, et pour les artistes leurs portraits (diaporama animé).
+     *
+     * @return array{type: string, nom: string, image: ?string, sous: string, personnes: list<array{0: string, 1: ?string}>}
+     */
+    private function carteService(string $type, string $nom): array
+    {
+        return match ($type) {
+            'limousine' => ['type' => $type, 'nom' => $nom, 'image' => $this->photoService('limousine'), 'sous' => 'Votre arrivée en limousine avec chauffeur', 'personnes' => []],
+            'troupe' => ['type' => $type, 'nom' => $nom, 'image' => $this->photoTroupe(), 'sous' => config('queenpark.services_lies.troupe.nom_troupe'),
+                'personnes' => Chanteur::whereNotNull('photo')->where('photo', '<>', '')->orderBy('ordre')->orderBy('id')->get()
+                    ->map(fn ($c) => [SiteVitrine::nomPropre($c->nom), PhotoArtiste::url($c->photo)])->filter(fn ($c) => $c[1])->unique(0)->take(6)->values()->all()],
+            'prestation' => ['type' => $type, 'nom' => $nom, 'image' => null, 'sous' => 'Chanteurs, animation, spectacles',
+                'personnes' => app(SiteVitrine::class)->artistes()->map(fn ($f) => [$f->nom(), $f->portrait])->take(12)->values()->all()
+                    ?: Artiste::whereNotNull('photo')->where('photo', '<>', '')->orderBy('ordre')->get()->map(fn ($a) => [SiteVitrine::nomPropre($a->nom), PhotoArtiste::url($a->photo)])->filter(fn ($a) => $a[1])->take(12)->values()->all()],
+            default => ['type' => $type, 'nom' => $nom, 'image' => $this->photoService('photographe'), 'sous' => 'Photos et vidéos de votre soirée', 'personnes' => []],
+        };
     }
 }
