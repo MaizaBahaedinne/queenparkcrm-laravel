@@ -211,28 +211,28 @@
         </div>
 
         <h3><i class="bi bi-calendar-heart"></i> L'événement</h3>
-        <div class="evt">
+        <div class="evt" data-remise="contrat-evenement">
             <div class="case large maries-case"><div class="lbl">Les mariés</div><div class="val maries">{{ $vide($r->noms_maries, '-') }}</div></div>
             <div class="case"><div class="lbl">Événement</div><div class="val">{{ $typeEvenement }}</div></div>
             <div class="case"><div class="lbl">Date</div><div class="val">{{ $dateLongue }}</div></div>
             <div class="case"><div class="lbl">Horaire</div><div class="val">{{ substr((string) $r->heure_debut, 0, 5) }} → {{ substr((string) $r->heure_fin, 0, 5) }}</div></div>
             <div class="case"><div class="lbl">Invités</div><div class="val">{{ (int) $r->nombre_invites ?: '-' }} personnes</div></div>
-            <div class="case" style="grid-column: span 2"><div class="lbl">Espace</div><div class="val">{{ $salle }} · {{ $avecCuisine ? 'cuisine, ' : '' }}WC, vestiaires, parking</div>
+            <div class="case" style="grid-column: span 2" data-remise="contrat-options"><div class="lbl">Espace</div><div class="val">{{ $salle }} · {{ $avecCuisine ? 'cuisine, ' : '' }}WC, vestiaires, parking</div>
                 <div class="service-salle"><i class="bi bi-person-check"></i> {{ $serviceSalle }}</div></div>
             @if ($options)
-                <div class="case large"><div class="lbl">Options incluses</div>
+                <div class="case large" data-remise="contrat-options"><div class="lbl">Options incluses</div>
                     <div class="options">@foreach ($options as $o)<span>{{ $o }}</span>@endforeach</div>
                 </div>
             @endif
         </div>
 
         <h3><i class="bi bi-cash-coin"></i> Prix de la location</h3>
-        <div class="prix">
+        <div class="prix" data-remise="contrat-prix">
             <div class="total"><div class="lbl">Prix total</div><div class="val">{{ $m($r->prix_total) }} DT</div></div>
             <div><div class="lbl">Avance versée</div><div class="val">{{ $m($r->avance) }} DT</div></div>
             <div><div class="lbl">Reste à payer</div><div class="val">{{ $m($reste) }} DT</div></div>
         </div>
-        <div class="echeance">Reste à régler au plus tard le <b>{{ $dateLimite->format('d/m/Y') }}</b> (30 jours avant l'événement) · espèces ou carte bancaire.</div>
+        <div class="echeance" data-remise="contrat-prix">Reste à régler au plus tard le <b>{{ $dateLimite->format('d/m/Y') }}</b> (30 jours avant l'événement) · espèces ou carte bancaire.</div>
 
         <div class="adresse-invit">
             <small>Adresse à mentionner sur vos invitations</small>
@@ -243,7 +243,7 @@
     {{-- ═══════════ PARTIE 2 : conditions + signatures ═══════════ --}}
     <section class="partie d">
         <div class="num-partie"><small>Partie 2</small>Conditions de location</div>
-        <ol class="conditions">
+        <ol class="conditions" data-remise="contrat-conditions">
             <li><b>Paiement :</b> avance à la signature ; la <b>totalité du prix</b> est payée au plus tard <b>30 jours avant</b> l'événement, en espèces ou par carte bancaire.</li>
             <li><b>Horaires & état des lieux :</b> le locataire se présente <b>1 h avant</b> le début (état des lieux d'entrée) et reste <b>20 min après</b> la fin (état des lieux de sortie). La responsabilité est transférée à l'heure prévue.</li>
             <li><b>Équipements :</b> le matériel est rendu propre et en bon état (inventaire à l'entrée et à la sortie). Le mobilier ne sort pas de la salle.</li>
@@ -251,10 +251,10 @@
             <li><b>Capacité :</b> la salle est mise à disposition dans la limite de sa capacité ; en cas de dépassement, la responsabilité du bailleur n'est pas engagée.</li>
             <li><b>Usage :</b> uniquement pour l'événement déclaré, sinon le bailleur peut mettre fin à la location. Contrat nominatif : cession et sous-location interdites.</li>
             <li><b>Règlement intérieur :</b> alcool et cigarettes strictement interdits à l'intérieur. Le bailleur n'est pas responsable des dommages aux véhicules et au matériel sur le parking.</li>
-            <li><b>Report :</b> ce contrat est annulé et un nouveau est signé (avec renégociation), en tenant compte de l'avance versée. À moins de 2 mois de la date, les arrhes restent dues.</li>
+            <li data-remise="contrat-annulation"><b>Report :</b> ce contrat est annulé et un nouveau est signé (avec renégociation), en tenant compte de l'avance versée. À moins de 2 mois de la date, les arrhes restent dues.</li>
         </ol>
-        <div class="alerte"><b>Annulation : aucun remboursement.</b> L'avance et toutes les sommes versées restent acquises au bailleur ; en cas d'annulation pendant la location, le loyer reste dû (sauf faute du bailleur).</div>
-        <div class="signatures">
+        <div class="alerte" data-remise="contrat-annulation"><b>Annulation : aucun remboursement.</b> L'avance et toutes les sommes versées restent acquises au bailleur ; en cas d'annulation pendant la location, le loyer reste dû (sauf faute du bailleur).</div>
+        <div class="signatures" data-remise="contrat-signature">
             <div class="fait">Fait à {{ $societe['ville_signature'] }}, le <b>{{ $dateSignature->format('d/m/Y') }}</b>, en deux exemplaires.</div>
             <div class="sig"><b>Le bailleur</b>Queen Park — cachet et signature</div>
             <div class="sig"><b>Le locataire</b>Signature précédée de « Lu et approuvé »</div>
@@ -269,7 +269,7 @@
 <div class="cadre">
     <section class="dos">
         @if ($acces->isNotEmpty())
-            <div class="bloc bloc-espace">
+            <div class="bloc bloc-espace" data-remise="connexion-compte connexion-raccourci">
                 <div class="qr-grand" data-qr="{{ $acces->first()['compte']->lienDirect() }}" role="img" aria-label="QR code d'accès à l'espace client"></div>
                 <div>
                     <div class="lbl">Votre espace client</div>

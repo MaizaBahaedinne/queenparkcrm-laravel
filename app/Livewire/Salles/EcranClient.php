@@ -34,7 +34,8 @@ class EcranClient extends Component
     {
         $r = Reservation::with('salle')->findOrFail($this->contratId);
         $cle = $remise->affiche($r);
-        $point = $cle ? $remise->points($r)->firstWhere('cle', $cle) : null;
+        $points = $remise->points($r)->values();
+        $point = $cle ? $points->firstWhere('cle', $cle) : null;
         $comptes = $point && $point['qr'] ? $remise->comptes($r) : collect();
 
         return view('livewire.salles.ecran-client', [
@@ -43,6 +44,8 @@ class EcranClient extends Component
             'comptes' => $comptes,
             'connecte' => $point && $point['qr'] ? $remise->compteConnecte($r) : null,
             'titreSection' => $point ? Remise::SECTIONS[$point['section']][0] : null,
+            'numero' => $point ? $points->search(fn ($p) => $p['cle'] === $cle) + 1 : 0,
+            'total' => $points->count(),
         ])->title('Bienvenue · Queen Park');
     }
 }

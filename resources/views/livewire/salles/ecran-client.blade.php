@@ -1,8 +1,17 @@
 @php
     use App\Support\Format;
     $noms = $c->noms_maries ?: $c->nom_complet;
+    // une ambiance par partie, pour sentir qu'on avance
+    $decor = match ($point['section'] ?? null) {
+        'contrat' => 'bg-[radial-gradient(ellipse_at_top_left,#5b2470_0%,#211527_65%)]',
+        'connexion' => 'bg-[radial-gradient(ellipse_at_center,#3d1a52_0%,#160d1b_75%)]',
+        'espace' => 'bg-[radial-gradient(ellipse_at_top_right,#4B1F5C_0%,#1d1224_70%)]',
+        'services' => 'bg-[radial-gradient(ellipse_at_bottom,#5a3a1f_0%,#211527_70%)]',
+        default => 'bg-[radial-gradient(ellipse_at_top,#4B1F5C_0%,#211527_70%)]',
+    };
+    $cleEcran = $point['cle'] ?? 'accueil';
 @endphp
-<div wire:poll.2s class="relative flex h-screen flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,#4B1F5C_0%,#211527_70%)] font-[Poppins,sans-serif]"
+<div wire:poll.2s class="relative flex h-screen flex-col overflow-hidden {{ $decor }} font-[Poppins,sans-serif] transition-colors duration-700"
     x-data="{ plein: !! document.fullscreenElement }" x-on:fullscreenchange.document="plein = !! document.fullscreenElement">
     {{-- Liseré champagne et filigrane --}}
     <div class="absolute inset-x-0 top-0 h-1.5 bg-[#C3A477]"></div>
@@ -21,10 +30,13 @@
         @endif
     </header>
 
-    <main class="relative flex flex-1 items-center px-[5vw] pb-[6vh]">
+    {{-- Rideau de transition : rejoué à chaque changement d'étape --}}
+    <div wire:key="rideau-{{ $cleEcran }}" class="qp-rideau pointer-events-none absolute inset-0 z-20" aria-hidden="true"></div>
+
+    <main class="qp-scene relative flex flex-1 items-center px-[5vw] pb-[6vh]" wire:key="scene-{{ $cleEcran }}">
         @if (! $point)
             {{-- Accueil --}}
-            <div class="mx-auto text-center" wire:key="accueil">
+            <div class="qp-entree mx-auto text-center" wire:key="accueil">
                 <p class="text-[2.2vh] font-semibold uppercase tracking-[.5em] text-[#C3A477]">Bienvenue</p>
                 <p class="mt-[2vh] text-[9vh] font-light leading-tight">{{ $noms ?: 'chez Queen Park' }}</p>
                 <div class="mx-auto mt-[3vh] h-px w-[20vw] bg-[#C3A477]/60"></div>
@@ -33,13 +45,33 @@
             </div>
         @elseif ($point['video'])
             {{-- Vidéo du point --}}
-            <div class="mx-auto flex w-full max-w-[150vh] flex-col items-center" wire:key="video-{{ $point['cle'] }}">
+            <div class="qp-entree mx-auto flex w-full max-w-[150vh] flex-col items-center" wire:key="video-{{ $point['cle'] }}">
                 <h1 class="mb-[3vh] text-center text-[5vh] font-semibold">{{ $point['ecran']['titre'] }}</h1>
                 <video src="{{ $point['video'] }}" autoplay playsinline controls class="max-h-[68vh] w-full rounded-3xl bg-black shadow-2xl ring-1 ring-[#C3A477]/30"></video>
             </div>
+        @elseif ($point['extrait'])
+            {{-- Le point expliqué, avec la partie du contrat du client agrandie et mise en évidence --}}
+            <div class="qp-entree grid w-full grid-cols-[0.85fr_1.25fr] items-center gap-[4vw]" wire:key="extrait-{{ $point['cle'] }}">
+                <div>
+                    <span class="flex size-[9vh] items-center justify-center rounded-full bg-[#C3A477]/15 text-[4.5vh] text-[#C3A477] ring-1 ring-[#C3A477]/40"><i class="bi {{ $point['icone'] }}"></i></span>
+                    <h1 class="mt-[3vh] text-[5.6vh] font-semibold leading-[1.1]">{{ $point['ecran']['titre'] }}</h1>
+                    <p class="mt-[1.5vh] text-[2.6vh] font-light text-white/75">{{ $point['ecran']['sous'] }}</p>
+                    <ul class="mt-[3.5vh] space-y-[1.4vh]">
+                        @foreach ($point['ecran']['puces'] as $puce)
+                            <li class="qp-puce flex items-center gap-[1.6vh] text-[2.5vh] text-white/90" style="--i: {{ $loop->index }}"><span class="size-[1.3vh] shrink-0 rounded-full bg-[#C3A477]"></span>{{ $puce }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                <figure class="flex flex-col">
+                    <figcaption class="mb-[1.5vh] flex items-center gap-2 text-[1.7vh] font-semibold uppercase tracking-[.3em] text-[#C3A477]"><i class="bi bi-file-earmark-text"></i> Sur votre contrat</figcaption>
+                    <div wire:ignore class="relative h-[62vh] overflow-hidden rounded-[2.5vh] bg-white shadow-2xl ring-1 ring-[#C3A477]/40" x-data="extraitContrat(@js($point['cle']))">
+                        <iframe src="{{ $point['extrait'] }}" x-ref="cadre" x-on:load="cadrer()" class="size-full border-0 opacity-0 transition-opacity duration-500" :class="pret && 'opacity-100'" title="Votre contrat" tabindex="-1"></iframe>
+                    </div>
+                </figure>
+            </div>
         @else
             {{-- Diapositive du point --}}
-            <div class="grid w-full items-center gap-[6vw] {{ $point['qr'] ? 'grid-cols-[1.1fr_1fr]' : 'grid-cols-[1fr_1.1fr]' }}" wire:key="diapo-{{ $point['cle'] }}">
+            <div class="qp-entree grid w-full items-center gap-[6vw] {{ $point['qr'] ? 'grid-cols-[1.1fr_1fr]' : 'grid-cols-[1fr_1.1fr]' }}" wire:key="diapo-{{ $point['cle'] }}">
                 <div>
                     <span class="flex size-[11vh] items-center justify-center rounded-full bg-[#C3A477]/15 text-[5.5vh] text-[#C3A477] ring-1 ring-[#C3A477]/40"><i class="bi {{ $point['icone'] }}"></i></span>
                     <h1 class="mt-[4vh] text-[7vh] font-semibold leading-[1.1]">{{ $point['ecran']['titre'] }}</h1>
@@ -65,7 +97,7 @@
                 @else
                     <ul class="space-y-[2vh]">
                         @foreach ($point['ecran']['puces'] as $puce)
-                            <li class="flex items-center gap-[2vh] rounded-[2vh] border border-white/10 bg-white/5 px-[3vh] py-[2.2vh] text-[3vh]">
+                            <li class="qp-puce flex items-center gap-[2vh] rounded-[2vh] border border-white/10 bg-white/5 px-[3vh] py-[2.2vh] text-[3vh]" style="--i: {{ $loop->index }}">
                                 <span class="size-[1.6vh] shrink-0 rounded-full bg-[#C3A477]"></span>{{ $puce }}
                             </li>
                         @endforeach
@@ -77,7 +109,14 @@
 
     <footer class="relative flex items-center justify-between px-[5vw] pb-[3vh] text-[1.6vh] text-white/40">
         <span>{{ config('queenpark.vitrine.domaine') ?: 'queenpark.tn' }}</span>
-        <span>On donne du style à votre page</span>
+        @if ($point)
+            <span class="flex items-center gap-3">
+                <span class="h-1 w-[14vw] overflow-hidden rounded-full bg-white/10"><span class="block h-full rounded-full bg-[#C3A477] transition-all duration-700" style="width: {{ round($numero * 100 / max(1, $total)) }}%"></span></span>
+                <span class="font-semibold tracking-widest text-white/60">{{ $numero }} / {{ $total }}</span>
+            </span>
+        @else
+            <span>On donne du style à votre page</span>
+        @endif
     </footer>
 
     {{-- Plein écran : il faut un clic sur cet écran (règle des navigateurs), qui permet aussi le son des vidéos --}}

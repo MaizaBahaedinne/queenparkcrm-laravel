@@ -60,7 +60,13 @@ class RemiseContratTest extends TestCase
 
         // l'écran client est passé au point suivant
         Livewire::actingAs($this->u)->test(EcranClient::class, ['reservation' => $this->r])
-            ->assertSee('Votre paiement')->assertSee('Reste à payer : 6 500,000 DT');
+            ->assertSee('Votre paiement')->assertSee('Reste à payer : 6 500,000 DT')
+            // la partie du contrat correspondante est montrée sur le contrat du client
+            ->assertSee('Sur votre contrat')->assertSee('src="'.route('contrats.location', $this->r).'"', false)->assertSee("extraitContrat('contrat-prix')", false);
+        $contrat = $this->actingAs($this->u)->get(route('contrats.location', $this->r))->getContent();
+        foreach (\App\Services\Salles\RemiseContrat::EXTRAITS as $cle) {
+            $this->assertMatchesRegularExpression('/data-remise="[^"]*\b'.$cle.'\b/', $contrat, "Partie du contrat non repérée : {$cle}");
+        }
 
         $page->call('basculer', 'contrat-evenement');
         $this->assertFalse($remise->fresh()->estCoche('contrat-evenement'));

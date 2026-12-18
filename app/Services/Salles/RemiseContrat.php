@@ -32,6 +32,12 @@ class RemiseContrat
         'services' => ['Les services réservés', 'bi-stars'],
     ];
 
+    /**
+     * Points montrés sur le contrat lui-même à l'écran client : la partie marquée data-remise="{cle}"
+     * dans salles/contrat-location.blade.php est agrandie et mise en évidence.
+     */
+    public const EXTRAITS = ['contrat-evenement', 'contrat-prix', 'contrat-options', 'contrat-conditions', 'contrat-annulation', 'contrat-signature', 'connexion-raccourci'];
+
     /** Durée pendant laquelle l'écran client garde le point affiché. */
     private const DUREE_ECRAN = 6 * 3600;
 
@@ -44,7 +50,8 @@ class RemiseContrat
     public function points(Reservation $r): Collection
     {
         return collect([...$this->contrat($r), ...$this->connexion($r), ...$this->espace(), ...$this->services($r)])
-            ->map(fn (array $p) => $p + ['qr' => false, 'auto' => false, 'video' => self::video($p['cle'])]);
+            ->map(fn (array $p) => $p + ['qr' => false, 'auto' => false, 'video' => self::video($p['cle']),
+                'extrait' => in_array($p['cle'], self::EXTRAITS, true) ? route('contrats.location', $r) : null]);
     }
 
     /** Comptes de l'espace client du contrat (un par numéro), avec la date de dernière connexion. */
