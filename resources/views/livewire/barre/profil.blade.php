@@ -40,6 +40,7 @@
                 </template>
             </div>
         </div>
+        @include('layouts.partials.changer-interface', ['style' => 'menu'])
         <form method="POST" action="{{ route('deconnexion') }}" class="mt-1 border-t border-gray-100 pt-1">
             @csrf
             <button type="submit" role="menuitem" class="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-red-700 hover:bg-red-50"><i class="bi bi-box-arrow-right text-base"></i> Se déconnecter</button>

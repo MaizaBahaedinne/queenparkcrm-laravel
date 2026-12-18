@@ -61,6 +61,7 @@
 </div>
 
 <div class="feuille">
+    <x-filigrane />
     {{-- En-tête société / document --}}
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:20px">
         <div style="display:flex; align-items:center; gap:14px">

@@ -5,6 +5,7 @@ namespace App\Services\EspaceServeur;
 use App\Models\Reservation;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
+use App\Support\Interfaces;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +26,8 @@ class EspaceServeurService
     public function fiche(Utilisateur $u): ?Serveur
     {
         if (! $u->estServeur()) {
-            return null;
+            // super admin : aperçu de l'espace du serveur choisi (menu « Changer d'interface »)
+            return $u->estSuperAdmin() && ($id = (int) session(Interfaces::APERCU_SERVEUR)) ? Serveur::find($id) : null;
         }
 
         return Serveur::where('id_utilisateur', $u->id)->first()

@@ -13,8 +13,14 @@
     };
 @endphp
 <div class="space-y-6">
+    @if ($apercu)
+        <div class="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+            <i class="bi bi-eye-fill"></i> <span class="flex-1">Aperçu de l'espace de <b>{{ $apercu->nom }}</b> : ce que vous faites ici est enregistré pour ce serveur.</span>
+            <button type="button" wire:click="changerApercu" class="font-semibold underline">Changer de serveur</button>
+        </div>
+    @endif
     <header class="rounded-2xl bg-marque-800 px-5 py-6 text-center text-white">
-        <h1 class="text-2xl font-bold">Bienvenue, {{ ucfirst(auth()->user()->nom) }} 👋</h1>
+        <h1 class="text-2xl font-bold">Bienvenue, {{ ucfirst($apercu?->nom ?? auth()->user()->nom) }} 👋</h1>
         <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
             @switch($profil)
                 @case('chef') <i class="bi bi-star-fill text-amber-300"></i> Chef d'équipe @break

@@ -25,6 +25,7 @@
                 <span class="hidden items-center gap-2 text-sm font-semibold text-gray-500 md:flex">
                     <i class="bi bi-person-circle text-xl text-marque-700"></i> {{ $utilisateur->email ?: $utilisateur->nom }}
                 </span>
+                @include('layouts.partials.changer-interface', ['style' => 'barre', 'classeBouton' => 'inline-flex size-9 items-center justify-center rounded-lg text-lg text-marque-700 transition hover:bg-marque-50'])
                 @include('layouts.partials.installer-app', ['classeBouton' => 'inline-flex size-9 items-center justify-center rounded-lg text-lg text-marque-700 transition hover:bg-marque-50'])
                 @include('layouts.partials.choix-theme', ['classeBouton' => 'inline-flex size-9 items-center justify-center rounded-lg text-lg text-marque-700 transition hover:bg-marque-50'])
                 <form method="POST" action="{{ route('deconnexion') }}">

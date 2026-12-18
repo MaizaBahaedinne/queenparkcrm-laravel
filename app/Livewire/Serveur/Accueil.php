@@ -9,6 +9,7 @@ use App\Models\Utilisateur;
 use App\Services\EspaceServeur\EspaceServeurService;
 use App\Services\JourJ\JourJService;
 use App\Services\Messages\MessagesClientsService;
+use App\Support\Interfaces;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -30,7 +31,25 @@ class Accueil extends Component
 
     public function mount(): void
     {
-        abort_unless($this->moi()->estServeur(), 403);
+        // super admin : aperçu de l'espace d'un serveur choisi (menu « Changer d'interface »)
+        abort_unless($this->moi()->estServeur() || $this->moi()->estSuperAdmin(), 403);
+    }
+
+    /** Super admin : voir l'espace de ce serveur. */
+    public function apercu(int $id): void
+    {
+        abort_unless($this->moi()->estSuperAdmin(), 403);
+        session([Interfaces::APERCU_SERVEUR => Serveur::findOrFail($id)->id]);
+        unset($this->fiche);
+    }
+
+    /** Super admin : choisir un autre serveur. */
+    public function changerApercu(): void
+    {
+        abort_unless($this->moi()->estSuperAdmin(), 403);
+        session()->forget(Interfaces::APERCU_SERVEUR);
+        $this->equipePour = null;
+        unset($this->fiche);
     }
 
     private function moi(): Utilisateur
@@ -86,7 +105,13 @@ class Accueil extends Component
         $profil = $espace->profil($fiche);
         $chef = $profil === 'chef';
 
+        $apercu = $this->moi()->estSuperAdmin();
+        if ($apercu && ! $fiche) {
+            return view('livewire.serveur.choix-apercu', ['personnel' => JourJService::personnelDeService()])->title('Espace serveur');
+        }
+
         return view('livewire.serveur.accueil', [
+            'apercu' => $apercu ? $fiche : null,
             'profil' => $profil,
             'soirees' => $espace->soirees($fiche),
             'demandes' => $chef ? [

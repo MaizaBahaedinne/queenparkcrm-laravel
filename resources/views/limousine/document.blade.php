@@ -55,6 +55,7 @@
 </div>
 
 <div class="feuille">
+    <x-filigrane />
     <div style="display:flex; justify-content:space-between; align-items:flex-start">
         <div style="display:flex; align-items:center; gap:14px">
             <img src="{{ asset('images/logo.png') }}" alt="Queen Park" style="height:64px">
