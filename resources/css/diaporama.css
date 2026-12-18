@@ -1,0 +1,135 @@
+@import 'tailwindcss' source(none);
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+@import '@fontsource/poppins/latin-300.css';
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-300.css';
+@import '@fontsource/cormorant-garamond/latin-300-italic.css';
+@import '@fontsource/cormorant-garamond/latin-400.css';
+@import '@fontsource/cormorant-garamond/latin-400-italic.css';
+@import '@fontsource/cormorant-garamond/latin-500.css';
+
+@source '../views/satisfaction/diaporama.blade.php';
+
+/*
+ * 📺 Écran TV Queen Park : un spectacle en boucle, pensé pour être vu de loin (tailles en vh).
+ * Nuit aubergine, filets champagne, Cormorant pour les grands titres, Poppins pour le reste.
+ * Chaque scène (.sc) entre par-dessus la précédente avec un passage différent (cercle, rideau, diagonale, zoom) ;
+ * ses éléments (.e) arrivent l'un après l'autre (--d = rang). Tout s'arrête avec prefers-reduced-motion.
+ */
+@theme {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --font-titre: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --color-nuit: #211527;
+    --color-violet: #4b1f5c;
+    --color-or: #c3a477;
+    --color-ivoire: #ede5dc;
+    --color-perle: #f8f5f0;
+}
+
+html, body { height: 100%; overflow: hidden; background: #120b16; }
+body { color: var(--color-perle); -webkit-font-smoothing: antialiased; }
+body.calme { cursor: none; }
+.font-titre { font-variant-numeric: lining-nums; }
+body.calme .tv-commandes { opacity: 0; pointer-events: none; }
+
+/* ── Scènes et passages ─────────────────────────────────────────────── */
+.sc { position: absolute; inset: 0; overflow: hidden; visibility: hidden; background: var(--color-nuit); }
+.sc.on, .sc.sort { visibility: visible; }
+.sc.on { z-index: 3; }
+.sc.sort { z-index: 2; animation: tv-recule 1.5s cubic-bezier(.7, 0, .2, 1) both; }
+.sc.on[data-passage='cercle'] { animation: tv-cercle 1.5s cubic-bezier(.7, 0, .2, 1) both; }
+.sc.on[data-passage='rideau'] { animation: tv-rideau 1.4s cubic-bezier(.7, 0, .2, 1) both; }
+.sc.on[data-passage='diagonale'] { animation: tv-diagonale 1.5s cubic-bezier(.7, 0, .2, 1) both; }
+.sc.on[data-passage='zoom'] { animation: tv-zoom-entree 1.4s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes tv-cercle { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes tv-rideau { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tv-diagonale { from { clip-path: polygon(0 0, 0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 200% 0, 0 200%, 0 0); } }
+@keyframes tv-zoom-entree { from { opacity: 0; transform: scale(1.12); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tv-recule { to { transform: scale(.94); filter: brightness(.35); } }
+
+/* Filet d'or qui balaie l'écran au changement de scène */
+.tv-eclair { position: fixed; inset: 0; z-index: 40; pointer-events: none; background: linear-gradient(100deg, transparent 40%, rgb(195 164 119 / .55) 50%, transparent 60%); transform: translateX(-100%); }
+.tv-eclair.passe { animation: tv-eclair 1.3s cubic-bezier(.6, 0, .3, 1); }
+@keyframes tv-eclair { to { transform: translateX(100%); } }
+
+/* Éléments qui entrent l'un après l'autre */
+.e { opacity: 0; }
+.sc.on .e { animation: tv-monte 1.1s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.55s + var(--d, 0) * .18s); }
+.sc.on .e-gauche { animation-name: tv-gauche; }
+.sc.on .e-zoom { animation-name: tv-pop; }
+@keyframes tv-monte { from { opacity: 0; transform: translateY(5vh); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tv-gauche { from { opacity: 0; transform: translateX(-6vw); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tv-pop { from { opacity: 0; transform: scale(.85); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* La scène qui sort garde son contenu affiché pendant que la suivante passe par-dessus */
+.sc.sort .e, .sc.sort .lettres > span, .sc.sort .tirage { opacity: 1; }
+.sc.sort .filet { transform: none; }
+.sc.sort .etoile.pleine { opacity: 1; color: var(--color-or); }
+.sc.sort .tirage { transform: rotate(var(--r)); }
+
+/* Lettres qui tombent une à une (QUEEN PARK, noms des salles) */
+.lettres > span { display: inline-block; opacity: 0; }
+.sc.on .lettres > span { animation: tv-lettre 1s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.7s + var(--l) * .07s); }
+@keyframes tv-lettre { from { opacity: 0; transform: translateY(-.5em) rotateX(80deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Filet d'or qui se trace */
+.filet { height: 1px; background: linear-gradient(90deg, transparent, var(--color-or), transparent); transform: scaleX(0); }
+.sc.on .filet { animation: tv-filet 1.6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.6s + var(--d, 0) * .18s); }
+@keyframes tv-filet { to { transform: scaleX(1); } }
+
+/* Photos : zoom lent (Ken Burns), alterné d'une photo à l'autre */
+.kb { animation: tv-kb 16s ease-out both; }
+.kb-2 { animation: tv-kb-2 16s ease-out both; }
+@keyframes tv-kb { from { transform: scale(1.18) translate(2%, 1%); } to { transform: scale(1.02); } }
+@keyframes tv-kb-2 { from { transform: scale(1.02); } to { transform: scale(1.18) translate(-2%, -1%); } }
+
+/* Défilé dans une scène (photos d'une salle, portraits des artistes) : seul l'élément .vu est montré */
+.defile > * { opacity: 0; transition: opacity 1.4s ease, transform 1.4s ease; }
+.defile > .vu { opacity: 1; }
+.defile-nom > * { position: absolute; inset: 0; opacity: 0; transform: translateY(3vh); filter: blur(6px); transition: opacity .8s ease, transform .8s ease, filter .8s ease; }
+.defile-nom > .vu { opacity: 1; transform: none; filter: none; transition-delay: .25s; }
+.vignettes > * { transition: all .8s ease; opacity: .45; transform: scale(.92); }
+.vignettes > .vu { opacity: 1; transform: none; box-shadow: 0 0 0 .35vh var(--color-or); }
+
+/* Paillettes d'or qui montent doucement */
+.paillette { position: absolute; bottom: -2vh; border-radius: 9999px; background: var(--color-or); box-shadow: 0 0 1.2vh var(--color-or); opacity: 0; animation: tv-paillette linear infinite; }
+@keyframes tv-paillette { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .9; } 85% { opacity: .5; } 100% { opacity: 0; transform: translateY(-105vh) translateX(4vw); } }
+
+/* Logo d'ouverture : halo qui respire */
+.tv-halo { animation: tv-halo 4s ease-in-out infinite alternate; }
+@keyframes tv-halo { from { filter: drop-shadow(0 0 2vh rgb(195 164 119 / .35)); } to { filter: drop-shadow(0 0 6vh rgb(195 164 119 / .75)); } }
+
+/* Chanteurs : bande qui défile sans fin */
+.bande { display: flex; width: max-content; animation: tv-bande var(--duree-bande, 40s) linear infinite; }
+@keyframes tv-bande { to { transform: translateX(-50%); } }
+
+/* Galerie : colonnes qui montent et descendent */
+.colonne-monte { animation: tv-colonne 26s linear infinite; }
+.colonne-descend { animation: tv-colonne 26s linear infinite reverse; }
+@keyframes tv-colonne { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+
+/* Photographe : tirages posés l'un après l'autre */
+.tirage { opacity: 0; }
+.sc.on .tirage { animation: tv-tirage 1.1s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(.9s + var(--d) * .65s); }
+@keyframes tv-tirage { from { opacity: 0; transform: translateY(-40vh) rotate(calc(var(--r) * 3)) scale(1.2); } to { opacity: 1; transform: rotate(var(--r)); } }
+
+/* Avis : étoiles qui s'allument une à une, guillemet qui flotte */
+.etoile { display: inline-block; opacity: .15; }
+.sc.on .etoile.pleine { animation: tv-etoile .6s cubic-bezier(.2, .9, .3, 1.4) both; animation-delay: calc(1.3s + var(--s) * .15s); }
+@keyframes tv-etoile { from { opacity: .15; transform: scale(.4) rotate(-40deg); } to { opacity: 1; transform: none; color: var(--color-or); } }
+.flotte { animation: tv-flotte 6s ease-in-out infinite alternate; }
+@keyframes tv-flotte { to { transform: translateY(-1.5vh); } }
+
+/* Barre de progression : un segment par scène */
+.segment > i { display: block; height: 100%; width: 0; background: var(--color-or); }
+.segment.fait > i { width: 100%; }
+.segment.en-cours > i { animation: tv-segment var(--duree) linear both; }
+@keyframes tv-segment { to { width: 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .e, .lettres > span, .tirage, .etoile { opacity: 1 !important; }
+    .filet { transform: none; }
+}

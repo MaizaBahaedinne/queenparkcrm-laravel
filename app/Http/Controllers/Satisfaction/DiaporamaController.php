@@ -3,16 +3,16 @@
 namespace App\Http\Controllers\Satisfaction;
 
 use App\Http\Controllers\Controller;
-use App\Services\Satisfaction\SatisfactionService;
+use App\Services\Satisfaction\Diaporama;
 
 /**
- * Écran TV (ancien diaporama.php) : en plein écran dans la salle, les photos et avis des mariés que
- * l'administration a choisi de montrer (page Satisfaction → « Montrer sur l'écran »).
+ * 📺 Écran TV (bureaux, salle) : présentation des salles et des services, et avis des mariés, en boucle toute la journée.
+ * Les avis sont ceux choisis sur la page Satisfaction (« Montrer sur l'écran »).
  */
 class DiaporamaController extends Controller
 {
-    public function __invoke(SatisfactionService $service)
+    public function __invoke(Diaporama $diaporama)
     {
-        return view('satisfaction.diaporama', ['evaluations' => $service->diaporamaListe()]);
+        return view('satisfaction.diaporama', ['scenes' => $diaporama->scenes()]);
     }
 }

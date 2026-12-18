@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Satisfaction;
 use App\Models\Utilisateur;
+use App\Services\Satisfaction\Diaporama;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -75,7 +76,7 @@ class SatisfactionTest extends TestCase
     public function test_ecran_tv_montre_seulement_les_photos_choisies(): void
     {
         $this->actingAs(Utilisateur::factory()->avecPermissions('salle')->create())->get(route('diaporama'))->assertForbidden();
-        $this->actingAs($this->gerant)->get(route('diaporama'))->assertOk()->assertSee("En attente d'affichage", false);
+        $this->actingAs($this->gerant)->get(route('diaporama'))->assertOk()->assertSee('Votre date')->assertDontSee('Ils nous ont fait confiance');
 
         $salle = Salle::factory()->create(['nom' => 'Ellila']);
         $photo = 'data:image/png;base64,'.base64_encode($this->png());
@@ -85,10 +86,24 @@ class SatisfactionTest extends TestCase
         $this->evaluation(Reservation::factory()->create(['noms_maries' => 'Sans Photo']), ['afficher_diaporama' => true]);
 
         $this->actingAs($this->gerant)->get(route('diaporama'))->assertOk()
-            ->assertSee('Sami &amp; Rim', false)->assertSee('Salle Ellila')->assertSee('Soirée magique')->assertSee('Excellent')->assertSee('Bien')
+            ->assertSee('Ils nous ont fait confiance')->assertSee('Sami &amp; Rim', false)->assertSee('Salle Ellila')->assertSee('Soirée magique')->assertSee('Excellent')->assertSee('Bien')
             ->assertSee(route('satisfaction.photo', $montree->id))
             ->assertDontSee('Omar &amp; Lina', false)->assertDontSee('Sans Photo');
         $this->actingAs($this->gerant)->get(route('satisfaction'))->assertSee(route('diaporama'));
+    }
+
+    public function test_ecran_tv_ouverture_avis_et_final_avec_les_prenoms_seulement(): void
+    {
+        $photo = 'data:image/png;base64,'.base64_encode($this->png());
+        foreach (['Sami & Rim', 'Omar & Lina', 'Ali & Sara'] as $couple) {
+            $this->evaluation(Reservation::factory()->create(['noms_maries' => 'Mariage : '.$couple.' Ben Salah']), ['photo_client' => $photo, 'afficher_diaporama' => true, 'note_salle' => 5, 'note_service' => 5]);
+        }
+        $types = array_column(app(Diaporama::class)->scenes(), 'type');
+
+        $this->assertSame('ouverture', $types[0]);
+        $this->assertSame('final', end($types));
+        $this->assertSame(3, count(array_keys($types, 'avis')));
+        $this->actingAs($this->gerant)->get(route('diaporama'))->assertOk()->assertSee('Omar &amp; Lina', false)->assertDontSee('Ben Salah');
     }
 
     public function test_photo_en_base64_ou_en_fichier(): void

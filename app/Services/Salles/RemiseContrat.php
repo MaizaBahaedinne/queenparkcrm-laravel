@@ -269,10 +269,19 @@ class RemiseContrat
                     default => ['Pack : '.($d->pack ?: 'à préciser'), ['Le photographe est présent le jour J', 'Contrat et reçus dans « Documents »']],
                 };
                 // photos : la troupe et les chanteurs de la soirée, l'artiste, ou le travail du photographe
+                $chanteurs = array_map(fn ($n) => [SiteVitrine::nomPropre($n), PhotoArtiste::parNom('chanteur', $n)], $d->chanteurs);
+                $pastilles = [['bi-calendar-event', ucfirst(Format::date($s->date_reservation, 'l j F')).($s->heure_debut ? ' · '.Format::heure($s->heure_debut) : '')]];
                 $galerie = match ($s->type_service) {
-                    'troupe' => ['legende' => config('queenpark.services_lies.troupe.nom_troupe'), 'image' => $this->photoTroupe(), 'personnes' => array_map(fn ($n) => [SiteVitrine::nomPropre($n), PhotoArtiste::parNom('chanteur', $n)], $d->chanteurs)],
-                    'prestation' => ['legende' => null, 'image' => null, 'personnes' => $d->artiste ? [[SiteVitrine::nomPropre($d->artiste), PhotoArtiste::parNom('artiste', $d->artiste)]] : []],
-                    default => ['legende' => 'Photographe · '.($d->pack ?: 'Queen Park'), 'image' => $this->photoService('photographe'), 'personnes' => []],
+                    'troupe' => ['surtitre' => 'Votre troupe musicale', 'titre' => config('queenpark.services_lies.troupe.nom_troupe'),
+                        'sous' => ($d->musiciens ? "{$d->musiciens} musiciens" : 'La troupe').($chanteurs ? ' · '.count($chanteurs).' voix pour votre soirée' : ' · instrumental'),
+                        'image' => $this->photoTroupe(), 'personnes' => $chanteurs, 'titrePersonnes' => count($chanteurs) > 1 ? 'Ils chanteront pour vous' : 'En chant pour vous',
+                        'pastilles' => [...$pastilles, ['bi-music-note-list', 'Vos musiques dans « Préparation »'], ['bi-file-earmark-text', 'Contrat et reçus dans « Documents »']]],
+                    'prestation' => ['surtitre' => 'Votre artiste', 'titre' => $d->artiste ? SiteVitrine::nomPropre($d->artiste) : 'Artiste à préciser', 'sous' => 'Sur scène pour votre soirée',
+                        'image' => null, 'personnes' => $d->artiste ? [[SiteVitrine::nomPropre($d->artiste), PhotoArtiste::parNom('artiste', $d->artiste)]] : [], 'titrePersonnes' => null,
+                        'pastilles' => [...$pastilles, ['bi-clock', 'Présent à l\'heure prévue'], ['bi-file-earmark-text', 'Contrat et reçus dans « Documents »']]],
+                    default => ['surtitre' => 'Votre photographe', 'titre' => $d->pack ?: 'Photographe', 'sous' => 'Les plus beaux moments de votre soirée',
+                        'image' => $this->photoService('photographe'), 'personnes' => [], 'titrePersonnes' => null,
+                        'pastilles' => [...$pastilles, ['bi-camera', 'Présent tout au long de la soirée'], ['bi-images', 'Vos photos remises après la fête']]],
                 };
                 $points[] = $base + ['galerie' => $galerie, 'titre' => ($conf['titre'] ?? ucfirst($s->type_service)).' · '.$detail, 'icone' => $conf['icone'] ?? 'bi-star',
                     'dire' => ["{$detail}, le {$quand}.", $prix, 'Son contrat et ses reçus sont dans l\'espace client.'],

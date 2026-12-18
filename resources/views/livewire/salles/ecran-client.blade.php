@@ -17,7 +17,7 @@
     <div class="absolute inset-x-0 top-0 h-1.5 bg-[#C3A477]"></div>
     <img src="{{ asset('images/q-menu.png') }}" alt="" class="pointer-events-none absolute -bottom-24 -right-24 h-[70vh] w-auto opacity-[.05]">
 
-    <header class="relative flex items-center justify-between px-[5vw] pt-[4vh]">
+    <header class="relative z-10 flex items-center justify-between px-[5vw] pt-[4vh]">
         <div class="flex items-center gap-4">
             <img src="{{ asset('images/q-menu.png') }}" alt="Queen Park" class="h-[7vh] w-auto">
             <div>
@@ -115,48 +115,70 @@
                 </figure>
             </div>
         @elseif ($point['galerie'] && ($point['galerie']['image'] || $point['galerie']['personnes']))
-            {{-- Service réservé en images : la troupe et les chanteurs de la soirée, l'artiste, ou le photographe --}}
-            @php [$image, $personnes] = [$point['galerie']['image'], $point['galerie']['personnes']]; @endphp
-            <div class="qp-entree grid w-full grid-cols-[0.8fr_1.2fr] items-center gap-[4vw]" wire:key="galerie-{{ $point['cle'] }}">
-                <div>
-                    <span class="flex size-[9vh] items-center justify-center rounded-full bg-[#C3A477]/15 text-[4.5vh] text-[#C3A477] ring-1 ring-[#C3A477]/40"><i class="bi {{ $point['icone'] }}"></i></span>
-                    <h1 class="mt-[3vh] text-[5.6vh] font-semibold leading-[1.1]">{{ $point['ecran']['titre'] }}</h1>
-                    <p class="mt-[1.5vh] text-[2.6vh] font-light text-white/75">{{ $point['ecran']['sous'] }}</p>
-                    <ul class="mt-[3.5vh] space-y-[1.4vh]">
-                        @foreach ($point['ecran']['puces'] as $puce)
-                            <li class="qp-puce flex items-center gap-[1.6vh] text-[2.5vh] text-white/90" style="--i: {{ $loop->index }}"><span class="size-[1.3vh] shrink-0 rounded-full bg-[#C3A477]"></span>{{ $puce }}</li>
-                        @endforeach
-                    </ul>
+            {{-- Service réservé, façon affiche : la photo en plein écran, le nom en grand, les infos en pastilles,
+                 puis les chanteurs de la soirée en cartes portrait ; un artiste seul : grand portrait en arche --}}
+            @php
+                $g = $point['galerie'];
+                $portrait = ! $g['image'] && count($g['personnes']) === 1 ? $g['personnes'][0] : null;
+                $initiales = fn (string $nom) => collect(explode(' ', $nom))->filter()->take(2)->map(fn ($m) => mb_substr($m, 0, 1))->join('');
+            @endphp
+            @if ($g['image'])
+                <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" wire:key="fond-{{ $point['cle'] }}" aria-hidden="true">
+                    <img src="{{ $g['image'] }}" alt="" class="qp-kenburns absolute inset-0 size-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#211527] via-[#211527]/80 to-[#211527]/10"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#211527] via-[#211527]/10 to-[#211527]/60"></div>
                 </div>
-                <div class="flex flex-col items-center">
-                    @if ($image)
-                        <div class="relative h-[46vh] w-full overflow-hidden rounded-[3vh] shadow-2xl ring-1 ring-[#C3A477]/40">
-                            <img src="{{ $image }}" alt="" class="qp-kenburns size-full object-cover">
-                            <div class="absolute inset-0 bg-gradient-to-b from-[#211527]/70 via-transparent to-[#211527]/60"></div>
-                            @if ($point['galerie']['legende'])
-                                <p class="absolute left-[3vh] top-[2.5vh] rounded-full bg-[#211527]/60 px-[2vh] py-[.8vh] text-[2.2vh] font-semibold tracking-wide text-[#C3A477] backdrop-blur">{{ $point['galerie']['legende'] }}</p>
-                            @endif
-                        </div>
-                    @endif
-                    @if ($personnes)
-                        @php $grand = ! $image && count($personnes) === 1; @endphp
-                        <div class="{{ $image ? '-mt-[7vh]' : '' }} relative flex flex-wrap justify-center gap-[3vh]">
-                            @foreach ($personnes as [$nom, $photo])
-                                <figure class="qp-puce flex flex-col items-center" style="--i: {{ $loop->index + 1 }}">
-                                    <div class="{{ $grand ? 'h-[52vh] w-[40vh] rounded-[3vh]' : 'size-[17vh] rounded-full' }} overflow-hidden bg-[#3a2442] shadow-2xl ring-4 ring-[#C3A477]">
-                                        @if ($photo)
-                                            <img src="{{ $photo }}" alt="{{ $nom }}" class="{{ $grand ? 'qp-kenburns' : '' }} size-full object-cover object-top">
-                                        @else
-                                            <span class="flex size-full items-center justify-center text-[5vh] font-light text-[#C3A477]">{{ collect(explode(' ', $nom))->filter()->take(2)->map(fn ($m) => mb_substr($m, 0, 1))->join('') }}</span>
-                                        @endif
-                                    </div>
-                                    <figcaption class="mt-[1.4vh] text-center {{ $grand ? 'text-[3.6vh] font-semibold' : 'text-[2.2vh] font-semibold' }}">{{ $nom }}</figcaption>
-                                    @unless ($grand)<span class="text-[1.6vh] uppercase tracking-[.2em] text-[#C3A477]">En chant</span>@endunless
+            @endif
+            <div class="qp-entree relative z-10 grid w-full items-center gap-[5vw] {{ $portrait ? 'grid-cols-[1.1fr_0.9fr]' : '' }}" wire:key="galerie-{{ $point['cle'] }}">
+                <div class="max-w-[62vw]">
+                    <p class="flex items-center gap-[1.4vh] text-[2vh] font-semibold uppercase tracking-[.35em] text-[#C3A477]">
+                        <i class="bi {{ $point['icone'] }}"></i> {{ $g['surtitre'] }}
+                    </p>
+                    <h1 class="mt-[2vh] text-[9vh] font-semibold leading-[1.02] tracking-tight [text-shadow:0_4px_30px_rgba(0,0,0,.45)]">{{ $g['titre'] }}</h1>
+                    <p class="mt-[1.6vh] text-[3vh] font-light text-white/85">{{ $g['sous'] }}</p>
+                    <div class="mt-[3.5vh] flex flex-wrap gap-[1.4vh]">
+                        @foreach ($g['pastilles'] as [$icone, $texte])
+                            <span class="qp-puce flex items-center gap-[1.2vh] rounded-full border border-white/15 bg-white/10 px-[2.2vh] py-[1.1vh] text-[2vh] backdrop-blur-md" style="--i: {{ $loop->index }}">
+                                <i class="bi {{ $icone }} text-[#C3A477]"></i> {{ $texte }}
+                            </span>
+                        @endforeach
+                    </div>
+
+                    @if (! $portrait && $g['personnes'])
+                        <p class="mt-[4vh] flex items-center gap-[2vh] text-[1.8vh] font-semibold uppercase tracking-[.35em] text-[#C3A477]">
+                            {{ $g['titrePersonnes'] }} <span class="h-px w-[8vw] bg-[#C3A477]/50"></span>
+                        </p>
+                        <div class="mt-[2.2vh] flex flex-wrap gap-[2.4vh]">
+                            @foreach ($g['personnes'] as [$nom, $photo])
+                                <figure class="qp-puce relative h-[26vh] w-[19vh] overflow-hidden rounded-[2.4vh] bg-[#3a2442] shadow-[0_20px_50px_-10px_rgba(0,0,0,.7)] ring-1 ring-[#C3A477]/60" style="--i: {{ $loop->index + 3 }}">
+                                    @if ($photo)
+                                        <img src="{{ $photo }}" alt="{{ $nom }}" class="size-full object-cover object-top">
+                                    @else
+                                        <span class="flex size-full items-center justify-center text-[7vh] font-light text-[#C3A477]">{{ $initiales($nom) }}</span>
+                                    @endif
+                                    <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#211527] via-[#211527]/70 to-transparent px-[1.6vh] pb-[1.6vh] pt-[6vh]">
+                                        <span class="block text-[2.3vh] font-semibold leading-tight">{{ $nom }}</span>
+                                        <span class="text-[1.4vh] uppercase tracking-[.25em] text-[#C3A477]">En chant</span>
+                                    </figcaption>
                                 </figure>
                             @endforeach
                         </div>
                     @endif
                 </div>
+
+                @if ($portrait)
+                    @php [$nom, $photo] = $portrait; @endphp
+                    <figure class="qp-puce justify-self-center" style="--i: 2">
+                        <div class="relative h-[70vh] w-[50vh] overflow-hidden rounded-t-full rounded-b-[3vh] bg-[#3a2442] shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] ring-2 ring-[#C3A477]/70">
+                            @if ($photo)
+                                <img src="{{ $photo }}" alt="{{ $nom }}" class="qp-kenburns size-full object-cover object-top">
+                            @else
+                                <span class="flex size-full items-center justify-center text-[14vh] font-light text-[#C3A477]">{{ $initiales($nom) }}</span>
+                            @endif
+                            <div class="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#211527]/90 to-transparent"></div>
+                        </div>
+                    </figure>
+                @endif
             </div>
         @elseif ($point['vitrine'])
             {{-- Services non réservés : une carte en image par service ; les artistes défilent en diaporama --}}
@@ -239,7 +261,7 @@
         @endif
     </main>
 
-    <footer class="relative flex items-center justify-between px-[5vw] pb-[3vh] text-[1.6vh] text-white/40">
+    <footer class="relative z-10 flex items-center justify-between px-[5vw] pb-[3vh] text-[1.6vh] text-white/40">
         <span>{{ config('queenpark.vitrine.domaine') ?: 'queenpark.tn' }}</span>
         @if ($point)
             <span class="flex items-center gap-3">
