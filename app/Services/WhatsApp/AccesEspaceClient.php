@@ -27,7 +27,8 @@ class AccesEspaceClient
     {
         $t = "\n🔐 Votre espace client : ".self::url();
         if ($compte) {
-            $t .= "\n📱 Numéro : ".$compte->telephoneLisible()."\n🔑 Code d'accès : ".$compte->code_acces;
+            $t .= "\n📱 Numéro : ".$compte->telephoneLisible()."\n🔑 Code d'accès : ".$compte->code_acces
+                ."\n👉 Accès direct, sans code : ".$compte->lienDirect();
         }
 
         return $t;

@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Salles;
 
+use App\Models\EspaceClient;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\WhatsApp\AccesEspaceClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,7 +28,31 @@ class ContratLocationTest extends TestCase
             ->assertSee('19:00 → 23:30')->assertSee('300 personnes')
             ->assertSee("7 serveurs + maître d'hôtel")->assertSee('Écran géant')
             ->assertSee('9 000,000 DT')->assertSee('2 500,000 DT')->assertSee('6 500,000 DT')->assertSee('13/05/2027')
-            ->assertSee('le <b>01/12/2026</b>', false)->assertDontSee('window.print(), 300', false);
+            ->assertSee('le <b>01/12/2026</b>', false)->assertDontSee('window.print(), 300', false)
+            ->assertSee("Cuisine pour le dîner · disponible à partir de 9 h le jour de l'événement");
+
+        // espace client : chaque numéro du contrat avec son code d'accès
+        $r->update(['telephone' => '22 123 456']);
+        $compte = EspaceClient::where('telephone', '22123456')->firstOrFail();
+        $this->actingAs($u)->get(route('contrats.location', $r))->assertSee('Votre espace client')
+            ->assertSee('Tél. '.$compte->telephoneLisible().' · code <b>'.$compte->codeLisible().'</b>', false);
+        $this->actingAs($u)->get(route('contrats.location', $r))->assertSee('data-qr="'.e($compte->lienDirect()).'"', false);
+
+        // le lien (ou QR code) connecte le client sans code ; après un nouveau code, l'ancien lien ne marche plus
+        $lien = $compte->lienDirect();
+        auth()->logout();
+        $this->get($lien)->assertRedirect(route('client.accueil'));
+        $this->assertTrue(auth('client')->check());
+        auth('client')->logout();
+        $compte->nouveauCode();
+        $this->get($lien)->assertRedirect(route('client.connexion'))->assertSessionHas('acces_direct');
+        $this->assertFalse(auth('client')->check());
+        $this->assertFalse($compte->fresh()->estBloque());
+        $this->get(route('client.acces', ['telephone' => '29999999', 'cle' => str_repeat('a', 32)]))->assertRedirect(route('client.connexion'));
+        $this->assertStringContainsString($compte->fresh()->lienDirect(), AccesEspaceClient::bloc($compte->fresh()));
+
+        $r->update(['espace_client_ferme' => true]);
+        $this->actingAs($u)->get(route('contrats.location', $r))->assertDontSee('Votre espace client');
 
         // ?imprimer=1 ouvre l'impression ; sans cuisine : 6 serveurs + eau
         $this->actingAs($u)->get(route('contrats.location', ['reservation' => $r, 'imprimer' => 1]))->assertSee('window.print(), 300', false);

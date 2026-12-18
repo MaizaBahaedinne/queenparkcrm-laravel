@@ -73,6 +73,23 @@ class EspaceClient extends Model implements AuthenticatableContract
         return $code;
     }
 
+    /** Clé du lien d'accès direct : liée au code, elle change avec lui. */
+    public function cleAcces(): string
+    {
+        return substr(hash_hmac('sha256', $this->telephone.'|'.$this->code_acces, (string) config('app.key')), 0, 32);
+    }
+
+    public function verifierCleAcces(string $cle): bool
+    {
+        return hash_equals($this->cleAcces(), $cle);
+    }
+
+    /** Lien (et QR code) qui ouvre l'espace client sans taper le numéro ni le code. */
+    public function lienDirect(): string
+    {
+        return route('client.acces', ['telephone' => $this->telephone, 'cle' => $this->cleAcces()]);
+    }
+
     /** « 123 456 » */
     public function codeLisible(): string
     {

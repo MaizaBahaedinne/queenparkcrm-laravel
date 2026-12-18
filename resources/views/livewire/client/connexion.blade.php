@@ -10,6 +10,9 @@
         </div>
 
         <div class="p-8">
+            @if (session('acces_direct'))
+                <p class="mb-5 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900" role="alert"><i class="bi bi-exclamation-triangle"></i> {{ session('acces_direct') }}</p>
+            @endif
             @if ($etape === 'telephone')
                 <form wire:submit="continuer" class="space-y-5">
                     <div>

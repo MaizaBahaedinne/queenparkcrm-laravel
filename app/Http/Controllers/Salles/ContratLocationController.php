@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Salles;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\WhatsApp\AccesEspaceClient;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +32,10 @@ class ContratLocationController extends Controller
             return response()->view('salles.contrat-location-indisponible', ['contrat' => $r, 'minimum' => $minimum], 409);
         }
 
-        $options = $r->optionsSalle();
-        $avecCuisine = collect($options)->contains(fn ($o) => mb_stripos($o, 'cuisine') !== false || mb_strpos($o, 'مطبخ') !== false);
+        $estCuisine = fn (string $o) => mb_stripos($o, 'cuisine') !== false || mb_strpos($o, 'مطبخ') !== false;
+        $avecCuisine = collect($r->optionsSalle())->contains($estCuisine);
+        // la cuisine : pour le dîner, ouverte dès 9 h le jour de l'événement
+        $options = array_map(fn ($o) => $estCuisine($o) ? 'Cuisine pour le dîner · disponible à partir de 9 h le jour de l\'événement' : $o, $r->optionsSalle());
         $signature = $r->date_creation ?? DB::table('historique_modifications')->where('id_reservation', $r->id)->min('date_modification');
 
         return view('salles.contrat-location', [
@@ -47,6 +50,9 @@ class ContratLocationController extends Controller
             'reference' => 'QP'.($r->cin ?: '00000000').'/'.($r->numero ?: $r->id).'/'.$r->date_reservation->format('y'),
             'dateSignature' => $signature ? Carbon::parse($signature) : now(),
             'imprimer' => $request->boolean('imprimer'),
+            // espace client : l'adresse, et chaque numéro du contrat avec son code d'accès
+            'acces' => $r->espace_client_ferme ? collect() : app(AccesEspaceClient::class)->comptes($r),
+            'urlEspace' => AccesEspaceClient::url(),
         ]);
     }
 }

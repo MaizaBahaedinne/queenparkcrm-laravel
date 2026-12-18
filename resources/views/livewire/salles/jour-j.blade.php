@@ -250,6 +250,9 @@
                                             <p class="text-[0.65rem] font-semibold tracking-wider text-gray-500 uppercase">Code d'accès</p>
                                             <p class="font-mono text-xl font-bold tracking-widest text-qp-800 select-all">{{ $n['compte']->code_acces }}</p>
                                         </div>
+                                        <button type="button" x-data="{ copie: false }" x-on:click="navigator.clipboard.writeText(@js($n['compte']->lienDirect())).then(() => { copie = true; setTimeout(() => copie = false, 2000) })"
+                                                class="qp-bouton-clair text-xs" title="Lien qui ouvre l'espace client sans taper le code">
+                                            <i class="bi" x-bind:class="copie ? 'bi-check2' : 'bi-link-45deg'"></i> <span x-text="copie ? 'Copié' : 'Lien direct'"></span></button>
                                         <button type="button" wire:click="nouveauCode('{{ $n['telephone'] }}')" wire:confirm="Créer un nouveau code pour ce numéro ? L'ancien ne marchera plus." class="qp-bouton-clair text-xs" title="Nouveau code"><i class="bi bi-arrow-repeat"></i> Nouveau code</button>
                                     </li>
                                 @endforeach

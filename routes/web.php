@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccueilController;
 use App\Http\Controllers\Annulations\FeuilleController;
+use App\Http\Controllers\Client\AccesDirectController;
 use App\Http\Controllers\Client\DocumentsController as DocumentsClientController;
 use App\Http\Controllers\Client\FichiersController as FichiersClientController;
 use App\Http\Controllers\Impression\OutilsController as OutilsImpression;
@@ -218,6 +219,9 @@ Route::get('/ma-limousine/{jeton}', Limousine\PartagePosition::class)->where('je
 Route::get('/invitation/{jeton}', InvitationCarteController::class)->where('jeton', '[A-Za-z0-9]{32}')->middleware('throttle:120,1')->name('invitation');
 
 Route::prefix('espace-client')->name('client.')->group(function () {
+    // Accès direct (lien ou QR code du contrat) : connecte le numéro sans taper le code
+    Route::get('/acces/{telephone}/{cle}', AccesDirectController::class)->where(['telephone' => '[2-9][0-9]{7}', 'cle' => '[a-f0-9]{32}'])
+        ->middleware('throttle:20,1')->name('acces');
     Route::middleware('guest:client')->group(function () {
         Route::livewire('/connexion', Client\Connexion::class)->name('connexion');
     });
