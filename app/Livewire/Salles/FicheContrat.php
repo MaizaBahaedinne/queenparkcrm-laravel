@@ -5,6 +5,7 @@ namespace App\Livewire\Salles;
 use App\Exceptions\RegleMetier;
 use App\Exceptions\SalleOccupee;
 use App\Models\PreparationMariage;
+use App\Models\RemiseContrat;
 use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
@@ -491,6 +492,7 @@ class FicheContrat extends Component
             'equipe' => $jourJActif ? $jourJ->equipe($c) : collect(),
             'evaluation' => $jourJActif ? $jourJ->evaluation($c) : null,
             'preparation' => PreparationMariage::firstWhere('id_reservation', $c->id),
+            'remise' => RemiseContrat::firstWhere('id_reservation', $c->id),
             'facture' => $c->estPreContrat() ? null : FactureService::de($c),
         ])
             ->title(($c->estPreContrat() ? 'Pré-réservation' : 'Contrat').' n° '.($c->numero ?? $c->id));

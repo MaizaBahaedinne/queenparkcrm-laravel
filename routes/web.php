@@ -91,6 +91,9 @@ Route::middleware('auth:web')->group(function () {
     });
     Route::livewire('/contrats/{reservation}', Salles\FicheContrat::class)->whereNumber('reservation')->name('contrats.fiche');
     Route::get('/contrats/{reservation}/contrat-location', ContratLocationController::class)->whereNumber('reservation')->name('contrats.location');
+    // Remise du contrat au client : checklist de l'employé + écran tourné vers le client (deuxième écran)
+    Route::livewire('/contrats/{reservation}/remise', Salles\RemiseContrat::class)->whereNumber('reservation')->name('contrats.remise');
+    Route::livewire('/contrats/{reservation}/ecran-client', Salles\EcranClient::class)->whereNumber('reservation')->name('contrats.ecran');
     Route::get('/contrats/{reservation}/{document}', DocumentsSalleController::class)->whereNumber('reservation')->whereIn('document', DocumentsSalleController::DOCUMENTS)->name('contrats.document');
     Route::get('/contrats/{reservation}/decharge', [DechargeController::class, 'equipe'])->whereNumber('reservation')->middleware('can:salle')->name('contrats.decharge');
 

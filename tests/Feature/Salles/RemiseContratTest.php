@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature\Salles;
+
+use App\Livewire\Salles\EcranClient;
+use App\Livewire\Salles\RemiseContrat;
+use App\Models\EspaceClient;
+use App\Models\HistoriqueModification;
+use App\Models\RemiseContrat as Remise;
+use App\Models\Reservation;
+use App\Models\Salle;
+use App\Models\Utilisateur;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class RemiseContratTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Utilisateur $u;
+
+    private Reservation $r;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->u = Utilisateur::factory()->avecPermissions(['salle'])->create(['nom' => 'Sonia']);
+        $salle = Salle::factory()->create(['nom' => 'Farhet el Amor']);
+        $this->r = Reservation::factory()->le('2027-06-12')->create([
+            'service_id' => $salle->id, 'noms_maries' => 'Sami & Rim', 'telephone' => '22123456', 'options_choisies' => 'Cuisine',
+            'prix_total' => 9000, 'avance' => 2500, 'reste' => 6500, 'heure_debut' => '19:00:00', 'heure_fin' => '23:30:00',
+        ]);
+    }
+
+    public function test_la_checklist_reprend_le_contrat_l_espace_client_et_les_services_reserves(): void
+    {
+        Reservation::factory()->le('2027-06-12')->create(['type_service' => 'troupe', 'id_contrat_salle' => $this->r->id, 'prix_total' => 2500, 'reste' => 2000]);
+
+        $this->actingAs($this->u)->get(route('contrats.remise', $this->r))->assertOk()
+            ->assertSee('Le contrat en détail')->assertSee('Farhet el Amor')->assertSee('9 000,000 DT')->assertSee('13/05/2027')
+            ->assertSee('Cuisine pour le dîner')->assertSee('Annulation et report')
+            ->assertSee('Le client est connecté à son espace')->assertSee('En attente de la connexion du client')
+            ->assertSee(EspaceClient::pourTelephone('22123456')->codeLisible())
+            ->assertSee('La préparation de la fête')->assertSee('Les invitations en ligne')
+            ->assertSee('Troupe musicale')->assertSee('Proposer les services non réservés')->assertSee('Limousine, Artiste, Photographe');
+
+        $this->actingAs($this->u)->get(route('contrats.fiche', $this->r))->assertSee(route('contrats.remise', $this->r));
+    }
+
+    public function test_cocher_un_point_le_garde_et_fait_avancer_l_ecran_client(): void
+    {
+        $page = Livewire::actingAs($this->u)->test(RemiseContrat::class, ['reservation' => $this->r])
+            ->call('montrer', 'contrat-evenement')
+            ->call('basculer', 'contrat-evenement');
+
+        $remise = Remise::where('id_reservation', $this->r->id)->sole();
+        $this->assertTrue($remise->estCoche('contrat-evenement'));
+        $this->assertSame('Sonia', $remise->points['contrat-evenement']['par']);
+
+        // l'écran client est passé au point suivant
+        Livewire::actingAs($this->u)->test(EcranClient::class, ['reservation' => $this->r])
+            ->assertSee('Votre paiement')->assertSee('Reste à payer : 6 500,000 DT');
+
+        $page->call('basculer', 'contrat-evenement');
+        $this->assertFalse($remise->fresh()->estCoche('contrat-evenement'));
+        $page->call('basculer', 'point-inconnu')->assertStatus(404);
+    }
+
+    public function test_la_connexion_du_client_se_coche_toute_seule_et_l_ecran_montre_le_qr(): void
+    {
+        Livewire::actingAs($this->u)->test(RemiseContrat::class, ['reservation' => $this->r])->call('montrer', 'connexion-compte');
+        $compte = EspaceClient::pourTelephone('22123456');
+
+        Livewire::actingAs($this->u)->test(EcranClient::class, ['reservation' => $this->r])
+            ->assertSee('data-qr="'.e($compte->lienDirect()).'"', false)->assertSee($compte->codeLisible());
+
+        $compte->enregistrerConnexion();
+        Livewire::actingAs($this->u)->test(RemiseContrat::class, ['reservation' => $this->r])->assertSee('Connecté · 22 123 456');
+        Livewire::actingAs($this->u)->test(EcranClient::class, ['reservation' => $this->r])->assertSee('Vous êtes connecté')->assertDontSee('data-qr', false);
+    }
+
+    public function test_l_ecran_client_accueille_le_couple_puis_terminer_note_l_historique(): void
+    {
+        $this->actingAs($this->u)->get(route('contrats.ecran', $this->r))->assertOk()->assertSee('Bienvenue')->assertSee('Sami &amp; Rim', false);
+
+        Livewire::actingAs($this->u)->test(RemiseContrat::class, ['reservation' => $this->r])
+            ->call('basculer', 'contrat-prix')
+            ->call('terminer')->assertRedirect(route('contrats.fiche', $this->r));
+
+        $this->assertNotNull(Remise::where('id_reservation', $this->r->id)->value('terminee_le'));
+        $h = HistoriqueModification::where('id_reservation', $this->r->id)->where('action', 'like', 'Remise du contrat au client faite%')->sole();
+        $this->assertStringContainsString('Points non cochés', (string) $h->details_nouveau);
+        $this->assertStringNotContainsString('Le prix, l\'avance', (string) $h->details_nouveau);
+    }
+
+    public function test_reservee_au_personnel_des_salles(): void
+    {
+        $autre = Utilisateur::factory()->avecPermissions(['limousine'])->create();
+        $this->actingAs($autre)->get(route('contrats.remise', $this->r))->assertForbidden();
+        $this->actingAs($autre)->get(route('contrats.ecran', $this->r))->assertForbidden();
+        auth()->logout();
+        $this->get(route('contrats.ecran', $this->r))->assertRedirect();
+
+        $pre = Reservation::factory()->le('2027-07-01')->create(['type_contrat' => 'pre_contrat']);
+        $this->actingAs($this->u)->get(route('contrats.remise', $pre))->assertNotFound();
+    }
+}

@@ -388,8 +388,9 @@
                     </div>
                     @if ($contratPret)
                         <div class="flex flex-wrap gap-1.5">
-                            <a href="{{ route('contrats.location', ['reservation' => $c, 'imprimer' => 1]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: 'Contrat de location', url: @js(route('contrats.location', $c)), imprimer: true })" class="{{ $actionDoc }} bg-amber-400 text-gray-900 hover:bg-amber-300" title="Imprimer le contrat (A4 paysage)"><i class="bi bi-printer"></i> Imprimer</a>
+                            <a href="{{ route('contrats.location', ['reservation' => $c, 'imprimer' => 1]) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: 'Contrat de location', url: @js(route('contrats.location', $c)), imprimer: true, apres: { libelle: 'Passer à la remise au client', url: @js(route('contrats.remise', $c)) } })" class="{{ $actionDoc }} bg-amber-400 text-gray-900 hover:bg-amber-300" title="Imprimer le contrat (A4 paysage)"><i class="bi bi-printer"></i> Imprimer</a>
                             <a href="{{ route('contrats.location', $c) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: 'Contrat de location', url: $el.href })" class="{{ $actionDoc }} text-white/80 hover:bg-white/10" title="Aperçu avant impression"><i class="bi bi-eye"></i> Aperçu</a>
+                            <a href="{{ route('contrats.remise', $c) }}" wire:navigate class="{{ $actionDoc }} {{ $remise?->terminee_le ? 'text-emerald-300' : 'text-white/80' }} hover:bg-white/10" title="{{ $remise?->terminee_le ? 'Remise faite le '.$remise->terminee_le->format('d/m/Y').' par '.$remise->terminee_par : 'Checklist à faire avec le client après la signature' }}"><i class="bi {{ $remise?->terminee_le ? 'bi-check2-all' : 'bi-list-check' }}"></i> Remise</a>
                         </div>
                     @endif
                 </div>
