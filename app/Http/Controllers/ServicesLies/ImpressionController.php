@@ -5,8 +5,10 @@ namespace App\Http\Controllers\ServicesLies;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Services\ServicesLies\ServiceLieService;
+use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\DetailsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * Documents d'une troupe / d'un artiste / d'un photographe (anciens voir_*.php) :
@@ -70,7 +72,23 @@ class ImpressionController extends Controller
             'encaisse' => $encaisse,
             'reste' => max(0, round((float) $s->prix_total - $encaisse, 3)),
             'societe' => config('queenpark.societe'),
+            'acces' => $this->acces($s),
+            'urlEspace' => AccesEspaceClient::url(),
             'imprimer' => $request->boolean('imprimer'),
         ];
+    }
+
+    /**
+     * Codes de l'espace client à imprimer sur le contrat (QR d'accès direct) : ceux du contrat de salle
+     * lié quand il existe, sinon ceux du service lui-même. Rien si l'espace client est fermé.
+     */
+    private function acces(Reservation $r): Collection
+    {
+        $source = $r->contratSalle ?? $r;
+        if ($source->espace_client_ferme || $r->espace_client_ferme) {
+            return collect();
+        }
+
+        return app(AccesEspaceClient::class)->comptes($source);
     }
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature\Limousine;
 use App\Livewire\Limousine\Fiche;
 use App\Livewire\Limousine\Nouvelle;
 use App\Livewire\Limousine\Planning;
+use App\Models\EspaceClient;
 use App\Models\HistoriqueModification;
 use App\Models\LieuSauvegarde;
 use App\Models\Paiement;
@@ -183,7 +184,22 @@ class LimousineTest extends TestCase
             ->assertSeeInOrder(['+200,000', '+150,000', '250,000'])
             ->assertSee('RCP-');
         $this->actingAs($this->gerant)->get(route('limousine.contrat', $l))->assertOk()
-            ->assertSee('Contrat de location de Limousine')->assertSee('Ennasr')->assertSee('ARTICLE 5');
+            ->assertSee('Contrat de location de Limousine')->assertSee('Ennasr')->assertSee('Article 5');
+    }
+
+    public function test_le_contrat_porte_le_qr_de_l_espace_client(): void
+    {
+        $l = $this->limousine(['telephone' => '22123456']);
+        $compte = EspaceClient::pourTelephone('22123456');
+
+        $this->actingAs($this->gerant)->get(route('limousine.contrat', $l))->assertOk()
+            ->assertSee('Votre espace client')
+            ->assertSee('data-qr="'.$compte->lienDirect().'"', false)
+            ->assertSee($compte->codeLisible());
+
+        // Espace client fermé : pas de QR.
+        $l->update(['espace_client_ferme' => true]);
+        $this->actingAs($this->gerant)->get(route('limousine.contrat', $l))->assertOk()->assertDontSee('data-qr', false);
     }
 
     public function test_annuler_la_limousine_ouvre_la_feuille(): void

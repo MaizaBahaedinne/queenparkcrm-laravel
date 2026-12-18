@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Limousine;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\TrajetLimousine;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * Documents imprimables d'une limousine (ancien voir_limousine.php) :
@@ -67,7 +69,23 @@ class ImpressionController extends Controller
             'encaisse' => $encaisse,
             'reste' => max(0, round((float) $l->prix_total - $encaisse, 3)),
             'societe' => config('queenpark.societe'),
+            'acces' => $this->acces($l),
+            'urlEspace' => AccesEspaceClient::url(),
             'imprimer' => $request->boolean('imprimer'),
         ];
+    }
+
+    /**
+     * Codes de l'espace client à imprimer sur le contrat (QR d'accès direct) : ceux du contrat de salle
+     * lié quand il existe, sinon ceux du service lui-même. Rien si l'espace client est fermé.
+     */
+    private function acces(Reservation $r): Collection
+    {
+        $source = $r->contratSalle ?? $r;
+        if ($source->espace_client_ferme || $r->espace_client_ferme) {
+            return collect();
+        }
+
+        return app(AccesEspaceClient::class)->comptes($source);
     }
 }
