@@ -26,7 +26,7 @@ class ContratLocationTest extends TestCase
             ->assertSee('Réf. <b>QP01234567/2466/27</b>', false)->assertSee('Contrat N° 2466')
             ->assertSee('Ben Ali Sami')->assertSee('Sami &amp; Rim', false)->assertSee('Mariage')->assertSee('Samedi 12 juin 2027')
             ->assertSee('19:00 → 23:30')->assertSee('300 personnes')
-            ->assertSee("7 serveurs + maître d'hôtel")->assertSee('Écran géant')
+            ->assertSee("7 serveurs + maître de salle")->assertSee('Écran géant')
             ->assertSee('9 000,000 DT')->assertSee('2 500,000 DT')->assertSee('6 500,000 DT')->assertSee('13/05/2027')
             ->assertSee('le <b>01/12/2026</b>', false)->assertDontSee('window.print(), 300', false)
             ->assertSee("Cuisine pour le dîner · disponible à partir de 9 h le jour de l'événement");
@@ -37,6 +37,9 @@ class ContratLocationTest extends TestCase
         $this->actingAs($u)->get(route('contrats.location', $r))->assertSee('Votre espace client')
             ->assertSee('Tél. '.$compte->telephoneLisible().' · code <b>'.$compte->codeLisible().'</b>', false);
         $this->actingAs($u)->get(route('contrats.location', $r))->assertSee('data-qr="'.e($compte->lienDirect()).'"', false);
+        // verso : site et réseaux sociaux avec le logo de chaque plateforme
+        $this->actingAs($u)->get(route('contrats.location', $r))->assertSee('Retrouvez-nous')->assertSee('bi-facebook', false)
+            ->assertSee('@QueenParkTunisie')->assertSee('bi-instagram', false)->assertSee('bi-tiktok', false)->assertSee('+216 54 419 959');
 
         // le lien (ou QR code) connecte le client sans code ; après un nouveau code, l'ancien lien ne marche plus
         $lien = $compte->lienDirect();
@@ -57,7 +60,7 @@ class ContratLocationTest extends TestCase
         // ?imprimer=1 ouvre l'impression ; sans cuisine : 6 serveurs + eau
         $this->actingAs($u)->get(route('contrats.location', ['reservation' => $r, 'imprimer' => 1]))->assertSee('window.print(), 300', false);
         $r->update(['options_choisies' => 'Écran géant']);
-        $this->actingAs($u)->get(route('contrats.location', $r))->assertSee("6 serveurs + maître d'hôtel + eau pour la soirée");
+        $this->actingAs($u)->get(route('contrats.location', $r))->assertSee("6 serveurs + maître de salle + eau pour la soirée");
     }
 
     public function test_avance_minimale_et_droits(): void

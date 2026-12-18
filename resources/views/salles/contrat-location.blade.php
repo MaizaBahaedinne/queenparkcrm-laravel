@@ -79,17 +79,6 @@
         .echeance { font-size: 9.4px; margin-top: 1.4mm; color: var(--gris); }
         .echeance b { color: var(--rouge); }
 
-        .espace { margin-top: auto; display: flex; gap: 3mm; align-items: center; background: var(--aubergine); color: #fff; border-radius: 2.5mm; padding: 2mm 3.4mm; margin-bottom: 2mm; }
-        .espace .qr { flex-shrink: 0; width: 19mm; height: 19mm; background: #fff; border-radius: 1.6mm; padding: .8mm; }
-        .espace .qr svg { width: 100%; height: 100%; display: block; }
-        .espace .scan { font-size: 8.4px; color: #d9cfe0; margin-top: .4mm; }
-        .espace .icone { flex-shrink: 0; width: 8mm; height: 8mm; border-radius: 50%; background: rgba(195, 164, 119, .18); color: var(--champagne); display: flex; align-items: center; justify-content: center; font-size: 14px; }
-        .espace .titre-espace { font-weight: 600; font-size: 7.8px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--champagne); }
-        .espace .url { font-weight: 600; font-size: 10.4px; }
-        .espace .codes { margin-left: auto; display: grid; gap: .6mm; text-align: right; font-size: 9px; color: #d9cfe0; }
-        .espace .codes > div { white-space: nowrap; }
-        .espace .codes b { font-weight: 700; font-size: 11.5px; letter-spacing: 1.5px; color: #fff; background: rgba(255, 255, 255, .1); border-radius: 1.4mm; padding: .2mm 1.8mm; margin-left: 1.2mm; }
-        .espace + .adresse-invit { margin-top: 0; }
         .adresse-invit { margin-top: auto; background: var(--perle); border: 1px solid var(--ivoire); border-radius: 2.5mm; padding: 1.6mm 3mm; font-size: 11px; text-align: center; direction: rtl; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: var(--aubergine); }
         .adresse-invit small { display: block; color: var(--champagne); font-weight: 600; font-size: 7.8px; direction: ltr; font-family: 'Poppins', sans-serif; letter-spacing: 1.4px; text-transform: uppercase; }
 
@@ -103,7 +92,7 @@
         .signatures { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
         .fait { grid-column: span 2; text-align: right; font-size: 10px; color: var(--gris); margin-bottom: .3mm; }
         .fait b { color: var(--aubergine); }
-        .sig { border: 1px dashed var(--champagne); border-radius: 2.5mm; height: 22mm; padding: 1.6mm 2.6mm; font-size: 8.6px; color: var(--gris); background: rgba(248, 245, 240, .6); }
+        .sig { border: 1px dashed var(--champagne); border-radius: 2.5mm; height: 40mm; padding: 1.6mm 2.6mm; font-size: 8.6px; color: var(--gris); background: rgba(248, 245, 240, .6); }
         .sig b { display: block; color: var(--violet); font-weight: 600; font-size: 11px; }
         .pied { position: absolute; left: 11mm; right: 11mm; bottom: 2.6mm; display: flex; justify-content: space-between; font-size: 7.6px; color: #a59cab; letter-spacing: .3px; }
         /* ── Verso : extérieur du livret plié (dos à gauche | couverture à droite) ── */
@@ -111,17 +100,12 @@
         .verso::before, .verso::after { display: none; }
         .verso .cadre { grid-template-columns: 1fr 1fr; }
         .dos { padding: 11mm 9mm 9mm 11mm; display: flex; flex-direction: column; gap: 3mm; background: var(--perle); position: relative; }
-        .dos .titre-dos { font-weight: 700; font-size: 17px; color: var(--violet); display: flex; align-items: baseline; gap: 2mm; }
-        .dos .titre-dos small { font-weight: 600; font-size: 8.4px; letter-spacing: 2.2px; text-transform: uppercase; color: var(--champagne); }
         .bloc { background: #fff; border: 1px solid var(--ivoire); border-radius: 2.5mm; padding: 2.4mm 3.2mm; display: flex; gap: 3mm; align-items: flex-start; }
         .bloc > i { flex-shrink: 0; width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #f8f4fa; color: var(--violet); display: flex; align-items: center; justify-content: center; font-size: 13px; }
         .bloc .lbl { font-weight: 600; font-size: 7.8px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--champagne); }
         .bloc .grand { font-weight: 600; font-size: 12.5px; color: var(--aubergine); line-height: 1.3; }
         .bloc .petit { font-size: 9.6px; color: var(--gris); line-height: 1.45; }
         .bloc .petit b { color: var(--aubergine); font-weight: 600; }
-        .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
-        .paye { display: inline-block; white-space: nowrap; margin-top: .6mm; font-size: 9px; font-weight: 600; border-radius: 10mm; padding: .3mm 2.4mm; }
-        .paye.ok { background: #ecfdf5; color: #047857; } .paye.du { background: #fff1f2; color: var(--rouge); }
         .bloc-espace { background: var(--aubergine); border: 0; color: #fff; align-items: center; }
         .bloc-espace .qr-grand { flex-shrink: 0; width: 30mm; height: 30mm; background: #fff; border-radius: 2mm; padding: 1.2mm; }
         .bloc-espace .qr-grand svg { width: 100%; height: 100%; display: block; }
@@ -129,10 +113,16 @@
         .bloc-espace .petit { color: #d9cfe0; }
         .bloc-espace .petit b { color: #fff; letter-spacing: 1.2px; }
         .dos .adresse-invit { margin-top: auto; background: #fff; }
-        .rappels { list-style: none; margin: .6mm 0 0; padding: 0; font-size: 9.6px; color: var(--gris); line-height: 1.5; }
-        .rappels li { display: flex; gap: 1.6mm; margin-top: .6mm; }
-        .rappels li i { color: var(--champagne); }
-        .rappels b { color: var(--aubergine); font-weight: 600; }
+        .dos { justify-content: center; gap: 5mm; }
+        .dos .adresse-invit { margin-top: 0; }
+        .reseaux { background: #fff; border: 1px solid var(--ivoire); border-radius: 2.5mm; padding: 3.4mm 4mm; text-align: center; }
+        .reseaux .lbl { font-weight: 600; font-size: 7.8px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--champagne); }
+        .reseaux .site { margin-top: 1mm; font-weight: 700; font-size: 16px; color: var(--violet); letter-spacing: .3px; }
+        .reseaux .site i { font-size: 14px; color: var(--champagne); }
+        .reseaux ul { list-style: none; margin: 3mm 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm 4mm; text-align: left; }
+        .reseaux li { display: flex; align-items: center; gap: 2.2mm; font-size: 10px; font-weight: 600; color: var(--aubergine); }
+        .reseaux li small { display: block; font-size: 7.6px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--gris); }
+        .reseaux .logo-res { flex-shrink: 0; width: 8.5mm; height: 8.5mm; border-radius: 2.2mm; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; }
         .contact { font-size: 9px; color: var(--gris); text-align: center; line-height: 1.6; }
         .contact b { color: var(--violet); }
 
@@ -244,21 +234,6 @@
         </div>
         <div class="echeance">Reste à régler au plus tard le <b>{{ $dateLimite->format('d/m/Y') }}</b> (30 jours avant l'événement) · espèces ou carte bancaire.</div>
 
-        @if ($acces->isNotEmpty())
-            <div class="espace">
-                <span class="icone"><i class="bi bi-person-lock"></i></span>
-                <div>
-                    <div class="titre-espace">Votre espace client</div>
-                    <div class="url">{{ preg_replace('#^https?://|/$#', '', $urlEspace) }}</div>
-                    <div class="scan"><i class="bi bi-qr-code-scan"></i> Accès direct : QR code au dos</div>
-                </div>
-                <div class="codes">
-                    @foreach ($acces as $a)
-                        <div>Tél. {{ $a['compte']->telephoneLisible() }} · code <b>{{ $a['compte']->codeLisible() }}</b></div>
-                    @endforeach
-                </div>
-            </div>
-        @endif
         <div class="adresse-invit">
             <small>Adresse à mentionner sur vos invitations</small>
             فضاء <b><bdi>{{ $salle }}</bdi></b> - بوجردقة طريق مرناق - <bdi>Queen Park Tunisie</bdi>
@@ -293,42 +268,6 @@
 <div class="feuille verso">
 <div class="cadre">
     <section class="dos">
-        <div class="titre-dos">L'essentiel <small>à garder sous la main</small></div>
-
-        <div class="bloc">
-            <i class="bi bi-calendar-heart"></i>
-            <div>
-                <div class="lbl">Le jour J</div>
-                <div class="grand">{{ $dateLongue }}</div>
-                <div class="petit">{{ $typeEvenement }} de <b>{{ $debut }}</b> à <b>{{ $fin }}</b>@if ($accueil) · accueil et état des lieux à <b>{{ $accueil }}</b>@endif</div>
-            </div>
-        </div>
-
-        <div class="deux">
-            <div class="bloc">
-                <i class="bi bi-stars"></i>
-                <div>
-                    <div class="lbl">La salle</div>
-                    <div class="grand">{{ $salle }}</div>
-                    <div class="petit">{{ (int) $r->nombre_invites ?: '-' }} invités · {{ $serviceSalle }}</div>
-                </div>
-            </div>
-            <div class="bloc">
-                <i class="bi bi-wallet2"></i>
-                <div>
-                    <div class="lbl">Paiement</div>
-                    <div class="grand">{{ $m($r->prix_total) }} DT</div>
-                    <div class="petit">Avance : {{ $m($r->avance) }} DT</div>
-                    @if ($reste > 0)
-                        <span class="paye du">Reste {{ $m($reste) }} DT</span>
-                        <div class="petit">à régler avant le <b>{{ $dateLimite->format('d/m/Y') }}</b></div>
-                    @else
-                        <span class="paye ok"><i class="bi bi-check2"></i> Entièrement payé</span>
-                    @endif
-                </div>
-            </div>
-        </div>
-
         @if ($acces->isNotEmpty())
             <div class="bloc bloc-espace">
                 <div class="qr-grand" data-qr="{{ $acces->first()['compte']->lienDirect() }}" role="img" aria-label="QR code d'accès à l'espace client"></div>
@@ -343,17 +282,14 @@
             </div>
         @endif
 
-        <div class="bloc">
-            <i class="bi bi-bookmark-check"></i>
-            <div>
-                <div class="lbl">À ne pas oublier</div>
-                <ul class="rappels">
-                    @if ($reste > 0)<li><i class="bi bi-dot"></i><span>Payer le reste, <b>{{ $m($reste) }} DT</b>, avant le <b>{{ $dateLimite->format('d/m/Y') }}</b> (espèces ou carte bancaire).</span></li>@endif
-                    <li><i class="bi bi-dot"></i><span>Apporter l'<b>autorisation du poste de police de Mornag</b>.</span></li>
-                    <li><i class="bi bi-dot"></i><span>Arriver <b>1 h avant</b>@if ($accueil) (<b>{{ $accueil }}</b>)@endif pour l'état des lieux, et rester 20 min après la fin.</span></li>
-                    <li><i class="bi bi-dot"></i><span>Alcool et cigarettes interdits à l'intérieur de la salle.</span></li>
-                </ul>
-            </div>
+        <div class="reseaux">
+            <div class="lbl">Retrouvez-nous</div>
+            <div class="site"><i class="bi bi-globe2"></i> {{ $siteWeb }}</div>
+            <ul>
+                @foreach ($reseaux as $res)
+                    <li><span class="logo-res" style="background: {{ $res['couleur'] }}"><i class="bi {{ $res['icone'] }}"></i></span><span><small>{{ $res['nom'] }}</small>{{ $res['compte'] }}</span></li>
+                @endforeach
+            </ul>
         </div>
 
         <div class="adresse-invit">
