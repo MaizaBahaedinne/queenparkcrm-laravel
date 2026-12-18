@@ -99,7 +99,7 @@
         .verso { padding: 0; }
         .verso::before, .verso::after { display: none; }
         .verso .cadre { grid-template-columns: 1fr 1fr; }
-        .dos { padding: 11mm 9mm 9mm 11mm; display: flex; flex-direction: column; gap: 3mm; background: var(--perle); position: relative; }
+        .dos { padding: 11mm 9mm 9mm 11mm; display: flex; flex-direction: column; gap: 3mm; background: #fff; position: relative; }
         .bloc { background: #fff; border: 1px solid var(--ivoire); border-radius: 2.5mm; padding: 2.4mm 3.2mm; display: flex; gap: 3mm; align-items: flex-start; }
         .bloc > i { flex-shrink: 0; width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #f8f4fa; color: var(--violet); display: flex; align-items: center; justify-content: center; font-size: 13px; }
         .bloc .lbl { font-weight: 600; font-size: 7.8px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--champagne); }
@@ -126,31 +126,31 @@
         .contact { font-size: 9px; color: var(--gris); text-align: center; line-height: 1.6; }
         .contact b { color: var(--violet); }
 
-        .couverture { position: relative; overflow: hidden; background: radial-gradient(120% 90% at 50% 30%, #5b2e6d 0%, #4B1F5C 35%, #211527 100%); color: #fff;
+        .couverture { position: relative; overflow: hidden; background: #fff; color: var(--aubergine);
             display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16mm 14mm; }
-        .couverture .liseré { position: absolute; inset: 6mm; border: .4mm solid rgba(195, 164, 119, .55); border-radius: 1.5mm; pointer-events: none; }
-        .couverture .liseré::after { content: ''; position: absolute; inset: 1.4mm; border: .2mm solid rgba(195, 164, 119, .3); border-radius: 1mm; }
-        .couverture .fond-q { position: absolute; right: -22mm; bottom: -30mm; height: 150mm; width: auto; max-width: none; opacity: .07; pointer-events: none; }
+        .couverture .liseré { position: absolute; inset: 6mm; border: .4mm solid var(--champagne); border-radius: 1.5mm; pointer-events: none; }
+        .couverture .liseré::after { content: ''; position: absolute; inset: 1.4mm; border: .2mm solid rgba(195, 164, 119, .45); border-radius: 1mm; }
+        .couverture .fond-q { position: absolute; right: -22mm; bottom: -30mm; height: 150mm; width: auto; max-width: none; opacity: .09; pointer-events: none; }
         .couverture .logo { height: 24mm; width: auto; }
-        .couverture .marque { margin-top: 2.4mm; font-weight: 600; font-size: 10px; letter-spacing: 6px; text-transform: uppercase; color: var(--champagne); }
-        .couverture .devise { margin-top: .8mm; font-size: 7.6px; letter-spacing: 2.4px; text-transform: uppercase; color: rgba(237, 229, 220, .6); }
+        .couverture .marque { margin-top: 2.4mm; font-weight: 600; font-size: 10px; letter-spacing: 6px; text-transform: uppercase; color: #9a7b4f; }
+        .couverture .devise { margin-top: .8mm; font-size: 7.6px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--gris); }
         .couverture .filet { display: flex; align-items: center; gap: 3mm; margin: 9mm 0 6mm; color: var(--champagne); font-size: 9px; }
         .couverture .filet::before, .couverture .filet::after { content: ''; width: 22mm; height: .3mm; background: linear-gradient(90deg, transparent, var(--champagne)); }
         .couverture .filet::after { background: linear-gradient(90deg, var(--champagne), transparent); }
-        .couverture .type { font-weight: 500; font-size: 9.6px; letter-spacing: 4px; text-transform: uppercase; color: var(--ivoire); }
-        .couverture .noms { margin-top: 3mm; font-weight: 300; font-size: 30px; line-height: 1.15; color: #fff; }
+        .couverture .type { font-weight: 500; font-size: 9.6px; letter-spacing: 4px; text-transform: uppercase; color: var(--gris); }
+        .couverture .noms { margin-top: 3mm; font-weight: 300; font-size: 30px; line-height: 1.15; color: var(--aubergine); }
         .couverture .noms .et { display: block; font-weight: 300; font-size: 20px; color: var(--champagne); margin: .6mm 0; }
-        .couverture .date { margin-top: 6mm; font-weight: 500; font-size: 13px; color: var(--ivoire); }
-        .couverture .heure { margin-top: 1mm; font-size: 10px; color: rgba(237, 229, 220, .75); letter-spacing: 1px; }
-        .couverture .salle-c { margin-top: 5mm; border: .3mm solid var(--champagne); color: var(--champagne); font-weight: 600; font-size: 9.4px; letter-spacing: 3px; text-transform: uppercase; border-radius: 10mm; padding: 1.2mm 5mm; }
-        .couverture .bas { position: absolute; left: 0; right: 0; bottom: 11mm; font-size: 8px; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(237, 229, 220, .55); }
-        .couverture .bas b { color: var(--champagne); font-weight: 600; letter-spacing: 1px; }
+        .couverture .date { margin-top: 6mm; font-weight: 500; font-size: 13px; color: var(--aubergine); }
+        .couverture .heure { margin-top: 1mm; font-size: 10px; color: var(--gris); letter-spacing: 1px; }
+        .couverture .salle-c { margin-top: 5mm; border: .3mm solid var(--champagne); color: #9a7b4f; font-weight: 600; font-size: 9.4px; letter-spacing: 3px; text-transform: uppercase; border-radius: 10mm; padding: 1.2mm 5mm; }
+        .couverture .bas { position: absolute; left: 0; right: 0; bottom: 11mm; font-size: 8px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--gris); }
+        .couverture .bas b { color: #9a7b4f; font-weight: 600; letter-spacing: 1px; }
         .pli { position: absolute; top: 0; bottom: 0; left: 50%; border-left: .2mm dashed rgba(195, 164, 119, .5); z-index: 2; }
 
         @media print {
             /* Marge de page = 0 : le navigateur n'imprime pas sa date / son lien. La marge de sécurité est DANS la feuille. */
             @page { size: A4 landscape; margin: 0; }
-            html, body { background: #fff; margin: 0; padding: 0; width: 297mm; }
+            html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; width: 297mm; }
             .barre { display: none !important; }
             .feuille { margin: 0; box-shadow: none; break-inside: avoid; break-after: page; }
             .feuille:last-of-type { break-after: auto; }

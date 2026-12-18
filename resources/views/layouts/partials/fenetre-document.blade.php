@@ -9,7 +9,8 @@
             const f = this.$refs.cadre;
             try {
                 const s = f.contentDocument.createElement('style');
-                s.textContent = '.barre{display:none!important} body{background:#e5e7eb!important;padding-top:12px}';
+                // à l'écran seulement : à l'impression, ce décalage ferait déborder chaque feuille sur une page de plus
+                s.textContent = '.barre{display:none!important} @media screen{body{background:#e5e7eb!important;padding-top:12px}}';
                 f.contentDocument.head.appendChild(s);
             } catch (e) {}
             this.pret = true;
