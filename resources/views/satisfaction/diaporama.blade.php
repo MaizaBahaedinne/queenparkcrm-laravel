@@ -53,12 +53,12 @@
                         <div class="relative flex h-full flex-col items-center justify-center px-[6vw]">
                             <p class="e text-[2vh] font-medium tracking-[.6em] text-or uppercase" style="--d: 0">Queen Park en chiffres</p>
                             <div class="filet mt-[3vh] w-[20vw]" style="--d: 1"></div>
-                            <div class="mt-[8vh] grid w-full gap-[3vw]" style="grid-template-columns: repeat({{ count($s['chiffres']) }}, minmax(0, 1fr))">
+                            <div class="mt-[8vh] grid w-full max-w-[80vw] items-start gap-[3vw]" style="grid-template-columns: repeat({{ count($s['chiffres']) }}, minmax(0, 1fr))">
                                 @foreach ($s['chiffres'] as $c)
                                     <div class="e flex flex-col items-center text-center" style="--d: {{ 2 + $loop->index * 2 }}">
                                         <span class="flex size-[9vh] items-center justify-center rounded-full border border-or/40 text-[3.6vh] text-or"><i class="bi {{ $c['icone'] }}"></i></span>
-                                        <span class="mt-[3vh] font-titre text-[16vh] leading-none font-light tabular-nums" data-compte="{{ $c['valeur'] }}" data-suffixe="{{ $c['suffixe'] }}">{{ number_format($c['valeur'], 0, ',', ' ') }}{{ $c['suffixe'] }}</span>
-                                        <span class="mt-[2vh] text-[2.3vh] tracking-[.2em] text-ivoire/70 uppercase">{{ $c['libelle'] }}</span>
+                                        <span class="mt-[3vh] flex h-[11vh] items-center font-titre text-[10vh] leading-none font-light whitespace-nowrap tabular-nums" data-compte="{{ $c['valeur'] }}" data-suffixe="{{ $c['suffixe'] }}">{{ number_format($c['valeur'], 0, ',', ' ') }}{{ $c['suffixe'] }}</span>
+                                        <span class="mt-[2.5vh] text-[2vh] leading-snug tracking-[.2em] text-ivoire/70 uppercase">{{ $c['libelle'] }}</span>
                                     </div>
                                 @endforeach
                             </div>
@@ -164,7 +164,7 @@
                         </div>
                         @break
 
-                    {{-- ── Le photographe : les tirages tombent sur la table, les packs à côté ── --}}
+                    {{-- ── Le photographe : les tirages tombent sur la table ── --}}
                     @case('photographe')
                         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_50%,#3a2442_0%,#211527_65%)]"></div>
                         <div class="relative grid h-full grid-cols-[.9fr_1.1fr] items-center gap-[4vw] px-[6vw]">
@@ -173,16 +173,6 @@
                                 <h2 class="e e-gauche mt-[1.5vh] font-titre text-[9vh] leading-[1.02] font-light" style="--d: 1">{{ $s['titre'] }}</h2>
                                 @if ($s['intro'])
                                     <p class="e e-gauche mt-[2.5vh] text-[2.4vh] leading-relaxed font-light text-ivoire/75" style="--d: 2">{{ $s['intro'] }}</p>
-                                @endif
-                                @if ($s['packs'])
-                                    <div class="mt-[4vh] flex flex-col gap-[1.4vh]">
-                                        @foreach ($s['packs'] as $p)
-                                            <div class="e e-gauche flex items-center gap-[2vh] border-b border-or/20 pb-[1.4vh]" style="--d: {{ 3 + $loop->index }}">
-                                                <span class="size-[1.6vh] rounded-full ring-2 ring-or/40" style="background: {{ preg_match('/^#[0-9a-f]{3,8}$/i', (string) $p['couleur']) ? $p['couleur'] : '#c3a477' }}"></span>
-                                                <span class="font-titre text-[4.4vh] leading-none">{{ $p['nom'] }}</span>
-                                            </div>
-                                        @endforeach
-                                    </div>
                                 @endif
                             </div>
                             <div class="relative h-[70vh]">

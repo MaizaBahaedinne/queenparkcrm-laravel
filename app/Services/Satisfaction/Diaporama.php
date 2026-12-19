@@ -3,7 +3,6 @@
 namespace App\Services\Satisfaction;
 
 use App\Models\Chanteur;
-use App\Models\PackPhoto;
 use App\Models\VitrinePhoto;
 use App\Models\VitrineSalle;
 use App\Services\Tarifs\PhotoArtiste;
@@ -126,19 +125,17 @@ class Diaporama
 
     private function photographe(): ?array
     {
-        $packs = PackPhoto::orderBy('ordre')->orderBy('id')->get([PackPhoto::COLONNE_NOM, 'couleur'])
-            ->map(fn (PackPhoto $p) => ['nom' => $p->{PackPhoto::COLONNE_NOM}, 'couleur' => $p->couleur])->all();
         $photos = $this->site->medias('photographe')->toBase()->map->urlPhoto()->filter()->values();
         if ($photos->count() < 3) {
             $photos = $photos->merge($this->site->photosSite(8)->toBase()->map->url())->unique()->values();
         }
-        if (! $packs && $photos->isEmpty()) {
+        if ($photos->isEmpty()) {
             return null;
         }
         $h = $this->heros->pour('photographe', 'fr');
 
         return ['type' => 'photographe', 'duree' => 12000, 'titre' => $h['titre'], 'intro' => $h['intro'],
-            'packs' => $packs, 'photos' => $photos->take(4)->all()];
+            'photos' => $photos->take(4)->all()];
     }
 
     private function limousine(): ?array
