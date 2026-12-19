@@ -9,6 +9,7 @@ use App\Models\RemiseContrat;
 use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
+use App\Models\VitrinePhoto;
 use App\Services\Annulations\AnnulationService;
 use App\Services\Factures\FactureService;
 use App\Services\JourJ\JourJService;
@@ -430,10 +431,10 @@ class FicheContrat extends Component
     }
 
     /**
-     * Données de l'écran d'accueil (affiche des mariés pour l'écran vertical de la salle),
-     * comme l'ancien voir_contrat.php : nom arabe de la salle, deux prénoms au plus, date.
+     * Données de l'écran d'accueil (affiche des mariés pour l'écran vertical de la salle) : nom arabe de l'espace,
+     * photo de la salle (fond du haut), type d'événement, deux prénoms au plus, jour, date, heure, contacts et site.
      *
-     * @return array{prefixe: string, salle: string, noms: list<string>, jour: string, mois: string, annee: string, logo: string, fichier: string}
+     * @return array<string, mixed>
      */
     public function affiche(): array
     {
@@ -446,18 +447,34 @@ class FicheContrat extends Component
             }
         }
         $texte = html_entity_decode(trim((string) ($c->noms_maries ?: $c->nom_client ?: 'Événement')), ENT_QUOTES, 'UTF-8');
+        $texte = trim((string) preg_replace('/^[^:]{0,20}:\s*/u', '', $texte)); // « Mariage : Sami & Rim » → « Sami & Rim »
         $noms = array_values(array_filter(array_map('trim', preg_split('/\s+(?:&|w|et|و|-)\s+/iu', $texte) ?: [])));
         $date = $c->date_reservation;
         $mois = ['JANVIER', 'FÉVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', 'AOÛT', 'SEPTEMBRE', 'OCTOBRE', 'NOVEMBRE', 'DÉCEMBRE'];
+        $jours = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+        $photo = $c->service_id ? VitrinePhoto::where('id_salle', $c->service_id)->orderBy('ordre')->orderBy('id')->first() : null;
+        $societe = config('queenpark.societe');
+        $reseaux = array_keys(array_filter(['instagram' => $societe['instagram'] ?? null, 'facebook' => $societe['facebook'] ?? null, 'tiktok' => $societe['tiktok'] ?? null]));
+        $instagram = trim((string) parse_url((string) ($societe['instagram'] ?? ''), PHP_URL_PATH), '/');
+        $site = route('vitrine.accueil', ['langue' => 'fr']);
 
         return [
             'prefixe' => 'فضاء',
             'salle' => $salle,
+            'photo' => $photo?->url(),
+            'type' => $c->typeEvenement() ?: 'Événement',
             'noms' => array_map(fn ($n) => mb_convert_case($n, MB_CASE_TITLE, 'UTF-8'), array_slice($noms, 0, 2)),
+            'jourSemaine' => $date ? $jours[$date->dayOfWeek] : '',
             'jour' => $date?->format('d') ?? '',
-            'mois' => $date ? $mois[$date->month - 1] : '',
+            'mois' => $date ? mb_convert_case($mois[$date->month - 1], MB_CASE_TITLE, 'UTF-8') : '',
             'annee' => $date?->format('Y') ?? '',
-            'logo' => asset('images/logo.png'),
+            'heure' => $c->heure_debut ? Format::heure($c->heure_debut) : '',
+            'q' => asset('images/q-menu.png'),
+            'telephones' => array_values((array) ($societe['telephones'] ?? [])),
+            'reseau' => $instagram !== '' ? $instagram : null,
+            'reseaux' => $reseaux,
+            'site' => preg_replace('#^www\.#', '', (string) parse_url($site, PHP_URL_HOST)).(parse_url($site, PHP_URL_PORT) ? ':'.parse_url($site, PHP_URL_PORT) : ''),
+            'lienSite' => $site,
             'fichier' => str_replace([' ', "'"], '_', $nomSalle).'_'.($date?->format('d_m_Y') ?? '').'.png',
         ];
     }

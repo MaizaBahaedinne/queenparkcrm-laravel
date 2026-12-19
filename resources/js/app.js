@@ -65,6 +65,14 @@ window.afficheEcran = (infos, script) => ({
     async dessiner(toile) {
         this.toile = toile;
         await this.charger();
+        // QR code vers le site, dessiné case par case sur l'affiche
+        if (infos.lienSite && !infos.qr) {
+            const q = qrcode(0, 'M');
+            q.addData(infos.lienSite);
+            q.make();
+            const n = q.getModuleCount();
+            infos.qr = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => q.isDark(r, c)));
+        }
         await window.QPAffiche.rendre(toile, infos, true);
         this.pret = true;
     },

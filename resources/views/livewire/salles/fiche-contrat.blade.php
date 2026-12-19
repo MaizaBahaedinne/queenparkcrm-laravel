@@ -749,7 +749,7 @@
 
     {{-- ═══ Écran d'accueil : affiche des mariés (image couchée 1920 × 1080, l'écran de la salle est vertical) ═══ --}}
     @once
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@400;700&family=Playfair+Display:wght@600;700&display=swap">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:ital,wght@1,400&display=swap">
     @endonce
     <div wire:ignore x-data="afficheEcran(@js($this->affiche()), @js(asset('js/affiche-maries.js').'?v='.filemtime(public_path('js/affiche-maries.js'))))"
          x-on:ouvrir-affiche.window="ouvrir()" x-on:keydown.escape.window="ouvert = false">

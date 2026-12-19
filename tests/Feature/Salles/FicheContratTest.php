@@ -52,6 +52,12 @@ class FicheContratTest extends TestCase
         $this->assertSame(['Amira', 'Karim Ben Ali'], $affiche['noms']);
         $this->assertSame([$date->format('d'), $date->format('Y')], [$affiche['jour'], $affiche['annee']]);
         $this->assertSame('Salle_Soltana_'.$date->format('d_m_Y').'.png', $affiche['fichier']);
+        // type d'événement, heure, contacts et site (QR code) ; pas de photo de salle sur le site : fond violet seul
+        $this->assertNotSame('', $affiche['type']);
+        $this->assertSame(config('queenpark.societe.telephones'), $affiche['telephones']);
+        $this->assertSame('queenparktunisie', $affiche['reseau']);
+        $this->assertSame(route('vitrine.accueil', ['langue' => 'fr']), $affiche['lienSite']);
+        $this->assertNull($affiche['photo']);
     }
 
     public function test_acces_selon_les_permissions(): void
