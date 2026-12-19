@@ -3,6 +3,7 @@
 namespace Tests\Feature\Satisfaction;
 
 use App\Livewire\Satisfaction\Page;
+use App\Models\Artiste;
 use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Satisfaction;
@@ -104,6 +105,23 @@ class SatisfactionTest extends TestCase
         $this->assertSame('final', end($types));
         $this->assertSame(3, count(array_keys($types, 'avis')));
         $this->actingAs($this->gerant)->get(route('diaporama'))->assertOk()->assertSee('Omar &amp; Lina', false)->assertDontSee('Ben Salah');
+    }
+
+    public function test_ecran_tv_artistes_les_plus_reserves_d_abord(): void
+    {
+        foreach (['Amine DJ' => 1, 'Saif Echem' => 2, 'Hamza DJ' => 3] as $nom => $i) {
+            Artiste::create(['nom_artiste' => $nom, 'type' => 'dj', 'prix' => 500, 'ordre' => $i, 'photo' => "artiste_{$i}_abc.jpg"]);
+        }
+        $reserver = fn (string $nom, string $statut = 'confirmé') => Reservation::factory()->create(['type_service' => 'prestation', 'statut' => $statut, 'options_choisies' => json_encode(['artiste' => $nom])]);
+        $reserver('Hamza DJ');
+        $reserver('hamza dj');
+        $reserver('Saif Echem (5)');
+        $reserver('Amine DJ', 'annulé');
+        $reserver('Amine DJ', 'annulée');
+
+        $scene = collect(app(Diaporama::class)->scenes())->firstWhere('type', 'artistes');
+        // Hamza (2) puis Saif (1) ; Amine n'a que des réservations annulées
+        $this->assertSame(['Hamza DJ', 'Saif Echem', 'Amine DJ'], array_column($scene['artistes'], 'nom'));
     }
 
     public function test_photo_en_base64_ou_en_fichier(): void

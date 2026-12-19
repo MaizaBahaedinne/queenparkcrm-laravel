@@ -150,7 +150,7 @@
                                 </div>
                                 <div class="vignettes mt-[2vh] flex flex-wrap gap-[1.2vh]">
                                     @foreach ($s['artistes'] as $a)
-                                        <img src="{{ $a['photo'] }}" alt="" class="size-[7vh] rounded-full object-cover object-top">
+                                        <img src="{{ $a['photo'] }}" alt="" class="{{ count($s['artistes']) > 12 ? 'size-[5.6vh]' : 'size-[7vh]' }} rounded-full object-cover object-top">
                                     @endforeach
                                 </div>
                             </div>

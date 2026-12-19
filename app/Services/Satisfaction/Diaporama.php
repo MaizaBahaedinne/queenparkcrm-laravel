@@ -9,6 +9,7 @@ use App\Services\Tarifs\PhotoArtiste;
 use App\Services\Vitrine\Heros;
 use App\Services\Vitrine\SiteVitrine;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * 📺 Écran TV (bureaux, salle) : un spectacle qui tourne en boucle toute la journée.
@@ -25,6 +26,9 @@ class Diaporama
 
     /** Avis montrés par tour : au-delà, le tour suivant (rechargement) prend les suivants. */
     private const AVIS_PAR_TOUR = 6;
+
+    /** Artistes montrés, les plus réservés d'abord. */
+    private const ARTISTES_MAX = 20;
 
     public function __construct(private SiteVitrine $site, private Heros $heros) {}
 
@@ -112,15 +116,43 @@ class Diaporama
 
     private function artistes(): ?array
     {
-        $artistes = $this->site->artistes()->take(10)->map(fn ($f) => ['nom' => $f->nom(), 'photo' => $f->portrait])->values()->all();
+        // Les plus demandés d'abord (nombre de réservations), puis l'ordre du site à égalité
+        $reservations = $this->reservationsParArtiste();
+        $artistes = $this->site->artistes()
+            ->map(fn ($f, $i) => ['nom' => $f->nom(), 'photo' => $f->portrait, 'n' => $reservations[mb_strtolower($f->nom())] ?? 0, 'i' => $i])
+            ->sortBy([['n', 'desc'], ['i', 'asc']])
+            ->take(self::ARTISTES_MAX)
+            ->map(fn ($a) => ['nom' => $a['nom'], 'photo' => $a['photo']])->values()->all();
         if (! $artistes) {
             return null;
         }
         $h = $this->heros->pour('artistes', 'fr');
 
-        // Un portrait toutes les 2,6 s : la scène dure le temps de tous les montrer (entre 12 et 26 s)
-        return ['type' => 'artistes', 'duree' => max(12000, min(26000, 2600 * count($artistes) + 1500)), 'pas' => 2600,
+        // Un portrait toutes les 2,2 s : la scène dure le temps de tous les montrer (entre 12 et 46 s)
+        return ['type' => 'artistes', 'duree' => max(12000, 2200 * count($artistes) + 1500), 'pas' => 2200,
             'titre' => $h['titre'], 'intro' => $h['intro'], 'artistes' => $artistes];
+    }
+
+    /**
+     * Nombre de réservations de chaque artiste (prestations non annulées), par nom en minuscules.
+     *
+     * @return array<string, int>
+     */
+    private function reservationsParArtiste(): array
+    {
+        $compte = [];
+        DB::table('reservations')->where('type_service', 'prestation')
+            ->whereRaw("COALESCE(statut, '') NOT LIKE 'annul%'")
+            ->pluck('options_choisies')
+            ->each(function ($json) use (&$compte) {
+                $o = json_decode((string) $json, true);
+                $nom = is_array($o) && is_scalar($o['artiste'] ?? null) ? mb_strtolower(SiteVitrine::nomPropre((string) $o['artiste'])) : '';
+                if ($nom !== '') {
+                    $compte[$nom] = ($compte[$nom] ?? 0) + 1;
+                }
+            });
+
+        return $compte;
     }
 
     private function photographe(): ?array
