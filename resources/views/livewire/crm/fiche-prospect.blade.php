@@ -226,19 +226,43 @@
                     </div>
                 </div>
 
-                @if ($ch['artistes']->isNotEmpty())
-                    <div>
-                        <p class="qp-label">Artistes</p>
-                        <div class="grid max-h-52 gap-1 overflow-y-auto rounded-lg border border-gray-200 p-2 sm:grid-cols-2">
-                            @foreach ($ch['artistes'] as $a)
-                                <label wire:key="est-a-{{ $a->id }}" class="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-gray-50 has-checked:bg-marque-50">
-                                    <input type="checkbox" wire:model.live="estimation.artistes" value="{{ $a->id }}" class="rounded text-marque-700">
-                                    <span class="min-w-0 flex-1 truncate">{{ $a->nom }}</span><span class="text-xs text-gray-500 tabular-nums">{{ Format::montant($a->prix) }}</span>
+                {{-- Chanteurs de la troupe (si une troupe est choisie) et artistes : choisis sur leur photo, par ordre alphabétique --}}
+                @php
+                    $nomAffiche = fn (string $n) => $n === mb_strtolower($n) ? mb_convert_case($n, MB_CASE_TITLE) : $n;
+                    $vignettes = array_filter([
+                        $estimation['musiciens'] !== '' && $ch['chanteurs']->isNotEmpty() ? ['chanteurs', 'Chanteurs de la troupe', 'bi-music-note-beamed', $ch['chanteurs'], 'chanteur'] : null,
+                        $ch['artistes']->isNotEmpty() ? ['artistes', 'Artistes', 'bi-mic', $ch['artistes'], 'artiste'] : null,
+                    ]);
+                @endphp
+                @foreach ($vignettes as [$cle, $titre, $icone, $liste, $dossier])
+                    <div wire:key="est-vignettes-{{ $cle }}">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <p class="qp-label"><i class="bi {{ $icone }}"></i> {{ $titre }}</p>
+                            <p class="text-xs text-gray-500">{{ count($estimation[$cle]) ? count($estimation[$cle]).' choisi'.(count($estimation[$cle]) > 1 ? 's' : '') : 'Aucun choisi' }}</p>
+                        </div>
+                        <div class="grid max-h-[22rem] grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50/60 p-2">
+                            @foreach ($liste as $x)
+                                @php $photo = \App\Services\Tarifs\PhotoArtiste::url($x->photo); $nom = $nomAffiche((string) $x->nom); @endphp
+                                <label wire:key="est-{{ $cle }}-{{ $x->id }}" title="{{ $nom }}"
+                                    class="group relative cursor-pointer overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md has-checked:border-marque-600 has-checked:ring-2 has-checked:ring-marque-600">
+                                    <input type="checkbox" wire:model.live="estimation.{{ $cle }}" value="{{ $x->id }}" class="peer sr-only">
+                                    <span class="block aspect-[4/5] overflow-hidden bg-marque-50">
+                                        @if ($photo)
+                                            <img src="{{ $photo }}" alt="" loading="lazy" class="size-full object-cover object-top transition group-hover:scale-105">
+                                        @else
+                                            <span class="flex size-full items-center justify-center text-2xl font-light text-marque-400">{{ collect(explode(' ', \App\Services\Vitrine\SiteVitrine::nomPropre($nom)))->filter()->take(2)->map(fn ($m) => mb_strtoupper(mb_substr($m, 0, 1)))->join('') }}</span>
+                                        @endif
+                                    </span>
+                                    <span class="absolute top-1.5 right-1.5 hidden size-6 items-center justify-center rounded-full bg-marque-700 text-white shadow peer-checked:flex"><i class="bi bi-check-lg"></i></span>
+                                    <span class="block px-2 py-1.5">
+                                        <span class="block truncate text-xs font-medium text-gray-900">{{ $nom }}</span>
+                                        <span class="block text-[11px] text-gray-500 tabular-nums">{{ Format::montant($x->prix) }}</span>
+                                    </span>
                                 </label>
                             @endforeach
                         </div>
                     </div>
-                @endif
+                @endforeach
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>

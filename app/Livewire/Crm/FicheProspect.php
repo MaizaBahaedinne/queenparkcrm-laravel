@@ -4,6 +4,7 @@ namespace App\Livewire\Crm;
 
 use App\Livewire\Crm\Concerns\FormulaireProspect;
 use App\Models\Artiste;
+use App\Models\Chanteur;
 use App\Models\PackPhoto;
 use App\Models\Prospect;
 use App\Models\Salle;
@@ -11,6 +12,7 @@ use App\Models\TarifMusiciens;
 use App\Services\Crm\EstimationCouts;
 use App\Services\Crm\ProspectsService;
 use App\Services\Tarifs\GrilleTarifaire;
+use App\Services\Vitrine\SiteVitrine;
 use App\Support\Format;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -129,7 +131,9 @@ class FicheProspect extends Component
             'formules' => app(GrilleTarifaire::class)->formules(),
             'options' => config('queenpark.options_salle'),
             'musiciens' => TarifMusiciens::orderBy('nombre')->get(['nombre', 'prix']),
-            'artistes' => Artiste::tries()->get(),
+            // Chanteurs et artistes choisis sur leur photo : par ordre alphabétique
+            'chanteurs' => Chanteur::get()->sortBy(fn (Chanteur $c) => mb_strtolower(SiteVitrine::nomPropre($c->nom)), SORT_NATURAL)->values(),
+            'artistes' => Artiste::get()->sortBy(fn (Artiste $a) => mb_strtolower(SiteVitrine::nomPropre($a->nom)), SORT_NATURAL)->values(),
             'packs' => PackPhoto::tries()->get(),
         ];
     }
@@ -159,6 +163,9 @@ class FicheProspect extends Component
         $this->authorize('crm');
         $this->authorize('gerer');
         $this->estimation = EstimationCouts::normaliser($this->estimation);
+        if ($this->estimation['musiciens'] === '') {
+            $this->estimation['chanteurs'] = []; // sans troupe, pas de chanteurs
+        }
         $choix = $this->choixEstimation;
         $ids = fn ($liste, $cle = 'id') => $liste->pluck($cle)->map(fn ($v) => (string) $v)->all();
         $this->validate([
@@ -167,6 +174,7 @@ class FicheProspect extends Component
             'estimation.formules.*' => [Rule::in($ids($choix['formules']))],
             'estimation.options.*' => [Rule::in($choix['options'])],
             'estimation.musiciens' => ['nullable', Rule::in($ids($choix['musiciens'], 'nombre'))],
+            'estimation.chanteurs.*' => [Rule::in($ids($choix['chanteurs']))],
             'estimation.artistes.*' => [Rule::in($ids($choix['artistes']))],
             'estimation.pack' => ['nullable', Rule::in($ids($choix['packs']))],
             'estimation.limousine' => ['nullable', 'numeric', 'min:0', 'max:9999999'],

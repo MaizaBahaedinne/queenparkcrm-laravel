@@ -6,6 +6,7 @@ use App\Livewire\Barre\Notifications;
 use App\Livewire\Crm\FicheProspect;
 use App\Livewire\Crm\Prospects;
 use App\Models\Artiste;
+use App\Models\Chanteur;
 use App\Models\PackPhoto;
 use App\Models\Prospect;
 use App\Models\Reservation;
@@ -203,5 +204,31 @@ class ProspectsTest extends TestCase
         $page = Livewire::actingAs($lecteur)->test(FicheProspect::class, ['prospect' => $p]);
         config(["queenpark.types_comptes.{$lecteur->role}.lecture_seule" => true]);
         $page->call('enregistrerEstimation')->assertForbidden();
+    }
+
+    public function test_estimation_chanteurs_et_artistes_choisis_sur_photo_par_ordre_alphabetique(): void
+    {
+        $zahra = Chanteur::create(['nom_chanteur' => 'zahra fares', 'prix' => 400, 'photo' => 'chanteur_1_abc.jpg']);
+        $adel = Chanteur::create(['nom_chanteur' => 'adel tlili', 'prix' => 300]);
+        Artiste::create(['nom_artiste' => 'Saif Echem', 'type' => 'violon', 'prix' => 900]);
+        Artiste::create(['nom_artiste' => 'Amine DJ', 'type' => 'dj', 'prix' => 800]);
+        $crm = Utilisateur::factory()->avecPermissions(['crm', 'dashboard'])->create();
+        $t = Livewire::actingAs($crm)->test(FicheProspect::class, ['prospect' => $this->prospect()]);
+
+        // artistes en vignettes, par ordre alphabétique ; pas de chanteurs sans troupe
+        $t->assertSeeInOrder(['Amine DJ', 'Saif Echem'])->assertDontSee('Chanteurs de la troupe');
+        $t->set('estimation.musiciens', '6')->assertSeeInOrder(['Chanteurs de la troupe', 'Adel Tlili', 'Zahra Fares'])
+            ->assertSee('uploads/artistes/chanteur_1_abc.jpg')->assertSee('AT'); // photo, ou initiales sans photo
+
+        // le prix des chanteurs s'ajoute à celui des musiciens
+        $avant = $t->instance()->calcul['total'];
+        $t->set('estimation.chanteurs', [(string) $zahra->id, (string) $adel->id]);
+        $this->assertSame($avant + 700, $t->instance()->calcul['total']);
+        $this->assertStringContainsString('Chanteur · Zahra Fares', $t->instance()->texteEstimation());
+
+        // sans troupe : les chanteurs ne comptent plus et ne sont pas gardés
+        $t->set('estimation.musiciens', '')->call('enregistrerEstimation')->assertHasNoErrors()->assertSet('estimation.chanteurs', []);
+        $this->assertStringNotContainsString('Chanteur ·', $t->instance()->texteEstimation());
+        $t->set('estimation.musiciens', '6')->set('estimation.chanteurs', ['999'])->call('enregistrerEstimation')->assertHasErrors('estimation.chanteurs.0');
     }
 }

@@ -3,27 +3,29 @@
 namespace App\Services\Crm;
 
 use App\Models\Artiste;
+use App\Models\Chanteur;
 use App\Models\PackPhoto;
 use App\Models\Prospect;
 use App\Models\Salle;
 use App\Models\TarifMusiciens;
 use App\Services\Tarifs\GrilleTarifaire;
+use App\Services\Vitrine\SiteVitrine;
 use App\Support\Format;
 use Illuminate\Support\Carbon;
 
 /**
  * 🎯 Estimation détaillée des coûts d'une demande client (fiche prospect).
  * Les prix viennent des tarifs : grille tarifaire des salles (saison × formule + options), troupe selon le nombre
- * de musiciens, artistes, packs photo. La limousine et les lignes libres sont saisies à la main ; une remise peut s'ajouter.
+ * de musiciens et chanteurs, artistes, packs photo. La limousine et les lignes libres sont saisies à la main ; une remise peut s'ajouter.
  */
 class EstimationCouts
 {
     public function __construct(private readonly GrilleTarifaire $grille) {}
 
-    /** @return array{salle: string, date: string, formules: list<string>, options: list<string>, musiciens: string, artistes: list<string>, pack: string, limousine: string, remise: string, lignes: list<array{libelle: string, montant: string}>} */
+    /** @return array{salle: string, date: string, formules: list<string>, options: list<string>, musiciens: string, chanteurs: list<string>, artistes: list<string>, pack: string, limousine: string, remise: string, lignes: list<array{libelle: string, montant: string}>} */
     public static function vide(): array
     {
-        return ['salle' => '', 'date' => '', 'formules' => [], 'options' => [], 'musiciens' => '', 'artistes' => [], 'pack' => '',
+        return ['salle' => '', 'date' => '', 'formules' => [], 'options' => [], 'musiciens' => '', 'chanteurs' => [], 'artistes' => [], 'pack' => '',
             'limousine' => '', 'remise' => '', 'lignes' => []];
     }
 
@@ -64,7 +66,7 @@ class EstimationCouts
     public static function normaliser(?array $e): array
     {
         $e = array_replace(self::vide(), array_intersect_key($e ?? [], self::vide()));
-        foreach (['formules', 'options', 'artistes'] as $liste) {
+        foreach (['formules', 'options', 'chanteurs', 'artistes'] as $liste) {
             $e[$liste] = array_values(array_map('strval', array_filter((array) $e[$liste], fn ($v) => $v !== '' && $v !== null)));
         }
         $e['lignes'] = array_values(array_map(fn ($l) => ['libelle' => (string) ($l['libelle'] ?? ''), 'montant' => (string) ($l['montant'] ?? '')], (array) $e['lignes']));
@@ -120,6 +122,12 @@ class EstimationCouts
         if (ctype_digit($e['musiciens']) && (int) $e['musiciens'] > 0) {
             $tarif = TarifMusiciens::where('nombre', (int) $e['musiciens'])->value('prix');
             $lignes[] = ['groupe' => 'animation', 'libelle' => 'Troupe · '.$e['musiciens'].' musiciens', 'detail' => $tarif === null ? 'Pas de tarif pour ce nombre' : '', 'montant' => $tarif === null ? null : (float) $tarif];
+            // Chanteurs de la troupe : leur prix s'ajoute à celui des musiciens (comme sur le contrat de la troupe)
+            if ($e['chanteurs']) {
+                foreach (Chanteur::whereIn('id', array_map('intval', $e['chanteurs']))->tries()->get() as $c) {
+                    $lignes[] = ['groupe' => 'animation', 'libelle' => 'Chanteur · '.SiteVitrine::nomPropre($c->nom), 'detail' => 'Avec la troupe', 'montant' => (float) $c->prix];
+                }
+            }
         }
         if ($e['artistes']) {
             foreach (Artiste::whereIn('id', array_map('intval', $e['artistes']))->tries()->get() as $a) {
