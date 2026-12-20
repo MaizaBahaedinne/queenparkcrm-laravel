@@ -53,6 +53,24 @@ class AssistantMetaTest extends TestCase
                 ? Http::response(['error' => ['message' => 'Tried accessing nonexisting field (accounts)', 'code' => 100]], 400)
                 : Http::response(['data' => $this->comptes]),
             'graph.facebook.com/*/me?*' => fn () => Http::response($this->moi),
+            'graph.facebook.com/*/published_posts*' => fn () => Http::response(['data' => [
+                ['id' => '111_1', 'created_time' => now()->subDays(5)->toIso8601String(), 'permalink_url' => 'https://facebook.com/p/1', 'comments' => ['data' => [
+                    ['id' => '1_c1', 'message' => 'Bkadech salle ?', 'from' => ['id' => '555', 'name' => 'Amel'], 'created_time' => now()->subDays(4)->toIso8601String()],
+                    ['id' => '1_c2', 'message' => 'Merci, on vous écrit en privé', 'from' => ['id' => '111', 'name' => 'Queen Park'], 'parent' => ['id' => '1_c1'], 'created_time' => now()->subDays(4)->toIso8601String()],
+                    ['id' => '1_c3', 'message' => 'Magnifique 😍', 'from' => ['id' => '666', 'name' => 'Karim'], 'created_time' => now()->subDays(3)->toIso8601String()],
+                ]]],
+                ['id' => '111_0', 'created_time' => now()->subYear()->toIso8601String(), 'comments' => ['data' => [
+                    ['id' => '0_c1', 'message' => 'Trop ancien', 'from' => ['id' => '9'], 'created_time' => now()->subYear()->toIso8601String()],
+                ]]],
+            ]]),
+            'graph.facebook.com/*/222/media*' => fn () => Http::response(['data' => [
+                ['id' => 'ig1', 'timestamp' => now()->subDays(6)->toIso8601String(), 'permalink' => 'https://instagram.com/p/1', 'comments' => ['data' => [
+                    ['id' => 'igc1', 'text' => 'Dispo juillet ?', 'username' => 'rania', 'timestamp' => now()->subDays(6)->toIso8601String(),
+                        'replies' => ['data' => [['text' => 'On vous répond en DM', 'username' => 'queenpark']]]],
+                    ['id' => 'igc2', 'text' => 'Merci pour la soirée', 'username' => 'queenpark', 'timestamp' => now()->subDays(6)->toIso8601String()],
+                ]]],
+            ]]),
+            'graph.facebook.com/*/222?fields=username*' => Http::response(['username' => 'queenpark']),
             'graph.facebook.com/*conversations*' => fn (Request $r) => $this->conversationsMeta($r),
             'graph.facebook.com/*' => Http::response(['first_name' => 'Amel', 'last_name' => 'Ben Ali']),
         ]);
@@ -267,7 +285,7 @@ class AssistantMetaTest extends TestCase
         MetaMessage::create(['id_conversation' => $amel->id, 'auteur' => 'equipe', 'texte' => 'Avec plaisir, on vous appelle', 'meta_id' => 'm_a3']);
 
         Livewire::actingAs($admin)->test(Connexion::class)->set('periode', 3)->call('importer')
-            ->assertHasNoErrors()->assertSee('2 conversation(s) lue(s) dont 1 nouvelle(s), 2 message(s) ajouté(s)')->assertSee('Instagram : Permission manquante');
+            ->assertHasNoErrors()->assertSee('2 conversation(s) lue(s) dont 1 nouvelle(s), 2 message(s) ajouté(s), 3 commentaire(s) importé(s) dont 1 sans réponse')->assertSee('Instagram : Permission manquante');
         Livewire::actingAs($admin)->test(Connexion::class)->call('importer'); // relancé : rien en double
 
         $this->assertSame(['Amel Ben Ali', 'Karim'], MetaConversation::orderBy('id')->pluck('nom')->all());
@@ -276,6 +294,18 @@ class AssistantMetaTest extends TestCase
         $this->assertSame(3, MetaMessage::count());
         Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
         $this->assertSame(2, MetaEvenement::where('type', 'analyse')->count());
+
+        // Commentaires : ceux des clients (pas les nôtres ni les trop anciens), avec notre réponse quand elle existe
+        $com = MetaEvenement::where('type', 'commentaire')->get()->keyBy('cle');
+        $this->assertEqualsCanonicalizing(['commentaire:1_c1', 'commentaire:1_c3', 'commentaire:igc1'], $com->keys()->all());
+        $this->assertSame(['importe'], $com->pluck('statut')->unique()->values()->all());
+        $this->assertSame('Merci, on vous écrit en privé', $com['commentaire:1_c1']->donnees['reponse']['public']);
+        $this->assertSame('On vous répond en DM', $com['commentaire:igc1']->donnees['reponse']['public']);
+        $this->assertArrayNotHasKey('reponse', $com['commentaire:1_c3']->donnees);
+        $this->assertTrue($com['commentaire:1_c1']->created_at->isSameDay(now()->subDays(4)));
+        $admin2 = Utilisateur::factory()->avecPermissions(['whatsapp'])->create(['role' => 'commercial']);
+        Livewire::actingAs($admin2)->test(Conversations::class)->set('vue', 'commentaires')
+            ->assertSee('Ancien · sans réponse')->assertSee('Ancien · répondu')->assertSee('https://facebook.com/p/1');
 
         // L'IA relit : Amel a laissé son numéro → prospect ; Karim est intéressé sans numéro → à relancer
         $this->reponses = [

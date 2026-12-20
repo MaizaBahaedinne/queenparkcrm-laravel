@@ -27,9 +27,15 @@
                     <div class="mb-1 flex flex-wrap items-center gap-2">
                         <i class="bi {{ $e->canal === 'instagram' ? 'bi-instagram text-pink-600' : 'bi-facebook text-[#1877F2]' }}"></i>
                         <span class="font-semibold text-qp-900">{{ $d['auteur'] ?? '' ?: 'Inconnu' }}</span>
-                        <span class="text-xs text-gray-400">{{ $e->created_at?->format('d/m H:i') }}</span>
-                        <span class="rounded-full px-2 py-0.5 text-xs {{ match ($e->statut) { 'traite' => 'bg-emerald-100 text-emerald-800', 'equipe' => 'bg-amber-100 text-amber-800', 'erreur' => 'bg-red-100 text-red-800', default => 'bg-gray-100 text-gray-600' } }}">
-                            {{ ['traite' => 'Répondu', 'equipe' => 'Pour l\'équipe', 'erreur' => 'Erreur', 'ignore' => 'Ignoré', 'a_traiter' => 'En attente'][$e->statut] ?? $e->statut }}</span>
+                        <span class="text-xs text-gray-400">{{ $e->created_at?->format($e->created_at->isCurrentYear() ? 'd/m H:i' : 'd/m/Y H:i') }}</span>
+                        @if ($e->statut === 'importe')
+                            @php($repondu = ! empty($d['reponse']['public']))
+                            <span class="rounded-full px-2 py-0.5 text-xs {{ $repondu ? 'bg-gray-100 text-gray-600' : 'bg-amber-100 text-amber-800' }}">{{ $repondu ? 'Ancien · répondu' : 'Ancien · sans réponse' }}</span>
+                        @else
+                            <span class="rounded-full px-2 py-0.5 text-xs {{ match ($e->statut) { 'traite' => 'bg-emerald-100 text-emerald-800', 'equipe' => 'bg-amber-100 text-amber-800', 'erreur' => 'bg-red-100 text-red-800', default => 'bg-gray-100 text-gray-600' } }}">
+                                {{ ['traite' => 'Répondu', 'equipe' => 'Pour l\'équipe', 'erreur' => 'Erreur', 'ignore' => 'Ignoré', 'a_traiter' => 'En attente'][$e->statut] ?? $e->statut }}</span>
+                        @endif
+                        @if (! empty($d['lien']))<a href="{{ $d['lien'] }}" target="_blank" rel="noopener" class="ms-auto text-xs text-qp-700 hover:underline"><i class="bi bi-box-arrow-up-right"></i> Voir la publication</a>@endif
                     </div>
                     <p class="text-gray-800">« {{ $d['texte'] ?? '' }} »</p>
                     @if (! empty($d['reponse']['public']))<p class="mt-1 text-gray-600"><i class="bi bi-reply text-gray-400"></i> Public : {{ $d['reponse']['public'] }}</p>@endif

@@ -61,8 +61,8 @@
             </div>
 
             <form wire:submit="importer" class="qp-carte p-5">
-                <h2 class="mb-1 font-bold text-qp-900">4. Anciennes conversations</h2>
-                <p class="mb-3 text-sm text-gray-600">Copie dans « Conversations » les messages Messenger et Instagram déjà reçus (les 20 derniers de chaque conversation, limite de Meta). Aucune réponse n'est envoyée. L'IA les relit ensuite : les personnes qui ont demandé une fête à venir et laissé leur numéro deviennent des prospects à rappeler.</p>
+                <h2 class="mb-1 font-bold text-qp-900">4. Anciens messages et commentaires</h2>
+                <p class="mb-3 text-sm text-gray-600">Copie dans « Conversations » les messages Messenger et Instagram déjà reçus (les 20 derniers de chaque conversation, limite de Meta) et les commentaires des publications de la période, avec la réponse de la page s'il y en a une. Aucune réponse n'est envoyée. L'IA les relit ensuite : les personnes qui ont demandé une fête à venir et laissé leur numéro deviennent des prospects à rappeler.</p>
                 <div class="flex flex-wrap items-end gap-3">
                     <div>
                         <label class="qp-label" for="m-periode">Depuis</label>

@@ -143,12 +143,12 @@ class Connexion extends Component
         $this->validate(['periode' => ['required', 'integer', 'in:0,1,3,6,12']]);
         @set_time_limit(300);
         $b = $import->importer($this->periode);
-        if ($b['conversations'] === 0 && $b['erreur'] !== '') {
+        if ($b['conversations'] === 0 && $b['commentaires'] === 0 && $b['erreur'] !== '') {
             session()->now('erreur', 'Import impossible. '.$b['erreur']);
 
             return;
         }
-        session()->now('succes', $b['conversations'].' conversation(s) lue(s) dont '.$b['nouvelles'].' nouvelle(s), '.$b['messages'].' message(s) ajouté(s). Aucune réponse n\'a été envoyée.'
+        session()->now('succes', $b['conversations'].' conversation(s) lue(s) dont '.$b['nouvelles'].' nouvelle(s), '.$b['messages'].' message(s) ajouté(s), '.$b['commentaires'].' commentaire(s) importé(s) dont '.$b['sans_reponse'].' sans réponse. Aucune réponse n\'a été envoyée.'
             .($b['a_analyser'] ? ' L\'IA relit '.$b['a_analyser'].' conversation(s) dans les prochaines minutes pour créer les prospects à rappeler.' : '')
             .(Graph::reglages()['cle_ia'] === '' ? ' Ajoutez la clé Claude pour que l\'IA y retrouve les prospects.' : '')
             .($b['erreur'] !== '' ? ' Attention : '.$b['erreur'] : ''));

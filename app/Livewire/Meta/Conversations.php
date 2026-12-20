@@ -81,7 +81,7 @@ class Conversations extends Component
             ->with(['messages' => fn ($q) => $q->reorder()->orderByDesc('created_at')->orderByDesc('id')->limit(1)])
             ->orderByDesc('derniere_activite')->limit(100)->get();
         $commentaires = $this->vue === 'commentaires'
-            ? MetaEvenement::where('type', 'commentaire')->latest('id')->limit(100)->get() : collect();
+            ? MetaEvenement::where('type', 'commentaire')->orderByDesc('created_at')->orderByDesc('id')->limit(200)->get() : collect();
 
         return view('livewire.meta.conversations', [
             'conversations' => $conversations, 'commentaires' => $commentaires,
