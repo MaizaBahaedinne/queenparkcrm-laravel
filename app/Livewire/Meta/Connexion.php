@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Livewire\Meta;
+
+use App\Services\Meta\Graph;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+/**
+ * 💬 Connexion de la page Facebook et du compte Instagram de Queen Park, et clé de l'IA (Claude).
+ * Réservé aux administrateurs : ces clés répondent aux clients au nom de Queen Park.
+ */
+#[Title('Connexion Facebook & Instagram')]
+class Connexion extends Component
+{
+    public string $pageId = '';
+
+    public string $instagramId = '';
+
+    public string $pageToken = '';
+
+    public string $appSecret = '';
+
+    public string $cleIa = '';
+
+    /** Nom de la page et compte Instagram lus chez Meta, si la clé marche */
+    public ?array $page = null;
+
+    public function mount(Graph $graph): void
+    {
+        $this->authorize('connexions');
+        $c = Graph::reglages();
+        if ($c['verify_token'] === '') {
+            $c['verify_token'] = Str::random(32);
+            Graph::enregistrer($c);
+        }
+        $this->pageId = $c['page_id'];
+        $this->instagramId = $c['instagram_id'];
+        $this->relire($graph);
+    }
+
+    private function relire(Graph $graph): void
+    {
+        $this->page = null;
+        $c = Graph::reglages();
+        if ($c['page_id'] === '' || $c['page_token'] === '') {
+            return;
+        }
+        $r = $graph->appel($c['page_id'].'?fields=name,instagram_business_account{username}');
+        if ($r['ok']) {
+            $this->page = $r['data'];
+        } else {
+            session()->now('erreur', $r['code'] === 190 ? 'Le jeton de la page est expiré ou faux : générez-en un nouveau chez Meta et collez-le ici.' : $r['erreur']);
+        }
+    }
+
+    public function enregistrer(Graph $graph): void
+    {
+        $this->authorize('connexions');
+        $ancien = Graph::reglages();
+        $this->pageId = trim($this->pageId);
+        $this->instagramId = trim($this->instagramId);
+        $this->validate(['pageId' => ['required', 'regex:/^\d{1,30}$/'], 'instagramId' => ['nullable', 'regex:/^\d{1,30}$/']],
+            ['regex' => 'Les identifiants contiennent seulement des chiffres.'], ['pageId' => 'ID de la page', 'instagramId' => 'ID du compte Instagram']);
+        $nouveau = [
+            'page_token' => preg_replace('/\s+/', '', $this->pageToken) ?: $ancien['page_token'],
+            'app_secret' => preg_replace('/\s+/', '', $this->appSecret) ?: $ancien['app_secret'],
+            'cle_ia' => preg_replace('/\s+/', '', $this->cleIa) ?: $ancien['cle_ia'],
+        ];
+        foreach (['page_token' => 'pageToken', 'app_secret' => 'appSecret'] as $cle => $champ) {
+            if ($nouveau[$cle] === '') {
+                $this->addError($champ, 'Champ obligatoire.');
+
+                return;
+            }
+        }
+        // Page changée : l'assistant s'éteint, à rallumer après vérification
+        $meme = $this->pageId === $ancien['page_id'];
+        Graph::enregistrer(['page_id' => $this->pageId, 'instagram_id' => $this->instagramId] + $nouveau
+            + ['verify_token' => $ancien['verify_token'], 'actif' => $meme && $ancien['actif']]);
+        $this->reset('pageToken', 'appSecret', 'cleIa');
+        session()->now('succes', 'Réglages enregistrés.');
+        $this->relire($graph);
+    }
+
+    public function basculer(): void
+    {
+        $this->authorize('connexions');
+        $c = Graph::reglages();
+        if (! Graph::pret($c) || $c['cle_ia'] === '') {
+            return;
+        }
+        $c['actif'] = ! $c['actif'];
+        Graph::enregistrer($c);
+        session()->now('succes', $c['actif'] ? 'Assistant allumé : l\'IA répond maintenant aux messages et aux commentaires.' : 'Assistant éteint : les messages sont gardés, personne ne répond automatiquement.');
+    }
+
+    public function render()
+    {
+        $c = Graph::reglages();
+
+        return view('livewire.meta.connexion', [
+            'c' => $c, 'pret' => Graph::pret($c) && $c['cle_ia'] !== '',
+            'urlWebhook' => route('meta.webhook'),
+        ]);
+    }
+}

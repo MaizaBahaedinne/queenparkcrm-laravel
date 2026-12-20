@@ -3,6 +3,7 @@
 use App\Services\Impression\ImpressionService;
 use App\Services\Lieux\ImportMariageTn;
 use App\Services\Limousine\SuiviGps;
+use App\Services\Meta\Traitement;
 use App\Services\Reprise\ImportAncienneBase;
 use App\Services\Salles\PreReservationService;
 use App\Services\WhatsApp\AccesEspaceClient;
@@ -35,6 +36,13 @@ Artisan::command('queenpark:notifications', function (Notifications $notificatio
 })->purpose('Prépare les messages WhatsApp qui manquent');
 
 Schedule::command('queenpark:notifications')->everyFiveMinutes()->withoutOverlapping();
+
+// 💬 Facebook / Instagram : reprend les messages et commentaires restés sans réponse (coupure, erreur passagère de Meta ou de Claude)
+Artisan::command('queenpark:meta', function (Traitement $traitement) {
+    $this->info($traitement->traiter().' événement(s) Facebook / Instagram traité(s).');
+})->purpose('Répond aux messages et commentaires Facebook / Instagram en attente');
+
+Schedule::command('queenpark:meta')->everyMinute()->withoutOverlapping();
 
 // Espace client : un code d'accès pour chaque numéro de contrat qui n'en a pas (anciens clients,
 // contrats ajoutés directement en base). Les nouveaux contrats ont leur code dès l'enregistrement.

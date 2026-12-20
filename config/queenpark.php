@@ -276,6 +276,7 @@ return [
         'sav' => ['label' => 'Service après-vente', 'icone' => 'bi-life-preserver', 'permission' => 'messages', 'route' => 'sav'],
         'whatsapp' => ['label' => 'WhatsApp', 'icone' => 'bi-whatsapp', 'permission' => 'whatsapp', 'route' => 'whatsapp', 'ancien' => 'whatsapp.php'],
         'sms' => ['label' => 'SMS', 'icone' => 'bi-chat-left-text-fill', 'permission' => 'whatsapp', 'route' => 'sms', 'ancien' => 'sms.php'],
+        'reseaux_sociaux' => ['label' => 'Facebook & Instagram', 'icone' => 'bi-messenger', 'permission' => 'whatsapp', 'route' => 'meta.conversations'],
         'emails' => ['label' => 'E-mails', 'icone' => 'bi-envelope-fill', 'permission' => 'email', 'route' => 'emails'],
         'grille_tarifaire' => ['label' => 'Grille tarifaire', 'icone' => 'bi-cash-stack', 'permission' => ['salle', 'grille_tarifaire'], 'route' => 'tarifs.grille'],
         'modeles_messages' => ['label' => 'Modèles de messages', 'icone' => 'bi-pencil-square', 'permission' => ['whatsapp', 'email'], 'route' => 'modeles'],
@@ -287,6 +288,7 @@ return [
         'comptes' => ['label' => 'Comptes & accès', 'icone' => 'bi-shield-lock-fill', 'permission' => 'utilisateur', 'roles' => ['admin', 'super_admin'], 'route' => 'equipe', 'parametres' => ['vue' => 'acces'], 'ancien' => 'index.php?page=utilisateurs'],
         'connexion_whatsapp' => ['label' => 'Connexion WhatsApp', 'icone' => 'bi-qr-code', 'permission' => 'whatsapp', 'roles' => ['admin', 'super_admin'], 'route' => 'whatsapp.connexion', 'ancien' => 'whatsapp_connexion.php'],
         'connexion_sms' => ['label' => 'Connexion SMS', 'icone' => 'bi-phone-vibrate', 'permission' => 'whatsapp', 'roles' => ['admin', 'super_admin'], 'route' => 'sms.connexion', 'ancien' => 'sms_connexion.php'],
+        'connexion_meta' => ['label' => 'Connexion Facebook & Instagram', 'icone' => 'bi-facebook', 'permission' => 'whatsapp', 'roles' => ['admin', 'super_admin'], 'route' => 'meta.connexion'],
         'connexion_email' => ['label' => 'Connexion e-mail', 'icone' => 'bi-envelope-at-fill', 'permission' => 'email', 'roles' => ['admin', 'super_admin'], 'route' => 'emails.connexion'],
         'impression' => ['label' => 'Impression automatique', 'icone' => 'bi-printer-fill', 'permission' => 'utilisateur', 'roles' => ['admin', 'super_admin'], 'route' => 'impression'],
     ],
@@ -297,9 +299,9 @@ return [
         'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'clients', 'pre_reservations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes', 'grille_tarifaire']],
         'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
-        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'emails', 'modeles_messages', 'site_vitrine']],
+        'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'reseaux_sociaux', 'emails', 'modeles_messages', 'site_vitrine']],
         'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],
-        'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'lieux', 'gestion_salles', 'connexion_whatsapp', 'connexion_sms', 'connexion_email', 'impression']],
+        'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'lieux', 'gestion_salles', 'connexion_whatsapp', 'connexion_sms', 'connexion_meta', 'connexion_email', 'impression']],
     ],
 
     // 🔒 PC : écran verrouillé après « inactivite » secondes sans souris ni clavier ; sans mot de passe dans « delai » secondes, déconnexion.

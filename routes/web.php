@@ -32,6 +32,7 @@ use App\Livewire\Impression;
 use App\Livewire\Lieux\Page;
 use App\Livewire\Limousine;
 use App\Livewire\Messages;
+use App\Livewire\Meta;
 use App\Livewire\Notifications\Reglages;
 use App\Livewire\Partenaire;
 use App\Livewire\Personnel;
@@ -174,6 +175,9 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/whatsapp/connexion', WhatsApp\Connexion::class)->middleware('can:connexions')->name('whatsapp.connexion');
     Route::livewire('/sms', Sms\Page::class)->middleware('can:whatsapp')->name('sms');
     Route::livewire('/sms/connexion', Sms\Connexion::class)->middleware('can:connexions')->name('sms.connexion');
+    // Facebook & Instagram : l'IA répond aux messages et commentaires ; l'équipe suit et reprend la main
+    Route::livewire('/facebook-instagram', Meta\Conversations::class)->middleware('can:whatsapp')->name('meta.conversations');
+    Route::livewire('/facebook-instagram/connexion', Meta\Connexion::class)->middleware('can:connexions')->name('meta.connexion');
     Route::livewire('/modeles-messages', Communication\Modeles::class)->middleware('can:messages-modeles')->name('modeles');
     Route::livewire('/emails', Emails\Page::class)->middleware('can:email')->name('emails');
     Route::livewire('/emails/connexion', Emails\Connexion::class)->middleware('can:connexions')->name('emails.connexion');
