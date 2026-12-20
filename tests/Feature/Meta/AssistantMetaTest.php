@@ -31,6 +31,9 @@ class AssistantMetaTest extends TestCase
 
     private array $appels = [];
 
+    /** Ce que Meta répond sur le propriétaire du jeton */
+    private array $moi = ['id' => '111', 'name' => 'Queen Park', 'metadata' => ['type' => 'page']];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -43,6 +46,7 @@ class AssistantMetaTest extends TestCase
             'graph.facebook.com/*/111/messages' => Http::response(['recipient_id' => '900', 'message_id' => 'm_envoye_'.uniqid()]),
             'graph.facebook.com/*/comments' => Http::response(['id' => 'rep1']),
             'graph.facebook.com/*/replies' => Http::response(['id' => 'rep2']),
+            'graph.facebook.com/*/me?*' => fn () => Http::response($this->moi),
             'graph.facebook.com/*conversations*' => fn (Request $r) => $this->conversationsMeta($r),
             'graph.facebook.com/*' => Http::response(['first_name' => 'Amel', 'last_name' => 'Ben Ali']),
         ]);
@@ -281,6 +285,17 @@ class AssistantMetaTest extends TestCase
         $this->assertSame($p->id, $amel->fresh()->id_prospect);
         $this->assertStringStartsWith('Intéressé, sans numéro', MetaConversation::where('nom', 'Karim')->value('raison_equipe'));
         Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
+    }
+
+    public function test_le_jeton_corrige_l_id_de_la_page(): void
+    {
+        $admin = Utilisateur::factory()->create(['role' => 'admin']);
+        Graph::enregistrer(['page_id' => '999'] + Graph::reglages()); // ID d'un profil, pas de la page
+        Livewire::actingAs($admin)->test(Connexion::class)->assertSet('pageId', '111')->assertSee('ID de la page corrigé automatiquement');
+        $this->assertSame('111', Graph::reglages()['page_id']);
+
+        $this->moi = ['id' => '5', 'name' => 'Sonia', 'metadata' => ['type' => 'user']];
+        Livewire::actingAs($admin)->test(Connexion::class)->assertSee('est un jeton utilisateur');
     }
 
     public function test_pages_legales_demandees_par_meta(): void

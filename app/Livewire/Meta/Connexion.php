@@ -51,6 +51,24 @@ class Connexion extends Component
         if ($c['page_id'] === '' || $c['page_token'] === '') {
             return;
         }
+        // Le jeton dit lui-même à qui il appartient : un jeton de page renvoie la page, un jeton utilisateur la personne
+        $moi = $graph->appel('me?fields=id,name&metadata=1');
+        if ($moi['ok']) {
+            $type = $moi['data']['metadata']['type'] ?? '';
+            $id = (string) ($moi['data']['id'] ?? '');
+            if ($type !== '' && $type !== 'page') {
+                session()->now('erreur', 'Le jeton collé est un jeton utilisateur (celui de '.($moi['data']['name'] ?? 'votre profil').'), pas celui de la page. '
+                    .'Dans l\'explorateur de l\'API Graph, demandez « me/accounts » et copiez le access_token de la ligne de la page Queen Park.');
+
+                return;
+            }
+            if ($type === 'page' && $id !== '' && $id !== $c['page_id']) {
+                $c = ['page_id' => $id] + $c; // l'ID saisi n'était pas celui de la page : corrigé avec celui du jeton
+                Graph::enregistrer($c);
+                $this->pageId = $id;
+                session()->now('succes', 'ID de la page corrigé automatiquement : '.$id.' ('.($moi['data']['name'] ?? '').').');
+            }
+        }
         $r = $graph->appel($c['page_id'].'?fields=name');
         if ($r['ok']) {
             $this->page = $r['data'];
