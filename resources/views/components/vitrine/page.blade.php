@@ -15,12 +15,15 @@
         : route('vitrine.accueil', ['langue' => $l]);
     // Galerie sans photo : retirée du menu, du menu mobile et du pied de page
     $avecGalerie = app(SiteVitrine::class)->galerie(1)->isNotEmpty();
+    // Blog : dans les menus seulement s'il a des articles dans cette langue
+    $avecBlog = app(SiteVitrine::class)->articles($langue, null, 1)->isNotEmpty();
     // Menu du haut : clé => routes qui l'allument. « prestations » ouvre un sous-menu.
     $menu = [
         'apropos' => ['vitrine.apropos'],
         'salles' => ['vitrine.salles', 'vitrine.salle'],
         'prestations' => ['vitrine.limousine', 'vitrine.services', 'vitrine.artistes', 'vitrine.artiste', 'vitrine.photographe'],
         'avis' => ['vitrine.avis'],
+        ...($avecBlog ? ['blog' => ['vitrine.blog', 'vitrine.article']] : []),
     ];
     // Sous-menu « Prestations » : [route, icône, libellé, ancre]
     $prestations = [
@@ -29,8 +32,6 @@
         ['vitrine.artistes', 'bi-mic-fill', __('vitrine.menu.artistes'), ''],
         ['vitrine.photographe', 'bi-camera-fill', __('vitrine.menu.photographe'), ''],
     ];
-    // Blog : dans les menus seulement s'il a des articles dans cette langue
-    $avecBlog = app(SiteVitrine::class)->articles($langue, null, 1)->isNotEmpty();
     // Langues de la page (un article n'existe que dans celles où il est écrit)
     $languesPage = $langues ?: SiteVitrine::LANGUES;
     $liensMobile = [['vitrine.accueil', 'accueil'], ['vitrine.apropos', 'apropos'], ['vitrine.salles', 'salles'], ['vitrine.limousine', 'limousine'], ['vitrine.services', 'troupe'],
