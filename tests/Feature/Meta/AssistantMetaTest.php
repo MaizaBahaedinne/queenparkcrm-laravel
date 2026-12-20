@@ -219,4 +219,13 @@ class AssistantMetaTest extends TestCase
         $admin = Utilisateur::factory()->create(['role' => 'admin']);
         Livewire::actingAs($admin)->test(Connexion::class)->assertSee(route('meta.webhook'))->assertSee('verif');
     }
+
+    public function test_pages_legales_demandees_par_meta(): void
+    {
+        $this->get(route('vitrine.confidentialite', ['langue' => 'fr']))->assertOk()
+            ->assertSee('Politique de confidentialité')->assertSee('assistant automatique')->assertSee('2004-63');
+        $this->get(route('vitrine.conditions', ['langue' => 'fr']))->assertOk()->assertSee('Conditions d');
+        $this->get(route('vitrine.suppression', ['langue' => 'ar']))->assertOk()->assertSee('Suppression de vos données');
+        $this->get(route('vitrine.accueil', ['langue' => 'fr']))->assertSee(route('vitrine.confidentialite', ['langue' => 'fr']));
+    }
 }

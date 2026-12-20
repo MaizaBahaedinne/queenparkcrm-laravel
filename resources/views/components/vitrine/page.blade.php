@@ -291,6 +291,11 @@
         <div class="border-t border-perle/10">
             <p class="v-conteneur flex flex-wrap justify-between gap-3 py-6 text-xs text-perle/40">
                 <span>© {{ date('Y') }} Queen Park — {{ __('vitrine.pied.droits') }}</span>
+                <span class="flex flex-wrap gap-x-4 gap-y-1">
+                    <a href="{{ route('vitrine.confidentialite') }}" class="hover:text-perle/70">Confidentialité</a>
+                    <a href="{{ route('vitrine.conditions') }}" class="hover:text-perle/70">Conditions</a>
+                    <a href="{{ route('vitrine.suppression') }}" class="hover:text-perle/70">Suppression des données</a>
+                </span>
                 <span>{{ __('vitrine.palace.lieu') }}</span>
             </p>
         </div>

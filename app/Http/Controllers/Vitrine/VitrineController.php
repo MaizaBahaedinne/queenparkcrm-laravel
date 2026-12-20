@@ -149,6 +149,12 @@ class VitrineController extends Controller
         return view('vitrine.faq', ['questions' => $this->site->faq()]);
     }
 
+    /** Pages légales : confidentialité, conditions d'utilisation, suppression des données (en français). */
+    public function legal(Request $request): View
+    {
+        return view('vitrine.legal', ['page' => $request->route('page')]);
+    }
+
     /** Photo d'un avis : seulement si l'administration l'a choisie pour être montrée. */
     public function photoAvis(Satisfaction $satisfaction, SatisfactionService $service): Response
     {
