@@ -32,7 +32,10 @@ class AssistantMetaTest extends TestCase
     private array $appels = [];
 
     /** Ce que Meta répond sur le propriétaire du jeton */
-    private array $moi = ['id' => '111', 'name' => 'Queen Park', 'metadata' => ['type' => 'page']];
+    private array $moi = ['id' => '111', 'name' => 'Queen Park'];
+
+    /** Pages d'un jeton utilisateur (null : le jeton est celui de la page) */
+    private ?array $comptes = null;
 
     protected function setUp(): void
     {
@@ -46,6 +49,9 @@ class AssistantMetaTest extends TestCase
             'graph.facebook.com/*/111/messages' => Http::response(['recipient_id' => '900', 'message_id' => 'm_envoye_'.uniqid()]),
             'graph.facebook.com/*/comments' => Http::response(['id' => 'rep1']),
             'graph.facebook.com/*/replies' => Http::response(['id' => 'rep2']),
+            'graph.facebook.com/*/me/accounts*' => fn () => $this->comptes === null
+                ? Http::response(['error' => ['message' => 'Tried accessing nonexisting field (accounts)', 'code' => 100]], 400)
+                : Http::response(['data' => $this->comptes]),
             'graph.facebook.com/*/me?*' => fn () => Http::response($this->moi),
             'graph.facebook.com/*conversations*' => fn (Request $r) => $this->conversationsMeta($r),
             'graph.facebook.com/*' => Http::response(['first_name' => 'Amel', 'last_name' => 'Ben Ali']),
@@ -294,8 +300,10 @@ class AssistantMetaTest extends TestCase
         Livewire::actingAs($admin)->test(Connexion::class)->assertSet('pageId', '111')->assertSee('ID de la page corrigé automatiquement');
         $this->assertSame('111', Graph::reglages()['page_id']);
 
-        $this->moi = ['id' => '5', 'name' => 'Sonia', 'metadata' => ['type' => 'user']];
-        Livewire::actingAs($admin)->test(Connexion::class)->assertSee('est un jeton utilisateur');
+        // Jeton de profil collé : le jeton de la page est récupéré et enregistré à sa place
+        $this->comptes = [['id' => '111', 'name' => 'Queen Park', 'access_token' => 'jeton_page', 'instagram_business_account' => ['id' => '222']]];
+        Livewire::actingAs($admin)->test(Connexion::class)->assertSee('le jeton de la page « Queen Park » a été récupéré');
+        $this->assertSame(['111', 'jeton_page', '222'], [Graph::reglages()['page_id'], Graph::reglages()['page_token'], Graph::reglages()['instagram_id']]);
     }
 
     public function test_pages_legales_demandees_par_meta(): void

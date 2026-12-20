@@ -48,7 +48,7 @@ class Import
                 $r = $this->graph->appel($chemin, null, $c);
                 if (! $r['ok']) {
                     // Instagram non relié ou permission manquante : on garde ce qui a été importé de Messenger
-                    $bilan['erreur'] = ($canal === 'instagram' ? 'Instagram : ' : 'Messenger : ').$r['erreur'];
+                    $bilan['erreur'] = trim($bilan['erreur'].' '.($canal === 'instagram' ? 'Instagram : ' : 'Messenger : ').$r['erreur'].'.');
                     break;
                 }
                 foreach ($r['data']['data'] ?? [] as $conv) {

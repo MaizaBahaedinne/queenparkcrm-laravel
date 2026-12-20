@@ -51,19 +51,27 @@ class Connexion extends Component
         if ($c['page_id'] === '' || $c['page_token'] === '') {
             return;
         }
-        // Le jeton dit lui-même à qui il appartient : un jeton de page renvoie la page, un jeton utilisateur la personne
-        $moi = $graph->appel('me?fields=id,name&metadata=1');
-        if ($moi['ok']) {
-            $type = $moi['data']['metadata']['type'] ?? '';
-            $id = (string) ($moi['data']['id'] ?? '');
-            if ($type !== '' && $type !== 'page') {
-                session()->now('erreur', 'Le jeton collé est un jeton utilisateur (celui de '.($moi['data']['name'] ?? 'votre profil').'), pas celui de la page. '
-                    .'Dans l\'explorateur de l\'API Graph, demandez « me/accounts » et copiez le access_token de la ligne de la page Queen Park.');
+        // Jeton utilisateur collé à la place de celui de la page : on récupère tout seul le jeton de la page
+        $comptes = $graph->appel('me/accounts?fields=id,name,access_token,instagram_business_account{id}&limit=100');
+        if ($comptes['ok'] && ($pages = $comptes['data']['data'] ?? []) !== []) {
+            $page = collect($pages)->firstWhere('id', $c['page_id']) ?? (count($pages) === 1 ? $pages[0] : null);
+            if (! $page || ($page['access_token'] ?? '') === '') {
+                session()->now('erreur', 'Le jeton collé est celui de votre profil, pas celui de la page, et il donne accès à plusieurs pages ('
+                    .collect($pages)->map(fn ($p) => ($p['name'] ?? '?').' : '.$p['id'])->join(', ').'). Mettez l\'ID de la page Queen Park ci-dessous et enregistrez.');
 
                 return;
             }
-            if ($type === 'page' && $id !== '' && $id !== $c['page_id']) {
-                $c = ['page_id' => $id] + $c; // l'ID saisi n'était pas celui de la page : corrigé avec celui du jeton
+            $c = ['page_id' => (string) $page['id'], 'page_token' => $page['access_token'],
+                'instagram_id' => $c['instagram_id'] ?: (string) ($page['instagram_business_account']['id'] ?? '')] + $c;
+            Graph::enregistrer($c);
+            [$this->pageId, $this->instagramId] = [$c['page_id'], $c['instagram_id']];
+            session()->now('succes', 'Le jeton collé était celui de votre profil : le jeton de la page « '.($page['name'] ?? '').' » a été récupéré et enregistré à sa place.');
+        } else {
+            // Jeton de page : « me » est la page elle-même ; si l'ID saisi est autre, c'est celui du jeton qui compte
+            $moi = $graph->appel('me?fields=id,name');
+            $id = (string) ($moi['data']['id'] ?? '');
+            if ($moi['ok'] && $id !== '' && $id !== $c['page_id']) {
+                $c = ['page_id' => $id] + $c;
                 Graph::enregistrer($c);
                 $this->pageId = $id;
                 session()->now('succes', 'ID de la page corrigé automatiquement : '.$id.' ('.($moi['data']['name'] ?? '').').');
@@ -128,9 +136,10 @@ class Connexion extends Component
     }
 
     /** Copie les anciennes conversations dans le CRM, sans répondre ; l'IA les relira ensuite pour trouver les prospects. */
-    public function importer(Import $import): void
+    public function importer(Import $import, Graph $graph): void
     {
         $this->authorize('connexions');
+        $this->relire($graph); // jeton et ID de la page vérifiés (et corrigés) avant de lire les conversations
         $this->validate(['periode' => ['required', 'integer', 'in:0,1,3,6,12']]);
         @set_time_limit(300);
         $b = $import->importer($this->periode);
