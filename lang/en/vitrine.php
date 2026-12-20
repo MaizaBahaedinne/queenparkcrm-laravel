@@ -8,7 +8,7 @@ return [
     'alt_accueil' => 'Queen Park, wedding venue in Mornag, Ben Arous',
 
     'menu' => [
-        'accueil' => 'Home', 'salles' => 'Our venues', 'services' => 'Services', 'avis' => 'Reviews', 'galerie' => 'Gallery', 'faq' => 'FAQ',
+        'accueil' => 'Home', 'salles' => 'Our venues', 'services' => 'Services', 'avis' => 'Reviews', 'galerie' => 'Gallery', 'faq' => 'FAQ', 'blog' => 'Tips & weddings',
         'disponibilite' => 'Availability', 'devis' => 'Request a quote', 'espace_maries' => 'Couples area', 'ouvrir_menu' => 'Open menu',
         'artistes' => 'Artists', 'prestations' => 'Services', 'apropos' => 'About us', 'programmer' => 'Plan my wedding', 'troupe' => 'Live band', 'photographe' => 'Photographer', 'limousine' => 'Limousine',
     ],
@@ -60,6 +60,16 @@ return [
         'aucun' => 'The first reviews are coming soon.',
         'visages' => [1 => 'Very poor', 2 => 'Poor', 3 => 'Average', 4 => 'Good', 5 => 'Excellent'],
         'defaut' => 'An unforgettable evening, thank you to the whole team!',
+    ],
+
+    'blog' => [
+        'titre' => 'Tips & weddings', 'intro' => 'Guides to plan your celebration and weddings celebrated at Queen Park.',
+        'tous' => 'All', 'types' => ['guide' => 'Guides', 'mariage_reel' => 'Real weddings', 'actualite' => 'News'],
+        'type' => ['guide' => 'Guide', 'mariage_reel' => 'Real wedding', 'actualite' => 'News'],
+        'lire' => 'Read', 'minutes' => ':n min read', 'vide' => 'The first articles are coming soon.',
+        'salle' => 'Celebrated in', 'photos' => 'In pictures', 'autres' => 'Read also',
+        'cta_titre' => 'What about your celebration?', 'cta_texte' => 'Check if your date is free, or request a free quote: we will call you back quickly.',
+        'verifier' => 'Check a date', 'devis' => 'Request a free quote', 'apercu' => 'Preview: this article is not published yet.',
     ],
 
     'faq' => ['titre' => 'Frequently asked questions', 'intro' => 'Everything couples ask us before booking.', 'vide' => 'Frequently asked questions are coming soon.', 'autre' => 'Another question?', 'autre_texte' => 'Message us on WhatsApp: we reply quickly.', 'devis' => 'Request a quote'],

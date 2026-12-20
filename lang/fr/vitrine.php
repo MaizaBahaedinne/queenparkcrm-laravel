@@ -8,7 +8,7 @@ return [
     'alt_accueil' => 'Queen Park, salle des fêtes et de mariage à Mornag, Ben Arous',
 
     'menu' => [
-        'accueil' => 'Accueil', 'salles' => 'Nos salles', 'services' => 'Services', 'avis' => 'Avis', 'galerie' => 'Galerie', 'faq' => 'Questions fréquentes',
+        'accueil' => 'Accueil', 'salles' => 'Nos salles', 'services' => 'Services', 'avis' => 'Avis', 'galerie' => 'Galerie', 'faq' => 'Questions fréquentes', 'blog' => 'Conseils & mariages',
         'disponibilite' => 'Disponibilité', 'devis' => 'Demander un devis', 'espace_maries' => 'Espace mariés', 'ouvrir_menu' => 'Ouvrir le menu',
         'artistes' => 'Artistes', 'prestations' => 'Prestations', 'apropos' => 'À propos', 'programmer' => 'Programmer mon mariage', 'troupe' => 'Troupe musicale', 'photographe' => 'Photographe', 'limousine' => 'Limousine',
     ],
@@ -60,6 +60,16 @@ return [
         'aucun' => 'Les premiers avis arrivent bientôt.',
         'visages' => [1 => 'Très mauvais', 2 => 'Mauvais', 3 => 'Moyen', 4 => 'Bien', 5 => 'Excellent'],
         'defaut' => 'Une soirée inoubliable, merci à toute l’équipe !',
+    ],
+
+    'blog' => [
+        'titre' => 'Conseils & mariages', 'intro' => 'Guides pour préparer votre fête et mariages célébrés à Queen Park.',
+        'tous' => 'Tous', 'types' => ['guide' => 'Guides', 'mariage_reel' => 'Mariages réels', 'actualite' => 'Actualités'],
+        'type' => ['guide' => 'Guide', 'mariage_reel' => 'Mariage réel', 'actualite' => 'Actualité'],
+        'lire' => 'Lire', 'minutes' => ':n min de lecture', 'vide' => 'Les premiers articles arrivent bientôt.',
+        'salle' => 'Célébré dans la salle', 'photos' => 'En images', 'autres' => 'À lire aussi',
+        'cta_titre' => 'Et votre fête ?', 'cta_texte' => 'Vérifiez si votre date est libre, ou demandez un devis gratuit : nous vous rappelons vite.',
+        'verifier' => 'Vérifier une date', 'devis' => 'Demander un devis gratuit', 'apercu' => 'Aperçu : cet article n\'est pas encore publié.',
     ],
 
     'faq' => ['titre' => 'Questions fréquentes', 'intro' => 'Tout ce que les futurs mariés nous demandent avant de réserver.', 'vide' => 'Les questions fréquentes arrivent bientôt.', 'autre' => 'Une autre question ?', 'autre_texte' => 'Écrivez-nous sur WhatsApp : nous répondons rapidement.', 'devis' => 'Demander un devis'],

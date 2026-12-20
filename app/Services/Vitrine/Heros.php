@@ -25,6 +25,7 @@ class Heros
         'disponibilite' => ['Disponibilité', 'bi-calendar-check', 'menu.disponibilite', 'dispo.titre', 'dispo.intro'],
         'devis' => ['Demander un devis', 'bi-envelope-paper-heart', 'menu.devis', 'devis.titre', 'devis.intro'],
         'faq' => ['Questions fréquentes', 'bi-question-circle', 'menu.faq', 'faq.titre', 'faq.intro'],
+        'blog' => ['Conseils & mariages (blog)', 'bi-journal-richtext', 'menu.blog', 'blog.titre', 'blog.intro'],
     ];
 
     /** Voile posé sur la photo pour garder le texte lisible : clé => libellé. */

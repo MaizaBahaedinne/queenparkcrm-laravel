@@ -18,7 +18,7 @@ use Livewire\WithFileUploads;
 
 /**
  * 🌐 Administration du site vitrine : fiches publiques des salles (textes fr / ar / en, capacité, photos),
- * galerie générale, textes du site, FAQ et connecteurs (Google, Bing, Analytics). Les demandes de devis arrivent dans les prospects (source « Site web »).
+ * galerie générale, textes du site, FAQ, blog et connecteurs (Google, Bing, Analytics). Les demandes de devis arrivent dans les prospects (source « Site web »).
  */
 #[Title('Site vitrine')]
 class Page extends Component
@@ -27,7 +27,7 @@ class Page extends Component
 
     public const ONGLETS = [
         'salles' => ['Salles', 'bi-building'], 'artistes' => ['Artistes', 'bi-mic-fill'], 'photographe' => ['Photographe', 'bi-camera-fill'], 'limousine' => ['Limousine', 'bi-car-front-fill'], 'heros' => ['En-têtes des pages', 'bi-window-fullscreen'], 'galerie' => ['Galerie', 'bi-images'], 'textes' => ['Textes du site', 'bi-fonts'],
-        'faq' => ['FAQ', 'bi-question-circle'], 'connecteurs' => ['Connecteurs & SEO', 'bi-plug'],
+        'faq' => ['FAQ', 'bi-question-circle'], 'blog' => ['Blog', 'bi-journal-richtext'], 'connecteurs' => ['Connecteurs & SEO', 'bi-plug'],
     ];
 
     public const LANGUES = ['fr' => 'Français', 'ar' => 'العربية', 'en' => 'English'];

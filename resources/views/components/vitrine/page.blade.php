@@ -1,4 +1,4 @@
-@props(['titre' => null, 'description' => null, 'transparent' => true, 'image' => null, 'jsonLd' => [], 'ariane' => [], 'titreSeo' => null])
+@props(['titre' => null, 'description' => null, 'transparent' => true, 'image' => null, 'jsonLd' => [], 'ariane' => [], 'titreSeo' => null, 'langues' => null, 'ogType' => 'website'])
 {{--
     🌐 Mise en page du site vitrine : en-tête (menu, langues, devis), contenu, pied de page, bouton WhatsApp.
     transparent (par défaut) : l'en-tête est posé sur la grande photo sombre du haut de page, puis devient clair au défilement.
@@ -29,8 +29,12 @@
         ['vitrine.artistes', 'bi-mic-fill', __('vitrine.menu.artistes'), ''],
         ['vitrine.photographe', 'bi-camera-fill', __('vitrine.menu.photographe'), ''],
     ];
+    // Blog : dans les menus seulement s'il a des articles dans cette langue
+    $avecBlog = app(SiteVitrine::class)->articles($langue, null, 1)->isNotEmpty();
+    // Langues de la page (un article n'existe que dans celles où il est écrit)
+    $languesPage = $langues ?: SiteVitrine::LANGUES;
     $liensMobile = [['vitrine.accueil', 'accueil'], ['vitrine.apropos', 'apropos'], ['vitrine.salles', 'salles'], ['vitrine.limousine', 'limousine'], ['vitrine.services', 'troupe'],
-        ['vitrine.artistes', 'artistes'], ['vitrine.photographe', 'photographe'], ...($avecGalerie ? [['vitrine.galerie', 'galerie']] : []), ['vitrine.avis', 'avis'], ['vitrine.disponibilite', 'disponibilite']];
+        ['vitrine.artistes', 'artistes'], ['vitrine.photographe', 'photographe'], ...($avecGalerie ? [['vitrine.galerie', 'galerie']] : []), ['vitrine.avis', 'avis'], ...($avecBlog ? [['vitrine.blog', 'blog']] : []), ['vitrine.disponibilite', 'disponibilite']];
     $libellesLangues = ['fr' => 'FR', 'ar' => 'ع', 'en' => 'EN'];
     // titreSeo : titre plus parlant pour Google que le nom affiché (ex. la fiche d'une salle).
     $titreComplet = ($titreSeo ?: $titre) ? ($titreSeo ?: $titre).' · Queen Park' : 'Queen Park · '.__('vitrine.titre_accueil');
@@ -41,7 +45,7 @@
     $cx = \App\Services\Vitrine\Connecteurs::valeurs();
     $avecFaq = app(SiteVitrine::class)->faq()->isNotEmpty();
     $colonnesPied = [
-        __('vitrine.pied.liens') => array_values(array_filter([['vitrine.salles', 'salles'], ['vitrine.artistes', 'artistes'], $avecGalerie ? ['vitrine.galerie', 'galerie'] : null, ['vitrine.avis', 'avis'], ['vitrine.apropos', 'apropos'], $avecFaq ? ['vitrine.faq', 'faq'] : null])),
+        __('vitrine.pied.liens') => array_values(array_filter([['vitrine.salles', 'salles'], ['vitrine.artistes', 'artistes'], $avecGalerie ? ['vitrine.galerie', 'galerie'] : null, ['vitrine.avis', 'avis'], ['vitrine.apropos', 'apropos'], $avecFaq ? ['vitrine.faq', 'faq'] : null, $avecBlog ? ['vitrine.blog', 'blog'] : null])),
         __('vitrine.menu.prestations') => [['vitrine.services', 'troupe'], ['vitrine.photographe', 'photographe'], ['vitrine.limousine', 'limousine'], ['vitrine.disponibilite', 'disponibilite'], ['vitrine.devis', 'devis'], ['vitrine.programmer', 'programmer']],
     ];
     // Données structurées (schema.org) : l'établissement, le site, le fil d'Ariane et ce que la page ajoute.
@@ -85,11 +89,11 @@
     <link rel="icon" type="image/png" sizes="96x96" href="{{ asset('images/favicon.png') }}?v=2">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}?v=2">
     <link rel="canonical" href="{{ url()->current() }}">
-    @foreach (SiteVitrine::LANGUES as $l)
+    @foreach ($languesPage as $l)
         <link rel="alternate" hreflang="{{ $l }}" href="{{ $lienLangue($l) }}">
     @endforeach
-    <link rel="alternate" hreflang="x-default" href="{{ $lienLangue('fr') }}">
-    <meta property="og:type" content="website">
+    <link rel="alternate" hreflang="x-default" href="{{ $lienLangue(in_array('fr', $languesPage, true) ? 'fr' : $languesPage[0]) }}">
+    <meta property="og:type" content="{{ $ogType }}">
     <meta property="og:site_name" content="Queen Park">
     <meta property="og:title" content="{{ $titreComplet }}">
     <meta property="og:description" content="{{ $description }}">

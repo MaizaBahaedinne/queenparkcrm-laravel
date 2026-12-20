@@ -53,6 +53,9 @@
 @if ($faq->isNotEmpty())
 - Questions fréquentes : {!! route('vitrine.faq', ['langue' => 'fr']) !!}
 @endif
+@if ($articles->isNotEmpty())
+- Conseils & mariages (blog) : {!! route('vitrine.blog', ['langue' => 'fr']) !!}
+@endif
 @if (! empty($societe['facebook']) || ! empty($societe['instagram']))
 
 ## Réseaux sociaux
@@ -72,5 +75,13 @@
 
 {!! $q->reponse_fr !!}
 
+@endforeach
+@endif
+@if ($articles->isNotEmpty())
+
+## Articles du blog
+
+@foreach ($articles as $a)
+- [{!! $a->titre_fr !!}]({!! route('vitrine.article', ['langue' => 'fr', 'slug' => $a->slug]) !!}) : {!! $a->resume('fr') !!}
 @endforeach
 @endif

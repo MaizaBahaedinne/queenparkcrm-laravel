@@ -6,6 +6,7 @@ use App\Models\Artiste;
 use App\Models\Prospect;
 use App\Models\ProspectEchange;
 use App\Models\Salle;
+use App\Models\VitrineArticle;
 use App\Models\VitrineArtiste;
 use App\Models\VitrineFaq;
 use App\Models\VitrineMedia;
@@ -163,6 +164,14 @@ class SiteVitrine
     {
         return VitrineFaq::where('visible', true)->whereNotNull('question_fr')->whereNotNull('reponse_fr')
             ->orderBy('ordre')->orderBy('id')->get();
+    }
+
+    /** Articles du blog en ligne et écrits dans cette langue, du plus récent au plus ancien. */
+    public function articles(string $langue, ?string $type = null, int $nombre = 0): Collection
+    {
+        return VitrineArticle::enLigne()->whereNotNull('titre_'.$langue)->where('titre_'.$langue, '!=', '')->whereNotNull('contenu_'.$langue)
+            ->when($type, fn ($q) => $q->where('type', $type))
+            ->orderByDesc('publie_le')->orderByDesc('id')->when($nombre, fn ($q) => $q->limit($nombre))->get();
     }
 
     /** Photo de couverture du site : la 1re de la galerie, sinon celle d'une salle. */

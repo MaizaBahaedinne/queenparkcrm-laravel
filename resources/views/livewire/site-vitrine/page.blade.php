@@ -134,6 +134,8 @@
         <livewire:site-vitrine.heros :key="'vitrine-heros'" />
     @elseif ($onglet === 'faq')
         <livewire:site-vitrine.faq :key="'vitrine-faq'" />
+    @elseif ($onglet === 'blog')
+        <livewire:site-vitrine.blog :key="'vitrine-blog'" />
     @elseif ($onglet === 'connecteurs')
         <livewire:site-vitrine.connecteurs :key="'vitrine-connecteurs'" />
     @else

@@ -34,6 +34,8 @@ Route::group(array_filter(['domain' => $domaine, 'as' => 'vitrine.']), function 
         Route::get('/avis', [VitrineController::class, 'avis'])->name('avis');
         Route::get('/galerie', [VitrineController::class, 'galerie'])->name('galerie');
         Route::get('/faq', [VitrineController::class, 'faq'])->name('faq');
+        Route::get('/blog', [VitrineController::class, 'blog'])->name('blog');
+        Route::get('/blog/{slug}', [VitrineController::class, 'article'])->where('slug', '[a-z0-9\-]+')->name('article');
         // Pages légales (aussi demandées par Meta pour l'application Facebook / Instagram)
         Route::get('/confidentialite', [VitrineController::class, 'legal'])->defaults('page', 'confidentialite')->name('confidentialite');
         Route::get('/conditions', [VitrineController::class, 'legal'])->defaults('page', 'conditions')->name('conditions');

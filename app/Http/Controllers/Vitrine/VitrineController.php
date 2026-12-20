@@ -7,6 +7,7 @@ use App\Models\Artiste;
 use App\Models\Chanteur;
 use App\Models\PackPhoto;
 use App\Models\Satisfaction;
+use App\Models\VitrineArticle;
 use App\Services\Satisfaction\SatisfactionService;
 use App\Services\Tarifs\PhotoArtiste;
 use App\Services\Vitrine\Connecteurs;
@@ -149,6 +150,41 @@ class VitrineController extends Controller
         return view('vitrine.faq', ['questions' => $this->site->faq()]);
     }
 
+    /** Blog : guides, mariages réels et actualités écrits dans la langue de la page (filtre par type). */
+    public function blog(Request $request, string $langue): View
+    {
+        $type = array_key_exists((string) $request->query('type'), VitrineArticle::TYPES) ? (string) $request->query('type') : null;
+        $tous = $this->site->articles($langue);
+
+        return view('vitrine.blog', [
+            'articles' => $type ? $tous->where('type', $type)->values() : $tous,
+            'type' => $type,
+            'types' => $tous->pluck('type')->unique()->values()->all(),
+        ]);
+    }
+
+    /**
+     * Un article. Pas encore traduit dans cette langue : renvoi vers la version française.
+     * Brouillon : visible seulement par le lien d'aperçu signé donné dans l'administration.
+     */
+    public function article(Request $request, string $langue, string $slug): View|RedirectResponse
+    {
+        $article = VitrineArticle::with(['photos', 'salle'])->where('slug', $slug)->first() ?? abort(404);
+        $apercu = $request->has('signature') && $request->hasValidSignature();
+        abort_unless($article->estEnLigne() || $apercu, 404);
+        if (! $article->aLaLangue($langue)) {
+            abort_unless($article->aLaLangue('fr'), 404);
+
+            return redirect()->route('vitrine.article', ['langue' => 'fr', 'slug' => $slug]);
+        }
+        $fiche = $article->id_salle ? $this->site->salles()->firstWhere('id_salle', $article->id_salle) : null;
+
+        return view('vitrine.article', [
+            'article' => $article, 'apercu' => ! $article->estEnLigne(), 'fiche' => $fiche,
+            'autres' => $this->site->articles($langue)->where('id', '!=', $article->id)->take(3)->values(),
+        ]);
+    }
+
     /** Pages légales : confidentialité, conditions d'utilisation, suppression des données (en français). */
     public function legal(Request $request): View
     {
@@ -203,6 +239,7 @@ class VitrineController extends Controller
             'nbAvis' => $nbAvis,
             'fetes' => $this->site->fetesCelebrees(),
             'faq' => $this->site->faq(),
+            'articles' => $this->site->articles('fr', null, 30),
             'ficheGoogle' => Connecteurs::valeur('fiche_google'),
         ])->header('Content-Type', 'text/plain; charset=UTF-8');
     }
@@ -223,6 +260,18 @@ class VitrineController extends Controller
             $versions = collect(SiteVitrine::LANGUES)->mapWithKeys(fn ($l) => [$l => $lien($l)])->all();
             foreach ($versions as $url) {
                 $urls[] = ['loc' => $url, 'versions' => $versions];
+            }
+        }
+        // Blog : la liste dans les langues qui ont des articles, chaque article seulement dans ses langues
+        $langsBlog = array_values(array_filter(SiteVitrine::LANGUES, fn ($l) => $this->site->articles($l, null, 1)->isNotEmpty()));
+        $versions = collect($langsBlog)->mapWithKeys(fn ($l) => [$l => route('vitrine.blog', ['langue' => $l])])->all();
+        foreach ($versions as $url) {
+            $urls[] = ['loc' => $url, 'versions' => $versions];
+        }
+        foreach (VitrineArticle::enLigne()->orderByDesc('publie_le')->get() as $a) {
+            $versions = collect($a->langues())->mapWithKeys(fn ($l) => [$l => route('vitrine.article', ['langue' => $l, 'slug' => $a->slug])])->all();
+            foreach ($versions as $url) {
+                $urls[] = ['loc' => $url, 'versions' => $versions, 'modifie' => $a->updated_at?->toAtomString()];
             }
         }
 
