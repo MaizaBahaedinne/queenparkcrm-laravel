@@ -78,7 +78,7 @@ class Conversations extends Component
     public function render()
     {
         $conversations = MetaConversation::query()
-            ->with(['messages' => fn ($q) => $q->reorder('id', 'desc')->limit(1)])
+            ->with(['messages' => fn ($q) => $q->reorder()->orderByDesc('created_at')->orderByDesc('id')->limit(1)])
             ->orderByDesc('derniere_activite')->limit(100)->get();
         $commentaires = $this->vue === 'commentaires'
             ? MetaEvenement::where('type', 'commentaire')->latest('id')->limit(100)->get() : collect();

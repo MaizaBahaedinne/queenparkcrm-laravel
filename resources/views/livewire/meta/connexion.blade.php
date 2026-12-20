@@ -59,6 +59,26 @@
                     <i class="bi {{ $c['actif'] ? 'bi-power' : 'bi-robot' }}"></i> {{ $c['actif'] ? 'Éteindre' : 'Allumer' }}</button>
                 @unless ($pret) <p class="mt-2 text-xs text-gray-500">Renseignez d'abord la page, le jeton, la clé secrète et la clé Claude.</p> @endunless
             </div>
+
+            <form wire:submit="importer" class="qp-carte p-5">
+                <h2 class="mb-1 font-bold text-qp-900">4. Anciennes conversations</h2>
+                <p class="mb-3 text-sm text-gray-600">Copie dans « Conversations » les messages Messenger et Instagram déjà reçus (les 20 derniers de chaque conversation, limite de Meta). Aucune réponse n'est envoyée. L'IA les relit ensuite : les personnes qui ont demandé une fête à venir et laissé leur numéro deviennent des prospects à rappeler.</p>
+                <div class="flex flex-wrap items-end gap-3">
+                    <div>
+                        <label class="qp-label" for="m-periode">Depuis</label>
+                        <select id="m-periode" wire:model="periode" class="qp-champ">
+                            @foreach ([1 => '1 mois', 3 => '3 mois', 6 => '6 mois', 12 => '1 an', 0 => 'Tout'] as $mois => $libelle)
+                                <option value="{{ $mois }}">{{ $libelle }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit" @disabled(! \App\Services\Meta\Graph::pret($c)) class="qp-bouton disabled:opacity-50" wire:loading.attr="disabled" wire:target="importer">
+                        <span wire:loading.remove wire:target="importer"><i class="bi bi-cloud-download"></i> Importer</span>
+                        <span wire:loading wire:target="importer"><i class="bi bi-arrow-repeat animate-spin"></i> Import en cours…</span>
+                    </button>
+                </div>
+                @error('periode') <p class="qp-erreur">{{ $message }}</p> @enderror
+            </form>
         </div>
 
         <div class="qp-carte space-y-3 p-5 text-sm">

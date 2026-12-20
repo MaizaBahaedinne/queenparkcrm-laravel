@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Cache;
  *    plusieurs messages de suite, une seule réponse) ;
  *  - écho : un message envoyé par la page. S'il ne vient pas de l'IA, c'est l'équipe qui a répondu depuis Meta :
  *    il est rangé dans la conversation et l'IA se tait pendant PAUSE_EQUIPE heures ;
- *  - commentaire : réponse publique courte et message privé, ou rien, ou laissé à l'équipe.
+ *  - commentaire : réponse publique courte et message privé, ou rien, ou laissé à l'équipe ;
+ *  - analyse : une ancienne conversation importée, relue par l'IA pour en tirer un prospect (rien n'est envoyé).
  * Rien ne part tant que l'assistant est éteint dans la connexion : les messages sont seulement gardés.
  */
 class Traitement
@@ -51,6 +52,7 @@ class Traitement
                     'message' => $this->message($e),
                     'echo' => $this->echo($e),
                     'commentaire' => $this->commentaire($e),
+                    'analyse' => $this->analyse($e),
                     default => 'ignore',
                 };
                 $e->update(['statut' => $statut, 'erreur' => null]);
@@ -92,11 +94,11 @@ class Traitement
             return 'traite';
         }
         // Le client a écrit autre chose depuis : la réponse sera faite pour son dernier message
-        if (MetaMessage::where('id_conversation', $conv->id)->where('auteur', 'client')->where('id', '>', $msg->id)->exists()) {
+        if (MetaMessage::where('id_conversation', $conv->id)->where('auteur', 'client')->where('id', '>', $msg->id)->where('created_at', '>=', $msg->created_at)->exists()) {
             return 'traite';
         }
         // Déjà répondu après ce message (événement repris)
-        if (MetaMessage::where('id_conversation', $conv->id)->whereIn('auteur', ['ia', 'equipe'])->where('id', '>', $msg->id)->exists()) {
+        if (MetaMessage::where('id_conversation', $conv->id)->whereIn('auteur', ['ia', 'equipe'])->where('id', '>', $msg->id)->where('created_at', '>=', $msg->created_at)->exists()) {
             return 'traite';
         }
 
@@ -112,6 +114,17 @@ class Traitement
         }
 
         return 'traite';
+    }
+
+    /** Ancienne conversation importée : l'IA la relit (sans répondre) pour en tirer un prospect. */
+    private function analyse(MetaEvenement $e): string
+    {
+        $conv = MetaConversation::find($e->donnees['id_conversation'] ?? 0);
+        if (! $conv || Graph::reglages()['cle_ia'] === '') {
+            return 'ignore';
+        }
+
+        return $this->assistant->analyser($conv) === 'rien' ? 'ignore' : 'traite';
     }
 
     private function echo(MetaEvenement $e): string

@@ -39,7 +39,8 @@ class Graph
     {
         $c ??= self::reglages();
         $http = Http::withToken($c['page_token'])->acceptJson()->connectTimeout(8)->timeout(20);
-        $url = 'https://graph.facebook.com/'.self::VERSION.'/'.ltrim($chemin, '/');
+        // Page suivante d'une liste : Meta donne l'adresse complète
+        $url = str_starts_with($chemin, 'https://graph.facebook.com/') ? $chemin : 'https://graph.facebook.com/'.self::VERSION.'/'.ltrim($chemin, '/');
         try {
             $rep = $corps === null ? $http->get($url) : $http->post($url, $corps);
         } catch (ConnectionException) {

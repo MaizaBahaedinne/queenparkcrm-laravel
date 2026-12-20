@@ -102,7 +102,7 @@ class Assistant
     /** L'historique au format de l'API : client → user, IA et équipe → assistant (messages consécutifs regroupés). */
     private function historique(MetaConversation $conv): array
     {
-        $liste = $conv->messages()->where('statut', 'ok')->reorder('id', 'desc')->limit(self::HISTORIQUE)->get()->reverse();
+        $liste = $conv->messages()->where('statut', 'ok')->reorder()->orderByDesc('created_at')->orderByDesc('id')->limit(self::HISTORIQUE)->get()->reverse();
         $messages = [];
         foreach ($liste as $m) {
             $role = $m->auteur === 'client' ? 'user' : 'assistant';
@@ -292,6 +292,75 @@ TXT;
             $raison, route('meta.conversations', ['conversation' => $conv->id], false));
 
         return 'C\'est noté : l\'équipe reprend la conversation. Écris au client un court message pour dire qu\'un membre de l\'équipe va lui répondre.';
+    }
+
+    // ─────────────────────────────── Anciennes conversations ───────────────────────────────
+
+    /**
+     * Relit une conversation importée (sans répondre) : si la personne a demandé une fête à venir et a laissé son numéro,
+     * sa demande est enregistrée comme prospect. Retour : « prospect », « sans_numero » ou « rien ».
+     */
+    public function analyser(MetaConversation $conv): string
+    {
+        if ($conv->id_prospect) {
+            return 'rien';
+        }
+        $echange = $conv->messages()->where('statut', 'ok')->reorder()->orderByDesc('created_at')->orderByDesc('id')->limit(self::HISTORIQUE)->get()->reverse()
+            ->map(fn ($m) => '['.$m->created_at?->format('Y-m-d').'] '.($m->auteur === 'client' ? 'Client' : 'Queen Park').' : '.$m->texte)->join("\n");
+        if ($echange === '') {
+            return 'rien';
+        }
+        $consigne = 'Voici une ancienne conversation '.self::SOURCES[$conv->canal].' entre Queen Park (salles des fêtes à Mornag, Tunisie) et '
+            .($conv->nom ?: 'un client').'. Aujourd\'hui : '.today()->toDateString().".\n\n".$echange."\n\n"
+            ."Le client est-il un prospect à rappeler ? « interesse » = vrai seulement s'il a demandé une date, un prix, une visite ou une salle pour une fête "
+            ."qui n'est pas déjà passée (si la date est passée ou si la conversation montre que c'est réglé ou abandonné : faux).\n"
+            .'Remplis les champs avec ce qui est écrit (chaîne vide ou 0 si inconnu, rien d\'inventé) ; le téléphone seulement s\'il est écrit dans la conversation ; '
+            .'notes : une ou deux phrases en français pour l\'équipe (ce qu\'il veut, où en est la discussion).';
+        $r = $this->appeler(
+            [['type' => 'text', 'text' => 'Tu aides l\'équipe de Queen Park à retrouver les demandes de clients dans d\'anciens messages. Tu lis la derja (lettres arabes ou arabizi), le français et l\'anglais.']],
+            [['role' => 'user', 'content' => $consigne]],
+            [],
+            ['type' => 'json_schema', 'schema' => ['type' => 'object', 'properties' => [
+                'interesse' => ['type' => 'boolean'],
+                'nom' => ['type' => 'string'],
+                'telephone' => ['type' => 'string'],
+                'type_evenement' => ['type' => 'string', 'description' => 'Mariage, Fiançailles, Henna, Outiya, Réception ou Événement'],
+                'date' => ['type' => 'string', 'description' => 'AAAA-MM-JJ ou chaîne vide'],
+                'invites' => ['type' => 'integer'],
+                'notes' => ['type' => 'string'],
+            ], 'required' => ['interesse', 'nom', 'telephone', 'type_evenement', 'date', 'invites', 'notes'], 'additionalProperties' => false]],
+        );
+        $d = null;
+        foreach (($r->stopReason ?? null) === 'refusal' ? [] : $r->content as $b) {
+            if (($b->type ?? null) === 'text' && is_array($j = json_decode($b->text, true))) {
+                $d = $j;
+                break;
+            }
+        }
+        if (! $d || empty($d['interesse'])) {
+            return 'rien';
+        }
+        $d['nom'] = trim((string) ($d['nom'] ?? '')) ?: ($conv->nom ?: 'Client '.self::SOURCES[$conv->canal]);
+        $d['notes'] = 'Ancienne conversation importée. '.trim((string) ($d['notes'] ?? ''));
+        $tel = trim((string) ($d['telephone'] ?? ''));
+        if (! preg_match('/^\+?[\d\s.\-]{8,}$/', $tel)) {
+            $conv->update(['raison_equipe' => mb_substr('Intéressé, sans numéro : '.$d['notes'], 0, 255)]);
+
+            return 'sans_numero';
+        }
+        // Déjà dans le CRM avec ce numéro : on relie la conversation au prospect existant
+        $chiffres = substr(preg_replace('/\D/', '', $tel), -8);
+        $existant = Prospect::whereRaw("REPLACE(REPLACE(REPLACE(telephone, ' ', ''), '.', ''), '-', '') LIKE ?", ['%'.$chiffres])->first();
+        if ($existant) {
+            $conv->update(['id_prospect' => $existant->id]);
+            ProspectEchange::create(['id_prospect' => $existant->id, 'type' => 'note', 'par' => 'Assistant '.self::SOURCES[$conv->canal],
+                'texte' => mb_substr('Conversation '.self::SOURCES[$conv->canal].' retrouvée : '.$d['notes'], 0, 2000)]);
+
+            return 'prospect';
+        }
+        $this->enregistrerDemande($conv, $d);
+
+        return $conv->fresh()->id_prospect ? 'prospect' : 'rien';
     }
 
     // ─────────────────────────────── Commentaires ───────────────────────────────

@@ -3,6 +3,7 @@
 namespace App\Livewire\Meta;
 
 use App\Services\Meta\Graph;
+use App\Services\Meta\Import;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -23,6 +24,9 @@ class Connexion extends Component
     public string $appSecret = '';
 
     public string $cleIa = '';
+
+    /** Période de l'import des anciennes conversations, en mois (0 : tout) */
+    public int $periode = 3;
 
     /** Nom de la page et compte Instagram lus chez Meta, si la clé marche */
     public ?array $page = null;
@@ -103,6 +107,24 @@ class Connexion extends Component
         $c['actif'] = ! $c['actif'];
         Graph::enregistrer($c);
         session()->now('succes', $c['actif'] ? 'Assistant allumé : l\'IA répond maintenant aux messages et aux commentaires.' : 'Assistant éteint : les messages sont gardés, personne ne répond automatiquement.');
+    }
+
+    /** Copie les anciennes conversations dans le CRM, sans répondre ; l'IA les relira ensuite pour trouver les prospects. */
+    public function importer(Import $import): void
+    {
+        $this->authorize('connexions');
+        $this->validate(['periode' => ['required', 'integer', 'in:0,1,3,6,12']]);
+        @set_time_limit(300);
+        $b = $import->importer($this->periode);
+        if ($b['conversations'] === 0 && $b['erreur'] !== '') {
+            session()->now('erreur', 'Import impossible. '.$b['erreur']);
+
+            return;
+        }
+        session()->now('succes', $b['conversations'].' conversation(s) lue(s) dont '.$b['nouvelles'].' nouvelle(s), '.$b['messages'].' message(s) ajouté(s). Aucune réponse n\'a été envoyée.'
+            .($b['a_analyser'] ? ' L\'IA relit '.$b['a_analyser'].' conversation(s) dans les prochaines minutes pour créer les prospects à rappeler.' : '')
+            .(Graph::reglages()['cle_ia'] === '' ? ' Ajoutez la clé Claude pour que l\'IA y retrouve les prospects.' : '')
+            .($b['erreur'] !== '' ? ' Attention : '.$b['erreur'] : ''));
     }
 
     public function render()

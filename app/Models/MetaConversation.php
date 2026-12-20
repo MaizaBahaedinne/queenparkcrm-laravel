@@ -23,7 +23,8 @@ class MetaConversation extends Model
 
     public function messages(): HasMany
     {
-        return $this->hasMany(MetaMessage::class, 'id_conversation')->orderBy('id');
+        // Par date : les anciens messages importés arrivent après les récents
+        return $this->hasMany(MetaMessage::class, 'id_conversation')->orderBy('created_at')->orderBy('id');
     }
 
     public function prospect(): BelongsTo

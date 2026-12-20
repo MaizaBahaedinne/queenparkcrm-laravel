@@ -51,6 +51,7 @@
                             <i class="bi {{ $c->canal === 'instagram' ? 'bi-instagram text-pink-600' : 'bi-messenger text-[#1877F2]' }}"></i>
                             <span class="truncate font-semibold text-qp-900">{{ $c->nom ?: 'Client' }}</span>
                             @if (! $c->iaPeutRepondre())<span class="ms-auto shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800">Équipe</span>@endif
+                            @if ($c->iaPeutRepondre() && $c->raison_equipe && ! $c->id_prospect)<span class="ms-auto shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] text-sky-800">À relancer</span>@endif
                             @if ($c->id_prospect)<span class="{{ $c->iaPeutRepondre() ? 'ms-auto' : '' }} shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-800">Prospect</span>@endif
                         </div>
                         @if ($dernier)
@@ -80,6 +81,9 @@
                             @endif
                         </div>
                     </div>
+                    @if ($conv->iaPeutRepondre() && $conv->raison_equipe)
+                        <p class="mb-3 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800"><i class="bi bi-telephone-outbound"></i> {{ $conv->raison_equipe }}</p>
+                    @endif
                     @if (! $conv->iaPeutRepondre())
                         <p class="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800"><i class="bi bi-info-circle"></i>
                             L'IA ne répond pas{{ $conv->raison_equipe ? ' : '.$conv->raison_equipe : '' }}{{ $conv->ia_active && $conv->pause_jusqu_a ? ' (l\'équipe a répondu, reprise de l\'IA '.$conv->pause_jusqu_a->diffForHumans().')' : '' }}</p>
@@ -89,7 +93,7 @@
                             <div wire:key="msg-{{ $m->id }}" class="flex {{ $m->auteur === 'client' ? 'justify-start' : 'justify-end' }}">
                                 <div class="max-w-[80%] rounded-2xl px-3 py-2 text-sm {{ match ($m->auteur) { 'client' => 'bg-gray-100 text-gray-900', 'ia' => 'bg-qp-700 text-white', default => 'bg-amber-100 text-amber-950' } }}">
                                     <p class="whitespace-pre-line" dir="auto">{{ $m->texte }}</p>
-                                    <p class="mt-1 text-[10px] opacity-70">{{ ['client' => 'Client', 'ia' => 'IA', 'equipe' => 'Équipe'][$m->auteur] ?? '' }} · {{ $m->created_at?->format('d/m H:i') }}@if ($m->statut === 'erreur') · non envoyé : {{ $m->erreur }}@endif</p>
+                                    <p class="mt-1 text-[10px] opacity-70">{{ ['client' => 'Client', 'ia' => 'IA', 'equipe' => 'Équipe'][$m->auteur] ?? '' }} · {{ $m->created_at?->format($m->created_at->isCurrentYear() ? 'd/m H:i' : 'd/m/Y H:i') }}@if ($m->statut === 'erreur') · non envoyé : {{ $m->erreur }}@endif</p>
                                 </div>
                             </div>
                         @endforeach

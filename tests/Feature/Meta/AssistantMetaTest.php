@@ -12,6 +12,7 @@ use App\Models\Prospect;
 use App\Models\Utilisateur;
 use App\Services\Meta\Assistant;
 use App\Services\Meta\Graph;
+use App\Services\Meta\Traitement;
 use App\Services\Vitrine\SiteVitrine;
 use App\Services\WhatsApp\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,6 +43,7 @@ class AssistantMetaTest extends TestCase
             'graph.facebook.com/*/111/messages' => Http::response(['recipient_id' => '900', 'message_id' => 'm_envoye_'.uniqid()]),
             'graph.facebook.com/*/comments' => Http::response(['id' => 'rep1']),
             'graph.facebook.com/*/replies' => Http::response(['id' => 'rep2']),
+            'graph.facebook.com/*conversations*' => fn (Request $r) => $this->conversationsMeta($r),
             'graph.facebook.com/*' => Http::response(['first_name' => 'Amel', 'last_name' => 'Ben Ali']),
         ]);
         $test = $this;
@@ -218,6 +220,67 @@ class AssistantMetaTest extends TestCase
 
         $admin = Utilisateur::factory()->create(['role' => 'admin']);
         Livewire::actingAs($admin)->test(Connexion::class)->assertSee(route('meta.webhook'))->assertSee('verif');
+    }
+
+    /** Réponses de Meta pour la liste des conversations (Messenger sur deux pages, Instagram refusé) */
+    public function conversationsMeta(Request $r)
+    {
+        if (str_contains($r->url(), 'platform=instagram')) {
+            return Http::response(['error' => ['message' => 'Permission manquante', 'code' => 10]], 403);
+        }
+        $msg = fn ($id, $de, $texte, $jours) => ['id' => $id, 'message' => $texte, 'from' => ['id' => $de], 'created_time' => now()->subDays($jours)->toIso8601String()];
+        if (str_contains($r->url(), 'after=page2')) {
+            return Http::response(['data' => [
+                ['updated_time' => now()->subDays(20)->toIso8601String(), 'participants' => ['data' => [['id' => '666', 'name' => 'Karim'], ['id' => '111', 'name' => 'Queen Park']]],
+                    'messages' => ['data' => [$msg('m_k1', '666', 'Salam, dispo le mois prochain ?', 20)]]],
+                // Trop ancienne pour la période choisie : l'import s'arrête là
+                ['updated_time' => now()->subMonths(5)->toIso8601String(), 'participants' => ['data' => [['id' => '888', 'name' => 'Vieux']]],
+                    'messages' => ['data' => [$msg('m_v1', '888', 'Bonjour', 150)]]],
+            ]]);
+        }
+
+        return Http::response(['data' => [
+            ['updated_time' => now()->subDays(2)->toIso8601String(), 'participants' => ['data' => [['id' => '555', 'name' => 'Amel Ben Ali'], ['id' => '111', 'name' => 'Queen Park']]],
+                'messages' => ['data' => [ // du plus récent au plus ancien, comme Meta
+                    $msg('m_a3', '111', 'Avec plaisir, on vous appelle', 2),
+                    ['id' => 'm_photo', 'from' => ['id' => '555'], 'created_time' => now()->subDays(3)->toIso8601String()],
+                    $msg('m_a1', '555', 'Nhebb salle l 3ors 12 juin, 300 invités, 22 123 456', 3),
+                ]]],
+        ], 'paging' => ['next' => 'https://graph.facebook.com/v23.0/111/conversations?platform=messenger&after=page2']]);
+    }
+
+    public function test_import_des_anciennes_conversations_sans_repondre(): void
+    {
+        $admin = Utilisateur::factory()->create(['role' => 'admin']);
+        // Un message déjà reçu par le webhook n'est pas recopié
+        $amel = MetaConversation::create(['canal' => 'facebook', 'id_client' => '555', 'nom' => 'Amel Ben Ali', 'derniere_activite' => now()->subDays(2)]);
+        MetaMessage::create(['id_conversation' => $amel->id, 'auteur' => 'equipe', 'texte' => 'Avec plaisir, on vous appelle', 'meta_id' => 'm_a3']);
+
+        Livewire::actingAs($admin)->test(Connexion::class)->set('periode', 3)->call('importer')
+            ->assertHasNoErrors()->assertSee('2 conversation(s) lue(s) dont 1 nouvelle(s), 2 message(s) ajouté(s)')->assertSee('Instagram : Permission manquante');
+        Livewire::actingAs($admin)->test(Connexion::class)->call('importer'); // relancé : rien en double
+
+        $this->assertSame(['Amel Ben Ali', 'Karim'], MetaConversation::orderBy('id')->pluck('nom')->all());
+        // Rangés par date : le message du client avant la réponse déjà présente
+        $this->assertSame(['client', 'equipe'], $amel->messages()->pluck('auteur')->all());
+        $this->assertSame(3, MetaMessage::count());
+        Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
+        $this->assertSame(2, MetaEvenement::where('type', 'analyse')->count());
+
+        // L'IA relit : Amel a laissé son numéro → prospect ; Karim est intéressé sans numéro → à relancer
+        $this->reponses = [
+            $this->texte(json_encode(['interesse' => true, 'nom' => 'Amel Ben Ali', 'telephone' => '22 123 456', 'type_evenement' => 'Mariage',
+                'date' => today()->addMonths(6)->toDateString(), 'invites' => 300, 'notes' => 'Mariage, 300 invités.'])),
+            $this->texte(json_encode(['interesse' => true, 'nom' => '', 'telephone' => '', 'type_evenement' => '', 'date' => '', 'invites' => 0,
+                'notes' => 'Demande une date le mois prochain.'])),
+        ];
+        app(Traitement::class)->traiter(MetaEvenement::pluck('id')->all());
+        $this->assertStringContainsString('Nhebb salle', $this->appels[0]['messages'][0]['content']);
+        $p = Prospect::sole();
+        $this->assertSame(['Amel Ben Ali', '22 123 456', 'Facebook'], [$p->nom, $p->telephone, $p->source]);
+        $this->assertSame($p->id, $amel->fresh()->id_prospect);
+        $this->assertStringStartsWith('Intéressé, sans numéro', MetaConversation::where('nom', 'Karim')->value('raison_equipe'));
+        Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
     }
 
     public function test_pages_legales_demandees_par_meta(): void
