@@ -47,9 +47,18 @@ class Connexion extends Component
         if ($c['page_id'] === '' || $c['page_token'] === '') {
             return;
         }
-        $r = $graph->appel($c['page_id'].'?fields=name,instagram_business_account{username}');
+        $r = $graph->appel($c['page_id'].'?fields=name');
         if ($r['ok']) {
             $this->page = $r['data'];
+            // Compte Instagram relié à la page : facultatif (absent si aucun compte n'est relié ou si l'ID n'est pas celui d'une page)
+            $ig = $graph->appel($c['page_id'].'?fields=instagram_business_account{id,username}');
+            if ($ig['ok'] && isset($ig['data']['instagram_business_account'])) {
+                $this->page['instagram_business_account'] = $ig['data']['instagram_business_account'];
+                if ($c['instagram_id'] === '' && ($id = (string) ($ig['data']['instagram_business_account']['id'] ?? '')) !== '') {
+                    Graph::enregistrer(['instagram_id' => $id] + $c); // trouvé tout seul
+                    $this->instagramId = $id;
+                }
+            }
         } else {
             session()->now('erreur', $r['code'] === 190 ? 'Le jeton de la page est expiré ou faux : générez-en un nouveau chez Meta et collez-le ici.' : $r['erreur']);
         }
