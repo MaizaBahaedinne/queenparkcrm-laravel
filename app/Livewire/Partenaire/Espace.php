@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Partenaire;
 
+use App\Livewire\Concerns\AvecNotesService;
+use App\Models\Chanteur;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Historique;
@@ -32,6 +34,8 @@ use Livewire\Component;
 #[Layout('layouts.partenaire')]
 class Espace extends Component
 {
+    use AvecNotesService;
+
     public const AVEC_STAT = ['troupe', 'photographe'];
 
     #[Locked]
@@ -58,6 +62,11 @@ class Espace extends Component
     private function moi(): Utilisateur
     {
         return Auth::user();
+    }
+
+    protected function servicesDesNotes(): array
+    {
+        return [$this->service];
     }
 
     public function avecStat(): bool
@@ -111,10 +120,51 @@ class Espace extends Component
         } elseif ($this->vue === 'passe') {
             $requete->whereDate('date_reservation', '<', today())->orderByDesc('date_reservation')->orderByDesc('heure_debut');
         } else {
-            $requete->whereDate('date_reservation', '>=', today())->orderBy('date_reservation')->orderBy('heure_debut');
+            // aujourd'hui : dans « Événement du jour », en haut de la page
+            $requete->whereDate('date_reservation', '>', today())->orderBy('date_reservation')->orderBy('heure_debut');
         }
-        $fetes = $requete->get();
 
+        return $this->avecExtras($requete->get());
+    }
+
+    /**
+     * Événement(s) du jour, toujours affichés en haut ; sinon le prochain.
+     *
+     * @return Collection<int, Reservation>
+     */
+    #[Computed]
+    public function duJour(): Collection
+    {
+        return $this->avecExtras(Reservation::query()->deType($this->service)->actives()->with(['salle', 'contratSalle.salle'])
+            ->whereDate('date_reservation', today())->orderBy('heure_debut')->get());
+    }
+
+    #[Computed]
+    public function prochain(): ?Reservation
+    {
+        $r = Reservation::query()->deType($this->service)->actives()->with(['salle', 'contratSalle.salle'])
+            ->whereDate('date_reservation', '>', today())->orderBy('date_reservation')->orderBy('heure_debut')->first();
+
+        return $r ? $this->avecExtras(collect([$r]))->first() : null;
+    }
+
+    /**
+     * Troupe : les chanteurs (avec leur photo), en bandeau.
+     *
+     * @return Collection<int, Chanteur>
+     */
+    #[Computed]
+    public function chanteurs(): Collection
+    {
+        return $this->service === 'troupe' ? Chanteur::query()->tries()->get() : collect();
+    }
+
+    /**
+     * @param  Collection<int, Reservation>  $fetes
+     * @return Collection<int, Reservation>
+     */
+    private function avecExtras(Collection $fetes): Collection
+    {
         // Troupe : l'artiste réservé sur le même contrat (« Extra : … »).
         if ($this->service === 'troupe' && $fetes->isNotEmpty()) {
             $artistes = Reservation::query()->deType('prestation')->actives()

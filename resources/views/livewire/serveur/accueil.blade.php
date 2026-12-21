@@ -1,6 +1,5 @@
 @php
     use App\Services\Equipe\PersonnelService;
-    use App\Support\Format;
     use Illuminate\Support\Str;
     $chef = $profil === 'chef';
     $nomCouple = fn ($r) => $r->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: 'Événement');
@@ -11,28 +10,65 @@
             ? '<img src="'.e($photo).'" alt="" class="'.$taille.' shrink-0 rounded-full object-cover">'
             : '<span class="'.$taille.' flex shrink-0 items-center justify-center rounded-full bg-qp-100 font-bold text-qp-700">'.e(mb_strtoupper(mb_substr($s->nom, 0, 1))).'</span>';
     };
+    $duJour = $soirees->filter(fn ($r) => $r->date_reservation->isToday())->values();
+    $suivantes = $soirees->reject(fn ($r) => $r->date_reservation->isToday())->values();
+    $prochaine = $suivantes->first();
+    $carte = ['profil' => $profil, 'avatar' => $avatar, 'nomCouple' => $nomCouple];
+    $titreSection = 'flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase';
 @endphp
-<div class="space-y-6">
+<div class="space-y-8">
     @if ($apercu)
         <div class="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
             <i class="bi bi-eye-fill"></i> <span class="flex-1">Aperçu de l'espace de <b>{{ $apercu->nom }}</b> : ce que vous faites ici est enregistré pour ce serveur.</span>
             <button type="button" wire:click="changerApercu" class="font-semibold underline">Changer de serveur</button>
         </div>
     @endif
-    <header class="rounded-2xl bg-marque-800 px-5 py-6 text-center text-white">
-        <h1 class="text-2xl font-bold">Bienvenue, {{ ucfirst($apercu?->nom ?? auth()->user()->nom) }} 👋</h1>
-        <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
+
+    {{-- Bienvenue + date du jour --}}
+    <header class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <p class="text-sm font-medium text-slate-500">{{ ucfirst(now()->locale('fr')->translatedFormat('l j F Y')) }}</p>
+            <h1 class="mt-0.5 text-2xl font-semibold text-gray-900">Bienvenue, {{ ucfirst($apercu?->nom ?? auth()->user()->nom) }}</h1>
+        </div>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-[#C3A477]/50 bg-[#C3A477]/10 px-3 py-1 text-xs font-semibold text-[#8a6d3f]">
             @switch($profil)
-                @case('chef') <i class="bi bi-star-fill text-amber-300"></i> Chef d'équipe @break
+                @case('chef') <i class="bi bi-star-fill"></i> Chef d'équipe @break
                 @case('personnel') <i class="bi bi-calendar-week"></i> Personnel mensuel · 7 prochains jours @break
                 @default <i class="bi bi-person-check"></i> Serveur
             @endswitch
-        </p>
+        </span>
     </header>
 
     @if (session('succes'))
         <p class="rounded-lg bg-emerald-50 px-4 py-3 font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
     @endif
+
+    {{-- Événement du jour : toujours affiché --}}
+    <section aria-labelledby="titre-jour" class="space-y-3">
+        <h2 id="titre-jour" class="{{ $titreSection }}"><i class="bi bi-calendar-event"></i> Événement du jour</h2>
+        @forelse ($duJour as $r)
+            @include('livewire.serveur.carte-soiree', $carte + ['r' => $r, 'vedette' => true])
+        @empty
+            <div class="flex flex-col gap-3 rounded-2xl border border-dashed border-qp-200 bg-surface/60 p-5 sm:flex-row sm:items-center">
+                <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-marque-50 text-xl text-marque-700"><i class="bi bi-cup-hot"></i></span>
+                <div class="min-w-0 flex-1">
+                    <p class="font-semibold text-gray-900">Pas de soirée aujourd'hui</p>
+                    @if ($prochaine)
+                        @php $dans = (int) today()->diffInDays($prochaine->date_reservation->copy()->startOfDay()); @endphp
+                        <p class="text-sm text-slate-500">
+                            Prochaine : <b class="font-semibold text-gray-700">{{ $nomCouple($prochaine) }}</b>,
+                            {{ $prochaine->date_reservation->locale('fr')->translatedFormat('l j F') }} ({{ $dans === 1 ? 'demain' : 'dans '.$dans.' jours' }})
+                        </p>
+                    @else
+                        <p class="text-sm text-slate-500">Aucune soirée prévue pour le moment.</p>
+                    @endif
+                </div>
+            </div>
+        @endforelse
+    </section>
+
+    {{-- Notes de la direction --}}
+    <x-qp.notes-service :notes="$this->notesService" />
 
     @foreach ($demandes as $jour)
         @if ($jour['liste']->isNotEmpty())
@@ -58,76 +94,72 @@
         @endif
     @endforeach
 
-    <section>
-        <h2 class="mb-3 text-lg font-bold text-qp-900"><i class="bi bi-calendar-check me-1"></i> Mes soirées</h2>
-        <div class="space-y-3">
-            @forelse ($soirees as $r)
-                @php
-                    $aujourdhui = $r->date_reservation->isToday();
-                    $equipe = $r->equipeServeurs;
-                    $options = collect($r->optionsSalle());
-                @endphp
-                <article wire:key="soiree-{{ $r->id }}" class="qp-carte flex flex-col overflow-hidden border-l-4 sm:flex-row {{ $aujourdhui ? 'border-emerald-600 bg-emerald-50/40' : 'border-marque-700' }}">
-                    <div class="flex flex-1 gap-4 p-4">
-                        <div class="w-20 shrink-0 border-e border-dashed border-gray-200 pe-3 text-center">
-                            @if ($aujourdhui)<span class="mb-1 block rounded bg-emerald-600 px-1 text-[10px] font-bold text-white">Aujourd'hui</span>@endif
-                            <span class="block text-3xl leading-none font-black text-gray-900">{{ $r->date_reservation->format('d') }}</span>
-                            <span class="block text-xs font-bold text-gray-500 uppercase">{{ $r->date_reservation->locale('fr')->translatedFormat('M') }}</span>
-                            <span class="block text-[11px] text-gray-400">{{ ucfirst($r->date_reservation->locale('fr')->translatedFormat('D')) }}</span>
+    {{-- Chef d'équipe : les chiffres de son équipe --}}
+    @if ($stats)
+        @php
+            $maxMois = max(1, (int) $stats['classement']->max('mois'));
+            $tuiles = [
+                ['Soirées ce mois', $stats['soirees_mois'], $stats['a_venir_mois'].' encore à venir', 'bi-calendar-heart'],
+                ['Invités ce mois', number_format($stats['invites_mois'], 0, ',', ' '), 'sur toutes les soirées du mois', 'bi-people'],
+                ['Sans équipe', $stats['sans_equipe'], 'soirées des 30 prochains jours', 'bi-exclamation-circle'],
+                ['Membres', $stats['membres'], $stats['affectations_mois'].' présences ce mois', 'bi-person-badge'],
+            ];
+        @endphp
+        <section aria-labelledby="titre-stats" class="space-y-3">
+            <h2 id="titre-stats" class="{{ $titreSection }}"><i class="bi bi-bar-chart"></i> Mon équipe en chiffres · {{ now()->locale('fr')->translatedFormat('F Y') }}</h2>
+            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                @foreach ($tuiles as [$titre, $valeur, $sous, $icone])
+                    <div @class(['rounded-2xl border bg-surface p-4 shadow-sm', 'border-red-200' => $icone === 'bi-exclamation-circle' && $valeur > 0, 'border-trait' => ! ($icone === 'bi-exclamation-circle' && $valeur > 0)])>
+                        <div class="flex items-center justify-between gap-2 text-sm text-slate-500">
+                            <span>{{ $titre }}</span>
+                            <i @class(['bi', $icone, 'text-red-600' => $icone === 'bi-exclamation-circle' && $valeur > 0, 'text-marque-600' => ! ($icone === 'bi-exclamation-circle' && $valeur > 0)])></i>
                         </div>
-                        <div class="min-w-0 flex-1">
-                            <h3 class="truncate text-lg font-bold text-gray-900"><i class="bi bi-hearts text-red-500"></i> {{ $nomCouple($r) }}</h3>
-                            <div class="mt-1 flex flex-wrap gap-2 text-sm">
-                                <span class="text-gray-600"><i class="bi bi-clock-fill text-amber-500"></i> {{ Format::heure($r->heure_debut) ?: '--:--' }} – {{ Format::heure($r->heure_fin) ?: '--:--' }}</span>
-                                <span class="rounded-full bg-qp-100 px-2 py-0.5 text-xs font-semibold text-qp-800"><i class="bi bi-shop"></i> {{ $r->salle?->nom ?? 'Salle' }}</span>
-                                @if ($r->nombre_invites)<span class="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800"><i class="bi bi-people-fill"></i> {{ $r->nombre_invites }} invités</span>@endif
-                                @if ($r->estPreContrat())<span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Pré-réservation (pas encore confirmée)</span>@endif
-                            </div>
-                            @if ($options->isNotEmpty())
-                                <p class="mt-2 flex flex-wrap gap-1">
-                                    @foreach ($options as $o)
-                                        <span class="rounded-full border border-gray-200 bg-surface px-2 py-0.5 text-xs">{{ $o }}</span>
-                                    @endforeach
-                                </p>
-                            @endif
-                            @if ($chef && ! $r->estPreContrat())
-                                @if ($equipe->isEmpty())
-                                    <p class="mt-2 text-sm font-semibold text-red-700"><i class="bi bi-exclamation-circle-fill"></i> Équipe non choisie</p>
-                                @else
-                                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-sm" aria-label="Équipe">
-                                        @foreach ($equipe as $s)
-                                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 py-0.5 pe-2 ps-0.5 text-xs font-semibold text-emerald-900 capitalize">{!! $avatar($s, 'size-5 text-[10px]') !!} {{ $s->nom }}</span>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            @endif
-                        </div>
+                        <p class="mt-2 text-3xl font-semibold text-gray-900 tabular-nums">{{ $valeur }}</p>
+                        <p class="mt-0.5 text-xs text-slate-500">{{ $sous }}</p>
                     </div>
-                    <div class="flex shrink-0 flex-row items-center justify-center gap-2 border-t border-dashed border-gray-200 p-3 sm:w-52 sm:flex-col sm:border-t-0 sm:border-s">
-                        @if ($chef && ! $r->estPreContrat())
-                            <button type="button" wire:click="ouvrirEquipe({{ $r->id }})" class="qp-bouton-clair w-full justify-center"><i class="bi bi-person-lines-fill"></i> Équipe</button>
-                        @endif
-                        @if ($profil === 'personnel')
-                            <span class="w-full rounded-full border border-gray-200 bg-gray-50 px-3 py-2 text-center text-sm text-gray-500"><i class="bi bi-lock-fill text-red-600"></i> Accès restreint</span>
-                        @elseif (! $r->estPreContrat())
-                            <a href="{{ route('serveur.soiree', $r) }}" wire:navigate class="qp-bouton w-full justify-center"><i class="bi bi-box-arrow-in-right"></i> Ouvrir</a>
-                        @endif
+                @endforeach
+            </div>
+            @if ($stats['classement']->isNotEmpty())
+                <div class="rounded-2xl border border-trait bg-surface p-4 shadow-sm sm:p-5">
+                    <div class="mb-3 flex items-center justify-between gap-2">
+                        <h3 class="font-semibold text-gray-900">Soirées par membre</h3>
+                        <span class="text-xs text-slate-500">ce mois · cette année</span>
                     </div>
-                </article>
-            @empty
-                <div class="qp-carte p-10 text-center">
-                    <i class="bi bi-calendar-x text-5xl text-gray-300"></i>
-                    <p class="mt-3 font-bold text-gray-600">Aucune soirée prévue</p>
-                    <p class="mt-1 text-sm text-gray-500">
-                        @switch($profil)
-                            @case('personnel') Aucune réservation pour les 7 prochains jours. @break
-                            @case('chef') Aucune réservation pour les 30 prochains jours. @break
-                            @default Vous n'êtes affecté à aucune soirée pour le moment.
-                        @endswitch
-                    </p>
+                    <ul class="divide-y divide-trait">
+                        @foreach ($stats['classement'] as $m)
+                            <li wire:key="stat-membre-{{ $m->id }}" class="flex items-center gap-3 py-2.5">
+                                {!! $avatar($m, 'size-9 text-sm') !!}
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-medium text-gray-900 capitalize">{{ $m->nom }}</p>
+                                    <div class="mt-1 h-1.5 rounded-full bg-marque-50"><div class="h-1.5 rounded-full bg-marque-600" style="width: {{ round($m->mois * 100 / $maxMois) }}%"></div></div>
+                                </div>
+                                <span class="w-10 text-right text-lg font-semibold text-gray-900 tabular-nums" title="Ce mois">{{ $m->mois }}</span>
+                                <span class="w-12 text-right text-sm text-slate-500 tabular-nums" title="Cette année">{{ $m->annee }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
-            @endforelse
-        </div>
+            @endif
+        </section>
+    @endif
+
+    <section aria-labelledby="titre-soirees" class="space-y-3">
+        <h2 id="titre-soirees" class="{{ $titreSection }}"><i class="bi bi-calendar3"></i> Mes soirées</h2>
+        @forelse ($suivantes as $r)
+            @include('livewire.serveur.carte-soiree', $carte + ['r' => $r])
+        @empty
+            <div class="rounded-2xl border border-trait bg-surface p-10 text-center">
+                <i class="bi bi-calendar-x text-4xl text-slate-300"></i>
+                <p class="mt-3 font-semibold text-gray-700">Aucune autre soirée prévue</p>
+                <p class="mt-1 text-sm text-slate-500">
+                    @switch($profil)
+                        @case('personnel') Aucune réservation pour les 7 prochains jours. @break
+                        @case('chef') Aucune réservation pour les 30 prochains jours. @break
+                        @default Vous n'êtes affecté à aucune soirée pour le moment.
+                    @endswitch
+                </p>
+            </div>
+        @endforelse
     </section>
 
     @if ($equipePour)

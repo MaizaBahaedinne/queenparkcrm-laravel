@@ -49,8 +49,10 @@ class EspaceTest extends TestCase
             ->assertSee('1 987 DT')->assertSee('Reste à payer : 500 DT')
             ->assertDontSee('Annulé &amp; Annulée', false)->assertDontSee('Passé &amp; Passée', false);
 
-        Livewire::actingAs($this->troupe)->test(Espace::class, ['service' => 'troupe'])
-            ->call('choisirVue', 'passe')->assertSee('Passé &amp; Passée', false)->assertDontSee('Sarra &amp; Youssef', false);
+        // la fête à venir reste nommée dans « Prochain » ; le planning « Passé » ne la liste pas
+        $t = Livewire::actingAs($this->troupe)->test(Espace::class, ['service' => 'troupe'])
+            ->call('choisirVue', 'passe')->assertSee('Passé &amp; Passée', false);
+        $this->assertSame(['Passé & Passée'], $t->instance()->fetes->pluck('noms_maries')->all());
     }
 
     public function test_recherche_d_une_date_passee_ou_a_venir(): void
@@ -58,9 +60,11 @@ class EspaceTest extends TestCase
         Reservation::factory()->service('troupe')->le('2025-06-14')->create(['noms_maries' => 'Amel & Karim']);
         Reservation::factory()->service('troupe')->le(today()->addDays(3)->toDateString())->create(['noms_maries' => 'Rim & Sami']);
 
-        Livewire::actingAs($this->troupe)->test(Espace::class, ['service' => 'troupe'])
+        $t = Livewire::actingAs($this->troupe)->test(Espace::class, ['service' => 'troupe'])
             ->set('date', '2025-06-14')
-            ->assertSee('Amel &amp; Karim', false)->assertDontSee('Rim &amp; Sami', false)->assertSee('Le 14/06/2025')
+            ->assertSee('Amel &amp; Karim', false)->assertSee('Le 14/06/2025');
+        $this->assertSame(['Amel & Karim'], $t->instance()->fetes->pluck('noms_maries')->all());
+        $t
             ->set('date', '2025-06-15')->assertSee('Aucun événement le 15/06/2025.')
             ->call('effacerDate')->assertSee('Rim &amp; Sami', false);
     }

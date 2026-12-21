@@ -5,6 +5,7 @@ namespace App\Services\EspaceServeur;
 use App\Models\Reservation;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
+use App\Services\JourJ\JourJService;
 use App\Support\Interfaces;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,53 @@ class EspaceServeurService
             ->whereIn('rs.id_reservation', $soirees->pluck('id'))->orderBy('s.nom')->get(['rs.id_reservation', 's.id', 's.nom', 's.photo'])->groupBy('id_reservation');
 
         return $soirees->each(fn ($r) => $r->setRelation('equipeServeurs', $equipes->get($r->id, collect())));
+    }
+
+    /**
+     * Chiffres de l'équipe pour le chef d'équipe (contrats de salle non annulés) :
+     * soirées et invités du mois, soirées sans équipe dans les 30 jours, et soirées faites par chaque membre (mois, année).
+     *
+     * @return array{soirees_mois: int, a_venir_mois: int, invites_mois: int, sans_equipe: int, membres: int, affectations_mois: int,
+     *               classement: Collection<int, object>}
+     */
+    public function statistiquesEquipe(): array
+    {
+        $salle = fn () => Reservation::query()->where('type_service', 'salle')->actives()->contrats();
+        $debutMois = today()->startOfMonth();
+        $finMois = today()->endOfMonth();
+
+        $duMois = $salle()->whereBetween('date_reservation', [$debutMois->toDateString(), $finMois->toDateString()]);
+        $soireesMois = (clone $duMois)->count();
+        $aVenirMois = (clone $duMois)->whereDate('date_reservation', '>=', today())->count();
+        $invitesMois = (int) (clone $duMois)->sum('nombre_invites');
+
+        $sansEquipe = $salle()->whereDate('date_reservation', '>=', today())->whereDate('date_reservation', '<=', today()->addDays(self::JOURS_CHEF))
+            ->whereNotExists(fn ($q) => $q->from('reservation_serveurs')->whereColumn('reservation_serveurs.id_reservation', 'reservations.id'))
+            ->count();
+
+        $personnel = JourJService::personnelDeService();
+        $affectations = DB::table('reservation_serveurs as rs')->join('reservations as r', 'r.id', '=', 'rs.id_reservation')
+            ->where('r.type_service', 'salle')
+            ->where(fn ($q) => $q->whereNull('r.statut')->orWhere('r.statut', 'not like', 'annul%'))
+            ->whereYear('r.date_reservation', today()->year)
+            ->whereDate('r.date_reservation', '<=', today())
+            ->selectRaw('rs.id_serveur, COUNT(*) AS annee, SUM(CASE WHEN r.date_reservation >= ? THEN 1 ELSE 0 END) AS mois', [$debutMois->toDateString()])
+            ->groupBy('rs.id_serveur')->get()->keyBy('id_serveur');
+
+        $classement = $personnel->map(fn ($s) => (object) [
+            'id' => $s->id, 'nom' => $s->nom, 'photo' => $s->photo, 'poste' => $s->poste,
+            'mois' => (int) ($affectations[$s->id]->mois ?? 0), 'annee' => (int) ($affectations[$s->id]->annee ?? 0),
+        ])->sortBy([['mois', 'desc'], ['annee', 'desc'], ['nom', 'asc']])->values();
+
+        return [
+            'soirees_mois' => $soireesMois,
+            'a_venir_mois' => $aVenirMois,
+            'invites_mois' => $invitesMois,
+            'sans_equipe' => $sansEquipe,
+            'membres' => $personnel->count(),
+            'affectations_mois' => (int) $classement->sum('mois'),
+            'classement' => $classement,
+        ];
     }
 
     /** Ce compte peut-il ouvrir la soirée (entrées, sorties, évaluation) ? Le personnel mensuel, non. */

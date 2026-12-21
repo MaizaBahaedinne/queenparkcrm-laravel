@@ -33,6 +33,7 @@ use App\Livewire\Lieux\Page;
 use App\Livewire\Limousine;
 use App\Livewire\Messages;
 use App\Livewire\Meta;
+use App\Livewire\NotesServices;
 use App\Livewire\Notifications\Reglages;
 use App\Livewire\Partenaire;
 use App\Livewire\Personnel;
@@ -181,6 +182,7 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/modeles-messages', Communication\Modeles::class)->middleware('can:messages-modeles')->name('modeles');
     Route::livewire('/emails', Emails\Page::class)->middleware('can:email')->name('emails');
     Route::livewire('/emails/connexion', Emails\Connexion::class)->middleware('can:connexions')->name('emails.connexion');
+    Route::livewire('/notes-services', NotesServices\Page::class)->middleware('can:notes-services')->name('notes-services');
     Route::livewire('/impression', Impression\Page::class)->middleware('can:connexions')->name('impression');
     Route::get('/impression/outils/{fichier}', OutilsImpression::class)->whereIn('fichier', OutilsImpression::FICHIERS)->middleware('can:connexions')->name('impression.outil');
 
