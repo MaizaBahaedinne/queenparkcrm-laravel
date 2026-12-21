@@ -9,22 +9,13 @@ const synthese = 'speechSynthesis' in window ? window.speechSynthesis : null;
 
 const LONGUEUR_MAX = 220;
 
-const voixPour = (langue) => new Promise((resoudre) => {
-    if (!synthese) return resoudre(null);
-    const choisir = () => {
-        const voix = synthese.getVoices().filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(langue));
-        if (!voix.length) return null;
-        const preferee = { fr: 'fr-fr', en: 'en-gb', ar: 'ar-sa' }[langue];
-        const score = (v) => (v.lang.toLowerCase().replace('_', '-') === preferee ? 2 : 0) + (/natural|google|premium|enhanced/i.test(v.name) ? 1 : 0) + (v.localService ? 0.5 : 0);
-        return voix.sort((a, b) => score(b) - score(a))[0];
-    };
-    const trouvee = choisir();
-    if (trouvee || synthese.getVoices().length) return resoudre(trouvee);
-    // Les voix arrivent parfois après le chargement (Chrome, Safari).
-    const fin = () => { synthese.removeEventListener('voiceschanged', fin); resoudre(choisir()); };
-    synthese.addEventListener('voiceschanged', fin);
-    setTimeout(fin, 2000);
-});
+const choisirVoix = (langue) => {
+    const voix = synthese.getVoices().filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(langue));
+    if (!voix.length) return null;
+    const preferee = { fr: 'fr-fr', en: 'en-gb', ar: 'ar-sa' }[langue];
+    const score = (v) => (v.lang.toLowerCase().replace('_', '-') === preferee ? 2 : 0) + (/natural|google|premium|enhanced/i.test(v.name) ? 1 : 0) + (v.localService ? 0.5 : 0);
+    return voix.sort((a, b) => score(b) - score(a))[0];
+};
 
 const decouper = (texte) => {
     const phrases = texte.replace(/\s+/g, ' ').trim().match(/[^.!?؟…:;]+[.!?؟…:;]*\s*/g) ?? [];
@@ -52,9 +43,18 @@ const lecteurArticle = (langue) => ({
     index: 0,
     progression: 0,
 
-    async init() {
-        this.voix = await voixPour(langue);
-        this.disponible = Boolean(this.voix);
+    init() {
+        if (!synthese) return;
+        // Les voix arrivent par vagues (Edge ajoute ses voix en ligne, dont l'arabe, quelques secondes après) :
+        // on réessaie à chaque arrivée, et le bouton apparaît dès qu'une voix de la langue est là.
+        const chercher = () => {
+            if (this.etat !== 'arret' && this.voix) return;
+            this.voix = choisirVoix(langue);
+            this.disponible = Boolean(this.voix);
+        };
+        chercher();
+        synthese.addEventListener('voiceschanged', chercher);
+        [500, 1500, 3000, 6000].forEach((t) => setTimeout(chercher, t));
         window.addEventListener('pagehide', () => synthese?.cancel());
         document.addEventListener('livewire:navigating', () => this.arreter());
     },

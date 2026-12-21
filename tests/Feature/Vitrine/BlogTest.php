@@ -8,6 +8,7 @@ use App\Models\Utilisateur;
 use App\Models\VitrineArticle;
 use App\Services\Meta\Assistant;
 use App\Services\Meta\Graph;
+use App\Services\Vitrine\PhotosVitrine;
 use App\Services\Vitrine\RedacteurBlog;
 use App\Services\WhatsApp\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,7 +82,7 @@ class BlogTest extends TestCase
 
         $a->update(['titre_ar' => 'برنامج العرس', 'contenu_ar' => 'نص المقال.']);
         $this->get(route('vitrine.article', ['langue' => 'ar', 'slug' => $a->slug]))->assertOk()->assertSee('برنامج العرس')
-            ->assertSee("lecteurArticle('ar')", false)->assertSee('استمع إلى المقال');
+            ->assertDontSee('lecteurArticle', false)->assertDontSee('استمع إلى المقال');
         $this->get(route('vitrine.blog', ['langue' => 'ar']))->assertSee('برنامج العرس');
 
         // Lecture vocale et partage : le lien partagé est l'adresse publique de l'article dans sa langue
@@ -98,6 +99,26 @@ class BlogTest extends TestCase
         $this->get(route('vitrine.llms'))->assertSee('Le planning du mariage');
         // Lien dans le pied de page
         $this->get(route('vitrine.accueil', ['langue' => 'fr']))->assertSee(route('vitrine.blog', ['langue' => 'fr']));
+    }
+
+    public function test_apercu_de_partage_en_jpeg_1200x630(): void
+    {
+        // La couverture est enregistrée en WebP : Facebook et WhatsApp reçoivent une copie JPEG au bon format
+        $couverture = app(PhotosVitrine::class)->ecrire(UploadedFile::fake()->image('couv.jpg', 1600, 1000), 'blog_1');
+        $a = $this->article(['image' => $couverture]);
+        $copie = 'partage_'.pathinfo($couverture, PATHINFO_FILENAME).'.jpg';
+
+        $this->get(route('vitrine.article', ['langue' => 'fr', 'slug' => $a->slug]))->assertOk()
+            ->assertSee('<meta property="og:image" content="'.asset('uploads/vitrine/'.$copie).'">', false)
+            ->assertSee('<meta property="og:image:width" content="1200">', false)
+            ->assertSee('<meta name="twitter:image" content="'.asset('uploads/vitrine/'.$copie).'">', false);
+        Storage::disk('vitrine')->assertExists($copie);
+        $taille = getimagesize(Storage::disk('vitrine')->path($copie));
+        $this->assertSame([1200, 630, IMAGETYPE_JPEG], [$taille[0], $taille[1], $taille[2]]);
+
+        // La copie disparaît avec la photo
+        app(PhotosVitrine::class)->effacerFichier($couverture);
+        Storage::disk('vitrine')->assertMissing($copie);
     }
 
     public function test_brouillon_et_programme_invisibles_sauf_apercu(): void

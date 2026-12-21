@@ -36,7 +36,7 @@ class PhotosVitrine
 
     public function supprimer(VitrinePhoto $photo): void
     {
-        Storage::disk('vitrine')->delete(basename($photo->fichier));
+        $this->effacerFichier($photo->fichier);
         $photo->delete();
     }
 
@@ -106,11 +106,63 @@ class PhotosVitrine
         return $nom;
     }
 
-    /** Efface un fichier du dossier des photos du site (sans effet s'il n'existe plus). */
+    /** Efface un fichier du dossier des photos du site (sans effet s'il n'existe plus), et sa copie de partage. */
     public function effacerFichier(?string $nom): void
     {
         if ($nom) {
-            Storage::disk('vitrine')->delete(basename($nom));
+            Storage::disk('vitrine')->delete([basename($nom), self::nomPartage($nom)]);
         }
+    }
+
+    public const PARTAGE_LARGEUR = 1200;
+
+    public const PARTAGE_HAUTEUR = 630;
+
+    /**
+     * 🔗 Image d'aperçu pour Facebook, WhatsApp, X… : ces services lisent mal le WebP.
+     * Pour une photo du site (uploads/vitrine), renvoie une copie JPEG 1200×630 (recadrée au centre),
+     * créée au premier appel puis réutilisée. Toute autre adresse est renvoyée telle quelle.
+     */
+    public static function urlPartage(string $url): string
+    {
+        $base = asset(VitrinePhoto::DOSSIER).'/';
+        if (! str_starts_with($url, $base) || str_ends_with(strtolower($url), '.jpg')) {
+            return $url;
+        }
+        $nom = basename(parse_url($url, PHP_URL_PATH) ?? '');
+        $disque = Storage::disk('vitrine');
+        $copie = self::nomPartage($nom);
+        if ($nom === '' || (! $disque->exists($copie) && ! self::creerPartage($disque->path($nom), $disque->path($copie)))) {
+            return $url;
+        }
+
+        return $base.$copie;
+    }
+
+    private static function nomPartage(string $nom): string
+    {
+        return 'partage_'.pathinfo(basename($nom), PATHINFO_FILENAME).'.jpg';
+    }
+
+    private static function creerPartage(string $source, string $cible): bool
+    {
+        $info = is_file($source) ? @getimagesize($source) : false;
+        $lecteurs = [IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_WEBP => 'imagecreatefromwebp'];
+        if (! $info || ! isset($lecteurs[$info[2]]) || ! function_exists($lecteurs[$info[2]]) || ! ($src = @$lecteurs[$info[2]]($source))) {
+            return false;
+        }
+        [$w, $h] = [imagesx($src), imagesy($src)];
+        // Recadrage au centre au format 1200×630 (1,91:1), sans déformer
+        $ratio = self::PARTAGE_LARGEUR / self::PARTAGE_HAUTEUR;
+        [$cw, $ch] = $w / $h > $ratio ? [(int) round($h * $ratio), $h] : [$w, (int) round($w / $ratio)];
+        $dst = imagecreatetruecolor(self::PARTAGE_LARGEUR, self::PARTAGE_HAUTEUR);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, intdiv($w - $cw, 2), intdiv($h - $ch, 2), self::PARTAGE_LARGEUR, self::PARTAGE_HAUTEUR, $cw, $ch);
+        if (! @imagejpeg($dst, $cible, 85)) {
+            return false;
+        }
+        @chmod($cible, 0644);
+
+        return true;
     }
 }

@@ -42,6 +42,9 @@
     $description = $description ?: __('vitrine.meta_description');
     $whatsapp = 'https://wa.me/'.$societe['whatsapp'];
     $image = $image ?: asset('images/logo.png');
+    // Aperçu de partage (Facebook, WhatsApp…) : copie JPEG 1200×630 des photos du site, ces services lisant mal le WebP.
+    $imagePartage = \App\Services\Vitrine\PhotosVitrine::urlPartage($image);
+    $partageCadre = $imagePartage !== $image || str_contains($imagePartage, '/partage_');
 
     $cx = \App\Services\Vitrine\Connecteurs::valeurs();
     $avecFaq = app(SiteVitrine::class)->faq()->isNotEmpty();
@@ -100,14 +103,21 @@
     <meta property="og:description" content="{{ $description }}">
     <meta property="og:locale" content="{{ ['fr' => 'fr_TN', 'ar' => 'ar_TN', 'en' => 'en_US'][$langue] }}">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:image" content="{{ $image }}">
+    <meta property="og:image" content="{{ $imagePartage }}">
+    <meta property="og:image:secure_url" content="{{ $imagePartage }}">
+    @if ($partageCadre)
+        <meta property="og:image:type" content="image/jpeg">
+        <meta property="og:image:width" content="{{ \App\Services\Vitrine\PhotosVitrine::PARTAGE_LARGEUR }}">
+        <meta property="og:image:height" content="{{ \App\Services\Vitrine\PhotosVitrine::PARTAGE_HAUTEUR }}">
+    @endif
+    <meta property="og:image:alt" content="{{ $titre ?: 'Queen Park' }}">
     @foreach (array_diff(SiteVitrine::LANGUES, [$langue]) as $l)
         <meta property="og:locale:alternate" content="{{ ['fr' => 'fr_TN', 'ar' => 'ar_TN', 'en' => 'en_US'][$l] }}">
     @endforeach
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $titreComplet }}">
     <meta name="twitter:description" content="{{ $description }}">
-    <meta name="twitter:image" content="{{ $image }}">
+    <meta name="twitter:image" content="{{ $imagePartage }}">
     <meta name="geo.region" content="TN-13">
     <meta name="geo.placename" content="{{ $seo['adresse']['ville'] }}, {{ $seo['adresse']['region'] }}">
     <meta name="geo.position" content="{{ $seo['geo']['lat'] }};{{ $seo['geo']['lng'] }}">
