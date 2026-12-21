@@ -263,3 +263,11 @@
 .v-sombre .bg-perle .v-champ::placeholder { color: color-mix(in srgb, var(--color-marque-950) 35%, transparent); }
 .v-sombre select.v-champ { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23c3a477' stroke-width='1.2'/%3E%3C/svg%3E"); }
 .v-sombre .bg-perle select.v-champ { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234b1f5c' stroke-width='1.2'/%3E%3C/svg%3E"); }
+
+/* 🔊 Paragraphe en cours de lecture vocale (blog) */
+.v-lu {
+    background-color: rgb(195 164 119 / 0.2);
+    box-shadow: 0 0 0 0.35em rgb(195 164 119 / 0.2);
+    border-radius: 2px;
+    transition: background-color 0.3s, box-shadow 0.3s;
+}

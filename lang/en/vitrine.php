@@ -70,6 +70,8 @@ return [
         'salle' => 'Celebrated in', 'photos' => 'In pictures', 'autres' => 'Read also',
         'cta_titre' => 'What about your celebration?', 'cta_texte' => 'Check if your date is free, or request a free quote: we will call you back quickly.',
         'verifier' => 'Check a date', 'devis' => 'Request a free quote', 'apercu' => 'Preview: this article is not published yet.',
+        'ecouter' => 'Listen to the article', 'pause' => 'Pause', 'reprendre' => 'Resume', 'arreter' => 'Stop reading',
+        'partager' => 'Share', 'partager_sur' => 'Share on :reseau', 'copier' => 'Copy link', 'copie' => 'Link copied',
     ],
 
     'faq' => ['titre' => 'Frequently asked questions', 'intro' => 'Everything couples ask us before booking.', 'vide' => 'Frequently asked questions are coming soon.', 'autre' => 'Another question?', 'autre_texte' => 'Message us on WhatsApp: we reply quickly.', 'devis' => 'Request a quote'],

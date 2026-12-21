@@ -4,6 +4,8 @@
  *  - les chiffres « data-compteur » comptent jusqu'à leur valeur ;
  *  - après chaque mise à jour Livewire (étapes du simulateur…), les nouveaux blocs sont pris en compte.
  */
+import './lecteur-article';
+
 const doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const compter = (el) => {

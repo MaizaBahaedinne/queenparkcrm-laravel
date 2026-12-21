@@ -70,6 +70,8 @@ return [
         'salle' => 'Célébré dans la salle', 'photos' => 'En images', 'autres' => 'À lire aussi',
         'cta_titre' => 'Et votre fête ?', 'cta_texte' => 'Vérifiez si votre date est libre, ou demandez un devis gratuit : nous vous rappelons vite.',
         'verifier' => 'Vérifier une date', 'devis' => 'Demander un devis gratuit', 'apercu' => 'Aperçu : cet article n\'est pas encore publié.',
+        'ecouter' => 'Écouter l\'article', 'pause' => 'Pause', 'reprendre' => 'Reprendre', 'arreter' => 'Arrêter la lecture',
+        'partager' => 'Partager', 'partager_sur' => 'Partager sur :reseau', 'copier' => 'Copier le lien', 'copie' => 'Lien copié',
     ],
 
     'faq' => ['titre' => 'Questions fréquentes', 'intro' => 'Tout ce que les futurs mariés nous demandent avant de réserver.', 'vide' => 'Les questions fréquentes arrivent bientôt.', 'autre' => 'Une autre question ?', 'autre_texte' => 'Écrivez-nous sur WhatsApp : nous répondons rapidement.', 'devis' => 'Demander un devis'],

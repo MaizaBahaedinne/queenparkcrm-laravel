@@ -80,8 +80,16 @@ class BlogTest extends TestCase
         $this->get(route('vitrine.blog', ['langue' => 'ar']))->assertOk()->assertDontSee('Le planning du mariage');
 
         $a->update(['titre_ar' => 'برنامج العرس', 'contenu_ar' => 'نص المقال.']);
-        $this->get(route('vitrine.article', ['langue' => 'ar', 'slug' => $a->slug]))->assertOk()->assertSee('برنامج العرس');
+        $this->get(route('vitrine.article', ['langue' => 'ar', 'slug' => $a->slug]))->assertOk()->assertSee('برنامج العرس')
+            ->assertSee("lecteurArticle('ar')", false)->assertSee('استمع إلى المقال');
         $this->get(route('vitrine.blog', ['langue' => 'ar']))->assertSee('برنامج العرس');
+
+        // Lecture vocale et partage : le lien partagé est l'adresse publique de l'article dans sa langue
+        $url = urlencode(route('vitrine.article', ['langue' => 'fr', 'slug' => $a->slug]));
+        $this->get(route('vitrine.article', ['langue' => 'fr', 'slug' => $a->slug]))
+            ->assertSee("lecteurArticle('fr')", false)->assertSee("Écouter l'article")
+            ->assertSee('https://www.facebook.com/sharer/sharer.php?u='.$url, false)
+            ->assertSee('https://wa.me/?text=', false)->assertSee('Copier le lien');
 
         // Plan du site et llms.txt
         $this->get(route('vitrine.sitemap'))->assertOk()
