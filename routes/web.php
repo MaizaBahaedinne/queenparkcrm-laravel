@@ -192,6 +192,7 @@ Route::middleware('auth:web')->group(function () {
     // Espace des serveurs (comptes « serveur ») : leurs soirées, entrées / sorties, évaluation & décharge
     Route::prefix('serveur')->name('serveur.')->group(function () {
         Route::livewire('/', Serveur\Accueil::class)->name('accueil');
+        Route::livewire('/equipe', Serveur\Equipe::class)->name('equipe');
         Route::livewire('/soirees/{reservation}', Serveur\Soiree::class)->whereNumber('reservation')->name('soiree');
         Route::get('/soirees/{reservation}/decharge', [DechargeController::class, 'serveur'])->whereNumber('reservation')->name('soiree.decharge');
         Route::get('/soirees/{reservation}/photo', [DechargeController::class, 'photoServeur'])->whereNumber('reservation')->name('soiree.photo');

@@ -7,6 +7,7 @@ use App\Models\Serveur;
 use App\Models\Utilisateur;
 use App\Services\JourJ\JourJService;
 use App\Support\Interfaces;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -70,11 +71,13 @@ class EspaceServeurService
      * @return array{soirees_mois: int, a_venir_mois: int, invites_mois: int, sans_equipe: int, membres: int, affectations_mois: int,
      *               classement: Collection<int, object>}
      */
-    public function statistiquesEquipe(): array
+    public function statistiquesEquipe(?Carbon $mois = null): array
     {
         $salle = fn () => Reservation::query()->where('type_service', 'salle')->actives()->contrats();
-        $debutMois = today()->startOfMonth();
-        $finMois = today()->endOfMonth();
+        $debutMois = ($mois ?? today())->copy()->startOfMonth();
+        $finMois = $debutMois->copy()->endOfMonth();
+        // présences : soirées déjà passées (jusqu'à aujourd'hui) du mois choisi, et de son année
+        $finPresences = $finMois->lt(today()) ? $finMois : today();
 
         $duMois = $salle()->whereBetween('date_reservation', [$debutMois->toDateString(), $finMois->toDateString()]);
         $soireesMois = (clone $duMois)->count();
@@ -89,9 +92,9 @@ class EspaceServeurService
         $affectations = DB::table('reservation_serveurs as rs')->join('reservations as r', 'r.id', '=', 'rs.id_reservation')
             ->where('r.type_service', 'salle')
             ->where(fn ($q) => $q->whereNull('r.statut')->orWhere('r.statut', 'not like', 'annul%'))
-            ->whereYear('r.date_reservation', today()->year)
+            ->whereYear('r.date_reservation', $debutMois->year)
             ->whereDate('r.date_reservation', '<=', today())
-            ->selectRaw('rs.id_serveur, COUNT(*) AS annee, SUM(CASE WHEN r.date_reservation >= ? THEN 1 ELSE 0 END) AS mois', [$debutMois->toDateString()])
+            ->selectRaw('rs.id_serveur, COUNT(*) AS annee, SUM(CASE WHEN r.date_reservation BETWEEN ? AND ? THEN 1 ELSE 0 END) AS mois', [$debutMois->toDateString(), $finPresences->toDateString()])
             ->groupBy('rs.id_serveur')->get()->keyBy('id_serveur');
 
         $classement = $personnel->map(fn ($s) => (object) [

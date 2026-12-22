@@ -93,54 +93,16 @@
             </section>
         @endif
     @endforeach
-
-    {{-- Chef d'équipe : les chiffres de son équipe --}}
-    @if ($stats)
-        @php
-            $maxMois = max(1, (int) $stats['classement']->max('mois'));
-            $tuiles = [
-                ['Soirées ce mois', $stats['soirees_mois'], $stats['a_venir_mois'].' encore à venir', 'bi-calendar-heart'],
-                ['Invités ce mois', number_format($stats['invites_mois'], 0, ',', ' '), 'sur toutes les soirées du mois', 'bi-people'],
-                ['Sans équipe', $stats['sans_equipe'], 'soirées des 30 prochains jours', 'bi-exclamation-circle'],
-                ['Membres', $stats['membres'], $stats['affectations_mois'].' présences ce mois', 'bi-person-badge'],
-            ];
-        @endphp
-        <section aria-labelledby="titre-stats" class="space-y-3">
-            <h2 id="titre-stats" class="{{ $titreSection }}"><i class="bi bi-bar-chart"></i> Mon équipe en chiffres · {{ now()->locale('fr')->translatedFormat('F Y') }}</h2>
-            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                @foreach ($tuiles as [$titre, $valeur, $sous, $icone])
-                    <div @class(['rounded-2xl border bg-surface p-4 shadow-sm', 'border-red-200' => $icone === 'bi-exclamation-circle' && $valeur > 0, 'border-trait' => ! ($icone === 'bi-exclamation-circle' && $valeur > 0)])>
-                        <div class="flex items-center justify-between gap-2 text-sm text-slate-500">
-                            <span>{{ $titre }}</span>
-                            <i @class(['bi', $icone, 'text-red-600' => $icone === 'bi-exclamation-circle' && $valeur > 0, 'text-marque-600' => ! ($icone === 'bi-exclamation-circle' && $valeur > 0)])></i>
-                        </div>
-                        <p class="mt-2 text-3xl font-semibold text-gray-900 tabular-nums">{{ $valeur }}</p>
-                        <p class="mt-0.5 text-xs text-slate-500">{{ $sous }}</p>
-                    </div>
-                @endforeach
-            </div>
-            @if ($stats['classement']->isNotEmpty())
-                <div class="rounded-2xl border border-trait bg-surface p-4 shadow-sm sm:p-5">
-                    <div class="mb-3 flex items-center justify-between gap-2">
-                        <h3 class="font-semibold text-gray-900">Soirées par membre</h3>
-                        <span class="text-xs text-slate-500">ce mois · cette année</span>
-                    </div>
-                    <ul class="divide-y divide-trait">
-                        @foreach ($stats['classement'] as $m)
-                            <li wire:key="stat-membre-{{ $m->id }}" class="flex items-center gap-3 py-2.5">
-                                {!! $avatar($m, 'size-9 text-sm') !!}
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-medium text-gray-900 capitalize">{{ $m->nom }}</p>
-                                    <div class="mt-1 h-1.5 rounded-full bg-marque-50"><div class="h-1.5 rounded-full bg-marque-600" style="width: {{ round($m->mois * 100 / $maxMois) }}%"></div></div>
-                                </div>
-                                <span class="w-10 text-right text-lg font-semibold text-gray-900 tabular-nums" title="Ce mois">{{ $m->mois }}</span>
-                                <span class="w-12 text-right text-sm text-slate-500 tabular-nums" title="Cette année">{{ $m->annee }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-        </section>
+    {{-- Chef d'équipe : lien vers les chiffres de son équipe (page séparée) --}}
+    @if ($chef)
+        <a href="{{ route('serveur.equipe') }}" wire:navigate class="group flex items-center gap-4 rounded-2xl border border-trait bg-surface p-4 shadow-sm transition hover:border-marque-200 hover:shadow-md">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-marque-50 text-xl text-marque-700"><i class="bi bi-bar-chart"></i></span>
+            <span class="min-w-0 flex-1">
+                <span class="block font-semibold text-gray-900">Mon équipe en chiffres</span>
+                <span class="block text-sm text-slate-500">Soirées, invités et présences de chaque membre, mois par mois</span>
+            </span>
+            <i class="bi bi-chevron-right text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-marque-700"></i>
+        </a>
     @endif
 
     <section aria-labelledby="titre-soirees" class="space-y-3">

@@ -126,7 +126,6 @@ class Accueil extends Component
                 ['date' => today(), 'libelle' => "Aujourd'hui", 'liste' => $messages->demandesDuJour(today()->toDateString())->whereNull('date_regle')],
                 ['date' => today()->addDay(), 'libelle' => 'Demain', 'liste' => $messages->demandesDuJour(today()->addDay()->toDateString())->whereNull('date_regle')],
             ] : [],
-            'stats' => $chef ? $espace->statistiquesEquipe() : null,
             'tousServeurs' => $chef && $this->equipePour ? JourJService::personnelDeService() : collect(),
         ])->title('Mes soirées');
     }

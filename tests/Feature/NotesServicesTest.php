@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Barre\NotesService;
 use App\Livewire\NotesServices\Page;
 use App\Livewire\Partenaire\Espace;
-use App\Livewire\Serveur\Accueil;
+use App\Livewire\Serveur\Equipe;
 use App\Models\NoteService;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
@@ -108,14 +108,23 @@ class NotesServicesTest extends TestCase
         DB::table('reservation_serveurs')->insert([['id_reservation' => $passee->id, 'id_serveur' => $idKarim], ['id_reservation' => $passee->id, 'id_serveur' => $idSonia]]);
         Reservation::factory()->le(today()->addDays(3)->toDateString())->create(['noms_maries' => 'Sami & Ines']);
 
-        $stats = Livewire::actingAs($chef)->test(Accueil::class)
-            ->assertSee('Mon équipe en chiffres')->assertSee('Soirées par membre')->assertSee('karim')->assertSee('sonia')
-            ->viewData('stats');
+        // l'accueil du chef : un lien vers la page séparée
+        $this->actingAs($chef)->get(route('serveur.accueil'))->assertOk()->assertSee(route('serveur.equipe'), false)->assertDontSee('Soirées par membre');
+
+        $t = Livewire::actingAs($chef)->test(Equipe::class)
+            ->assertSee('Mon équipe en chiffres')->assertSee('Soirées par membre')->assertSee('karim')->assertSee('sonia');
+        $stats = $t->viewData('stats');
         $this->assertSame(1, $stats['sans_equipe']);
         $this->assertGreaterThanOrEqual(300, $stats['invites_mois']);
         $this->assertSame(1, $stats['classement']->firstWhere('nom', 'karim')->mois);
 
-        // un serveur simple ne voit pas les chiffres
-        Livewire::actingAs($sonia)->test(Accueil::class)->assertDontSee('Mon équipe en chiffres');
+        // mois précédent : la soirée d'aujourd'hui n'y compte pas
+        $t->call('decaler', -1)->assertSet('mois', today()->subMonthNoOverflow()->format('Y-m'));
+        $this->assertSame(0, $t->viewData('stats')['classement']->firstWhere('nom', 'karim')->mois);
+        $this->actingAs($chef)->get(route('serveur.equipe', ['mois' => 'nimporte']))->assertOk();
+
+        // un serveur simple n'a ni le lien ni la page
+        $this->actingAs($sonia)->get(route('serveur.accueil'))->assertOk()->assertDontSee('Mon équipe en chiffres');
+        $this->actingAs($sonia)->get(route('serveur.equipe'))->assertForbidden();
     }
 }
