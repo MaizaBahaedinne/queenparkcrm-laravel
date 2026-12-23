@@ -21,11 +21,11 @@
         </p>
     </header>
 
-    {{-- 📌 Demandes importantes du couple --}}
+    {{-- 📌 Notes importantes du couple --}}
     @if ($demandes->isNotEmpty())
         <section class="rounded-2xl border-l-4 border-red-600 bg-red-50 p-5" aria-labelledby="titre-demandes">
             <h2 id="titre-demandes" class="flex items-center gap-2 text-lg font-bold text-red-800">
-                <i class="bi bi-pin-angle-fill"></i> Demandes importantes du couple
+                <i class="bi bi-pin-angle-fill"></i> Notes importantes du couple
                 <span class="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ $demandes->whereNull('date_regle')->count() }}</span>
             </h2>
             <ul class="mt-3 space-y-2">

@@ -164,24 +164,6 @@ class Espace extends Component
         return app(MessagesClientsService::class)->pourService($this->duJour->concat($this->fetes), $this->service);
     }
 
-    /** Jours couverts par les « Notes importantes » de l'accueil. */
-    public const JOURS_NOTES = 60;
-
-    /**
-     * Accueil : notes importantes des couples pour ce service, sur les prochaines fêtes (aujourd'hui compris).
-     *
-     * @return Collection<int, array<string, mixed>>
-     */
-    #[Computed]
-    public function notesImportantes(): Collection
-    {
-        $fetes = Reservation::query()->deType($this->service)->actives()->with(['salle', 'contratSalle.salle'])
-            ->whereDate('date_reservation', '>=', today())->whereDate('date_reservation', '<=', today()->addDays(self::JOURS_NOTES))->get();
-
-        return app(MessagesClientsService::class)->notesDuService($fetes, $this->service,
-            fn (Reservation $r) => route('partenaire.espace', ['service' => $this->service, 'date' => $r->date_reservation->toDateString()]));
-    }
-
     #[Computed]
     public function prochain(): ?Reservation
     {

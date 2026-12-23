@@ -13,7 +13,7 @@
     $duJour = $soirees->filter(fn ($r) => $r->date_reservation->isToday())->values();
     $suivantes = $soirees->reject(fn ($r) => $r->date_reservation->isToday())->values();
     $prochaine = $suivantes->first();
-    $carte = ['profil' => $profil, 'avatar' => $avatar, 'nomCouple' => $nomCouple];
+    $carte = ['profil' => $profil, 'avatar' => $avatar, 'nomCouple' => $nomCouple, 'demandes' => $demandes];
     $scene = fn ($r) => ['titre' => $nomCouple($r), 'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin, 'lieu' => $r->salle?->nom, 'type' => $r->typeEvenement()];
     $titreSection = 'flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase';
 @endphp
@@ -43,9 +43,6 @@
     @if (session('succes'))
         <p class="rounded-lg bg-emerald-50 px-4 py-3 font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
     @endif
-
-    {{-- Notes importantes des couples pour ses soirées (« C'est bon » pour le chef, le jour même) --}}
-    <x-qp.notes-importantes :groupes="$notes" :regler="$chef" :jours="\App\Livewire\Serveur\Accueil::JOURS_NOTES" />
 
     {{-- Événement du jour : toujours affiché --}}
     <x-qp.scene-jour :evenements="$duJour->map($scene)->all()" :prochain="$prochaine ? $scene($prochaine) : null"

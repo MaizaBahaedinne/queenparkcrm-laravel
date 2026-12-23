@@ -89,12 +89,12 @@ class EspaceServeurTest extends TestCase
         Livewire::actingAs($chef)->test(Accueil::class)->assertSee('Bougies sur les tables')
             ->call('ouvrirEquipe', $r->id)->set('choisis', [(string) $idExtra])->call('enregistrerEquipe')
             ->assertSee("L'équipe de Ali & Rim est enregistrée.")
-            ->call('fait', $m->id)->assertDontSee('Bougies sur les tables');
+            ->assertSee("C'est bon", false)->call('fait', $m->id)->assertSee('(réglé)')->assertDontSee("C'est bon", false);
         $this->assertDatabaseHas('reservation_serveurs', ['id_reservation' => $r->id, 'id_serveur' => $idExtra]);
         $this->assertSame('moez', $m->fresh()->regle_par);
 
-        // Le serveur affecté voit maintenant la soirée ; il ne peut pas choisir l'équipe
-        Livewire::actingAs($extra)->test(Accueil::class)->assertSee('Ali &amp; Rim', false)->assertDontSee('Bougies')
+        // Le serveur affecté voit maintenant la soirée ; avec les notes du couple ; il ne peut ni régler une note ni choisir l'équipe
+        Livewire::actingAs($extra)->test(Accueil::class)->assertSee('Ali &amp; Rim', false)->assertSee('Bougies sur les tables')->assertDontSee("C'est bon", false)
             ->call('ouvrirEquipe', $r->id)->assertForbidden();
     }
 
@@ -163,7 +163,7 @@ class EspaceServeurTest extends TestCase
         Livewire::actingAs($u)->test(Soiree::class, ['reservation' => $r])
             ->assertSee('Mon équipe ce soir')->assertSee('karim')->assertSee('sonia')->assertSee('Vous')
             ->assertSee('Options de la soirée')->assertSee('Cuisine')->assertSee('Table contrat')->assertDontSee('Type: Mariage')
-            ->assertSee('Demandes importantes du couple')->assertSee('Des bougies sur les tables')->assertDontSee('Merci pour tout');
+            ->assertSee('Notes importantes du couple')->assertSee('Des bougies sur les tables')->assertDontSee('Merci pour tout');
     }
 
     public function test_evaluation_une_seule_fois_avec_photo_et_decharge(): void

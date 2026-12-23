@@ -155,7 +155,7 @@ class MessagesClientsTest extends TestCase
 
         // la troupe la voit sur sa réservation ; le photographe et la salle non
         Livewire::actingAs(Utilisateur::factory()->avecPermissions('troupe')->create())->test(Espace::class, ['service' => 'troupe'])
-            ->assertSee('Demandes importantes du couple')->assertSee('Entrée des mariés');
+            ->assertSee('Notes importantes du couple')->assertSee('Entrée des mariés');
         $this->assertSame([$troupe->id], app(MessagesClientsService::class)->pourService([$troupe], 'troupe')->keys()->all());
         $this->assertTrue(app(MessagesClientsService::class)->pourService([$troupe], 'photographe')->isEmpty());
         $this->assertTrue(app(MessagesClientsService::class)->demandesDuJour($contrat->date_reservation->toDateString(), 'salle')->isEmpty());

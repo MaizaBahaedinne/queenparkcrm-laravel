@@ -1,10 +1,11 @@
-{{-- Une soirée de l'espace serveur. Variables : $r, $profil, $avatar, $nomCouple, $vedette (événement du jour). --}}
+{{-- Une soirée de l'espace serveur. Variables : $r, $profil, $avatar, $nomCouple, $demandes (notes importantes par soirée), $vedette (événement du jour). --}}
 @php
     use App\Support\Format;
     $vedette ??= false;
     $chef = $profil === 'chef';
     $equipe = $r->equipeServeurs;
     $options = collect($r->optionsSalle());
+    $demandes ??= collect();
 @endphp
 <article wire:key="soiree-{{ $r->id }}{{ $vedette ? '-jour' : '' }}"
          @class(['flex flex-col overflow-hidden rounded-2xl border bg-surface shadow-sm sm:flex-row',
@@ -40,6 +41,7 @@
                     @endif
                 </div>
             @endif
+            <x-qp.demandes-importantes :demandes="$demandes->get($r->id, collect())" :regler="$chef && $r->date_reservation->isToday()" />
         </div>
     </div>
     <div class="flex shrink-0 flex-row items-center justify-center gap-2 border-t border-trait p-3 sm:w-48 sm:flex-col sm:border-t-0 sm:border-s">

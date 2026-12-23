@@ -13,7 +13,6 @@ use App\Services\EspaceServeur\EspaceServeurService;
 use App\Services\JourJ\JourJService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -169,38 +168,32 @@ class EspacesServicesTest extends TestCase
         $this->assertSame(0, $classement->firstWhere('nom', 'karim')->mois);
     }
 
-    public function test_les_notes_importantes_sont_en_haut_de_l_accueil_de_chaque_service(): void
+    public function test_les_notes_importantes_sont_dans_la_carte_de_la_reservation(): void
     {
         $jour = today()->addDays(3)->toDateString();
         $contrat = Reservation::factory()->le($jour)->create(['noms_maries' => 'Sami & Rim']);
         $troupe = Reservation::factory()->service('troupe', $contrat)->le($jour)->create(['noms_maries' => 'Sami & Rim']);
         Reservation::factory()->service('limousine', $contrat)->le($jour)->create(['noms_maries' => 'Sami & Rim']);
-        $loin = Reservation::factory()->service('troupe')->le(today()->addDays(90)->toDateString())->create(['noms_maries' => 'Loin & Tard']);
         $note = fn (Reservation $r, string $texte, string $services, array $plus = []) => MessageClient::create($plus + ['id_reservation' => $r->id, 'message' => $texte,
             'auteur' => 'client', 'lu' => true, 'important' => true, 'services' => $services, 'date_message' => now()]);
         $note($contrat, 'Chanson Lamouni', 'troupe', ['note_rappel' => 'Entrée des mariés']);
         $note($contrat, 'Bougies sur les tables', 'salle');
         $note($troupe, 'Micro sans fil', 'troupe', ['date_regle' => now(), 'regle_par' => 'admin']);
-        $note($loin, 'Trop loin', 'troupe');
 
-        // troupe : ses notes, en haut ; pas celles de la salle, ni les réglées, ni au-delà de 60 jours
+        // troupe : dans la carte de la fête (pas d'encadré séparé) ; la réglée reste visible, en grisé
         $this->actingAs(Utilisateur::factory()->avecPermissions('troupe')->create())->get(route('partenaire.espace', 'troupe'))->assertOk()
-            ->assertSeeInOrder(['Notes importantes', 'Sami &amp; Rim', 'Entrée des mariés', 'Chanson Lamouni', 'Événement du jour'], false)
-            ->assertSee(route('partenaire.espace', ['service' => 'troupe', 'date' => $jour]), false)
-            ->assertDontSee('Bougies sur les tables');
-        $bloc = Str::between($this->get(route('partenaire.espace', 'troupe'))->getContent(), 'id="titre-notes-importantes"', '</section>');
-        $this->assertStringContainsString('Chanson Lamouni', $bloc);
-        $this->assertStringNotContainsString('Micro sans fil', $bloc); // déjà réglée (« C'est bon »)
-        $this->assertStringNotContainsString('Trop loin', $bloc); // au-delà de 60 jours
+            ->assertSeeInOrder(['Sami &amp; Rim', 'Notes importantes du couple', 'Entrée des mariés', 'Chanson Lamouni', 'Micro sans fil', '(réglé)'], false)
+            ->assertDontSee('titre-notes-importantes')->assertDontSee('Bougies sur les tables');
 
         // limousine : rien pour elle
         $this->actingAs(Utilisateur::factory()->avecPermissions('limousine')->create())->get(route('partenaire.espace', 'limousine'))->assertOk()
-            ->assertSee('Aucune note importante')->assertDontSee('Chanson Lamouni');
+            ->assertDontSee('Chanson Lamouni')->assertDontSee('Notes importantes du couple');
 
-        // serveurs : le chef voit les notes de la salle ; un serveur seulement pour ses soirées
+        // serveurs : dans la carte de la soirée ; le chef voit toutes les soirées, un serveur seulement les siennes
         [$chef] = $this->serveur('moez', 'permanent');
         $this->actingAs($chef)->get(route('serveur.accueil'))->assertOk()
-            ->assertSeeInOrder(['Notes importantes', 'Bougies sur les tables', 'Événement du jour'])->assertDontSee('Chanson Lamouni');
+            ->assertSeeInOrder(['Sami &amp; Rim', 'Notes importantes du couple', 'Bougies sur les tables'], false)
+            ->assertDontSee('Chanson Lamouni')->assertDontSee("C'est bon", false); // « C'est bon » seulement le jour même
         [$karim, $idKarim] = $this->serveur('karim');
         $this->actingAs($karim)->get(route('serveur.accueil'))->assertOk()->assertDontSee('Bougies sur les tables');
         DB::table('reservation_serveurs')->insert(['id_reservation' => $contrat->id, 'id_serveur' => $idKarim]);

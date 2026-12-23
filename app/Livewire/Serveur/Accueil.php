@@ -18,14 +18,11 @@ use Livewire\Component;
 
 /**
  * Accueil d'un compte serveur (ancien dashboard_serveur.php) : ses soirées à venir.
- * En haut, les notes importantes des couples pour ses soirées. Le chef d'équipe choisit aussi l'équipe de chaque soirée.
+ * Chaque carte montre les notes importantes du couple pour la salle. Le chef d'équipe choisit aussi l'équipe de chaque soirée.
  */
 #[Layout('layouts.serveur')]
 class Accueil extends Component
 {
-    /** Jours couverts par les « Notes importantes » de l'accueil. */
-    public const JOURS_NOTES = 60;
-
     /** Soirée dont le chef choisit l'équipe */
     #[Locked]
     public ?int $equipePour = null;
@@ -94,7 +91,7 @@ class Accueil extends Component
         $this->fermer();
     }
 
-    /** « C'est bon » sur une demande importante d'aujourd'hui (chef d'équipe). */
+    /** « C'est bon » sur une demande importante (chef d'équipe, depuis la carte de la soirée du jour). */
     public function fait(int $id, MessagesClientsService $messages): void
     {
         $this->exigerChef();
@@ -119,9 +116,8 @@ class Accueil extends Component
             'apercu' => $apercu ? $fiche : null,
             'profil' => $profil,
             'soirees' => $soirees,
-            // notes importantes des couples (service « salle ») pour ses prochaines soirées
-            'notes' => $messages->notesDuService($soirees->filter(fn (Reservation $r) => $r->date_reservation->lte(today()->addDays(self::JOURS_NOTES))),
-                'salle', fn (Reservation $r) => route('serveur.soiree', $r->id)),
+            // notes importantes des couples (service « salle »), dans la carte de chaque soirée
+            'demandes' => $messages->pourService($soirees, 'salle'),
             'tousServeurs' => $chef && $this->equipePour ? JourJService::personnelDeService() : collect(),
         ])->title('Mes soirées');
     }
