@@ -64,6 +64,33 @@ class PlanningSoireeTest extends TestCase
             ->assertSee('Planning de la soirée')->assertSee('Retour des mariés')->assertSee('Dj Nour')->assertSee('19:00 → 02:15', false);
     }
 
+    public function test_les_entrees_du_couple_sont_placees_a_leur_moment(): void
+    {
+        $c = $this->soiree(); // 20:00 → 02:00, formule sans étapes : dîner compté sur les premiers 40 %
+        $e = fn ($q, $n, $m) => ['id_reservation' => $c->id, 'quantite' => $q, 'nature' => $n, 'moment' => $m];
+        DB::table('reservation_entrees')->insert([
+            $e('40', 'Jus', 'Accueil'), $e('2', 'Gâteaux', 'Dessert'), $e('30', 'Bouteilles d\'eau', 'Plat'), $e('10', 'Coca', 'Plat'),
+            $e('5', 'Boîtes de chocolat', 'Fin de soirée'), $e('3', 'Plateaux de fruits', ''),
+        ]);
+
+        $p = app(PlanningSoiree::class)->pour($c);
+        $entrees = collect($p['lignes'])->firstWhere('service', 'entrees');
+        $this->assertSame([
+            ['20:00', '40 Jus'], ['21:00', "30 Bouteilles d'eau · 10 Coca"], ['22:05', '2 Gâteaux'], ['01:30', '5 Boîtes de chocolat'],
+        ], array_map(fn ($b) => [PlanningSoiree::heure($b['debut']), $b['titre']], $entrees['blocs']));
+        $this->assertSame(['3 Plateaux de fruits'], $entrees['sans_heure']);
+
+        // le moment qui porte le nom d'une étape de la formule se place sur cette étape
+        $soiree = (int) DB::table('tarif_formules')->where('nom', 'Soirée')->value('id');
+        DB::table('tarif_formule_etapes')->insert(['id_formule' => $soiree, 'ordre' => 1, 'nom' => 'Fin de soirée', 'heure_debut' => '23:00', 'heure_fin' => '23:59']);
+        $blocs = collect(app(PlanningSoiree::class)->pour($c)['lignes'])->firstWhere('service', 'entrees')['blocs'];
+        $this->assertSame('00:00', PlanningSoiree::heure(collect($blocs)->firstWhere('titre', '5 Boîtes de chocolat')['debut']));
+
+        $admin = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        $this->actingAs($admin)->get(route('contrats.fiche', $c))->assertOk()
+            ->assertSee('Entrées du couple')->assertSee('2 Gâteaux')->assertSee('Entrées du couple sans moment précis')->assertSee('3 Plateaux de fruits');
+    }
+
     public function test_sans_horaires(): void
     {
         $c = Reservation::factory()->le(today()->toDateString())->create(['heure_debut' => '00:00:00', 'heure_fin' => '00:00:00']);
