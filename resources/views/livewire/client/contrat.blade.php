@@ -23,7 +23,7 @@
         $lignes[] = ['Statut', 'Pré-réservation'.($c->date_limite ? ' (à confirmer avant le '.\Illuminate\Support\Carbon::parse($c->date_limite)->format('d/m/Y').')' : '')];
     }
     $lignes[] = ['Date', ucfirst(Format::date($c->date_reservation))];
-    $lignes[] = [$c->type_service === 'limousine' ? 'Départ' : 'Horaires', $c->type_service === 'limousine' ? Format::heure($c->heure_debut) : Format::heure($c->heure_debut).' – '.Format::heure($c->heure_fin)];
+    $lignes[] = [$c->type_service === 'limousine' ? 'Prise en charge' : 'Horaires', $c->type_service === 'limousine' ? Format::heure($c->heure_debut) : Format::heure($c->heure_debut).' – '.Format::heure($c->heure_fin)];
     $trajet = null;
     if ($c->type_service === 'salle') {
         $lignes[] = ['Salle', $c->salle?->nom ?? '—'];
@@ -77,7 +77,7 @@
             <h1 class="mt-1 text-3xl font-bold">{{ $noms }}</h1>
             <div class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-marque-100">
                 <span><i class="bi bi-calendar-heart me-1.5"></i>{{ ucfirst(Format::date($c->date_reservation)) }}</span>
-                <span><i class="bi bi-clock me-1.5"></i>{{ $c->type_service === 'limousine' ? 'Départ '.Format::heure($c->heure_debut) : Format::heure($c->heure_debut).' – '.Format::heure($c->heure_fin) }}</span>
+                <span><i class="bi bi-clock me-1.5"></i>{{ $c->type_service === 'limousine' ? 'Prise en charge '.Format::heure($c->heure_debut) : Format::heure($c->heure_debut).' – '.Format::heure($c->heure_fin) }}</span>
                 @if ($c->type_service === 'salle' && $c->salle)<span><i class="bi bi-building me-1.5"></i>{{ $c->salle->nom }}</span>@endif
                 @if ($c->type_service === 'salle' && $c->nombre_invites)<span><i class="bi bi-people me-1.5"></i>{{ $c->nombre_invites }} invités</span>@endif
             </div>
