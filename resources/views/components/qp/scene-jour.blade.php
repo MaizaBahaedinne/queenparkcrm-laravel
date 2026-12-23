@@ -1,7 +1,8 @@
 {{-- « Événement du jour » des espaces de service : fond noir animé, nom du couple en or, compte à rebours jusqu'au début.
      evenements : liste de ['titre', 'date', 'debut' (« 20:00 » ou null), 'fin', 'lieu'] pour aujourd'hui ;
-     prochain : le prochain événement (même forme) quand il n'y a rien aujourd'hui. Le slot affiche les cartes détaillées. --}}
-@props(['evenements' => [], 'prochain' => null, 'vide' => 'Aucun événement prévu pour le moment.', 'titre' => 'Événement du jour', 'titreProchain' => "Pas d'événement aujourd'hui · prochain :"])
+     prochain : le prochain événement (même forme) quand il n'y a rien aujourd'hui. Le slot affiche les cartes détaillées.
+     Clé facultative 'photo' (URL) : photo de fond (la salle, le service), sous un voile sombre pour garder le texte lisible. --}}
+@props(['evenements' => [], 'prochain' => null, 'vide' => 'Aucun événement prévu pour le moment.', 'titre' => 'Événement du jour', 'titreProchain' => null])
 @php
     use Illuminate\Support\Carbon;
 
@@ -37,6 +38,10 @@
     $cache = fn (string $e) => $etat === $e ? '' : 'x-cloak';
 @endphp
 <section aria-labelledby="titre-jour" {{ $attributes->class('qp-scene relative isolate overflow-hidden rounded-3xl bg-[#0c090e] text-white shadow-xl shadow-marque-950/30 ring-1 ring-white/10') }}>
+    @if (! empty($cible['photo']))
+        <img src="{{ $cible['photo'] }}" alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-60" loading="lazy">
+        <span class="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c090e] via-[#0c090e]/80 to-[#0c090e]/25"></span>
+    @endif
     <span class="qp-scene-halo qp-scene-halo-1"></span>
     <span class="qp-scene-halo qp-scene-halo-2"></span>
     <span class="qp-scene-etincelles"></span>
@@ -75,7 +80,7 @@
             <div class="mt-4 grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
                 <div class="min-w-0">
                     @if ($modeProchain)
-                        <p class="text-sm text-white/55">{{ $titreProchain }}</p>
+                        <p class="text-sm text-white/55">@if ($titreProchain){{ $titreProchain }}@else Pas d'événement aujourd'hui · prochain :@endif</p>
                     @endif
                     @if (! empty($cible['type']))
                         @php

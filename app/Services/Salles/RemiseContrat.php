@@ -8,9 +8,9 @@ use App\Models\EspaceClient;
 use App\Models\RemiseContrat as Remise;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\EspaceClient\PhotoHero;
 use App\Services\Historique;
 use App\Services\Tarifs\PhotoArtiste;
-use App\Services\Vitrine\Heros;
 use App\Services\Vitrine\SiteVitrine;
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\DetailsService;
@@ -303,21 +303,14 @@ class RemiseContrat
 
     // ───────────────────────── Photos (site vitrine, tarifs & artistes) ─────────────────────────
 
-    /** Photo de la troupe : celle de la page « Services » du site, sinon la photo d'un chanteur. */
     private function photoTroupe(): ?string
     {
-        return app(Heros::class)->pour('services', 'fr')['image']
-            ?? Chanteur::whereNotNull('photo')->where('photo', '<>', '')->orderBy('ordre')->get()->map(fn ($c) => PhotoArtiste::url($c->photo))->filter()->first();
+        return app(PhotoHero::class)->troupe();
     }
 
-    /** Première photo d'une page du site vitrine (photographe, limousine), sinon l'image de sa page. */
     private function photoService(string $page): ?string
     {
-        $site = app(SiteVitrine::class);
-
-        return $site->medias($page)->firstWhere('type', 'photo')?->urlPhoto()
-            ?? app(Heros::class)->pour($page, 'fr')['image']
-            ?? ($page === 'photographe' ? $site->photosSite(1)->first()?->url() : null);
+        return app(PhotoHero::class)->service($page);
     }
 
     /**

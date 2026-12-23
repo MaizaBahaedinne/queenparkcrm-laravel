@@ -43,6 +43,8 @@
         $lignes[] = ['Lieu', $ds->lieuAffiche($parent)];
     }
     $lignes[] = ['Prix', Format::montant($c->prix_total)];
+    // photo de fond : la salle réservée, ou le service (limousine, troupe, artiste, photographe)
+    $photoHero = app(\App\Services\EspaceClient\PhotoHero::class)->pour($c);
 @endphp
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -65,8 +67,12 @@
         <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-semibold text-red-800" role="alert"><i class="bi bi-x-octagon me-1"></i> Ce contrat est annulé. Pour toute question, envoyez-nous un message.</div>
     @endif
 
-    <section class="overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
-        <div class="p-6 sm:p-8">
+    <section class="relative isolate overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
+        @if ($photoHero)
+            <img src="{{ $photoHero }}" alt="" class="absolute inset-0 -z-10 size-full object-cover">
+            <span class="absolute inset-0 -z-10 bg-gradient-to-r from-[#211527]/95 via-[#211527]/75 to-[#211527]/25"></span>
+        @endif
+        <div class="p-6 sm:p-8 sm:py-12">
             <p class="text-sm uppercase tracking-widest text-marque-200"><i class="bi {{ $icones[$c->type_service] ?? 'bi-star' }}"></i> {{ $c->type_service === 'salle' ? ($c->type_evenement ?: 'Votre événement') : Format::service($c->type_service) }}</p>
             <h1 class="mt-1 text-3xl font-bold">{{ $noms }}</h1>
             <div class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-marque-100">

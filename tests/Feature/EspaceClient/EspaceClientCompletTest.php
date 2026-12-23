@@ -272,4 +272,22 @@ class EspaceClientCompletTest extends TestCase
         // la limousine d'un autre client n'est pas visible
         Livewire::actingAs($compte, 'client')->test(CourseLimousine::class, ['limoId' => $autre->id])->assertNotFound();
     }
+
+    public function test_le_hero_montre_la_salle_reservee_ou_le_service(): void
+    {
+        $c = Reservation::factory()->le(today()->addDays(30)->toDateString())->create();
+        $limo = Reservation::factory()->service('limousine', $c)->le(today()->addDays(30)->toDateString())->create(['options_choisies' => json_encode(['voiture' => 'X', 'destinations' => ['Maison'], 'arrivee' => ''])]);
+        $troupe = Reservation::factory()->service('troupe', $c)->le(today()->addDays(30)->toDateString())->create();
+        DB::table('vitrine_photos')->insert(['id_salle' => $c->service_id, 'fichier' => 'salle-reservee.jpg', 'ordre' => 1]);
+        DB::table('vitrine_photos')->insert(['id_salle' => null, 'fichier' => 'galerie.jpg', 'ordre' => 1]);
+        DB::table('vitrine_medias')->insert(['cible' => 'limousine', 'type' => 'photo', 'fichier' => 'limousine-blanche.jpg', 'ordre' => 1]);
+        $compte = $this->compte($c);
+
+        $this->actingAs($compte, 'client')->get(route('client.contrat', $c->id))->assertOk()->assertSee('uploads/vitrine/salle-reservee.jpg');
+        $this->get(route('client.contrat', $limo->id))->assertOk()->assertSee('uploads/vitrine/limousine-blanche.jpg')->assertDontSee('salle-reservee.jpg');
+        // la troupe sans photo sur le site : la photo de la salle du contrat lié
+        $this->get(route('client.contrat', $troupe->id))->assertOk()->assertSee('uploads/vitrine/salle-reservee.jpg');
+        // la fête (« Votre fête ») sur l'accueil : la salle
+        $this->get(route('client.accueil'))->assertOk()->assertSee('uploads/vitrine/salle-reservee.jpg');
+    }
 }

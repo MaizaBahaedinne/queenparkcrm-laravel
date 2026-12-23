@@ -26,8 +26,9 @@
 
     // « Votre fête » : les événements du jour, sinon le prochain (même bloc que les espaces de service)
     $actifs = $evenements->reject(fn ($c) => $c->estAnnulee());
+    $photos = app(\App\Services\EspaceClient\PhotoHero::class);
     $scene = fn ($c) => [
-        'titre' => $nom($c), 'date' => $c->date_reservation, 'debut' => $c->heure_debut, 'fin' => $c->heure_fin,
+        'titre' => $nom($c), 'photo' => $photos->pour($c), 'date' => $c->date_reservation, 'debut' => $c->heure_debut, 'fin' => $c->heure_fin,
         'lieu' => ($c->relationLoaded('salle') ? $c->salle?->nom : null) ?? ($c->relationLoaded('contratSalle') && $c->getRelation('contratSalle')?->relationLoaded('salle') ? $c->getRelation('contratSalle')->salle?->nom : null),
         'type' => $c->typeEvenement() ?: ($c->relationLoaded('contratSalle') ? $c->getRelation('contratSalle')?->typeEvenement() : null),
     ];
