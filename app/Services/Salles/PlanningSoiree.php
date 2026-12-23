@@ -156,8 +156,11 @@ final class PlanningSoiree
             return null;
         }
         $fin = str_starts_with((string) $heure, '00:00') ? 1440 : self::minutes($heure);
+        if ($fin === $debut) {
+            return null; // fin = début (souvent pour la limousine) : pas d'heure de fin connue, pas une durée de 24 h
+        }
 
-        return $fin !== null && $fin <= $debut ? $fin + 1440 : $fin;
+        return $fin !== null && $fin < $debut ? $fin + 1440 : $fin;
     }
 
     /**

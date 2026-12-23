@@ -237,4 +237,16 @@ class PlanningSoireeTest extends TestCase
             ->set('lignes.0.nature', 'gato')->call('aiderNature', 'lignes.0.nature')->assertSet('lignes.0.nature', 'Gâteau')
             ->assertSee('natures-entrees');
     }
+
+    public function test_une_fin_egale_au_debut_n_est_pas_une_duree_de_24_h(): void
+    {
+        $c = Reservation::factory()->le(today()->toDateString())->create(['heure_debut' => '20:00:00', 'heure_fin' => '23:00:00']);
+        Reservation::factory()->service('limousine', $c)->le(today()->toDateString())->create(['heure_debut' => '19:00:00', 'heure_fin' => '19:00:00',
+            'options_choisies' => json_encode(['voiture' => 'X', 'destinations' => ['Maison'], 'arrivee' => ''])]);
+
+        $p = app(PlanningSoiree::class)->pour($c);
+        $this->assertSame([19 * 60, 23 * 60], [$p['debut'], $p['fin']]);
+        $cortege = collect($p['lignes'])->firstWhere('service', 'limousine')['blocs'][0];
+        $this->assertSame(19 * 60 + PlanningSoiree::DUREE_DEFAUT, $cortege['fin']);
+    }
 }

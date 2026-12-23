@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\EspaceClient;
 
+use App\Livewire\Client\Accueil;
+use App\Livewire\Client\CourseLimousine;
 use App\Livewire\Client\Limousine;
 use App\Livewire\Client\Messagerie;
 use App\Livewire\Client\Soiree;
@@ -10,6 +12,7 @@ use App\Models\FichierMessage;
 use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Satisfaction;
+use App\Services\Limousine\Course;
 use App\Services\WhatsApp\Notifications;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -220,5 +223,53 @@ class EspaceClientCompletTest extends TestCase
         $this->actingAs($compte, 'client')->get(route('client.limousine', $autre->id))->assertNotFound();
         $limo->update(['date_reservation' => today()->subDay()->toDateString()]);
         $this->get(route('client.limousine', $limo->id))->assertNotFound();
+    }
+
+    public function test_accueil_avec_le_planning_de_la_soiree_et_les_evenements_a_venir_ou_passes(): void
+    {
+        $c = Reservation::factory()->le(today()->addDays(20)->toDateString())->create(['noms_maries' => 'Sami & Rim', 'heure_debut' => '20:00:00', 'heure_fin' => '23:30:00']);
+        $ancien = Reservation::factory()->le(today()->subYear()->toDateString())->create(['telephone' => $c->telephone, 'noms_maries' => 'Fiançailles Sami & Rim']);
+        $compte = $this->compte($c);
+
+        Livewire::actingAs($compte, 'client')->test(Accueil::class)
+            ->assertSee('Planning de la soirée')->assertSee('20:00 → 23:30')
+            ->assertSee('Planning des événements')->assertSee(route('client.contrat', $c->id))->assertDontSee(route('client.contrat', $ancien->id))
+            ->call('choisirVue', 'passe')->assertSee(route('client.contrat', $ancien->id))->assertDontSee(route('client.contrat', $c->id));
+    }
+
+    public function test_la_limousine_en_direct_sur_l_accueil_des_que_la_course_commence(): void
+    {
+        $c = Reservation::factory()->le(today()->toDateString())->create(['heure_debut' => '20:00:00', 'heure_fin' => '23:30:00']);
+        $limo = Reservation::factory()->service('limousine', $c)->le(today()->toDateString())->create(['heure_debut' => '17:00:00', 'heure_fin' => '17:00:00',
+            'options_choisies' => json_encode(['voiture' => 'Chrysler', 'destinations' => ['Maison de la mariée|36.86,10.16', 'Coiffeur|36.88,10.32'], 'arrivee' => 'Queen Park'])]);
+        $autre = Reservation::factory()->service('limousine')->le(today()->toDateString())->create(['telephone' => '98765432']);
+        $compte = $this->compte($c);
+
+        // le composant est sur l'accueil le jour de la fête, mais rien ne s'affiche avant le départ
+        $this->actingAs($compte, 'client')->get(route('client.accueil'))->assertOk()->assertSee('Votre limousine · en direct')->assertSee('suiviCourseClient(', false);
+        $vue = Livewire::actingAs($compte, 'client')->test(CourseLimousine::class, ['limoId' => $limo->id]);
+        $this->assertSame('bientot', $vue->instance()->etat(app(Course::class))['statut']);
+
+        // le chauffeur appelle, démarre, puis arrive au point 1 et repart
+        $course = app(Course::class);
+        $course->confirmerPoint($limo);
+        $course->demarrer($limo);
+        $course->positionChauffeur($limo, 36.80, 10.20);
+        $d = $vue->instance()->etat($course);
+        $this->assertSame('en_route', $d['statut']);
+        $this->assertSame('Maison de la mariée', $d['point']);
+        $this->assertSame(['lat' => 36.8, 'lng' => 10.2, 'cap' => null], $d['chauffeur']);
+        $this->assertSame(['en_cours', 'a_venir', 'a_venir'], array_column($d['points'], 'statut'));
+        $this->assertNotNull($d['points'][0]['eta']);
+
+        $course->arrive($limo);
+        $this->assertSame('arrive', $vue->instance()->etat($course)['statut']);
+        $course->repartir($limo);
+        $d = $vue->instance()->etat($course);
+        $this->assertSame(['fait', 'en_cours', 'a_venir'], array_column($d['points'], 'statut'));
+        $this->assertSame(33, $d['progression']);
+
+        // la limousine d'un autre client n'est pas visible
+        Livewire::actingAs($compte, 'client')->test(CourseLimousine::class, ['limoId' => $autre->id])->assertNotFound();
     }
 }
