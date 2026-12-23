@@ -8,6 +8,7 @@ use App\Models\Satisfaction;
 use App\Models\Utilisateur;
 use App\Services\Activite\Activite;
 use App\Services\Historique;
+use App\Services\Salles\DistributionEntrees;
 use App\Support\Format;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -156,8 +157,14 @@ class JourJService
                     continue;
                 }
                 $existante = DB::table('reservation_entrees')->where('id', (int) ($l['id'] ?? 0))->where('id_reservation', $r->id);
-                if ($existante->exists()) {
+                if ($avant = $existante->first()) {
                     $existante->update(['quantite' => $qte, 'nature' => $nature, 'moment' => $moment]);
+                    if ((string) $avant->moment !== $moment) {
+                        // nouveau moment = nouvelle phase : l'entrée quitte sa place dans la distribution et va à la fin de sa phase
+                        $ailleurs = DB::table('reservation_distributions')->where('id_entree', $avant->id)->get()
+                            ->filter(fn ($d) => DistributionEntrees::phaseDe($moment, [['nom' => (string) $d->phase]]) === null)->pluck('id');
+                        DB::table('reservation_distributions')->whereIn('id', $ailleurs->all() ?: [0])->delete();
+                    }
                     $gardees[] = (int) $l['id'];
 
                     continue;

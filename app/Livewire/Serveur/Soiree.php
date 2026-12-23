@@ -202,6 +202,7 @@ class Soiree extends Component
             'equipe' => $jourJ->equipe($r),
             // planning général de la soirée : salle, troupe, artiste, photographe, limousine
             'planning' => $planning->pour($r),
+            'phases' => $planning->phases($r),
             'moiServeur' => $espace->fiche($this->moi())?->id,
             // Demandes que l'administration a épinglées « importantes » dans les messages du couple (non réglées d'abord)
             'demandes' => MessageClient::where('id_reservation', $r->id)->where('important', true)->where(fn ($q) => MessageClient::conditionService($q, 'salle'))

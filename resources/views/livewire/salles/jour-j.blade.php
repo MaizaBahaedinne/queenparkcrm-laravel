@@ -13,7 +13,7 @@
                 <button type="button" wire:click="ouvrir('equipe')" class="{{ $tuile }} bg-white/[0.07] ring-white/15 hover:bg-white/15">
                     <span class="flex items-center justify-between text-amber-300"><i class="bi bi-people text-lg"></i><span class="text-sm font-bold text-white tabular-nums">{{ $equipe->count() ?: '—' }}</span></span>
                     <span class="text-xs font-semibold text-white">Équipe de service</span></button>
-                <button type="button" wire:click="ouvrir('entrees')" class="{{ $tuile }} bg-white/[0.07] ring-white/15 hover:bg-white/15">
+                <button type="button" x-on:click="$dispatch('ouvrir-distribution')" class="{{ $tuile }} bg-white/[0.07] ring-white/15 hover:bg-white/15">
                     <span class="flex items-center justify-between text-sky-300"><i class="bi bi-box-seam text-lg"></i><span class="text-sm font-bold text-white tabular-nums">{{ $entrees->count() ?: '—' }}</span></span>
                     <span class="text-xs font-semibold text-white">Entrées du couple</span></button>
                 <button type="button" wire:click="ouvrir('compte')" class="{{ $tuile }} bg-white/[0.07] ring-white/15 hover:bg-white/15">
@@ -63,7 +63,7 @@
             <li>
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-semibold text-gray-700"><i class="bi bi-box-seam text-qp-600"></i> Entrées <span class="font-normal text-gray-500">({{ $entrees->count() }})</span></span>
-                    @if ($peutModifier)<button type="button" wire:click="ouvrir('entrees')" class="text-xs font-semibold text-qp-700 hover:underline">Modifier</button>@endif
+                    @if ($peutModifier)<button type="button" x-on:click="$dispatch('ouvrir-distribution')" class="text-xs font-semibold text-qp-700 hover:underline">Modifier</button>@endif
                 </div>
                 @if ($entrees->isNotEmpty())
                     <p class="mt-0.5 text-gray-600">{{ $entrees->map(fn ($e) => $e->quantite.' '.$e->nature)->join(' · ') }}</p>
@@ -162,13 +162,16 @@
                             <div wire:key="ligne-{{ $i }}" class="grid grid-cols-[6rem_1fr] gap-2 sm:grid-cols-[6rem_1fr_9rem_2rem]">
                                 <input wire:model="lignes.{{ $i }}.quantite" aria-label="Quantité" placeholder="Ex : 40" class="qp-champ">
                                 <input wire:model="lignes.{{ $i }}.nature" aria-label="Nature" placeholder="Ex : Gâteaux, jus, bouteilles d'eau…" class="qp-champ">
-                                <input wire:model="lignes.{{ $i }}.moment" aria-label="Moment" list="moments" placeholder="Ex : Dessert" class="qp-champ">
+                                <select wire:model="lignes.{{ $i }}.moment" aria-label="Moment de la soirée" class="qp-champ">
+                                    <option value="">Moment…</option>
+                                    @foreach ($phases as $ph)<option value="{{ $ph['nom'] }}">{{ $ph['nom'] }}@if ($ph['debut'] !== null) ({{ \App\Services\Salles\PlanningSoiree::heure($ph['debut']) }})@endif</option>@endforeach
+                                    @if ($l['moment'] !== '' && ! collect($phases)->contains('nom', $l['moment']))<option value="{{ $l['moment'] }}">{{ $l['moment'] }} (ancien)</option>@endif
+                                </select>
                                 <button type="button" wire:click="retirerLigne({{ $i }})" class="rounded-lg text-red-600 hover:bg-red-50" aria-label="Retirer la ligne"><i class="bi bi-x-lg"></i></button>
                                 @error("lignes.$i.quantite") <p class="qp-erreur col-span-full">{{ $message }}</p> @enderror
                                 @error("lignes.$i.nature") <p class="qp-erreur col-span-full">{{ $message }}</p> @enderror
                             </div>
                         @endforeach
-                        <datalist id="moments"><option value="Accueil"><option value="Entrée"><option value="Plat"><option value="Dessert"><option value="Fin de soirée"></datalist>
                         <button type="button" wire:click="ajouterLigne" class="qp-bouton-clair py-1.5 text-sm"><i class="bi bi-plus-lg"></i> Ajouter une ligne</button>
                         <div class="mt-5 flex justify-end gap-2"><button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button><button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer</button></div>
                     </form>

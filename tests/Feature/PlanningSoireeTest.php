@@ -69,52 +69,62 @@ class PlanningSoireeTest extends TestCase
             ->assertSee('Planning de la soirée')->assertSee('Retour des mariés')->assertSee('Dj Nour')->assertSee('19:00 → 02:10', false)->assertSee('Cortège · fin ≈ 19:50');
     }
 
-    public function test_la_distribution_des_entrees_par_phase_avec_etapes_en_parallele(): void
+    public function test_entrees_et_distribution_dans_une_seule_fenetre(): void
     {
         $c = $this->soiree(); // 20:00 → 02:00, formule sans étapes : 4 phases par défaut
-        $e = fn ($q, $n, $m = '') => DB::table('reservation_entrees')->insertGetId(['id_reservation' => $c->id, 'quantite' => $q, 'nature' => $n, 'moment' => $m]);
-        [$jus, $gateaux, $eau, $chocolat, $fruits] = [$e('40', 'Jus'), $e('2', 'Gâteaux', 'Dîner'), $e('30', "Bouteilles d'eau"), $e('5', 'Boîtes de chocolat'), $e('3', 'Plateaux de fruits')];
+        $e = fn ($q, $n, $m) => DB::table('reservation_entrees')->insertGetId(['id_reservation' => $c->id, 'quantite' => $q, 'nature' => $n, 'moment' => $m]);
+        $gateaux = $e('2', 'Gâteaux', 'Dîner (عشاء)'); // ancien moment des serveurs : reconnu
+        $fruits = $e('3', 'Plateaux de fruits', 'Dessert');  // ne correspond à aucune phase
 
         $this->assertSame([['Dîner', '20:00', '21:50'], ['Début de soirée', '21:50', '23:20'], ['Milieu de soirée', '23:20', '00:50'], ['Fin de soirée', '00:50', '02:00']],
             array_map(fn ($p) => [$p['nom'], PlanningSoiree::heure($p['debut']), PlanningSoiree::heure($p['fin'])], app(PlanningSoiree::class)->phases($c)));
 
         $admin = Utilisateur::factory()->avecPermissions(['salle'])->create();
         Livewire::actingAs($admin)->test(Distribution::class, ['contratId' => $c->id])
-            ->assertSee('0 / 5 entrées prévues')
-            // proposition : l'entrée dont le moment porte le nom d'une phase y est déjà
-            ->call('ouvrir')->assertSet('plan.0', [[['entree' => (string) $gateaux, 'quantite' => '']]])
-            // dîner : 1) les jus, 2) l'eau et 1 gâteau en même temps ; fin de soirée : le chocolat
-            ->call('ajouterEtape', 0)->assertSet('plan.0.1', [['entree' => (string) $jus, 'quantite' => '']])
-            ->call('deplacer', 0, 1, -1)->assertSet('plan.0.0.0.entree', (string) $jus)
-            ->call('ajouterParallele', 0, 1)->assertSet('plan.0.1.1.entree', (string) $eau)
-            ->call('deplacer', 0, 1, 1) // rien en dessous : sans effet
-            ->set('plan.0.1.0.quantite', '1')
-            ->call('ajouterEtape', 3)->set('plan.3.0.0.entree', (string) $chocolat)
-            ->call('ajouterEtape', 2)->call('retirer', 2, 0, 0)->assertSet('plan.2', [])
+            ->assertSee('2 entrées · 1 placée dans la soirée')->assertSee('1 sans moment')
+            ->call('ouvrir')
+            ->assertSet('plan.0', [[['id' => (string) $gateaux, 'quantite' => '2', 'nature' => 'Gâteaux']]])
+            ->assertSet('aPlacer', [['id' => (string) $fruits, 'quantite' => '3', 'nature' => 'Plateaux de fruits', 'moment' => 'Dessert']])
+            // dîner : 1) les jus (nouvelle entrée, servie en premier), 2) les gâteaux et l'eau en même temps
+            ->call('ajouterEtape', 0)->set('plan.0.1.0.quantite', '40')->set('plan.0.1.0.nature', 'Jus')
+            ->call('deplacer', 0, 1, -1)->assertSet('plan.0.0.0.nature', 'Jus')
+            ->call('ajouterParallele', 0, 1)->set('plan.0.1.1.quantite', '30')->set('plan.0.1.1.nature', "Bouteilles d'eau")
+            // fin de soirée : le chocolat, puis les fruits (placés au milieu puis changés de moment)
+            ->call('ajouterEtape', 3)->set('plan.3.0.0.quantite', '5')
+            ->call('enregistrer')->assertHasErrors('plan.3.0.0.nature')
+            ->set('plan.3.0.0.nature', 'Boîtes de chocolat')
+            ->call('placer', 0, 2)->assertSet('aPlacer', [])->assertSet('plan.2.0.0.nature', 'Plateaux de fruits')
+            ->call('changerPhase', 2, 0, 0, 3)->assertSet('plan.2', [])->assertSet('plan.3.1.0.nature', 'Plateaux de fruits')
             ->call('enregistrer')->assertHasNoErrors()->assertSet('ouvert', false)
-            ->assertSee('Distribution des entrées enregistrée.')->assertSee('4 / 5 entrées prévues')->assertDispatched('distribution-modifiee');
+            ->assertSee('Entrées et distribution enregistrées.')->assertSee('5 entrées · 5 placées')->assertDispatched('distribution-modifiee');
 
-        $entrees = collect(app(PlanningSoiree::class)->pour($c)['lignes'])->firstWhere('service', 'entrees');
+        $moments = DB::table('reservation_entrees')->where('id_reservation', $c->id)->pluck('moment', 'nature')->all();
+        $this->assertSame(['Gâteaux' => 'Dîner', 'Plateaux de fruits' => 'Fin de soirée', 'Jus' => 'Dîner', "Bouteilles d'eau" => 'Dîner', 'Boîtes de chocolat' => 'Fin de soirée'], $moments);
+
+        $bloc = fn () => array_map(fn ($b) => [PlanningSoiree::heure($b['debut']), PlanningSoiree::heure($b['fin']), $b['titre'], $b['piste']],
+            collect(app(PlanningSoiree::class)->pour($c)['lignes'])->firstWhere('service', 'entrees')['blocs']);
         $this->assertSame([
-            ['20:00', '20:55', '40 Jus', 0], ['20:55', '21:50', '1 Gâteaux', 0], ['20:55', '21:50', "30 Bouteilles d'eau", 1], ['00:50', '02:00', '5 Boîtes de chocolat', 0],
-        ], array_map(fn ($b) => [PlanningSoiree::heure($b['debut']), PlanningSoiree::heure($b['fin']), $b['titre'], $b['piste']], $entrees['blocs']));
-        $this->assertSame(2, $entrees['pistes']);
-        $this->assertSame(['3 Plateaux de fruits'], $entrees['sans_heure']);
+            ['20:00', '20:55', '40 Jus', 0], ['20:55', '21:50', '2 Gâteaux', 0], ['20:55', '21:50', "30 Bouteilles d'eau", 1],
+            ['00:50', '01:25', '5 Boîtes de chocolat', 0], ['01:25', '02:00', '3 Plateaux de fruits', 0],
+        ], $bloc());
+
+        // un serveur ajoute une entrée avec son moment : elle est dans le planning, sans rien refaire
+        app(JourJService::class)->ajouterEntrees($c, [['quantite' => '10', 'nature' => 'Coca', 'moment' => 'Milieu de soirée']], $admin);
+        $this->assertContains(['23:20', '00:50', '10 Coca', 0], $bloc());
+
+        // l'administration retire une entrée : elle disparaît aussi de la distribution
+        Livewire::actingAs($admin)->test(Distribution::class, ['contratId' => $c->id])->call('ouvrir')->call('retirer', 0, 0, 0)->call('enregistrer')->assertHasNoErrors();
+        $this->assertFalse(DB::table('reservation_entrees')->where('id_reservation', $c->id)->where('nature', 'Jus')->exists());
+        $this->assertSame(5, DB::table('reservation_distributions')->where('id_reservation', $c->id)->count());
 
         $this->actingAs($admin)->get(route('contrats.fiche', $c))->assertOk()
-            ->assertSee('1 Gâteaux')->assertSee('distribution, dîner')->assertSee('Entrées pas encore prévues dans la distribution')->assertSee('3 Plateaux de fruits');
-
-        // une entrée retirée de la liste sort de la distribution
-        app(JourJService::class)->enregistrerEntrees($c, DB::table('reservation_entrees')->where('id', '!=', $jus)->get()->map(fn ($x) => (array) $x)->all(), $admin);
-        $this->assertSame(0, DB::table('reservation_distributions')->where('id_entree', $jus)->count());
-        $this->assertSame(3, DB::table('reservation_distributions')->where('id_reservation', $c->id)->count());
-        unset($fruits);
+            ->assertSee('Entrées du couple & distribution', false)->assertSee('distribution, dîner')->assertSee('10 Coca');
     }
 
-    public function test_le_chef_des_serveurs_organise_la_distribution_pas_les_autres(): void
+    public function test_le_chef_des_serveurs_ajoute_et_place_les_entrees_sans_modifier_les_autres(): void
     {
         $c = $this->soiree();
-        DB::table('reservation_entrees')->insert(['id_reservation' => $c->id, 'quantite' => '40', 'nature' => 'Jus']);
+        $jus = DB::table('reservation_entrees')->insertGetId(['id_reservation' => $c->id, 'quantite' => '40', 'nature' => 'Jus', 'moment' => 'Dîner']);
         $compte = function (string $nom, string $acces) use ($c) {
             $u = Utilisateur::factory()->serveur()->create(['nom' => $nom]);
             $id = DB::table('serveurs')->insertGetId(['nom' => $nom, 'type_employe' => 'serveur', 'poste' => 'serveur', 'type_acces' => $acces, 'id_utilisateur' => $u->id]);
@@ -125,9 +135,19 @@ class PlanningSoireeTest extends TestCase
         $chef = $compte('moez', 'permanent');
         $karim = $compte('karim', 'affecte');
 
-        Livewire::actingAs($chef)->test(Soiree::class, ['reservation' => $c])->assertSee('Organiser la distribution');
-        Livewire::actingAs($chef)->test(Distribution::class, ['contratId' => $c->id])->call('ouvrir')->assertSet('ouvert', true);
-        Livewire::actingAs($karim)->test(Soiree::class, ['reservation' => $c])->assertSee('Distribution des entrées du couple')->assertDontSee('Organiser la distribution');
+        Livewire::actingAs($chef)->test(Soiree::class, ['reservation' => $c])->assertSee('Entrées du couple & distribution', false);
+        Livewire::actingAs($chef)->test(Distribution::class, ['contratId' => $c->id])->assertSeeHtml('wire:click="ouvrir"');
+        Livewire::actingAs($chef)->test(Distribution::class, ['contratId' => $c->id])->call('ouvrir')
+            ->set('plan.0.0.0.nature', 'Coca')     // entrée déjà notée : pas modifiable par le chef
+            ->call('retirer', 0, 0, 0)->assertSet('plan.0.0.0.id', (string) $jus)
+            ->call('changerPhase', 0, 0, 0, 1)      // mais il peut la déplacer
+            ->call('ajouterEtape', 3)->set('plan.3.0.0.quantite', '5')->set('plan.3.0.0.nature', 'Chocolat')
+            ->call('enregistrer')->assertHasNoErrors();
+        $this->assertSame(['Jus' => 'Début de soirée', 'Chocolat' => 'Fin de soirée'],
+            DB::table('reservation_entrees')->where('id_reservation', $c->id)->pluck('moment', 'nature')->all());
+
+        Livewire::actingAs($karim)->test(Soiree::class, ['reservation' => $c])->assertSee('Entrées du couple & distribution', false);
+        Livewire::actingAs($karim)->test(Distribution::class, ['contratId' => $c->id])->assertDontSeeHtml('wire:click="ouvrir"');
         Livewire::actingAs($karim)->test(Distribution::class, ['contratId' => $c->id])->call('ouvrir')->assertForbidden();
         $troupe = Utilisateur::factory()->avecPermissions(['troupe'])->create();
         Livewire::actingAs($troupe)->test(Distribution::class, ['contratId' => $c->id])->call('ouvrir')->assertForbidden();

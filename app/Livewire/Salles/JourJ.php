@@ -7,6 +7,8 @@ use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Historique;
 use App\Services\JourJ\JourJService;
+use App\Services\Salles\DistributionEntrees;
+use App\Services\Salles\PlanningSoiree;
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Services\WhatsApp\FileMessages;
 use App\Services\WhatsApp\Notifications;
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -93,6 +96,10 @@ class JourJ extends Component
         abort_unless($this->peutModifier(), 403);
     }
 
+    /** Entrées modifiées dans « Entrées & distribution » : les compteurs suivent. */
+    #[On('distribution-modifiee')]
+    public function rafraichir(): void {}
+
     public function ouvrir(string $fenetre, JourJService $jourJ): void
     {
         $this->resetValidation();
@@ -103,7 +110,9 @@ class JourJ extends Component
         $r = $this->contrat;
         match ($fenetre) {
             'equipe' => $this->serveurs = $jourJ->equipe($r)->pluck('id')->map(fn ($v) => (string) $v)->all(),
-            'entrees' => $this->lignes = $jourJ->entrees($r)->map(fn ($e) => ['id' => $e->id, 'quantite' => (string) $e->quantite, 'nature' => (string) $e->nature, 'moment' => (string) $e->moment])
+            // le moment d'une entrée = une phase de la soirée (la même que sur le planning)
+            'entrees' => $this->lignes = $jourJ->entrees($r)->map(fn ($e) => ['id' => $e->id, 'quantite' => (string) $e->quantite, 'nature' => (string) $e->nature,
+                'moment' => DistributionEntrees::nomPhase((string) $e->moment, app(PlanningSoiree::class)->phases($r))])
                 ->push(['id' => null, 'quantite' => '', 'nature' => '', 'moment' => ''])->all(),
             'evaluation' => $this->chargerEvaluation($jourJ),
             'decharge', 'compte' => null,
@@ -236,6 +245,7 @@ class JourJ extends Component
             'evaluation' => $jourJ->evaluation($r),
             'avis' => DB::table('clients_avis')->where('id_reservation', $r->id)->first(),
             'tousServeurs' => $this->fenetre === 'equipe' ? JourJService::personnelDeService() : collect(),
+            'phases' => $this->fenetre === 'entrees' ? app(PlanningSoiree::class)->phases($r) : [],
         ]);
     }
 }

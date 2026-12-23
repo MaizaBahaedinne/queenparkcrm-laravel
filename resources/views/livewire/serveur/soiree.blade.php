@@ -167,8 +167,8 @@
                                 <input wire:model="lignes.{{ $i }}.nature" aria-label="Nature" placeholder="Ex : Gâteau, jus…" class="qp-champ">
                                 <select wire:model="lignes.{{ $i }}.moment" aria-label="Moment" class="qp-champ">
                                     <option value="">Moment…</option>
-                                    @foreach (['Début (في البداية)', 'Milieu (في المنتصف)', 'Dîner (عشاء)', 'Fin (في النهاية)'] as $m)<option>{{ $m }}</option>@endforeach
-                                    @if ($l['moment'] !== '' && ! in_array($l['moment'], ['Début (في البداية)', 'Milieu (في المنتصف)', 'Dîner (عشاء)', 'Fin (في النهاية)'], true))<option>{{ $l['moment'] }}</option>@endif
+                                    {{-- les moments = les phases de la soirée (comme sur le planning et la distribution) --}}
+                                    @foreach ($phases as $ph)<option value="{{ $ph['nom'] }}">{{ $ph['nom'] }}{{ isset(\App\Services\Salles\DistributionEntrees::ARABE[$ph['nom']]) ? ' ('.\App\Services\Salles\DistributionEntrees::ARABE[$ph['nom']].')' : '' }}</option>@endforeach
                                 </select>
                                 <button type="button" wire:click="retirerLigne({{ $i }})" class="rounded-lg text-red-600 hover:bg-red-50" aria-label="Retirer la ligne"><i class="bi bi-trash"></i></button>
                                 @error("lignes.$i.quantite") <p class="qp-erreur col-span-full">{{ $message }}</p> @enderror

@@ -239,21 +239,21 @@ final class PlanningSoiree
             return null;
         }
         $texte = fn ($e, ?string $quantite = null) => trim((trim((string) $quantite) ?: trim((string) $e->quantite)).' '.trim((string) $e->nature));
-        $distributions = DB::table('reservation_distributions')->where('id_reservation', $contrat->id)->orderBy('ordre')->orderBy('id')->get()
-            ->filter(fn ($d) => $liste->has($d->id_entree));
+        $plan = DistributionEntrees::planDe($phases, $liste,
+            DB::table('reservation_distributions')->where('id_reservation', $contrat->id)->orderBy('ordre')->orderBy('id')->get());
         $prevues = [];
         $blocs = [];
-        foreach ($phases as $phase) {
-            $etapes = $distributions->where('phase', $phase['nom'])->groupBy('ordre')->values();
-            if ($etapes->isEmpty() || $phase['debut'] === null || $phase['fin'] === null) {
+        foreach ($phases as $p => $phase) {
+            $etapes = $plan[$p] ?? [];
+            if (! $etapes || $phase['debut'] === null || $phase['fin'] === null) {
                 continue;
             }
-            $part = ($phase['fin'] - $phase['debut']) / $etapes->count();
-            foreach ($etapes as $k => $ensemble) {
-                foreach ($ensemble->values() as $piste => $d) {
-                    $prevues[$d->id_entree] = true;
+            $part = ($phase['fin'] - $phase['debut']) / count($etapes);
+            foreach (array_values($etapes) as $k => $ensemble) {
+                foreach (array_values($ensemble) as $piste => $d) {
+                    $prevues[(int) $d['entree']] = true;
                     $blocs[] = $this->bloc($phase['debut'] + (int) round($k * $part), $phase['debut'] + (int) round(($k + 1) * $part),
-                        $texte($liste[$d->id_entree], $d->quantite), 'entree_couple') + ['piste' => $piste, 'phase' => $phase['nom']];
+                        $texte($liste[(int) $d['entree']], $d['quantite']), 'entree_couple') + ['piste' => $piste, 'phase' => $phase['nom']];
                 }
             }
         }
