@@ -34,6 +34,9 @@
 
     <p x-show="message" x-cloak x-transition class="rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> <span x-text="message"></span></p>
 
+    {{-- Notes importantes des couples pour ce service --}}
+    <x-qp.notes-importantes :groupes="$this->notesImportantes" :jours="\App\Livewire\Partenaire\Espace::JOURS_NOTES" />
+
     {{-- Événement du jour : toujours affiché --}}
     @php
         $scene = fn ($r) => [

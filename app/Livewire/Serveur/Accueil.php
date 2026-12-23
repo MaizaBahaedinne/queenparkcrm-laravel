@@ -18,11 +18,14 @@ use Livewire\Component;
 
 /**
  * Accueil d'un compte serveur (ancien dashboard_serveur.php) : ses soirées à venir.
- * Le chef d'équipe choisit aussi l'équipe de chaque soirée et voit les demandes importantes des couples.
+ * En haut, les notes importantes des couples pour ses soirées. Le chef d'équipe choisit aussi l'équipe de chaque soirée.
  */
 #[Layout('layouts.serveur')]
 class Accueil extends Component
 {
+    /** Jours couverts par les « Notes importantes » de l'accueil. */
+    public const JOURS_NOTES = 60;
+
     /** Soirée dont le chef choisit l'équipe */
     #[Locked]
     public ?int $equipePour = null;
@@ -110,14 +113,15 @@ class Accueil extends Component
             return view('livewire.serveur.choix-apercu', ['personnel' => JourJService::personnelDeService()])->title('Espace serveur');
         }
 
+        $soirees = $espace->soirees($fiche);
+
         return view('livewire.serveur.accueil', [
             'apercu' => $apercu ? $fiche : null,
             'profil' => $profil,
-            'soirees' => $espace->soirees($fiche),
-            'demandes' => $chef ? [
-                ['date' => today(), 'libelle' => "Aujourd'hui", 'liste' => $messages->demandesDuJour(today()->toDateString(), 'salle')->whereNull('date_regle')],
-                ['date' => today()->addDay(), 'libelle' => 'Demain', 'liste' => $messages->demandesDuJour(today()->addDay()->toDateString(), 'salle')->whereNull('date_regle')],
-            ] : [],
+            'soirees' => $soirees,
+            // notes importantes des couples (service « salle ») pour ses prochaines soirées
+            'notes' => $messages->notesDuService($soirees->filter(fn (Reservation $r) => $r->date_reservation->lte(today()->addDays(self::JOURS_NOTES))),
+                'salle', fn (Reservation $r) => route('serveur.soiree', $r->id)),
             'tousServeurs' => $chef && $this->equipePour ? JourJService::personnelDeService() : collect(),
         ])->title('Mes soirées');
     }

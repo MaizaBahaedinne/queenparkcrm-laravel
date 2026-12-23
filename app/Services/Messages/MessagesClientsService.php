@@ -7,6 +7,7 @@ use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Services\Activite\Activite;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -202,6 +203,38 @@ class MessagesClientsService
 
         return $liens->map(fn (array $ids) => collect($ids)->flatMap(fn ($id) => $demandes->get($id, collect()))->values())
             ->filter(fn (Collection $c) => $c->isNotEmpty());
+    }
+
+    /**
+     * Accueil d'un espace de service : les demandes importantes de ses prochaines fêtes, regroupées par fête
+     * (dans l'ordre des dates). Seules les demandes pas encore réglées et les fêtes qui en ont sont gardées.
+     *
+     * @param  iterable<Reservation>  $reservations
+     * @param  (callable(Reservation): ?string)|null  $lien  lien vers la fête (ou null)
+     * @return Collection<int, array{id: int, date: Carbon, titre: string, heure: string, lieu: ?string, lien: ?string, demandes: Collection}>
+     */
+    public function notesDuService(iterable $reservations, string $service, ?callable $lien = null): Collection
+    {
+        $reservations = collect($reservations)->sortBy(fn (Reservation $r) => $r->date_reservation?->format('Y-m-d').' '.$r->heure_debut)->values();
+        // déjà réglées (« C'est bon ») : plus affichées
+        $demandes = $this->pourService($reservations, $service)
+            ->map(fn (Collection $c) => $c->whereNull('date_regle')->values())->filter(fn (Collection $c) => $c->isNotEmpty());
+
+        return $reservations->filter(fn (Reservation $r) => $demandes->has($r->id))->map(function (Reservation $r) use ($demandes, $lien) {
+            // seulement les relations déjà chargées (pas de requête par fête)
+            $contrat = $r->relationLoaded('contratSalle') ? $r->contratSalle : null;
+            $salle = $r->relationLoaded('salle') ? $r->salle : null;
+
+            return [
+                'id' => $r->id,
+                'date' => $r->date_reservation,
+                'titre' => $r->noms_maries ?: ($contrat?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: 'Événement')),
+                'heure' => substr((string) $r->heure_debut, 0, 5),
+                'lieu' => ($contrat && $contrat->relationLoaded('salle') ? $contrat->salle?->nom : null) ?? $salle?->nom,
+                'lien' => $lien ? $lien($r) : null,
+                'demandes' => $demandes->get($r->id),
+            ];
+        })->values();
     }
 
     private function texte(string $texte): string

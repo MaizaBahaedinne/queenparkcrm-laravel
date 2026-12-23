@@ -44,6 +44,9 @@
         <p class="rounded-lg bg-emerald-50 px-4 py-3 font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
     @endif
 
+    {{-- Notes importantes des couples pour ses soirées (« C'est bon » pour le chef, le jour même) --}}
+    <x-qp.notes-importantes :groupes="$notes" :regler="$chef" :jours="\App\Livewire\Serveur\Accueil::JOURS_NOTES" />
+
     {{-- Événement du jour : toujours affiché --}}
     <x-qp.scene-jour :evenements="$duJour->map($scene)->all()" :prochain="$prochaine ? $scene($prochaine) : null"
         :vide="$profil === 'occasionnel' ? 'Vous n\'êtes affecté à aucune soirée pour le moment.' : 'Aucune soirée prévue pour le moment.'">
@@ -52,29 +55,6 @@
         @endforeach
     </x-qp.scene-jour>
 
-    @foreach ($demandes as $jour)
-        @if ($jour['liste']->isNotEmpty())
-            <section wire:key="demandes-{{ $jour['date']->toDateString() }}" class="rounded-xl border-l-4 p-4 {{ $jour['date']->isToday() ? 'border-red-600 bg-red-50' : 'border-amber-500 bg-amber-50' }}">
-                <h2 class="font-bold {{ $jour['date']->isToday() ? 'text-red-800' : 'text-amber-900' }}"><i class="bi bi-pin-angle-fill"></i> {{ $jour['libelle'] }} ({{ $jour['date']->format('d/m') }}) — demandes importantes des couples</h2>
-                <ul class="mt-2 space-y-2 text-sm">
-                    @foreach ($jour['liste'] as $d)
-                        <li wire:key="demande-{{ $d->id }}" class="flex flex-wrap items-center gap-2">
-                            @if ($d->type_service === 'salle')
-                                <a href="{{ route('serveur.soiree', $d->id_reservation) }}" wire:navigate class="font-bold text-qp-800 hover:underline">{{ $nomCouple($d) }}</a>
-                            @else
-                                <b>{{ $nomCouple($d) }}</b>
-                            @endif
-                            <span class="text-xs text-gray-500">{{ $d->salle ?: ucfirst($d->type_service) }} · {{ substr((string) $d->heure_debut, 0, 5) }}</span>
-                            <span class="min-w-0 flex-1">@if ($d->note_rappel)<b>{{ $d->note_rappel }}</b> · @endif{{ Str::limit(trim((string) $d->message), 200) ?: 'Photo / vidéo jointe' }}</span>
-                            @if ($jour['date']->isToday())
-                                <button type="button" wire:click="fait({{ $d->id }})" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"><i class="bi bi-check-lg"></i> C'est bon</button>
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            </section>
-        @endif
-    @endforeach
     {{-- Chef d'équipe : lien vers les chiffres de son équipe (page séparée) --}}
     @if ($chef)
         <a href="{{ route('serveur.equipe') }}" wire:navigate class="group flex items-center gap-4 rounded-2xl border border-trait bg-surface p-4 shadow-sm transition hover:border-marque-200 hover:shadow-md">
