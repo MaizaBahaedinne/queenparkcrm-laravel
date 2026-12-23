@@ -45,7 +45,7 @@
                                     @if ($l['detail'] !== '')<span class="block truncate text-xs text-gray-500" title="{{ $l['detail'] }}">{{ $l['detail'] }}</span>@endif
                                 </span>
                             </div>
-                            <div class="relative h-11 rounded-lg bg-gray-50 ring-1 ring-gray-100">
+                            <div class="relative h-11 rounded-lg bg-gray-50 ring-1 ring-gray-100" @if (($l['pistes'] ?? 1) > 1) style="height: {{ ($l['pistes'] * 1.75) + 0.5 }}rem" @endif>
                                 @for ($m = $debut + 60; $m < $fin; $m += 60)
                                     <span class="absolute inset-y-0 border-s border-dashed border-gray-200" style="left: {{ $pc($m) }}%" aria-hidden="true"></span>
                                 @endfor
@@ -54,10 +54,10 @@
                                         $fond = $b['couleur'] ?? ($l['service'] === 'troupe' ? ($couleurBloc[$b['type']] ?? $l['couleur']) : $l['couleur']);
                                         $clair = $b['type'] === 'pause';
                                     @endphp
-                                    <div class="absolute inset-y-1 flex min-w-0 items-center overflow-hidden rounded-md px-1.5 text-[0.7rem] leading-tight font-semibold shadow-sm {{ $clair ? 'text-slate-700' : 'text-white' }} {{ $b['approx'] ? 'opacity-80 ring-2 ring-white ring-inset [background-image:repeating-linear-gradient(135deg,transparent_0_6px,rgba(255,255,255,.18)_6px_12px)]' : '' }}"
-                                         style="left: {{ $pc($b['debut']) }}%; width: {{ max(0.6, $pc($b['fin']) - $pc($b['debut'])) }}%; background-color: {{ $fond }}"
-                                         title="{{ $h($b['debut']) }} → {{ $h($b['fin']) }}{{ $b['approx'] ? ' (environ)' : '' }} · {{ $b['titre'] }}">
-                                        @if ($b['type'] === 'entree_couple')<i class="bi bi-box-seam mx-auto" aria-hidden="true"></i><span class="sr-only">{{ $b['titre'] }}</span>@else<span class="truncate">{{ $b['titre'] }}</span>@endif
+                                    <div class="absolute {{ isset($b['piste']) ? '' : 'inset-y-1' }} flex min-w-0 items-center overflow-hidden rounded-md px-1.5 text-[0.7rem] leading-tight font-semibold shadow-sm {{ $clair ? 'text-slate-700' : 'text-white' }} {{ $b['approx'] ? 'opacity-80 ring-2 ring-white ring-inset [background-image:repeating-linear-gradient(135deg,transparent_0_6px,rgba(255,255,255,.18)_6px_12px)]' : '' }}"
+                                         style="left: {{ $pc($b['debut']) }}%; width: {{ max(0.6, $pc($b['fin']) - $pc($b['debut'])) }}%; background-color: {{ $fond }};@isset($b['piste']) top: {{ 0.25 + $b['piste'] * 1.75 }}rem; height: 1.5rem;@endisset"
+                                         title="{{ $h($b['debut']) }} → {{ $h($b['fin']) }}{{ $b['approx'] ? ' (environ)' : '' }}{{ ! empty($b['estime']) ? ' (fin estimée)' : '' }} · {{ $b['titre'] }}">
+                                        <span class="truncate">{{ $b['titre'].(! empty($b['estime']) ? ' · fin ≈ '.$h($b['fin']) : '') }}</span>
                                     </div>
                                 @empty
                                     <span class="absolute inset-0 flex items-center px-3 text-xs text-gray-400">{{ $l['service'] === 'entrees' ? 'Moment non précisé' : 'Heure à définir' }}</span>
@@ -75,10 +75,10 @@
             @foreach ($deroule as $b)
                 @php $couleur = $b['couleur'] ?? ($b['ligne']['service'] === 'troupe' ? ($couleurBloc[$b['type']] ?? $b['ligne']['couleur']) : $b['ligne']['couleur']); @endphp
                 <li class="flex break-inside-avoid items-center gap-2 border-b border-gray-100 py-1.5 text-sm">
-                    <span class="w-[6.5rem] shrink-0 font-semibold text-marque-900 tabular-nums">{{ $h($b['debut']) }}<span class="font-normal text-gray-400"> → {{ $b['approx'] ? '≈ ' : '' }}{{ $h($b['fin']) }}</span></span>
+                    <span class="w-[6.5rem] shrink-0 font-semibold text-marque-900 tabular-nums">{{ $h($b['debut']) }}<span class="font-normal text-gray-400"> → {{ $b['approx'] || ! empty($b['estime']) ? '≈ ' : '' }}{{ $h($b['fin']) }}</span></span>
                     <span class="size-2.5 shrink-0 rounded-full" style="background-color: {{ $couleur }}" aria-hidden="true"></span>
                     <span class="min-w-0 flex-1"><b class="font-semibold text-gray-900">{{ $b['titre'] }}</b>
-                        @if ($b['titre'] !== $b['ligne']['libelle'])<span class="text-gray-500"> · {{ $b['ligne']['libelle'] }}</span>@endif</span>
+                        @if (! empty($b['estime']))<span class="text-gray-500"> · {{ $b['ligne']['libelle'] }}, fin estimée (retour à Queen Park compris)</span>@elseif (isset($b['phase']))<span class="text-gray-500"> · distribution, {{ mb_strtolower($b['phase']) }}</span>@elseif ($b['titre'] !== $b['ligne']['libelle'])<span class="text-gray-500"> · {{ $b['ligne']['libelle'] }}</span>@endif</span>
                 </li>
             @endforeach
         </ol>
@@ -88,6 +88,6 @@
     @endif
     @php $sansHeure = $lignes->flatMap(fn ($l) => $l['sans_heure'] ?? []); @endphp
     @if ($sansHeure->isNotEmpty())
-        <p class="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900"><i class="bi bi-box-seam"></i> <b>Entrées du couple sans moment précis :</b> {{ $sansHeure->join(' · ') }}</p>
+        <p class="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900"><i class="bi bi-box-seam"></i> <b>Entrées pas encore prévues dans la distribution :</b> {{ $sansHeure->join(' · ') }}</p>
     @endif
 </section>

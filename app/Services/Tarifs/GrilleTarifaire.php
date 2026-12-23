@@ -77,7 +77,7 @@ class GrilleTarifaire
     public const ETAPES = ['Dîner', 'Début de soirée', 'Milieu de soirée', 'Fin de soirée'];
 
     /** Part de chaque étape proposée dans la durée de la formule. */
-    private const PARTS = [0.3, 0.25, 0.25, 0.2];
+    public const PARTS = [0.3, 0.25, 0.25, 0.2];
 
     /**
      * Étapes (planning type) des formules, dans l'ordre. Clé : id de la formule.

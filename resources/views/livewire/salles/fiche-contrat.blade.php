@@ -557,6 +557,9 @@
 
     {{-- ═══ Planning de la soirée : tous les services ═══ --}}
     <x-qp.planning-soiree :planning="$planning" class="mt-5" />
+    @unless ($c->estPreContrat() || $c->estAnnulee())
+        <div class="mt-3"><livewire:salles.distribution :contrat-id="$c->id" :key="'distribution-'.$c->id" /></div>
+    @endunless
 
     {{-- Fenêtres de modification --}}
     @if ($edition)

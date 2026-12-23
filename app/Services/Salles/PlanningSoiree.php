@@ -8,7 +8,6 @@ use App\Services\Troupe\ProgrammeScene;
 use App\Support\DetailsService;
 use App\Support\TrajetLimousine;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Planning général d'une soirée de salle : la salle et chaque service lié (troupe avec son programme de scène,
@@ -48,11 +47,14 @@ final class PlanningSoiree
         $finSalle = self::fin($debutSalle, $contrat->heure_fin);
 
         $etapes = $debutSalle !== null ? $this->etapesSalle($debutSalle, $finSalle) : [];
+        $phases = $this->phasesDe($debutSalle, $finSalle, $etapes);
         if ($debutSalle !== null) {
-            $lignes[] = $this->ligne('salle', 'Salle', 'bi-shop', $contrat->relationLoaded('salle') ? (string) $contrat->salle?->nom : '',
-                $etapes ?: [$this->bloc($debutSalle, $finSalle, 'Soirée', 'salle', $finSalle === null)]);
+            // les phases de la soirée (étapes de la formule, sinon les 4 phases par défaut) : la distribution des entrées s'y aligne
+            $blocs = $finSalle === null ? [$this->bloc($debutSalle, null, 'Soirée', 'salle', true)]
+                : array_map(fn ($ph, $i) => $this->bloc($ph['debut'], $ph['fin'], $ph['nom'], 'etape') + ['couleur' => self::COULEURS_ETAPES[$i % count(self::COULEURS_ETAPES)]], $phases, array_keys($phases));
+            $lignes[] = $this->ligne('salle', 'Salle', 'bi-shop', $contrat->relationLoaded('salle') ? (string) $contrat->salle?->nom : '', $blocs);
         }
-        if ($entrees = $this->entrees($contrat, $debutSalle, $finSalle, $etapes)) {
+        if ($entrees = $this->entrees($contrat, $phases)) {
             $lignes[] = $entrees;
         }
 
@@ -100,10 +102,19 @@ final class PlanningSoiree
 
                 case 'limousine':
                     $trajet = TrajetLimousine::depuis($s);
-                    $blocs = $debut !== null ? [$this->bloc($debut, $fin, 'Cortège', 'limousine', $fin === null)] : [];
+                    // fin estimée d'après l'itinéraire calculé (trajet, arrêts et retour de la voiture à Queen Park compris)
+                    $it = (array) ($trajet->itineraire ?? []);
+                    $allerMin = (int) ($it['aller_minutes'] ?? 0);
+                    $retourMin = (int) ($it['retour_minutes'] ?? 0);
+                    $blocs = [];
+                    if ($debut !== null) {
+                        $blocs[] = $allerMin > 0 ? $this->bloc($debut, $debut + $allerMin, 'Cortège', 'limousine') + ['estime' => true]
+                            : $this->bloc($debut, $fin, 'Cortège', 'limousine', $fin === null);
+                    }
                     $retour = self::minutes($trajet->heureTransfert);
                     if ($trajet->aRetour && $retour !== null) {
-                        $blocs[] = $this->bloc($retour, null, 'Retour des mariés', 'limousine', true);
+                        $blocs[] = $retourMin > 0 ? $this->bloc($retour, $retour + $retourMin, 'Retour des mariés', 'limousine') + ['estime' => true]
+                            : $this->bloc($retour, null, 'Retour des mariés', 'limousine', true);
                     }
                     $lignes[] = $this->ligne('limousine', 'Limousine', 'bi-car-front-fill', $trajet->voiture, $blocs);
                     break;
@@ -178,65 +189,80 @@ final class PlanningSoiree
     }
 
     /**
-     * Entrées du couple (ce qu'il apporte) placées à leur moment : une étape de la formule du même nom, sinon
-     * Accueil = début, Entrée / Plat / Dessert pendant le dîner, Fin de soirée = la dernière demi-heure.
-     * Celles sans moment reconnu sont listées à part (« sans_heure »).
+     * Phases de la soirée pour la distribution des entrées : les étapes de la formule vendue (dîner, début, milieu,
+     * fin de soirée…), ramenées à l'horaire du contrat ; sans étapes, les 4 phases par défaut sur l'horaire.
+     * Sans horaire, les phases n'ont pas d'heures (debut / fin null).
+     *
+     * @return list<array{nom: string, debut: ?int, fin: ?int}>
      */
-    private function entrees(Reservation $contrat, ?int $debut, ?int $fin, array $etapes): ?array
+    public function phases(Reservation $contrat): array
     {
-        $liste = DB::table('reservation_entrees')->where('id_reservation', $contrat->id)->orderBy('id')->get();
+        $debut = self::minutes($contrat->heure_debut);
+        $fin = self::fin($debut, $contrat->heure_fin);
+
+        return $this->phasesDe($debut, $fin, $debut !== null ? $this->etapesSalle($debut, $fin) : []);
+    }
+
+    private function phasesDe(?int $debut, ?int $fin, array $etapes): array
+    {
+        if ($etapes) {
+            return array_map(fn ($b) => ['nom' => $b['titre'], 'debut' => $b['debut'], 'fin' => $b['fin']], $etapes);
+        }
+        $phases = [];
+        $cumul = 0.0;
+        foreach (GrilleTarifaire::ETAPES as $i => $nom) {
+            if ($debut === null || $fin === null) {
+                $phases[] = ['nom' => $nom, 'debut' => null, 'fin' => null];
+
+                continue;
+            }
+            $a = $debut + (int) (round(($fin - $debut) * $cumul / 5) * 5);
+            $cumul += GrilleTarifaire::PARTS[$i];
+            $b = $i === count(GrilleTarifaire::ETAPES) - 1 ? $fin : $debut + (int) (round(($fin - $debut) * $cumul / 5) * 5);
+            $phases[] = ['nom' => $nom, 'debut' => $a, 'fin' => $b];
+        }
+
+        return $phases;
+    }
+
+    /**
+     * Entrées du couple d'après leur distribution : dans chaque phase, les étapes se partagent la durée de la phase
+     * dans l'ordre ; les entrées d'une même étape (en parallèle) sont l'une sous l'autre (« piste »).
+     * Les entrées pas encore prévues sont listées à part (« sans_heure »).
+     *
+     * @param  list<array{nom: string, debut: ?int, fin: ?int}>  $phases
+     */
+    private function entrees(Reservation $contrat, array $phases): ?array
+    {
+        $liste = DB::table('reservation_entrees')->where('id_reservation', $contrat->id)->orderBy('id')->get()->keyBy('id');
         if ($liste->isEmpty()) {
             return null;
         }
-        $places = [];
-        $sansHeure = [];
-        foreach ($liste as $e) {
-            $texte = trim(trim((string) $e->quantite).' '.trim((string) $e->nature));
-            $m = $debut !== null && $fin !== null ? $this->momentEntree((string) $e->moment, $debut, $fin, $etapes) : null;
-            if ($m === null) {
-                $sansHeure[] = $texte.(trim((string) $e->moment) !== '' ? ' ('.trim((string) $e->moment).')' : '');
-            } else {
-                $places[$m][] = $texte;
+        $texte = fn ($e, ?string $quantite = null) => trim((trim((string) $quantite) ?: trim((string) $e->quantite)).' '.trim((string) $e->nature));
+        $distributions = DB::table('reservation_distributions')->where('id_reservation', $contrat->id)->orderBy('ordre')->orderBy('id')->get()
+            ->filter(fn ($d) => $liste->has($d->id_entree));
+        $prevues = [];
+        $blocs = [];
+        foreach ($phases as $phase) {
+            $etapes = $distributions->where('phase', $phase['nom'])->groupBy('ordre')->values();
+            if ($etapes->isEmpty() || $phase['debut'] === null || $phase['fin'] === null) {
+                continue;
+            }
+            $part = ($phase['fin'] - $phase['debut']) / $etapes->count();
+            foreach ($etapes as $k => $ensemble) {
+                foreach ($ensemble->values() as $piste => $d) {
+                    $prevues[$d->id_entree] = true;
+                    $blocs[] = $this->bloc($phase['debut'] + (int) round($k * $part), $phase['debut'] + (int) round(($k + 1) * $part),
+                        $texte($liste[$d->id_entree], $d->quantite), 'entree_couple') + ['piste' => $piste, 'phase' => $phase['nom']];
+                }
             }
         }
-        ksort($places);
-        $blocs = [];
-        foreach ($places as $m => $textes) {
-            $blocs[] = $this->bloc($m, $m + 20, implode(' · ', $textes), 'entree_couple');
-        }
+        $sansHeure = $liste->reject(fn ($e) => isset($prevues[$e->id]))->map(fn ($e) => $texte($e))->values()->all();
         $ligne = $this->ligne('entrees', 'Entrées du couple', 'bi-box-seam', $liste->count().' entrée'.($liste->count() > 1 ? 's' : ''), $blocs);
         $ligne['sans_heure'] = $sansHeure;
+        $ligne['pistes'] = $blocs ? max(array_column($blocs, 'piste')) + 1 : 1;
 
         return $ligne;
-    }
-
-    /** Heure (minutes) d'un moment noté sur une entrée ; null si inconnu. */
-    private function momentEntree(string $moment, int $debut, int $fin, array $etapes): ?int
-    {
-        $m = Str::of($moment)->ascii()->lower()->trim()->toString();
-        if ($m === '') {
-            return null;
-        }
-        $nom = fn (array $b) => Str::of($b['titre'])->ascii()->lower()->toString();
-        foreach ($etapes as $b) {
-            if ($nom($b) === $m) {
-                return $b['debut'];
-            }
-        }
-        $diner = collect($etapes)->first(fn ($b) => str_contains($nom($b), 'diner') || str_contains($nom($b), 'repas'));
-        [$dd, $df] = $diner ? [$diner['debut'], $diner['fin']] : [$debut, $debut + (int) (($fin - $debut) * 0.4)];
-        $a5 = fn (float $v) => (int) (round($v / 5) * 5);
-
-        return match (true) {
-            str_contains($m, 'accueil') || str_contains($m, 'cocktail') || str_contains($m, 'arrivee') => $debut,
-            str_contains($m, 'fin') => max($debut, $fin - 30),
-            str_contains($m, 'dessert') || str_contains($m, 'gateau') => $a5($df - 20),
-            str_contains($m, 'plat') || str_contains($m, 'diner') || str_contains($m, 'repas') => $a5($dd + ($df - $dd) * 0.4),
-            str_contains($m, 'entree') => $dd,
-            str_contains($m, 'milieu') => $a5($debut + ($fin - $debut) / 2),
-            str_contains($m, 'debut') => $a5($df),
-            default => null,
-        };
     }
 
     /** Minutes → « 21:30 » (01:30 après minuit). */

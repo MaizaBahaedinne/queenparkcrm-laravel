@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -184,6 +185,10 @@ class Soiree extends Component
         $this->reset('photo');
         $this->fenetre = 'decharge';
     }
+
+    /** La distribution des entrées a changé : le planning suit. */
+    #[On('distribution-modifiee')]
+    public function rafraichir(): void {}
 
     public function render(JourJService $jourJ, EspaceServeurService $espace, PlanningSoiree $planning)
     {

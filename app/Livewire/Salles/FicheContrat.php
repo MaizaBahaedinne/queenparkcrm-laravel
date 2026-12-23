@@ -410,6 +410,7 @@ class FicheContrat extends Component
 
     /** L'équipe ou l'évaluation a changé dans le bloc Jour J : l'en-tête suit. */
     #[On('jour-j-modifie')]
+    #[On('distribution-modifiee')]
     #[On('service-modifie')]
     public function rafraichir(): void
     {

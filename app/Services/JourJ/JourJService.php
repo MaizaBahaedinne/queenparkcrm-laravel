@@ -166,6 +166,8 @@ class JourJService
                     'ajoute_par' => mb_substr($par->nom ?: $par->email, 0, 100), 'date_ajout' => now()]);
             }
             DB::table('reservation_entrees')->where('id_reservation', $r->id)->whereNotIn('id', $gardees ?: [0])->delete();
+            // une entrée retirée sort aussi de la distribution
+            DB::table('reservation_distributions')->where('id_reservation', $r->id)->whereNotIn('id_entree', $gardees ?: [0])->delete();
             $this->historique->noter($r, $par, 'Modification de la liste des entrées.');
         });
     }
