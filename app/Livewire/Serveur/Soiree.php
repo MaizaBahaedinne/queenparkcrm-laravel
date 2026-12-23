@@ -3,6 +3,7 @@
 namespace App\Livewire\Serveur;
 
 use App\Exceptions\RegleMetier;
+use App\Livewire\Concerns\AideEcritureEntrees;
 use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
@@ -26,6 +27,7 @@ use Livewire\WithFileUploads;
 #[Layout('layouts.serveur')]
 class Soiree extends Component
 {
+    use AideEcritureEntrees;
     use WithFileUploads;
 
     #[Locked]
@@ -121,6 +123,7 @@ class Soiree extends Component
     {
         unset($this->lignes[$i]);
         $this->lignes = array_values($this->lignes);
+        $this->aides = [];
     }
 
     public function enregistrerEntrees(JourJService $jourJ): void

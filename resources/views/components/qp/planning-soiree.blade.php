@@ -26,7 +26,24 @@
     @else
         {{-- Ligne de temps --}}
         <div class="overflow-x-auto pb-1">
-            <div class="min-w-[44rem]">
+            <div class="relative min-w-[44rem]">
+                {{-- Aiguille « maintenant » : avance toute seule pendant la soirée (après minuit compris) --}}
+                @if ($planning['date'] ?? null)
+                    <div class="pointer-events-none absolute inset-y-0 start-[10.75rem] end-0 z-10" aria-hidden="true"
+                         x-data="{
+                             debut: new Date(@js($planning['date']) + 'T00:00:00').getTime() + {{ $debut }} * 60000,
+                             duree: {{ $total }} * 60000, maintenant: Date.now(), minuteur: null,
+                             init() { this.minuteur = setInterval(() => this.maintenant = Date.now(), 30000) },
+                             destroy() { clearInterval(this.minuteur) },
+                             get part() { return (this.maintenant - this.debut) / this.duree },
+                             get heure() { return new Date(this.maintenant).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) },
+                         }">
+                        <div x-show="part >= 0 && part <= 1" x-cloak class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-red-500 shadow-[0_0_0_1px_rgba(255,255,255,.8)]" x-bind:style="'left: ' + (part * 100) + '%'">
+                            <span class="absolute -top-1 left-1/2 -translate-x-1/2 rounded-full bg-red-500 px-1.5 py-0.5 text-[0.65rem] font-bold whitespace-nowrap text-white tabular-nums shadow" x-text="heure"></span>
+                            <span class="absolute -bottom-1 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-red-500"></span>
+                        </div>
+                    </div>
+                @endif
                 <div class="grid grid-cols-[10rem_1fr] gap-3">
                     <span></span>
                     <div class="relative h-5 text-[0.7rem] font-semibold text-gray-500 tabular-nums" aria-hidden="true">

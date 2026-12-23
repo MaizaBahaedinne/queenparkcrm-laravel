@@ -36,6 +36,8 @@
                         <button type="button" wire:click="fermer" class="text-gray-400 hover:text-gray-700" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
                     </div>
 
+                    <datalist id="natures-entrees">@foreach (\App\Support\CorrecteurEntrees::noms() as $n)<option value="{{ $n }}">@endforeach</datalist>
+
                     {{-- Anciennes entrées dont le moment ne correspond à aucune phase --}}
                     @if ($aPlacer)
                         <div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
@@ -80,8 +82,9 @@
                                                     <li wire:key="item-{{ $p }}-{{ $e }}-{{ $i }}-{{ $item['id'] }}" @class(['rounded-md bg-white p-1.5 ring-1 ring-gray-200', 'border-s-4 border-s-sky-400' => $i > 0])>
                                                         <div class="grid grid-cols-[4.5rem_1fr] gap-1.5">
                                                             <input wire:model="plan.{{ $p }}.{{ $e }}.{{ $i }}.quantite" @readonly($verrou) maxlength="50" placeholder="Qté" aria-label="Quantité" inputmode="decimal" class="qp-champ py-1.5 text-sm read-only:bg-gray-50">
-                                                            <input wire:model="plan.{{ $p }}.{{ $e }}.{{ $i }}.nature" @readonly($verrou) maxlength="255" placeholder="Ex : Jus, gâteaux…" aria-label="Nature" class="qp-champ py-1.5 text-sm read-only:bg-gray-50">
+                                                            <input wire:model="plan.{{ $p }}.{{ $e }}.{{ $i }}.nature" @readonly($verrou) list="natures-entrees" x-on:change="$wire.aiderNature('plan.{{ $p }}.{{ $e }}.{{ $i }}.nature')" maxlength="255" placeholder="Ex : Jus, gâteaux…" aria-label="Nature" autocomplete="off" class="qp-champ py-1.5 text-sm read-only:bg-gray-50">
                                                         </div>
+                                                        <x-qp.aide-ecriture :chemin="'plan.'.$p.'.'.$e.'.'.$i.'.nature'" :aides="$aides" />
                                                         @error("plan.$p.$e.$i.quantite") <p class="qp-erreur">{{ $message }}</p> @enderror
                                                         @error("plan.$p.$e.$i.nature") <p class="qp-erreur">{{ $message }}</p> @enderror
                                                         <div class="mt-1 flex items-center gap-1.5">

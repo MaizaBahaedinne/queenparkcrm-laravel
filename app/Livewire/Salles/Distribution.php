@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Salles;
 
+use App\Livewire\Concerns\AideEcritureEntrees;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\EspaceServeur\EspaceServeurService;
@@ -23,6 +24,8 @@ use Livewire\Component;
  */
 class Distribution extends Component
 {
+    use AideEcritureEntrees;
+
     public const VIDE = ['id' => '', 'quantite' => '', 'nature' => ''];
 
     #[Locked]
@@ -97,6 +100,7 @@ class Distribution extends Component
         $this->ouvert = false;
         $this->plan = [];
         $this->aPlacer = [];
+        $this->aides = [];
         $this->resetValidation();
     }
 
@@ -163,11 +167,13 @@ class Distribution extends Component
         $f = $e + ($sens < 0 ? -1 : 1);
         if (isset($this->plan[$p][$e], $this->plan[$p][$f])) {
             [$this->plan[$p][$e], $this->plan[$p][$f]] = [$this->plan[$p][$f], $this->plan[$p][$e]];
+            $this->aides = [];
         }
     }
 
     private function nettoyer(int $p, int $e): void
     {
+        $this->aides = []; // les places ont bougé
         $this->plan[$p][$e] = array_values($this->plan[$p][$e] ?? []);
         if (! $this->plan[$p][$e]) {
             unset($this->plan[$p][$e]);

@@ -160,11 +160,13 @@
                         </div>
                     @endif
                     <form wire:submit="enregistrerEntrees" class="mt-4 space-y-2">
+                        <datalist id="natures-entrees">@foreach (\App\Support\CorrecteurEntrees::noms() as $n)<option value="{{ $n }}">@endforeach</datalist>
                         <div class="hidden grid-cols-[6rem_1fr_10rem_2rem] gap-2 text-xs font-semibold text-gray-600 sm:grid"><span>Quantité</span><span>Nature</span><span>Moment</span><span></span></div>
                         @foreach ($lignes as $i => $l)
                             <div wire:key="ligne-{{ $i }}" class="grid grid-cols-[6rem_1fr] gap-2 sm:grid-cols-[6rem_1fr_10rem_2rem]">
                                 <input wire:model="lignes.{{ $i }}.quantite" aria-label="Quantité" placeholder="Ex : 50" inputmode="decimal" class="qp-champ">
-                                <input wire:model="lignes.{{ $i }}.nature" aria-label="Nature" placeholder="Ex : Gâteau, jus…" class="qp-champ">
+                                <div><input wire:model="lignes.{{ $i }}.nature" list="natures-entrees" x-on:change="$wire.aiderNature('lignes.{{ $i }}.nature')" autocomplete="off" aria-label="Nature" placeholder="Ex : Gâteau, jus…" class="qp-champ">
+                                    <x-qp.aide-ecriture :chemin="'lignes.'.$i.'.nature'" :aides="$aides" /></div>
                                 <select wire:model="lignes.{{ $i }}.moment" aria-label="Moment" class="qp-champ">
                                     <option value="">Moment…</option>
                                     {{-- les moments = les phases de la soirée (comme sur le planning et la distribution) --}}

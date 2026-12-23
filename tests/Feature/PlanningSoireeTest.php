@@ -8,6 +8,8 @@ use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\JourJ\JourJService;
 use App\Services\Salles\PlanningSoiree;
+use App\Services\Tarifs\GrilleTarifaire;
+use App\Support\CorrecteurEntrees;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -19,6 +21,11 @@ class PlanningSoireeTest extends TestCase
 
     private function soiree(): Reservation
     {
+        // la formule « Soirée » (21:00 → 23:59) avec ses 4 étapes : dîner, début, milieu, fin de soirée
+        $soiree = (int) DB::table('tarif_formules')->where('nom', 'Soirée')->value('id');
+        foreach (GrilleTarifaire::propositionEtapes('21:00', '23:59') as $i => $e) {
+            DB::table('tarif_formule_etapes')->insert(['id_formule' => $soiree, 'ordre' => $i + 1, 'nom' => $e['nom'], 'heure_debut' => $e['debut'], 'heure_fin' => $e['fin']]);
+        }
         $c = Reservation::factory()->le(today()->toDateString())->create(['noms_maries' => 'Sami & Rim', 'heure_debut' => '20:00:00', 'heure_fin' => '02:00:00']);
         $troupe = Reservation::factory()->service('troupe', $c)->le(today()->toDateString())->create(['heure_debut' => '20:30:00', 'heure_fin' => '00:00:00',
             'options_choisies' => json_encode(['musiciens' => 8, 'chanteurs' => ['Wael']])]);
@@ -153,11 +160,81 @@ class PlanningSoireeTest extends TestCase
         Livewire::actingAs($troupe)->test(Distribution::class, ['contratId' => $c->id])->call('ouvrir')->assertForbidden();
     }
 
+    public function test_chaque_contrat_prend_les_phases_de_sa_formule_sans_rien_inventer(): void
+    {
+        $phases = fn (string $d, string $f) => array_map(fn ($p) => [$p['nom'], PlanningSoiree::heure($p['debut']), PlanningSoiree::heure($p['fin'])],
+            app(PlanningSoiree::class)->phases(Reservation::factory()->create(['heure_debut' => $d, 'heure_fin' => $f])));
+
+        // formules sans étapes : une seule phase, au nom de la formule (pas de « dîner » inventé)
+        $this->assertSame([['Soirée', '19:00', '23:30']], $phases('19:00:00', '23:30:00'));
+        $this->assertSame([['Réception', '16:00', '19:00']], $phases('16:00:00', '19:00:00'));
+        // aucun horaire de formule ne touche 10:00 → 14:00
+        $this->assertSame([['Événement', '10:00', '14:00']], $phases('10:00:00', '14:00:00'));
+
+        // la réception reçoit ses propres étapes ; la soirée n'en profite pas
+        $reception = (int) DB::table('tarif_formules')->where('nom', 'Réception')->value('id');
+        DB::table('tarif_formule_etapes')->insert([
+            ['id_formule' => $reception, 'ordre' => 1, 'nom' => 'Accueil des invités', 'heure_debut' => '16:00', 'heure_fin' => '17:00'],
+            ['id_formule' => $reception, 'ordre' => 2, 'nom' => 'Gâteau', 'heure_debut' => '17:00', 'heure_fin' => '19:00'],
+        ]);
+        $this->assertSame([['Accueil des invités', '16:00', '17:00'], ['Gâteau', '17:00', '19:00']], $phases('16:00:00', '19:00:00'));
+        $this->assertSame([['Soirée', '19:00', '23:30']], $phases('19:00:00', '23:30:00'));
+
+        $c = Reservation::factory()->create(['heure_debut' => '16:00:00', 'heure_fin' => '19:00:00']);
+        $this->assertStringContainsString('formule Réception', app(PlanningSoiree::class)->pour($c)['lignes'][0]['detail']);
+    }
+
     public function test_sans_horaires(): void
     {
         $c = Reservation::factory()->le(today()->toDateString())->create(['heure_debut' => '00:00:00', 'heure_fin' => '00:00:00']);
         $admin = Utilisateur::factory()->avecPermissions(['salle'])->create();
 
         $this->actingAs($admin)->get(route('contrats.fiche', $c))->assertOk()->assertSee("Pas encore d'horaires pour cette soirée.", false);
+    }
+
+    public function test_l_aiguille_du_temps_connait_la_date_de_la_soiree(): void
+    {
+        $c = $this->soiree();
+        $this->assertSame(today()->toDateString(), app(PlanningSoiree::class)->pour($c)['date']);
+        $admin = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        $this->actingAs($admin)->get(route('contrats.fiche', $c))->assertOk()->assertSee('part >= 0 && part <= 1', false);
+    }
+
+    public function test_le_correcteur_reconnait_les_entrees_mal_ecrites(): void
+    {
+        foreach (['gato' => 'Gâteau', 'GATEAUX' => 'Gâteau', '3asir' => 'Jus', 'عصير' => 'Jus', 'bouteil d o' => "Bouteilles d'eau",
+            'gazouz' => 'Boissons gazeuses', 'chocola' => 'Chocolat', 'plato fruit' => 'Plateaux de fruits', 'baklewa' => 'Baklawa', 'pies montee' => 'Pièce montée'] as $faute => $juste) {
+            $r = CorrecteurEntrees::corriger($faute);
+            $this->assertSame([$juste, true], [$r['texte'], $r['corrige']], $faute);
+        }
+        $this->assertSame(['texte' => 'Jus', 'corrige' => false, 'suggestions' => []], CorrecteurEntrees::corriger('  jus '));
+        $this->assertSame("Jus d'orange", CorrecteurEntrees::corriger('jus d orange')['texte']);
+        // pas sûr : on propose sans toucher au texte
+        $this->assertSame(['texte' => 'Plato de gato', 'corrige' => false, 'suggestions' => ['Plateau de gâteau']], CorrecteurEntrees::corriger('plato de gato'));
+        // inconnu : seulement nettoyé
+        $this->assertSame(['texte' => 'Cartons de lait', 'corrige' => false, 'suggestions' => []], CorrecteurEntrees::corriger('cartons   de lait'));
+    }
+
+    public function test_l_aide_d_ecriture_dans_la_distribution_et_chez_les_serveurs(): void
+    {
+        $c = $this->soiree();
+        $admin = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        Livewire::actingAs($admin)->test(Distribution::class, ['contratId' => $c->id])->call('ouvrir')
+            ->call('ajouterEtape', 0)->set('plan.0.0.0.nature', '40 3asir')->call('aiderNature', 'plan.0.0.0.nature')
+            ->assertSet('plan.0.0.0.nature', 'Jus')->assertSet('plan.0.0.0.quantite', '40')
+            ->assertSee('vous aviez écrit « 3asir »', false)
+            ->call('annulerCorrection', 'plan.0.0.0.nature')->assertSet('plan.0.0.0.nature', '3asir')->assertSet('aides', [])
+            ->set('plan.0.0.0.nature', 'plato de gato')->call('aiderNature', 'plan.0.0.0.nature')->assertSee('Vouliez-vous dire')
+            ->call('choisirSuggestion', 'plan.0.0.0.nature', 'Plateau de gâteau')->assertSet('plan.0.0.0.nature', 'Plateau de gâteau')
+            ->call('aiderNature', 'contratId')->assertSet('contratId', $c->id)   // seuls les champs « nature » sont touchés
+            ->call('enregistrer')->assertHasNoErrors();
+        $this->assertTrue(DB::table('reservation_entrees')->where('id_reservation', $c->id)->where('nature', 'Plateau de gâteau')->where('quantite', '40')->exists());
+
+        $u = Utilisateur::factory()->serveur()->create(['nom' => 'moez']);
+        $id = DB::table('serveurs')->insertGetId(['nom' => 'moez', 'type_employe' => 'serveur', 'poste' => 'serveur', 'type_acces' => 'permanent', 'id_utilisateur' => $u->id]);
+        DB::table('reservation_serveurs')->insert(['id_reservation' => $c->id, 'id_serveur' => $id]);
+        Livewire::actingAs($u)->test(Soiree::class, ['reservation' => $c])->call('ouvrir', 'entrees')
+            ->set('lignes.0.nature', 'gato')->call('aiderNature', 'lignes.0.nature')->assertSet('lignes.0.nature', 'Gâteau')
+            ->assertSee('natures-entrees');
     }
 }

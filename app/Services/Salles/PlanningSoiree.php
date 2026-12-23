@@ -46,13 +46,14 @@ final class PlanningSoiree
         $debutSalle = self::minutes($contrat->heure_debut);
         $finSalle = self::fin($debutSalle, $contrat->heure_fin);
 
-        $etapes = $debutSalle !== null ? $this->etapesSalle($debutSalle, $finSalle) : [];
-        $phases = $this->phasesDe($debutSalle, $finSalle, $etapes);
+        $formule = $this->formuleDe($debutSalle, $finSalle);
+        $etapes = $this->etapesSalle($debutSalle, $finSalle, $formule);
+        $phases = $this->phasesDe($debutSalle, $finSalle, $etapes, $formule);
         if ($debutSalle !== null) {
-            // les phases de la soirée (étapes de la formule, sinon les 4 phases par défaut) : la distribution des entrées s'y aligne
-            $blocs = $finSalle === null ? [$this->bloc($debutSalle, null, 'Soirée', 'salle', true)]
+            // les phases de la soirée (étapes de la formule reconnue, sinon une seule phase) : la distribution des entrées s'y aligne
+            $blocs = $finSalle === null ? [$this->bloc($debutSalle, null, $phases[0]['nom'], 'salle', true)]
                 : array_map(fn ($ph, $i) => $this->bloc($ph['debut'], $ph['fin'], $ph['nom'], 'etape') + ['couleur' => self::COULEURS_ETAPES[$i % count(self::COULEURS_ETAPES)]], $phases, array_keys($phases));
-            $lignes[] = $this->ligne('salle', 'Salle', 'bi-shop', $contrat->relationLoaded('salle') ? (string) $contrat->salle?->nom : '', $blocs);
+            $lignes[] = $this->ligne('salle', 'Salle', 'bi-shop', trim(($contrat->relationLoaded('salle') ? (string) $contrat->salle?->nom : '').' · '.($formule ? 'formule '.$formule->nom : 'aucune formule pour cet horaire'), ' ·'), $blocs);
         }
         if ($entrees = $this->entrees($contrat, $phases)) {
             $lignes[] = $entrees;
@@ -123,7 +124,7 @@ final class PlanningSoiree
 
         $tous = collect($lignes)->flatMap(fn ($l) => $l['blocs']);
         if ($tous->isEmpty()) {
-            return ['debut' => 0, 'fin' => 0, 'lignes' => $lignes];
+            return ['debut' => 0, 'fin' => 0, 'lignes' => $lignes, 'date' => $contrat->date_reservation?->toDateString()];
         }
 
         // bornes arrondies à l'heure
@@ -131,6 +132,8 @@ final class PlanningSoiree
             'debut' => intdiv($tous->min('debut'), 60) * 60,
             'fin' => (int) ceil($tous->max('fin') / 60) * 60,
             'lignes' => $lignes,
+            // jour de la soirée : l'aiguille « maintenant » n'avance que ce soir-là
+            'date' => $contrat->date_reservation?->toDateString(),
         ];
     }
 
@@ -160,13 +163,23 @@ final class PlanningSoiree
      * Étapes de la formule vendue (dîner, début, milieu, fin de soirée), ramenées à l'horaire de la soirée :
      * une soirée plus longue ou plus courte que la formule garde les mêmes proportions (arrondi à 5 min).
      */
-    private function etapesSalle(int $debut, ?int $fin): array
+    /** La formule vendue pour cet horaire : celle qui recouvre le plus l'horaire du contrat (null si aucune ne le touche). */
+    private function formuleDe(?int $debut, ?int $fin): ?object
     {
-        if ($fin === null) {
+        if ($debut === null) {
+            return null;
+        }
+        $fin ??= $debut + 60;
+        $hh = fn (int $m) => sprintf('%02d:%02d', intdiv($m, 60) % 24, $m % 60);
+
+        return $this->grille->formulePour($hh(min($debut, 1439)), $fin >= 1440 ? '23:59' : $hh($fin));
+    }
+
+    private function etapesSalle(?int $debut, ?int $fin, ?object $formule): array
+    {
+        if ($debut === null || $fin === null || $formule === null) {
             return [];
         }
-        $hh = fn (int $m) => sprintf('%02d:%02d', intdiv($m, 60) % 24, $m % 60);
-        $formule = $this->grille->formulePour($hh($debut), $fin >= 1440 ? '23:59' : $hh($fin));
         $etapes = $formule ? $this->grille->etapes()->get($formule->id, collect()) : collect();
         $fd = self::minutes($formule?->heure_debut);
         $ff = self::fin($fd, $formule?->heure_fin);
@@ -190,8 +203,9 @@ final class PlanningSoiree
 
     /**
      * Phases de la soirée pour la distribution des entrées : les étapes de la formule vendue (dîner, début, milieu,
-     * fin de soirée…), ramenées à l'horaire du contrat ; sans étapes, les 4 phases par défaut sur l'horaire.
-     * Sans horaire, les phases n'ont pas d'heures (debut / fin null).
+     * fin de soirée…), ramenées à l'horaire du contrat. Formule sans étapes : une seule phase à son nom (« Réception »…) ;
+     * aucune formule pour cet horaire : une seule phase « Événement ». Rien n'est inventé.
+     * Sans horaire, la phase n'a pas d'heures (debut / fin null).
      *
      * @return list<array{nom: string, debut: ?int, fin: ?int}>
      */
@@ -200,29 +214,18 @@ final class PlanningSoiree
         $debut = self::minutes($contrat->heure_debut);
         $fin = self::fin($debut, $contrat->heure_fin);
 
-        return $this->phasesDe($debut, $fin, $debut !== null ? $this->etapesSalle($debut, $fin) : []);
+        $formule = $this->formuleDe($debut, $fin);
+
+        return $this->phasesDe($debut, $fin, $this->etapesSalle($debut, $fin, $formule), $formule);
     }
 
-    private function phasesDe(?int $debut, ?int $fin, array $etapes): array
+    private function phasesDe(?int $debut, ?int $fin, array $etapes, ?object $formule): array
     {
         if ($etapes) {
             return array_map(fn ($b) => ['nom' => $b['titre'], 'debut' => $b['debut'], 'fin' => $b['fin']], $etapes);
         }
-        $phases = [];
-        $cumul = 0.0;
-        foreach (GrilleTarifaire::ETAPES as $i => $nom) {
-            if ($debut === null || $fin === null) {
-                $phases[] = ['nom' => $nom, 'debut' => null, 'fin' => null];
 
-                continue;
-            }
-            $a = $debut + (int) (round(($fin - $debut) * $cumul / 5) * 5);
-            $cumul += GrilleTarifaire::PARTS[$i];
-            $b = $i === count(GrilleTarifaire::ETAPES) - 1 ? $fin : $debut + (int) (round(($fin - $debut) * $cumul / 5) * 5);
-            $phases[] = ['nom' => $nom, 'debut' => $a, 'fin' => $b];
-        }
-
-        return $phases;
+        return [['nom' => trim((string) $formule?->nom) ?: 'Événement', 'debut' => $fin !== null ? $debut : null, 'fin' => $debut !== null ? $fin : null]];
     }
 
     /**
