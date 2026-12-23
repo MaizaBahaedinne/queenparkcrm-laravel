@@ -414,6 +414,38 @@ final class Course
         ];
     }
 
+    /**
+     * Ce que voit le couple dans son espace client (connecté) : l'avancement de toute sa course, point par point
+     * (fait, en cours, à venir, heure d'arrivée estimée), la limousine sur la carte et la route devant elle.
+     *
+     * @return array<string, mixed>
+     */
+    public function vueEspaceClient(Reservation $r): array
+    {
+        $t = $this->tableau($r);
+        $p = $t['points'][$t['courant']] ?? null;
+        $statut = match (true) {
+            $t['etape'] === 'termine' => 'termine',
+            $t['etape'] === 'preparation' => 'bientot',
+            $t['sur_place'] !== null => 'arrive',
+            default => 'en_route',
+        };
+        $faits = collect($t['points'])->where('statut', 'fait')->count();
+
+        return [
+            'statut' => $statut, 'heure' => $t['heure'], 'demarre_a' => $t['demarre_a'], 'termine_a' => $t['termine_a'], 'sur_place' => $t['sur_place'],
+            'point' => $p ? $p['nom'] : null, 'eta' => $p['eta'] ?? null, 'dans' => $p['dans'] ?? null,
+            'progression' => count($t['points']) ? (int) round(100 * ($statut === 'termine' ? count($t['points']) : $faits) / count($t['points'])) : 0,
+            'points' => array_map(fn ($q) => [
+                'nom' => $q['nom'], 'type' => $q['type'], 'statut' => $q['statut'], 'eta' => $q['eta'],
+                // une zone (lieu sans point précis) n'est pas montrée comme un point
+                'lat' => $q['approx'] ? null : $q['lat'], 'lng' => $q['approx'] ? null : $q['lng'],
+            ], $t['points']),
+            'chauffeur' => $statut === 'en_route' && $t['chauffeur'] ? ['lat' => $t['chauffeur']['lat'], 'lng' => $t['chauffeur']['lng'], 'cap' => $t['chauffeur']['cap']] : null,
+            'trace' => $statut === 'en_route' ? $t['trace'] : [],
+        ];
+    }
+
     private static function cle(int $id): string
     {
         return 'limousine:course:'.$id;

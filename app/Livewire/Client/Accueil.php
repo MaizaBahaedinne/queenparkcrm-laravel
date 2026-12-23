@@ -6,6 +6,9 @@ use App\Livewire\Client\Concerns\ContratOuvert;
 use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Services\EspaceClient\EspaceClientService;
+use App\Services\Limousine\SuiviGps;
+use App\Services\Salles\PlanningSoiree;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -13,14 +16,60 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Accueil de l'espace client : tous les contrats du numéro (par salle, par service) et les modules
- * (messagerie, documents & paiements, préparer mon mariage, service après-vente, avis, votre soirée).
+ * Accueil de l'espace client, dans le style des espaces de service : la fête du jour (ou la prochaine) avec son
+ * compte à rebours, la limousine en direct pendant la course, les modules (messagerie, documents & paiements,
+ * préparer mon mariage, service après-vente, avis, votre soirée), le planning de la soirée (tous les services
+ * sur une ligne de temps) et le planning des événements du numéro (à venir / passés).
  */
 #[Layout('layouts::client')]
 #[Title('Mon espace')]
 class Accueil extends Component
 {
     use ContratOuvert;
+
+    /** Planning des événements : avenir | passe */
+    public string $vue = 'avenir';
+
+    public function choisirVue(string $vue): void
+    {
+        $this->vue = $vue === 'passe' ? 'passe' : 'avenir';
+    }
+
+    /**
+     * Tous les contrats du numéro, chacun à part (services liés compris), par date.
+     *
+     * @return Collection<int, Reservation>
+     */
+    #[Computed]
+    public function evenements(): Collection
+    {
+        $contrats = $this->mesContrats();
+
+        return $contrats->concat($contrats->flatMap(fn (Reservation $r) => $r->services->each(fn ($s) => $s->setRelation('contratSalle', $r))))
+            ->unique('id')
+            ->sortBy(fn (Reservation $r) => $r->date_reservation->toDateString().' '.$r->heure_debut.' '.($r->type_service === 'salle' ? 0 : 1))
+            ->values();
+    }
+
+    /** Le contrat de salle dont on montre le planning de la soirée : celui du jour, sinon le prochain. */
+    #[Computed]
+    public function contratPlanning(): ?Reservation
+    {
+        return $this->evenements->first(fn (Reservation $r) => $r->type_service === 'salle' && ! $r->estAnnulee() && ! $r->estPreContrat()
+            && $r->date_reservation->gte(today()));
+    }
+
+    /**
+     * Limousines du jour (et celles d'hier dont le retour n'est pas fini) : suivies en direct pendant la course.
+     *
+     * @return Collection<int, Reservation>
+     */
+    #[Computed]
+    public function coursesDuJour(): Collection
+    {
+        return $this->evenements->filter(fn (Reservation $r) => $r->type_service === 'limousine' && ! $r->estAnnulee()
+            && ($r->date_reservation->isToday() || ($r->date_reservation->isYesterday() && now()->lt(SuiviGps::fenetre($r)[1]))))->values();
+    }
 
     /** @return array<string, mixed> */
     #[Computed]
@@ -62,8 +111,8 @@ class Accueil extends Component
         return $this->redirectRoute('client.soiree', navigate: true);
     }
 
-    public function render()
+    public function render(PlanningSoiree $planning)
     {
-        return view('livewire.client.accueil');
+        return view('livewire.client.accueil', ['planning' => $this->contratPlanning ? $planning->pour($this->contratPlanning) : null]);
     }
 }

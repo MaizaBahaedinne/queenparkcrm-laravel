@@ -69,7 +69,7 @@ class EspaceClientCompletTest extends TestCase
         $compte = $this->compte($c);
         // Chaque contrat à part sur l'accueil, même le service lié au contrat de salle
         $this->actingAs($compte, 'client')->get(route('client.accueil'))->assertOk()
-            ->assertSee('Temps restant avant la fête')->assertSee(route('client.contrat', $c->id))->assertSee(route('client.contrat', $limo->id))
+            ->assertSee('Compte à rebours avant le début')->assertSee('Votre prochain événement')->assertSee('Planning des événements')->assertSee(route('client.contrat', $c->id))->assertSee(route('client.contrat', $limo->id))
             ->assertSee('Lié au contrat Salle N°')->assertSee('1 nouveau(x)');
         // Le contrat de salle : ses détails et ses propres paiements ; le service lié n'y est qu'en lien
         $this->get(route('client.contrat', $c->id))->assertOk()

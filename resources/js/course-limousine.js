@@ -557,3 +557,101 @@ export const partageClient = (initial) => {
         },
     };
 };
+
+/**
+ * Accueil de l'espace client : la course en direct (limousine, route devant elle, points faits / à venir).
+ * Vérifie toutes les 15 secondes ; la carte se crée quand la course commence.
+ */
+export const suiviCourseClient = (initial) => {
+    let L = null;
+    let carte = null;
+    let voiture = null;
+    let route = null;
+    let routeFond = null;
+    let marqueurs = [];
+    let minuteur = null;
+    let cadre = '';
+
+    return {
+        d: initial,
+        dureeTexte,
+
+        init() {
+            this.preparer();
+            minuteur = setInterval(() => this.actualiser(), 15000);
+        },
+
+        destroy() {
+            clearInterval(minuteur);
+            carte?.remove();
+        },
+
+        async preparer() {
+            if (this.d.statut === 'bientot' || carte) return this.dessiner();
+            await this.$nextTick(); // la carte doit être visible pour prendre sa taille
+            try {
+                const p = this.d.points.find((x) => x.lat !== null);
+                ({ L, carte } = await carteFr(this.$refs.carte, p ? [p.lat, p.lng] : [36.8, 10.18], 12));
+                setTimeout(() => carte.invalidateSize(), 300);
+            } catch {
+                // l'avancement s'affiche aussi sans carte
+            }
+            this.dessiner();
+        },
+
+        async actualiser() {
+            if (document.hidden) return;
+            try {
+                this.d = await this.$wire.etat();
+                await this.preparer();
+            } catch {
+                // réseau coupé : nouvel essai dans 15 s
+            }
+        },
+
+        dessiner() {
+            if (!carte) return;
+            marqueurs.forEach((m) => m.remove());
+            marqueurs = [];
+            this.d.points.forEach((p, i) => {
+                if (p.lat === null) return;
+                const fond = p.statut === 'fait' ? '#059669' : p.statut === 'a_venir' ? '#9ca3af' : VIOLET;
+                const texte = p.statut === 'fait' ? '✓' : p.type === 'arrivee' ? '★' : p.type === 'retour' ? '↩' : String(i + 1);
+                marqueurs.push(L.marker([p.lat, p.lng], { icon: pastille(L, texte, fond, 30, p.statut === 'en_cours' || p.statut === 'sur_place' ? CHAMPAGNE : '#fff') })
+                    .bindTooltip(p.nom + (p.eta && p.statut !== 'fait' ? ' · ≈ ' + p.eta : ''))
+                    .addTo(carte));
+            });
+            const trace = this.d.trace ?? [];
+            if (trace.length > 1) {
+                if (!route) {
+                    routeFond = L.polyline(trace, { color: '#fff', weight: 9, opacity: 0.9 }).addTo(carte);
+                    route = L.polyline(trace, { color: VIOLET, weight: 5, opacity: 0.95 }).addTo(carte);
+                }
+                routeFond.setLatLngs(trace);
+                route.setLatLngs(trace);
+            } else if (route) {
+                route.remove();
+                routeFond.remove();
+                route = routeFond = null;
+            }
+            const ch = this.d.chauffeur;
+            if (ch) {
+                if (!voiture) voiture = L.marker([ch.lat, ch.lng], { icon: iconeVoiture(L, ch.cap), zIndexOffset: 1000 }).bindTooltip('Votre limousine').addTo(carte);
+                voiture.setLatLng([ch.lat, ch.lng]).setIcon(iconeVoiture(L, ch.cap));
+            } else if (voiture) {
+                voiture.remove();
+                voiture = null;
+            }
+            // cadrage : la limousine et le prochain point (ou tout le trajet) ; recadré quand le point visé change
+            const courant = this.d.points.find((p) => p.statut === 'en_cours' || p.statut === 'sur_place');
+            const tout = [...(ch ? [[ch.lat, ch.lng]] : []), ...(courant && courant.lat !== null ? [[courant.lat, courant.lng]] : [])];
+            const vue = tout.length ? tout : this.d.points.filter((p) => p.lat !== null).map((p) => [p.lat, p.lng]);
+            const cle = this.d.statut + '|' + (courant?.nom ?? '') + '|' + (ch ? 1 : 0);
+            if (vue.length && cle !== cadre) {
+                if (vue.length > 1) carte.fitBounds(vue, { padding: [50, 50], maxZoom: 16 });
+                else carte.setView(vue[0], 15);
+                cadre = cle;
+            }
+        },
+    };
+};

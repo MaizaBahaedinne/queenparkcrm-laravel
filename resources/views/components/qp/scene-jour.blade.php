@@ -1,7 +1,7 @@
 {{-- « Événement du jour » des espaces de service : fond noir animé, nom du couple en or, compte à rebours jusqu'au début.
      evenements : liste de ['titre', 'date', 'debut' (« 20:00 » ou null), 'fin', 'lieu'] pour aujourd'hui ;
      prochain : le prochain événement (même forme) quand il n'y a rien aujourd'hui. Le slot affiche les cartes détaillées. --}}
-@props(['evenements' => [], 'prochain' => null, 'vide' => 'Aucun événement prévu pour le moment.'])
+@props(['evenements' => [], 'prochain' => null, 'vide' => 'Aucun événement prévu pour le moment.', 'titre' => 'Événement du jour', 'titreProchain' => "Pas d'événement aujourd'hui · prochain :"])
 @php
     use Illuminate\Support\Carbon;
 
@@ -60,7 +60,7 @@
                 <span class="absolute inline-flex size-full animate-ping rounded-full bg-[#C3A477] opacity-70"></span>
                 <span class="relative inline-flex size-2 rounded-full bg-[#C3A477]"></span>
             </span>
-            Événement du jour
+            {{ $titre }}
         </h2>
 
         @if (! $cible)
@@ -75,7 +75,7 @@
             <div class="mt-4 grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
                 <div class="min-w-0">
                     @if ($modeProchain)
-                        <p class="text-sm text-white/55">Pas d'événement aujourd'hui · prochain :</p>
+                        <p class="text-sm text-white/55">{{ $titreProchain }}</p>
                     @endif
                     @if (! empty($cible['type']))
                         @php

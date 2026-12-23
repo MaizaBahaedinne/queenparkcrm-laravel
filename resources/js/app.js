@@ -7,7 +7,7 @@ import { carte } from './carte';
 import { carteItineraire } from './carte-itineraire';
 import { carteLieux } from './carte-lieux';
 import { compteur } from './compteur';
-import { courseChauffeur } from './course-limousine';
+import { courseChauffeur, suiviCourseClient } from './course-limousine';
 import { envoiFichiers } from './envoi-fichiers';
 import { graphiqueContrats } from './graphique-contrats';
 import { graphiqueStats } from './graphique-stats';
@@ -42,6 +42,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.directive('compteur', compteur);
     window.Alpine.directive('noms-maries', nomsMaries);
     window.Alpine.data('courseChauffeur', courseChauffeur);
+    window.Alpine.data('suiviCourseClient', suiviCourseClient);
     window.Alpine.data('choixTheme', choixTheme);
     window.Alpine.data('verrouSession', verrouSession);
     // QR code dessiné dans la page (scan de la pièce d'identité par téléphone)
