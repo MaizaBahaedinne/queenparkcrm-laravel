@@ -197,6 +197,7 @@
                                     @class(['h-4.5 rounded-sm tabular-nums leading-none transition hover:ring-1 hover:ring-marque-700',
                                         GrilleTarifaire::classesJour($sa?->couleur) => $sa, 'bg-gray-50 text-gray-500' => ! $sa,
                                         'ring-2 ring-marque-900 font-bold' => $choisi, 'outline outline-1 outline-qp-900' => $cle === $aujourdhui && ! $choisi,
+                                        'opacity-35 grayscale line-through' => $cle < $aujourdhui && ! $choisi,
                                         'font-semibold' => in_array(($vides + $d - 1) % 7, [5, 6], true)])>{{ $d }}</button>
                             @endfor
                         </div>

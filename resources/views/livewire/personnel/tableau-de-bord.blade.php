@@ -116,9 +116,12 @@
                     @php
                         $jour = \Illuminate\Support\Carbon::parse($date);
                         $recherche = $datePlanning === $date;
+                        $passe = $jour->lt(today());
                     @endphp
                     <div wire:key="jour-{{ $date }}" @class(['flex min-h-[330px] flex-col rounded-xl transition',
-                        'bg-amber-50/60 ring-2 ring-amber-400' => $recherche, 'bg-slate-50/80' => ! $recherche])>
+                        'bg-amber-50/60 ring-2 ring-amber-400' => $recherche,
+                        'qp-jour-passe bg-slate-200/60 opacity-60 grayscale-[60%] hover:opacity-100 hover:grayscale-0' => $passe && ! $recherche,
+                        'bg-slate-50/80' => ! $recherche && ! $passe])>
                         @if ($jour->isToday())
                             <div class="m-1.5 rounded-lg bg-marque-800 py-2.5 text-center text-white shadow-lg shadow-marque-800/25">
                                 <p class="text-[11px] font-medium tracking-widest text-marque-200">{{ $joursCourts[$jour->dayOfWeek] }}</p>
