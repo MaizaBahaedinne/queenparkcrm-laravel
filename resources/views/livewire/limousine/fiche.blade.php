@@ -66,11 +66,28 @@
         <div class="space-y-6 lg:col-span-2">
             {{-- Trajet --}}
             <x-qp.section titre="Le trajet" icone="bi-signpost-split">
+                @php
+                    $ci = $this->carteItineraire;
+                    $pts = collect($ci['points']);
+                    $parEtape = $pts->where('type', 'etape')->keyBy('index');
+                    $ptArrivee = $pts->firstWhere('type', 'arrivee');
+                    $ptRetour = $pts->firstWhere('type', 'retour');
+                    $ptDepart = $pts->firstWhere('type', 'depart');
+                @endphp
+                @if ($ptDepart && $ptDepart['depart'])
+                    <p class="mb-3 text-sm text-gray-500"><i class="bi bi-house-door"></i> Départ de Queen Park à <b class="text-gray-800">{{ $ptDepart['depart'] }}</b></p>
+                @endif
                 <ol class="relative space-y-4 border-l-2 border-qp-200 pl-6">
                     @forelse ($t->etapes as $i => $e)
                         <li class="relative">
                             <span class="absolute -left-[33px] inline-flex size-6 items-center justify-center rounded-full bg-marque-800 text-xs font-bold text-white">{{ $i + 1 }}</span>
+                            @if ($pe = $parEtape[$i] ?? null)
+                                <p class="text-xs text-gray-400"><i class="bi bi-arrow-down"></i> {{ $pe['trajet'] }}</p>
+                            @endif
                             <p class="font-medium text-gray-900">{{ $e['nom'] }}</p>
+                            @if ($pe && $pe['arrivee'])
+                                <p class="text-sm text-gray-600"><i class="bi bi-clock text-marque-700"></i> Arrivée ≈ <b>{{ $pe['arrivee'] }}</b> · repart à <b>{{ $pe['depart'] }}</b></p>
+                            @endif
                             @if ($lien = TrajetLimousine::lien($e['coords']))
                                 <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
                             @elseif ($z = TrajetLimousine::zone($e))
@@ -84,7 +101,13 @@
                     @endforelse
                     <li class="relative">
                         <span class="absolute -left-[33px] inline-flex size-6 items-center justify-center rounded-full bg-emerald-600 text-xs text-white"><i class="bi bi-flag-fill"></i></span>
+                        @if ($ptArrivee)
+                            <p class="text-xs text-gray-400"><i class="bi bi-arrow-down"></i> {{ $ptArrivee['trajet'] }}</p>
+                        @endif
                         <p class="font-medium text-gray-900">Arrivée : {{ $t->arrivee ?: 'Queen Park' }}</p>
+                        @if ($ptArrivee && $ptArrivee['arrivee'])
+                            <p class="text-sm text-gray-600"><i class="bi bi-clock text-emerald-700"></i> Arrivée estimée à <b>{{ $ptArrivee['arrivee'] }}</b></p>
+                        @endif
                         @if ($lien = $t->lienArrivee())
                             <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Queen Park dans Google Maps</a>
                         @elseif ($lien = TrajetLimousine::lien($t->arriveeLieu['coords'] ?? ''))
@@ -98,7 +121,10 @@
                             <span class="absolute -left-[33px] inline-flex size-6 items-center justify-center rounded-full bg-sky-600 text-xs text-white"><i class="bi bi-arrow-return-left"></i></span>
                             <p class="font-medium text-gray-900">Retour : {{ $t->retour['nom'] ?: 'à préciser' }}</p>
                             @if ($t->heureTransfert)
-                                <p class="text-sm font-semibold text-amber-700"><i class="bi bi-clock"></i> Départ du transfert à {{ $t->heureTransfert }}</p>
+                                <p class="text-sm font-semibold text-amber-700"><i class="bi bi-clock"></i> Départ du transfert à {{ $t->heureTransfert }}@if ($ptRetour && $ptRetour['arrivee']) · arrivée ≈ {{ $ptRetour['arrivee'] }}@endif</p>
+                            @endif
+                            @if ($ptRetour)
+                                <p class="text-xs text-gray-400"><i class="bi bi-arrow-right"></i> {{ $ptRetour['trajet'] }}</p>
                             @endif
                             @if ($lien = TrajetLimousine::lien($t->retour['coords']))
                                 <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
@@ -108,6 +134,22 @@
                         </li>
                     @endif
                 </ol>
+                @if ($ci['complet'])
+                    <div class="mt-5">
+                        <div wire:ignore wire:key="carte-itineraire-{{ md5(json_encode($ci)) }}" x-data="carteItineraire(@js($ci))"
+                             class="overflow-hidden rounded-xl border border-gray-200">
+                            <div x-ref="carte" class="relative isolate z-0 h-[26rem] w-full" role="img" aria-label="Carte de l'itinéraire de la limousine"></div>
+                        </div>
+                        <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                            <span><span class="me-1 inline-block h-0.5 w-5 border-t-2 border-dashed border-gray-400 align-middle"></span>Queen Park → 1<sup>re</sup> étape</span>
+                            <span><span class="me-1 inline-block h-1 w-5 rounded bg-marque-800 align-middle"></span>Cortège</span>
+                            @if ($ptRetour)<span><span class="me-1 inline-block h-1 w-5 rounded bg-sky-600 align-middle"></span>Retour</span>@endif
+                            <span>Heures estimées{{ $ci['estime'] ? " (sans le service de routes : estimation à vol d'oiseau)" : '' }}, {{ config('queenpark.limousine.itineraire.arret_minutes') }} min comptées à chaque arrêt{{ $ci['approx'] ? ' · certains lieux sont placés au centre de leur ville' : '' }}.</span>
+                        </p>
+                    </div>
+                @elseif ($ci['manquants'])
+                    <p class="mt-5 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800"><i class="bi bi-map"></i> Carte indisponible : lieu introuvable ({{ implode(', ', $ci['manquants']) }}).</p>
+                @endif
                 @if ($it = $t->itineraire)
                     <div class="mt-5 flex flex-wrap items-center gap-2 rounded-lg bg-marque-50 px-4 py-3 text-sm text-marque-950">
                         <i class="bi bi-speedometer2 text-marque-700"></i>

@@ -105,6 +105,180 @@ class CalculItineraire
         ];
     }
 
+    /**
+     * 🗺 Itinéraire à dessiner sur la carte de la fiche : chaque point avec son heure d'arrivée estimée (et de départ après l'arrêt),
+     * chaque tronçon avec son tracé par la route, sa durée et sa distance.
+     *  - aller : départ de Queen Park à l'heure de la réservation → étapes (arrêt compté à chacune) → arrivée ;
+     *  - retour : départ de la salle à l'heure du transfert → lieu du retour.
+     * Le trajet à vide vers Queen Park après la course n'est pas dessiné.
+     *
+     * @return array{complet: bool, manquants: list<string>, points: list<array>, troncons: list<array>, estime: bool, approx: bool}
+     */
+    public function carte(TrajetLimousine $t, ?string $coordsArrivee = null, ?string $heureDepart = null): array
+    {
+        $qp = (string) config('queenpark.limousine.itineraire.queen_park');
+        $arret = (int) config('queenpark.limousine.itineraire.arret_minutes');
+        $manquants = [];
+        $approx = false;
+        $points = [['type' => 'depart', 'nom' => 'Départ de Queen Park', 'coords' => $qp, 'approx' => false]];
+
+        foreach ($t->etapes as $i => $e) {
+            if (trim($e['nom'] ?? '') === '' && trim($e['ville'] ?? '') === '') {
+                continue;
+            }
+            if (! $p = $this->localiser($e)) {
+                $manquants[] = 'étape '.($i + 1);
+
+                continue;
+            }
+            $approx = $approx || $p['approx'];
+            $points[] = ['type' => 'etape', 'index' => $i, 'nom' => trim($e['nom'] ?? '') ?: trim($e['ville'] ?? ''), 'coords' => $p['coords'], 'approx' => $p['approx']];
+        }
+        if (count($points) === 1 && $manquants === []) {
+            $manquants[] = 'première étape';
+        }
+
+        $arrivee = $coordsArrivee === null ? null : ['coords' => $coordsArrivee, 'approx' => false];
+        if ($arrivee === null) {
+            $arrivee = str_contains(mb_strtolower($t->arrivee), 'queen park') ? ['coords' => $qp, 'approx' => false] : $this->localiser($t->arriveeLieu + ['nom' => $t->arrivee]);
+        }
+        if ($arrivee === null) {
+            $manquants[] = 'arrivée';
+        } else {
+            $approx = $approx || $arrivee['approx'];
+            $points[] = ['type' => 'arrivee', 'nom' => 'Arrivée : '.($t->arrivee ?: 'Queen Park'), 'coords' => $arrivee['coords'], 'approx' => $arrivee['approx']];
+        }
+
+        $retour = null;
+        if ($t->aRetour && $arrivee !== null) {
+            $retour = $this->localiser($t->retour);
+            if ($retour === null) {
+                $manquants[] = 'lieu du retour';
+            }
+        }
+        if ($manquants !== []) {
+            return ['complet' => false, 'manquants' => $manquants, 'points' => [], 'troncons' => [], 'estime' => false, 'approx' => $approx];
+        }
+
+        // aller, tronçon par tronçon
+        $route = $this->traces(array_column($points, 'coords'));
+        $estime = $route['estime'];
+        $troncons = [];
+        $horloge = $this->enMinutes($heureDepart);
+        $points[0]['depart'] = self::horloge($horloge);
+        for ($k = 1; $k < count($points); $k++) {
+            $leg = $route['legs'][$k - 1];
+            $troncons[] = $leg + ['groupe' => $k === 1 ? 'approche' : 'aller', 'libelle' => self::libelleTroncon($leg)];
+            $horloge = $horloge === null ? null : $horloge + $leg['minutes'];
+            $points[$k]['arrivee'] = self::horloge($horloge);
+            $points[$k]['trajet'] = self::libelleTroncon($leg);
+            if ($points[$k]['type'] === 'etape') {
+                $horloge = $horloge === null ? null : $horloge + $arret;
+                $points[$k]['depart'] = self::horloge($horloge);
+            }
+        }
+
+        if ($retour !== null) {
+            $leg = $this->traces([$arrivee['coords'], $retour['coords']])['legs'][0] ?? null;
+            if ($leg) {
+                $estime = $estime || $leg['estime'];
+                $approx = $approx || $retour['approx'];
+                $depart = $this->enMinutes($t->heureTransfert);
+                $points[count($points) - 1]['transfert'] = self::horloge($depart);
+                $troncons[] = $leg + ['groupe' => 'retour', 'libelle' => self::libelleTroncon($leg)];
+                $points[] = ['type' => 'retour', 'nom' => 'Retour : '.($t->retour['nom'] ?: 'à préciser'), 'coords' => $retour['coords'], 'approx' => $retour['approx'],
+                    'arrivee' => self::horloge($depart === null ? null : $depart + $leg['minutes']), 'trajet' => self::libelleTroncon($leg)];
+            }
+        }
+
+        foreach ($points as &$p) {
+            [$p['lat'], $p['lng']] = array_map('floatval', explode(',', $p['coords']));
+            $p += ['arrivee' => null, 'depart' => null, 'transfert' => null, 'trajet' => null, 'index' => null];
+        }
+        unset($p);
+        foreach ($troncons as &$tr) {
+            unset($tr['estime']);
+        }
+        unset($tr);
+
+        return ['complet' => true, 'manquants' => [], 'points' => $points, 'troncons' => $troncons, 'estime' => $estime, 'approx' => $approx];
+    }
+
+    /** « 25 min · 18,4 km » */
+    private static function libelleTroncon(array $leg): string
+    {
+        return self::duree((int) $leg['minutes']).' · '.number_format((float) $leg['km'], 1, ',', ' ').' km';
+    }
+
+    private function enMinutes(?string $h): ?int
+    {
+        $h = $this->heure($h);
+
+        return $h === null || $h === '00:00' ? null : (int) substr($h, 0, 2) * 60 + (int) substr($h, 3, 2);
+    }
+
+    private static function horloge(?int $minutes): ?string
+    {
+        return $minutes === null ? null : sprintf('%02d:%02d', intdiv($minutes % 1440, 60), $minutes % 60);
+    }
+
+    /**
+     * Tracé par la route de chaque tronçon (OSRM), sinon lignes droites à la vitesse moyenne.
+     *
+     * @param  list<string>  $points  « lat,lng »
+     * @return array{legs: list<array{km: float, minutes: int, trace: list<array{0: float, 1: float}>, estime: bool}>, estime: bool}
+     */
+    private function traces(array $points): array
+    {
+        $url = rtrim((string) config('queenpark.limousine.itineraire.osrm_url'), '/');
+        if ($url !== '') {
+            $chemin = implode(';', array_map(function ($p) {
+                [$lat, $lng] = explode(',', $p);
+
+                return ((float) $lng).','.((float) $lat);
+            }, $points));
+            $cle = 'itineraire:carte:'.md5($chemin);
+            if ($trouve = Cache::get($cle)) {
+                return $trouve;
+            }
+            try {
+                $r = Http::timeout(6)->withHeaders(['User-Agent' => 'QueenPark-CRM/1.0'])
+                    ->get($url.'/route/v1/driving/'.$chemin, ['overview' => 'false', 'steps' => 'true', 'geometries' => 'geojson']);
+                $route = $r->successful() && $r->json('code') === 'Ok' ? $r->json('routes.0') : null;
+                if ($route && count($route['legs'] ?? []) === count($points) - 1) {
+                    $legs = [];
+                    foreach ($route['legs'] as $leg) {
+                        $trace = [];
+                        foreach ($leg['steps'] ?? [] as $s) {
+                            foreach ($s['geometry']['coordinates'] ?? [] as $c) {
+                                $pt = [round((float) $c[1], 5), round((float) $c[0], 5)];
+                                if ($trace === [] || end($trace) !== $pt) {
+                                    $trace[] = $pt;
+                                }
+                            }
+                        }
+                        $legs[] = ['km' => round($leg['distance'] / 1000, 1), 'minutes' => (int) ceil($leg['duration'] / 60), 'trace' => $trace, 'estime' => false];
+                    }
+                    $resultat = ['legs' => $legs, 'estime' => false];
+                    Cache::put($cle, $resultat, now()->addDays(30));
+
+                    return $resultat;
+                }
+            } catch (Throwable) {
+                // lignes droites ci-dessous
+            }
+        }
+
+        $legs = [];
+        for ($i = 1; $i < count($points); $i++) {
+            $e = $this->estimation([$points[$i - 1], $points[$i]]);
+            $legs[] = ['km' => $e['km'], 'minutes' => $e['minutes'], 'estime' => true,
+                'trace' => array_map(fn ($p) => array_map(fn ($v) => round((float) $v, 5), explode(',', $p)), [$points[$i - 1], $points[$i]])];
+        }
+
+        return ['legs' => $legs, 'estime' => true];
+    }
+
     /** Résumé gardé dans la réservation (options_choisies.itineraire). */
     public function resume(array $calcul): ?array
     {

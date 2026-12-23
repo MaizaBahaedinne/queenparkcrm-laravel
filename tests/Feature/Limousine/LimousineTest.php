@@ -327,4 +327,44 @@ class LimousineTest extends TestCase
             ->assertSet('arrivee_lieu.adresse', 'Hôtel Laico')
             ->call('enregistrerTrajet')->assertHasErrors(['etapes.0.gouvernorat', 'etapes.0.ville', 'arrivee_lieu.ville']);
     }
+
+    public function test_la_fiche_montre_l_itineraire_sur_une_carte_avec_les_heures_d_arrivee(): void
+    {
+        config(['queenpark.limousine.itineraire.osrm_url' => 'https://osrm.test']);
+        $leg = fn (int $secondes, float $metres) => ['duration' => $secondes, 'distance' => $metres,
+            'steps' => [['geometry' => ['coordinates' => [[10.2, 36.7], [10.21, 36.75]]]], ['geometry' => ['coordinates' => [[10.21, 36.75], [10.22, 36.8]]]]]];
+        Http::fake([
+            // aller : Queen Park → 2 étapes → arrivée (3 tronçons) ; retour : arrivée → lieu du retour
+            'osrm.test/route/v1/driving/*' => fn ($r) => substr_count(explode('driving/', $r->url())[1], ';') === 3
+                ? Http::response(['code' => 'Ok', 'routes' => [['distance' => 1, 'duration' => 1, 'legs' => [$leg(1200, 15400), $leg(900, 8000), $leg(600, 5200)]]]])
+                : Http::response(['code' => 'Ok', 'routes' => [['distance' => 1, 'duration' => 1, 'legs' => [$leg(1500, 18000)]]]]),
+        ]);
+        $l = $this->limousine(['options_choisies' => json_encode(['voiture' => 'X', 'destinations' => ['Maison de la mariée|36.86,10.16', 'Coiffeur Rania|36.88,10.32'], 'arrivee' => 'Hôtel Laico',
+            'arrivee_details' => ['type' => 'hotel', 'ville' => 'Les Berges du Lac', 'gouvernorat' => 'Tunis', 'coords' => '36.83,10.23'],
+            'a_retour' => 1, 'lieu_retour' => 'Hôtel Mövenpick|36.84,10.24', 'heure_transfert' => '01:30'])]);
+
+        $carte = Livewire::actingAs($this->gerant)->test(Fiche::class, ['reservation' => $l])
+            ->assertSee('Départ de Queen Park à')->assertSee('Arrivée ≈')->assertSee('20 min · 15,4 km')
+            ->assertSee('Arrivée estimée à')->assertSeeHtml('carteItineraire(')
+            ->instance()->carteItineraire;
+
+        $this->assertTrue($carte['complet']);
+        $this->assertFalse($carte['estime']);
+        $heures = array_map(fn ($p) => [$p['type'], $p['arrivee'], $p['depart']], $carte['points']);
+        $this->assertSame([['depart', null, '15:00'], ['etape', '15:20', '15:50'], ['etape', '16:05', '16:35'], ['arrivee', '16:45', null], ['retour', '01:55', null]], $heures);
+        $this->assertSame('01:30', $carte['points'][3]['transfert']);
+        $this->assertSame(['approche', 'aller', 'aller', 'retour'], array_column($carte['troncons'], 'groupe'));
+        $this->assertSame([[36.7, 10.2], [36.75, 10.21], [36.8, 10.22]], $carte['troncons'][0]['trace']);
+        $this->assertSame('25 min · 18,0 km', $carte['troncons'][3]['libelle']);
+    }
+
+    public function test_sans_service_de_route_la_carte_trace_des_lignes_droites(): void
+    {
+        $carte = Livewire::actingAs($this->gerant)->test(Fiche::class, ['reservation' => $this->limousine()])->instance()->carteItineraire;
+
+        $this->assertTrue($carte['complet']);
+        $this->assertTrue($carte['estime']);
+        $this->assertCount(2, $carte['troncons'][0]['trace']);
+        $this->assertSame('15:00', $carte['points'][0]['depart']);
+    }
 }

@@ -11,6 +11,7 @@ use App\Livewire\Limousine\Concerns\ChampsTrajet;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Annulations\AnnulationService;
+use App\Services\Limousine\CalculItineraire;
 use App\Services\Limousine\LimousineService;
 use App\Services\Paiements\PaiementService;
 use App\Support\Format;
@@ -70,6 +71,17 @@ class Fiche extends Component
     public function trajetActuel(): TrajetLimousine
     {
         return TrajetLimousine::depuis($this->limo);
+    }
+
+    /** 🗺 Itinéraire dessiné sur la carte (lecture seule) : heure d'arrivée estimée à chaque arrêt, durée de chaque tronçon. */
+    #[Computed]
+    public function carteItineraire(): array
+    {
+        return app(CalculItineraire::class)->carte(
+            $this->trajetActuel,
+            $this->arriveeALaSalle() ? (string) config('queenpark.limousine.itineraire.queen_park') : null,
+            substr((string) $this->limo->heure_debut, 0, 5) ?: null,
+        );
     }
 
     /** Client : celui du contrat de salle quand la limousine y est liée (comme le COALESCE de l'ancienne page). */
