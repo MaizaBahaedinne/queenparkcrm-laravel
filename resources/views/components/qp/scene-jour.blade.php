@@ -77,6 +77,14 @@
                     @if ($modeProchain)
                         <p class="text-sm text-white/55">Pas d'événement aujourd'hui · prochain :</p>
                     @endif
+                    @if (! empty($cible['type']))
+                        @php
+                            $iconeType = ['Mariage' => 'bi-heart-fill', 'Fiançailles' => 'bi-gem', 'Henna' => 'bi-flower1', 'Outiya' => 'bi-stars', 'Réception' => 'bi-cup-straw'][$cible['type']] ?? 'bi-calendar-event';
+                        @endphp
+                        <span class="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#C3A477]/45 bg-[#C3A477]/10 px-3 py-1 text-xs font-semibold tracking-wider text-[#E9D7B5] uppercase">
+                            <i class="bi {{ $iconeType }} text-[#C3A477]"></i> {{ $cible['type'] }}
+                        </span>
+                    @endif
                     <p class="qp-texte-or truncate font-serif text-3xl leading-tight sm:text-4xl">{{ $cible['titre'] }}</p>
                     <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/65">
                         <span><i class="bi bi-calendar3 text-[#C3A477]"></i> {{ $modeProchain ? '' : "Aujourd'hui, " }}{{ $cible['jour']->locale('fr')->translatedFormat('l j F') }}</span>

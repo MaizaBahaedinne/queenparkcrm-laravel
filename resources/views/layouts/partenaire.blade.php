@@ -15,7 +15,7 @@
 <body class="qp-ecran min-h-screen bg-qp-50/40 text-gray-800 antialiased">
     {{-- Espace des partenaires (troupe, limousine, photographe, artiste) : pas de menu, seulement leur planning --}}
     @include('layouts.partials.barre-service', [
-        'accueil' => url()->current(),
+        'accueil' => request()->routeIs('partenaire.catalogue') ? route('partenaire.espace', 'troupe') : url()->current(),
         'sousTitre' => $title ?? 'Espace partenaire',
         'largeur' => 'max-w-5xl',
     ])

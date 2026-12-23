@@ -19,6 +19,15 @@ class MessageClient extends Model
 {
     protected $table = 'clients_messages';
 
+    /** Services à qui une demande importante peut être rappelée : clé => [libellé, icône]. */
+    public const SERVICES = [
+        'salle' => ['Salle (serveurs)', 'bi-cup-straw'],
+        'troupe' => ['Troupe', 'bi-music-note-beamed'],
+        'limousine' => ['Limousine', 'bi-car-front'],
+        'photographe' => ['Photographe', 'bi-camera'],
+        'prestation' => ['Artistes', 'bi-mic'],
+    ];
+
     protected function casts(): array
     {
         return [
@@ -51,15 +60,15 @@ class MessageClient extends Model
     /** @return list<string> */
     public static function services(?string $valeur): array
     {
-        $liste = array_values(array_intersect(array_filter(explode(',', (string) $valeur)), array_keys(NoteService::SERVICES)));
+        $liste = array_values(array_intersect(array_filter(explode(',', (string) $valeur)), array_keys(self::SERVICES)));
 
         return $liste ?: ['salle'];
     }
 
-    /** Ne garder que les services connus, dans l'ordre de NoteService::SERVICES ; aucun = la salle. */
+    /** Ne garder que les services connus, dans l'ordre de self::SERVICES ; aucun = la salle. */
     public static function normaliserServices(array $services): string
     {
-        $liste = array_values(array_intersect(array_keys(NoteService::SERVICES), array_map('strval', $services)));
+        $liste = array_values(array_intersect(array_keys(self::SERVICES), array_map('strval', $services)));
 
         return implode(',', $liste ?: ['salle']);
     }

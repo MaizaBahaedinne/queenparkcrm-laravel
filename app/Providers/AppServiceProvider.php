@@ -48,6 +48,5 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('connexions', fn ($user) => $user instanceof Utilisateur && in_array($user->role, ['admin', 'super_admin'], true));
 
         // Notes aux services : publiées par les administrateurs (pas en lecture seule).
-        Gate::define('notes-services', fn ($user) => $user instanceof Utilisateur && in_array($user->role, ['admin', 'super_admin'], true) && $user->peutVoir('service') && ! $user->estLectureSeule());
     }
 }

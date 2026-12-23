@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Messages;
 
+use App\Livewire\Barre\Notifications;
 use App\Livewire\Messages\Discussion;
 use App\Livewire\Messages\Liste;
 use App\Livewire\Partenaire\Espace;
@@ -9,9 +10,11 @@ use App\Models\FichierMessage;
 use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Activite\Activite;
 use App\Services\Messages\MessagesClientsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -166,5 +169,34 @@ class MessagesClientsTest extends TestCase
         $t->set('mode', 'demande')->set('texte', 'Pétales de roses')->set('servicesDemande', ['photographe', 'troupe'])->call('envoyer');
         $this->assertSame(['troupe', 'photographe'], MessageClient::where('message', 'Pétales de roses')->sole()->listeServices());
         $this->assertSame(['salle'], MessageClient::services(null));
+    }
+
+    public function test_les_espaces_des_services_recoivent_leurs_notifications(): void
+    {
+        $contrat = Reservation::factory()->le(today()->addDays(5)->toDateString())->create(['noms_maries' => 'Sami & Rim']);
+        $troupe = Reservation::factory()->service('troupe', $contrat)->le(today()->addDays(5)->toDateString())->create(['noms_maries' => 'Sami & Rim']);
+        $compteTroupe = Utilisateur::factory()->avecPermissions('troupe')->create();
+        $compteLimousine = Utilisateur::factory()->avecPermissions('limousine')->create();
+
+        // la cloche est visible dans l'espace troupe
+        $this->assertTrue(Notifications::visible($compteTroupe));
+
+        // une demande importante pour la troupe : seul le compte troupe est prévenu, avec un lien vers son espace au jour de la fête
+        $m = $this->message($contrat, ['message' => 'Chanson pour l\'entrée']);
+        Livewire::actingAs($this->equipe)->test(Discussion::class, ['reservation' => $contrat])->call('important', $m->id, true, 'Entrée', ['troupe']);
+        $n = DB::table('notifications_activite')->where('id_utilisateur', $compteTroupe->id)->sole();
+        $this->assertSame(['demande_service', $troupe->id], [$n->type, (int) $n->id_reservation]);
+        $this->assertSame(route('partenaire.espace', ['service' => 'troupe', 'date' => $troupe->date_reservation->toDateString()], false), $n->lien);
+        $this->assertStringContainsString('Sami & Rim', $n->titre);
+        $this->assertDatabaseMissing('notifications_activite', ['id_utilisateur' => $compteLimousine->id]);
+
+        // une fête de la troupe modifiée : le compte troupe est prévenu
+        app(Activite::class)->reservation('reservation_modifiee', $troupe, $this->equipe, 'Service modifié');
+        $this->assertDatabaseHas('notifications_activite', ['id_utilisateur' => $compteTroupe->id, 'type' => 'fete_service']);
+        $this->assertDatabaseMissing('notifications_activite', ['id_utilisateur' => $compteLimousine->id]);
+
+        // la cloche de l'espace la montre, sans lien vers les réglages (page interdite aux partenaires)
+        Livewire::actingAs($compteTroupe)->test(Notifications::class)
+            ->assertSee('Demande importante du couple')->assertDontSee(route('notifications.reglages'));
     }
 }

@@ -5,9 +5,11 @@ namespace App\Services\Messages;
 use App\Exceptions\RegleMetier;
 use App\Models\MessageClient;
 use App\Models\Reservation;
+use App\Services\Activite\Activite;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Discussions avec les clients depuis leur espace client (ancien messages_clients.php, conversation.php, messages_vu.php) :
@@ -101,9 +103,32 @@ class MessagesClientsService
     {
         $par = mb_substr($par, 0, 100);
 
-        return MessageClient::create(['id_reservation' => $r->id, 'message' => $this->texte($texte), 'auteur' => 'client', 'auteur_nom' => $par,
+        $m = MessageClient::create(['id_reservation' => $r->id, 'message' => $this->texte($texte), 'auteur' => 'client', 'auteur_nom' => $par,
             'lu' => true, 'vu_par' => $par, 'date_vu' => now(), 'important' => true, 'important_par' => $par, 'date_message' => now(),
             'services' => MessageClient::normaliserServices($services)]);
+        $this->prevenirServices($m);
+
+        return $m;
+    }
+
+    /**
+     * 🔔 Une demande importante est prévenue dans l'espace de chaque service concerné : le partenaire de la troupe,
+     * de la limousine… réservé sur ce contrat, et pour la salle les chefs d'équipe.
+     */
+    private function prevenirServices(MessageClient $m): void
+    {
+        $r = Reservation::find($m->id_reservation);
+        if (! $r || $r->estAnnulee()) {
+            return;
+        }
+        $texte = Str::limit(trim(($m->note_rappel ? $m->note_rappel.' · ' : '').$m->message), 180) ?: null;
+        foreach ($m->listeServices() as $service) {
+            $cible = $r->type_service === $service ? $r
+                : Reservation::query()->where('id_contrat_salle', $r->id)->where('type_service', $service)->actives()->orderBy('id')->first();
+            if ($cible) {
+                app(Activite::class)->partenaires('demande_service', $service, $cible, 'Demande importante du couple · '.Activite::decrireCouple($cible), $texte);
+            }
+        }
     }
 
     /** Les messages du client sont traités sans réponse écrite (« pas besoin de répondre »). */
@@ -132,6 +157,7 @@ class MessagesClientsService
         $note = mb_substr(trim((string) $note), 0, 255);
         $m->update(['important' => true, 'note_rappel' => $note !== '' ? $note : null, 'important_par' => $par, 'lu' => true, 'services' => MessageClient::normaliserServices($services),
             'regle_par' => null, 'date_regle' => null, 'vu_par' => $m->vu_par ?? $par, 'date_vu' => $m->date_vu ?? now()]);
+        $this->prevenirServices($m);
     }
 
     /** « C'est bon » : la demande importante est faite et quitte les rappels (on garde qui et quand). */

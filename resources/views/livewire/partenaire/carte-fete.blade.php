@@ -92,6 +92,28 @@
             </div>
         @endif
 
+        {{-- Troupe : programme de scène (heures de passage, pauses techniques) --}}
+        @if ($service === 'troupe')
+            @php $programme ??= collect(); @endphp
+            @if ($programme->isNotEmpty())
+                <ol class="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Programme de scène">
+                    @foreach ($programme as $p)
+                        @php [$libP, $icoP] = \App\Services\Troupe\ProgrammeScene::TYPES[$p->type] ?? ['', 'bi-dot']; @endphp
+                        <li @class(['inline-flex items-center gap-1.5 rounded-full py-1 ps-1 pe-2.5 text-xs font-medium',
+                            'border border-dashed border-slate-300 text-slate-500' => $p->type === 'pause', 'bg-marque-50 text-marque-900' => $p->type !== 'pause'])>
+                            <span class="rounded-full bg-surface px-1.5 py-0.5 font-semibold tabular-nums text-marque-800 shadow-sm">{{ substr($p->heure_debut, 0, 5) }}</span>
+                            <i class="bi {{ $icoP }}"></i> {{ $p->type === 'pause' ? 'Pause '.$p->duree.' min' : $p->nom }}
+                        </li>
+                    @endforeach
+                </ol>
+            @endif
+            @unless ($passe)
+                <button type="button" x-on:click="$dispatch('ouvrir-programme', { id: {{ $r->id }} })" class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-marque-200 bg-surface px-3 py-1.5 text-sm font-semibold text-marque-800 transition hover:bg-marque-50">
+                    <i class="bi bi-clock-history"></i> {{ $programme->isNotEmpty() ? 'Modifier le programme de scène' : 'Organiser le programme de scène' }}
+                </button>
+            @endunless
+        @endif
+
         @if ($service === 'photographe' && $contrat && ($options = $contrat->optionsSalle()))
             <div class="mt-2 flex flex-wrap gap-1.5">
                 @foreach ($options as $opt)

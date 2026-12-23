@@ -2,12 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Barre\NotesService;
-use App\Livewire\NotesServices\Page;
 use App\Livewire\Partenaire\Espace;
+use App\Livewire\Partenaire\Programme;
 use App\Livewire\Serveur\Accueil;
 use App\Livewire\Serveur\Equipe;
-use App\Models\NoteService;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\EspaceServeur\EspaceServeurService;
@@ -17,8 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** Notes de la direction aux services, événement du jour, chanteurs et chiffres du chef d'équipe. */
-class NotesServicesTest extends TestCase
+/** Espaces des services : événement du jour, chanteurs, chiffres du chef d'équipe et son affectation d'office. */
+class EspacesServicesTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -28,50 +26,6 @@ class NotesServicesTest extends TestCase
         $id = DB::table('serveurs')->insertGetId(['nom' => $nom, 'type_employe' => 'serveur', 'type_acces' => $acces, 'id_utilisateur' => $u->id]);
 
         return [$u, $id];
-    }
-
-    public function test_l_admin_publie_une_note_vue_par_les_services_choisis(): void
-    {
-        $admin = Utilisateur::factory()->superAdmin()->create();
-        $this->actingAs($admin)->get(route('notes-services'))->assertOk()->assertSee('Notes aux services');
-
-        Livewire::actingAs($admin)->test(Page::class)
-            ->call('enregistrer')->assertHasErrors(['titre', 'services'])
-            ->set('titre', 'Tenue noire samedi')->set('texte', 'Chemise noire pour tous.')
-            ->set('services', ['troupe', 'salle'])->set('importance', 'urgente')
-            ->call('enregistrer')->assertHasNoErrors()->assertSee('Tenue noire samedi');
-        $note = NoteService::sole();
-        $this->assertSame(['troupe', 'salle'], $note->listeServices());
-
-        // la troupe la voit, nouvelle, avec la cloche
-        $troupe = Utilisateur::factory()->avecPermissions('troupe')->create(['nom' => 'zaza']);
-        Livewire::actingAs($troupe)->test(NotesService::class)->assertSee('Tenue noire samedi')->assertSee('1 nouvelle(s) note(s)', false);
-        Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])
-            ->assertSee('Notes de la direction')->assertSee('Chemise noire pour tous.')->assertSee('Urgent')->assertSee('Nouveau')
-            ->call('noteLue', $note->id)->assertDontSee('Nouveau')->assertDispatched('notes-lues');
-        Livewire::actingAs($troupe)->test(NotesService::class)->assertDontSee('nouvelle(s) note(s)');
-
-        // le serveur aussi (salle), le photographe non
-        [$serveur] = $this->serveur('karim');
-        $this->actingAs($serveur)->get(route('serveur.accueil'))->assertOk()->assertSee('Tenue noire samedi');
-        $photographe = Utilisateur::factory()->avecPermissions('photographe')->create();
-        Livewire::actingAs($photographe)->test(Espace::class, ['service' => 'photographe'])->assertDontSee('Tenue noire samedi');
-
-        // ouvrir la cloche : tout est lu
-        Livewire::actingAs($serveur)->test(NotesService::class)->call('toutLu');
-        $this->assertDatabaseHas('notes_services_lues', ['id_note' => $note->id, 'id_utilisateur' => $serveur->id]);
-
-        // expirée : plus affichée
-        $note->update(['visible_jusqu_au' => today()->subDay()]);
-        Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])->assertDontSee('Tenue noire samedi');
-    }
-
-    public function test_seul_un_administrateur_publie_les_notes(): void
-    {
-        $limite = Utilisateur::factory()->avecPermissions(['salle', 'revenu'])->create(['role' => 'admin']);
-        $this->actingAs($limite)->get(route('notes-services'))->assertForbidden();
-        $troupe = Utilisateur::factory()->avecPermissions('troupe')->create();
-        $this->actingAs($troupe)->get(route('notes-services'))->assertForbidden();
     }
 
     public function test_l_evenement_du_jour_est_toujours_en_haut(): void
@@ -89,15 +43,56 @@ class NotesServicesTest extends TestCase
         $this->assertSame(['Rim & Sami'], $t->instance()->fetes->pluck('noms_maries')->all());
     }
 
-    public function test_la_troupe_voit_les_photos_des_chanteurs(): void
+    public function test_la_troupe_voit_chanteurs_prix_et_packs_sur_une_page_separee(): void
     {
-        DB::table('chanteurs')->insert([['nom_chanteur' => 'Zahra Lahmedi', 'prix' => 0, 'ordre' => 1], ['nom_chanteur' => 'Adel Ben Ali', 'prix' => 0, 'ordre' => 2]]);
+        DB::table('chanteurs')->insert([['nom_chanteur' => 'Zahra Lahmedi', 'prix' => 900, 'ordre' => 1], ['nom_chanteur' => 'Adel Ben Ali', 'prix' => 1200, 'ordre' => 2]]);
+        DB::table('tarifs_musiciens')->insert([['nombre' => 8, 'prix' => 2550], ['nombre' => 6, 'prix' => 1900]]);
         $troupe = Utilisateur::factory()->avecPermissions('troupe')->create();
+
+        // l'espace : un lien vers la page, plus la bande des chanteurs
         Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])
-            ->assertSee('Les chanteurs')->assertSeeInOrder(['Zahra Lahmedi', 'Adel Ben Ali']);
+            ->assertSee('Chanteurs, prix et packs')->assertSee(route('partenaire.catalogue'), false)->assertDontSee('Les chanteurs');
+        $this->actingAs($troupe)->get(route('partenaire.catalogue'))->assertOk()
+            ->assertSeeInOrder(['Zahra Lahmedi', '900 DT', 'Adel Ben Ali', '1 200 DT'])
+            ->assertSeeInOrder(['Les packs proposés', '6', '1 900 DT', '8', '2 550 DT']);
 
         $limousine = Utilisateur::factory()->avecPermissions('limousine')->create();
-        Livewire::actingAs($limousine)->test(Espace::class, ['service' => 'limousine'])->assertDontSee('Les chanteurs');
+        Livewire::actingAs($limousine)->test(Espace::class, ['service' => 'limousine'])->assertDontSee('Chanteurs, prix et packs');
+        $this->actingAs($limousine)->get(route('partenaire.catalogue'))->assertForbidden();
+    }
+
+    public function test_la_troupe_organise_le_programme_de_scene(): void
+    {
+        $contrat = Reservation::factory()->le(today()->addDays(2)->toDateString())->create(['noms_maries' => 'Ali & Rim', 'type_evenement' => 'Fiançailles']);
+        $r = Reservation::factory()->service('troupe', $contrat)->le(today()->addDays(2)->toDateString())
+            ->create(['noms_maries' => 'Ali & Rim', 'type_evenement' => null, 'heure_debut' => '20:30:00', 'heure_fin' => '23:00:00', 'options_choisies' => json_encode(['chanteurs' => ['Zahra', 'Adel']])]);
+        $extra = Reservation::factory()->service('prestation', $contrat)->le(today()->addDays(2)->toDateString())->create(['options_choisies' => json_encode(['artiste' => 'Hatem'])]);
+        $troupe = Utilisateur::factory()->avecPermissions('troupe')->create();
+
+        // proposition : Zahra 45, pause 15, Adel 45, pause 15, extra Hatem 45 — à partir de 20:30
+        $t = Livewire::actingAs($troupe)->test(Programme::class)->call('ouvrir', $r->id)
+            ->assertSet('debut', '20:30')->assertSee('Programme de scène')->assertSee('Ali &amp; Rim', false);
+        $this->assertSame(['chanteur', 'pause', 'chanteur', 'pause', 'extra'], array_column($t->get('lignes'), 'type'));
+        $this->assertSame(['Zahra', '', 'Adel', '', 'Hatem'], array_column($t->get('lignes'), 'nom'));
+        $t->assertSee('Dépasse la fin de la soirée'); // 20:30 + 165 min = 23:15 > 23:00
+
+        // une pause en plus, nom vide refusé, puis enregistré
+        $t->call('ajouter', 'chanteur')->call('enregistrer')->assertHasErrors('lignes');
+        $t->call('retirer', 5)->set('lignes.4.duree', 30)->call('enregistrer')->assertHasNoErrors()->assertDispatched('programme-enregistre');
+        $lignes = DB::table('programmes_scene')->where('id_reservation', $r->id)->orderBy('ordre')->get();
+        $this->assertSame(['20:30:00', '21:15:00', '21:30:00', '22:15:00', '22:30:00'], $lignes->pluck('heure_debut')->all());
+        $this->assertSame([45, 15, 45, 15, 30], $lignes->pluck('duree')->map(fn ($v) => (int) $v)->all());
+
+        // la carte montre le programme ; l'événement montre son type
+        Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])
+            ->assertSee('Modifier le programme de scène')->assertSeeInOrder(['20:30', 'Zahra', '21:15', 'Pause 15 min', '22:30', 'Hatem'])->assertSee('Fiançailles');
+
+        // réouvrir : on retrouve le programme enregistré
+        Livewire::actingAs($troupe)->test(Programme::class)->call('ouvrir', $r->id)->assertSet('debut', '20:30')->assertSet('lignes.4.duree', 30);
+
+        // un autre service n'y a pas accès
+        Livewire::actingAs(Utilisateur::factory()->avecPermissions('limousine')->create())->test(Programme::class)->call('ouvrir', $r->id)->assertForbidden();
+        unset($extra);
     }
 
     public function test_le_chef_d_equipe_voit_les_chiffres_de_son_equipe(): void

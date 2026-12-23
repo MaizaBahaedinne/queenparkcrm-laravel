@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Partenaire;
 
-use App\Livewire\Concerns\AvecNotesService;
 use App\Models\Chanteur;
 use App\Models\MessageClient;
 use App\Models\Reservation;
@@ -11,6 +10,7 @@ use App\Services\Historique;
 use App\Services\Lieux\LieuxService;
 use App\Services\Limousine\Course;
 use App\Services\Messages\MessagesClientsService;
+use App\Services\Troupe\ProgrammeScene;
 use App\Support\DetailsService;
 use App\Support\Permissions;
 use App\Support\TrajetLimousine;
@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -36,8 +37,6 @@ use Livewire\Component;
 #[Layout('layouts.partenaire')]
 class Espace extends Component
 {
-    use AvecNotesService;
-
     public const AVEC_STAT = ['troupe', 'photographe'];
 
     #[Locked]
@@ -64,11 +63,6 @@ class Espace extends Component
     private function moi(): Utilisateur
     {
         return Auth::user();
-    }
-
-    protected function servicesDesNotes(): array
-    {
-        return [$this->service];
     }
 
     public function avecStat(): bool
@@ -146,6 +140,24 @@ class Espace extends Component
      *
      * @return Collection<int, Collection<int, MessageClient>>
      */
+    /**
+     * Troupe : programme de scène de chaque soirée (heures de passage, pauses), par réservation.
+     *
+     * @return Collection<int, Collection<int, object>>
+     */
+    #[Computed]
+    public function programmes(): Collection
+    {
+        return $this->service === 'troupe' ? app(ProgrammeScene::class)->pour($this->duJour->concat($this->fetes)->pluck('id')) : collect();
+    }
+
+    /** Le programme vient d'être enregistré dans la fenêtre : on rafraîchit les cartes. */
+    #[On('programme-enregistre')]
+    public function programmeEnregistre(): void
+    {
+        unset($this->programmes);
+    }
+
     #[Computed]
     public function demandes(): Collection
     {

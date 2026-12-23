@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Serveur;
 
-use App\Livewire\Concerns\AvecNotesService;
 use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Serveur;
@@ -24,8 +23,6 @@ use Livewire\Component;
 #[Layout('layouts.serveur')]
 class Accueil extends Component
 {
-    use AvecNotesService;
-
     /** Soirée dont le chef choisit l'équipe */
     #[Locked]
     public ?int $equipePour = null;
@@ -53,11 +50,6 @@ class Accueil extends Component
         session()->forget(Interfaces::APERCU_SERVEUR);
         $this->equipePour = null;
         unset($this->fiche);
-    }
-
-    protected function servicesDesNotes(): array
-    {
-        return ['salle'];
     }
 
     private function moi(): Utilisateur

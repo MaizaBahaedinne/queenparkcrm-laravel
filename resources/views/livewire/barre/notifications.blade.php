@@ -17,7 +17,9 @@
     <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 max-h-[75vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">
         <div class="flex items-center justify-between gap-2 px-2 pb-1">
             <p class="font-bold text-qp-900"><i class="bi bi-bell-fill"></i> Notifications</p>
-            <a href="{{ route('notifications.reglages') }}" wire:navigate class="text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-gear"></i> Réglages</a>
+            @unless (auth()->user()->estPartenaire())
+                <a href="{{ route('notifications.reglages') }}" wire:navigate class="text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-gear"></i> Réglages</a>
+            @endunless
         </div>
 
         @if ($aFaire)

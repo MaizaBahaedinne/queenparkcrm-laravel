@@ -4,7 +4,6 @@ namespace App\Livewire\Messages;
 
 use App\Exceptions\RegleMetier;
 use App\Models\MessageClient;
-use App\Models\NoteService;
 use App\Models\Reservation;
 use App\Services\Messages\MessagesClientsService;
 use Illuminate\Support\Facades\Auth;
@@ -123,6 +122,6 @@ class Discussion extends Component
         $types = Reservation::query()->where('id_contrat_salle', $r->id)->actives()->pluck('type_service')
             ->prepend($r->type_service)->unique()->all();
 
-        return array_intersect_key(NoteService::SERVICES, array_flip($types)) ?: ['salle' => NoteService::SERVICES['salle']];
+        return array_intersect_key(MessageClient::SERVICES, array_flip($types)) ?: ['salle' => MessageClient::SERVICES['salle']];
     }
 }

@@ -14,7 +14,7 @@
     $suivantes = $soirees->reject(fn ($r) => $r->date_reservation->isToday())->values();
     $prochaine = $suivantes->first();
     $carte = ['profil' => $profil, 'avatar' => $avatar, 'nomCouple' => $nomCouple];
-    $scene = fn ($r) => ['titre' => $nomCouple($r), 'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin, 'lieu' => $r->salle?->nom];
+    $scene = fn ($r) => ['titre' => $nomCouple($r), 'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin, 'lieu' => $r->salle?->nom, 'type' => $r->typeEvenement()];
     $titreSection = 'flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase';
 @endphp
 <div class="space-y-8">
@@ -51,9 +51,6 @@
             @include('livewire.serveur.carte-soiree', $carte + ['r' => $r, 'vedette' => true])
         @endforeach
     </x-qp.scene-jour>
-
-    {{-- Notes de la direction --}}
-    <x-qp.notes-service :notes="$this->notesService" />
 
     @foreach ($demandes as $jour)
         @if ($jour['liste']->isNotEmpty())

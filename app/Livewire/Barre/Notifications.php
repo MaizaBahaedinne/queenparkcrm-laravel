@@ -24,7 +24,7 @@ class Notifications extends Component
 
     public static function visible(?Utilisateur $u): bool
     {
-        return $u !== null && ! $u->estPartenaire() && (self::aFaireVisible($u) || Activite::typesPour($u) !== []);
+        return $u !== null && (self::aFaireVisible($u) || Activite::typesPour($u) !== []);
     }
 
     public static function aFaireVisible(Utilisateur $u): bool

@@ -40,6 +40,7 @@
             'titre' => $r->noms_maries ?: ($r->contratSalle?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: 'Événement')),
             'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin,
             'lieu' => $r->contratSalle?->salle?->nom ?? $r->salle?->nom,
+            'type' => $r->typeEvenement() ?: $r->contratSalle?->typeEvenement(),
         ];
     @endphp
     <x-qp.scene-jour :evenements="$this->duJour->map($scene)->all()" :prochain="$prochain ? $scene($prochain) : null" vide="Aucun événement prévu pour le moment.">
@@ -50,27 +51,26 @@
             @endforeach
         @else
             @foreach ($this->duJour as $r)
-                @include('livewire.partenaire.carte-fete', ['r' => $r, 'passe' => false, 'vedette' => true, 'demandes' => $this->demandes->get($r->id, collect())])
+                @include('livewire.partenaire.carte-fete', ['r' => $r, 'passe' => false, 'vedette' => true, 'demandes' => $this->demandes->get($r->id, collect()), 'programme' => $this->programmes->get($r->id, collect())])
             @endforeach
         @endif
     </x-qp.scene-jour>
 
-    {{-- Notes de la direction --}}
-    <x-qp.notes-service :notes="$this->notesService" />
-
-    {{-- Troupe : les chanteurs, avec leur photo --}}
-    @if ($this->chanteurs->isNotEmpty())
-        <section aria-labelledby="titre-chanteurs" class="space-y-3">
-            <h2 id="titre-chanteurs" class="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase"><i class="bi bi-mic"></i> Les chanteurs</h2>
-            <div class="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-                @foreach ($this->chanteurs as $c)
-                    <figure wire:key="chanteur-{{ $c->id }}" class="w-20 shrink-0 snap-start text-center">
-                        <x-qp.avatar-artiste :nom="$c->nom" taille="size-20 !text-xl" fond="bg-marque-100 text-marque-800" class="mx-auto ring-2 ring-[#C3A477]/60 ring-offset-2 ring-offset-surface" />
-                        <figcaption class="mt-2 line-clamp-2 text-xs font-medium text-gray-700 capitalize">{{ $c->nom }}</figcaption>
-                    </figure>
+    {{-- Troupe : chanteurs, prix et packs sur une page séparée --}}
+    @if ($service === 'troupe')
+        <a href="{{ route('partenaire.catalogue') }}" wire:navigate class="group flex items-center gap-4 rounded-2xl border border-trait bg-surface p-4 shadow-sm transition hover:border-marque-200 hover:shadow-md">
+            <span class="flex -space-x-3">
+                @foreach ($this->chanteurs->take(4) as $c)
+                    <x-qp.avatar-artiste wire:key="apercu-{{ $c->id }}" :nom="$c->nom" taille="size-11" fond="bg-marque-100 text-marque-800" class="ring-2 ring-surface" />
                 @endforeach
-            </div>
-        </section>
+            </span>
+            <span class="min-w-0 flex-1">
+                <span class="block font-semibold text-gray-900">Chanteurs, prix et packs</span>
+                <span class="block text-sm text-slate-500">{{ $this->chanteurs->count() }} chanteurs · les formules proposées selon le nombre de musiciens</span>
+            </span>
+            <i class="bi bi-chevron-right text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-marque-700"></i>
+        </a>
+        <livewire:partenaire.programme :key="'programme-scene'" />
     @endif
 
     {{-- Planning : onglets + recherche d'une date --}}
@@ -159,7 +159,7 @@
     @else
         <div class="space-y-3">
             @foreach ($this->fetes as $r)
-                @include('livewire.partenaire.carte-fete', ['r' => $r, 'passe' => $passe, 'demandes' => $this->demandes->get($r->id, collect())])
+                @include('livewire.partenaire.carte-fete', ['r' => $r, 'passe' => $passe, 'demandes' => $this->demandes->get($r->id, collect()), 'programme' => $this->programmes->get($r->id, collect())])
             @endforeach
         </div>
     @endif

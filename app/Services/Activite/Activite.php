@@ -6,6 +6,7 @@ use App\Models\Reservation;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
 use App\Support\Format;
+use App\Support\Permissions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -38,7 +39,13 @@ class Activite
         'avis_client' => ['label' => 'Avis client', 'groupe' => 'Clients', 'icone' => 'bi-star', 'pages' => ['satisfaction'], 'origine' => 'client'],
         'demande_site' => ['label' => 'Demande du site web', 'groupe' => 'Clients', 'icone' => 'bi-globe2', 'pages' => ['crm'], 'origine' => 'client'],
         'affectation' => ['label' => 'Je suis affecté(e) à une fête', 'groupe' => 'Pour moi', 'icone' => 'bi-person-check', 'pages' => [], 'origine' => 'personnel'],
+        // espaces des partenaires (troupe, limousine, photographe, artistes) et chefs d'équipe de la salle
+        'fete_service' => ['label' => 'Fête de mon service : nouvelle, modifiée ou annulée', 'groupe' => 'Mon service', 'icone' => 'bi-calendar-heart', 'pages' => [], 'origine' => 'partenaire'],
+        'demande_service' => ['label' => 'Demande importante du couple pour mon service', 'groupe' => 'Mon service', 'icone' => 'bi-pin-angle-fill', 'pages' => [], 'origine' => 'partenaire'],
     ];
+
+    /** Activité d'une réservation de service qui prévient aussi le partenaire de ce service. */
+    public const POUR_PARTENAIRES = ['service_nouveau', 'reservation_modifiee', 'reservation_reportee', 'annulation'];
 
     /** Comptes qui voient toute l'activité par défaut. */
     public const VOIENT_TOUT = ['pdg', 'dg', 'super_admin'];
@@ -51,6 +58,48 @@ class Activite
     public function reservation(string $type, Reservation $r, ?Utilisateur $auteur, string $quoi, ?string $detail = null): void
     {
         $this->emettre($type, $auteur, $quoi.' · '.self::decrire($r), $detail, self::lien($r), $r->id);
+        // le partenaire du service est prévenu dans son espace (nouvelle fête, changement, annulation)
+        if (in_array($type, self::POUR_PARTENAIRES, true) && in_array($r->type_service, Permissions::SERVICES_PARTENAIRES, true)) {
+            $this->partenaires('fete_service', $r->type_service, $r, $quoi.' · '.self::decrireCouple($r), $detail, $auteur);
+        }
+    }
+
+    /**
+     * Prévenir les comptes partenaires d'un service (troupe, limousine…) ; pour la salle, les chefs d'équipe.
+     * Le lien ouvre leur espace au jour de la fête.
+     */
+    public function partenaires(string $type, string $service, Reservation $r, string $titre, ?string $texte = null, ?Utilisateur $auteur = null): void
+    {
+        $ids = self::comptesDuService($service);
+        if ($ids === []) {
+            return;
+        }
+        $jour = $r->date_reservation?->toDateString();
+        $lien = $service === 'salle'
+            ? ($jour ? route('serveur.accueil', [], false) : null)
+            : route('partenaire.espace', array_filter(['service' => $service, 'date' => $jour]), false);
+        $this->emettre($type, $auteur, $titre, $texte, $lien, $r->id, $ids);
+    }
+
+    /** @return list<int> comptes qui voient l'espace de ce service */
+    public static function comptesDuService(string $service): array
+    {
+        if ($service === 'salle') {
+            return Serveur::query()->where('type_acces', 'permanent')->where('type_employe', '!=', 'personnel')->whereNotNull('id_utilisateur')
+                ->pluck('id_utilisateur')->map(fn ($v) => (int) $v)->unique()->values()->all();
+        }
+
+        return Utilisateur::query()->get()->filter(fn (Utilisateur $u) => $u->estPartenaire() && $u->peutVoir($service))
+            ->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
+    }
+
+    /** « Mariage de Sami & Rim · samedi 26/12 » pour l'espace d'un partenaire. */
+    public static function decrireCouple(Reservation $r): string
+    {
+        $couple = $r->noms_maries ?: trim(($r->prenom_client ?? '').' '.($r->nom_client ?? ''));
+
+        return trim(($couple !== '' ? $couple : Format::service($r->type_service))
+            .($r->date_reservation ? ' · '.$r->date_reservation->locale('fr')->translatedFormat('l d/m/Y') : ''));
     }
 
     /** Événement venant d'un client (pas d'auteur de l'équipe). */
@@ -136,7 +185,7 @@ class Activite
             if (! $r['actif']) {
                 return false;
             }
-            if ($def['origine'] === 'personnel') {
+            if (in_array($def['origine'], ['personnel', 'partenaire'], true)) {
                 return true;
             }
             if (config("queenpark.types_comptes.{$u->role}.propre_espace") || $u->estPartenaire() || ! $u->peutVoirUne($def['pages'])) {
@@ -167,9 +216,12 @@ class Activite
         $propre = config("queenpark.types_comptes.{$u->role}.propre_espace") || $u->estPartenaire();
         $aUneFiche = null; // événements personnels (affectation) : seulement si le compte a une fiche dans l'équipe
 
-        return array_filter(self::TYPES, fn ($t) => $t['origine'] === 'personnel'
-            ? ($aUneFiche ??= Serveur::where('id_utilisateur', $u->id)->exists())
-            : (! $propre && $u->peutVoirUne($t['pages'])));
+        return array_filter(self::TYPES, fn ($t) => match ($t['origine']) {
+            'personnel' => $aUneFiche ??= Serveur::where('id_utilisateur', $u->id)->exists(),
+            // partenaires et chefs d'équipe de la salle
+            'partenaire' => $u->estPartenaire() || in_array($u->id, self::comptesDuService('salle'), true),
+            default => ! $propre && $u->peutVoirUne($t['pages']),
+        });
     }
 
     // ===== Outils =====

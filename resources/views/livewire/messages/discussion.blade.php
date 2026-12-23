@@ -3,7 +3,7 @@
     $nomClient = $r->noms_maries ?: $r->nom_complet;
     $nonLus = $messages->where('auteur', 'client')->where('lu', false)->count();
     $jour = null;
-    $tousServices = \App\Models\NoteService::SERVICES;
+    $tousServices = \App\Models\MessageClient::SERVICES;
     $parDefaut = [array_key_first($servicesContrat)];
     $puce = 'inline-flex cursor-pointer items-center gap-1 rounded-full border border-gray-300 bg-surface px-2 py-0.5 font-semibold text-gray-700 transition has-checked:border-marque-700 has-checked:bg-marque-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-qp-300';
 @endphp
