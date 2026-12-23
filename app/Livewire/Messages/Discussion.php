@@ -4,6 +4,7 @@ namespace App\Livewire\Messages;
 
 use App\Exceptions\RegleMetier;
 use App\Models\MessageClient;
+use App\Models\NoteService;
 use App\Models\Reservation;
 use App\Services\Messages\MessagesClientsService;
 use Illuminate\Support\Facades\Auth;
@@ -27,10 +28,14 @@ class Discussion extends Component
 
     public string $texte = '';
 
+    /** Services concernés par la demande notée (mode « demande ») */
+    public array $servicesDemande = ['salle'];
+
     public function mount(Reservation $reservation, MessagesClientsService $service): void
     {
         $this->authorize('messages');
         $this->reservationId = $reservation->id;
+        $this->servicesDemande = [array_key_first($this->servicesDuContrat($reservation))];
         if (! Auth::user()->estLectureSeule()) {
             $service->marquerVus($reservation, $this->moi());
         }
@@ -62,7 +67,7 @@ class Discussion extends Component
         $this->authorize('messages');
         try {
             $this->mode === 'demande'
-                ? $service->noterDemande($this->reservation(), $this->texte, $this->moi())
+                ? $service->noterDemande($this->reservation(), $this->texte, $this->moi(), $this->servicesDemande)
                 : $service->ecrire($this->reservation(), $this->texte, $this->moi());
         } catch (RegleMetier $ex) {
             $this->addError($ex->champ === 'general' ? 'texte' : $ex->champ, $ex->getMessage());
@@ -71,6 +76,7 @@ class Discussion extends Component
         }
         session()->now('succes', $this->mode === 'demande' ? 'Demande notée : elle sera rappelée le jour de l\'événement.' : 'Message envoyé : le client le verra dans son espace.');
         $this->reset('texte', 'mode');
+        $this->servicesDemande = [array_key_first($this->servicesDuContrat($this->reservation()))];
         $this->resetValidation();
         $this->dispatch('discussion-envoyee');
     }
@@ -83,11 +89,12 @@ class Discussion extends Component
         }
     }
 
-    public function important(int $id, bool $important, ?string $note, MessagesClientsService $service): void
+    /** @param list<string> $services services concernés (salle, troupe, limousine…) */
+    public function important(int $id, bool $important, ?string $note, array $services = ['salle']): void
     {
         $this->authorize('messages');
         try {
-            $service->important($this->message($id), $important, $note, $this->moi());
+            app(MessagesClientsService::class)->important($this->message($id), $important, $note, $this->moi(), $services);
         } catch (RegleMetier $ex) {
             session()->now('erreur', $ex->getMessage());
         }
@@ -103,6 +110,19 @@ class Discussion extends Component
     {
         $r = $this->reservation();
 
-        return view('livewire.messages.discussion', ['r' => $r, 'messages' => $service->conversation($r)]);
+        return view('livewire.messages.discussion', ['r' => $r, 'messages' => $service->conversation($r), 'servicesContrat' => $this->servicesDuContrat($r)]);
+    }
+
+    /**
+     * Services réservés sur ce contrat (la salle, puis troupe, limousine… liés), pour choisir à qui s'adresse une demande importante.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    private function servicesDuContrat(Reservation $r): array
+    {
+        $types = Reservation::query()->where('id_contrat_salle', $r->id)->actives()->pluck('type_service')
+            ->prepend($r->type_service)->unique()->all();
+
+        return array_intersect_key(NoteService::SERVICES, array_flip($types)) ?: ['salle' => NoteService::SERVICES['salle']];
     }
 }

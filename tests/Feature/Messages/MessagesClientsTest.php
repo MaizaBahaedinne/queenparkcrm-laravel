@@ -4,10 +4,12 @@ namespace Tests\Feature\Messages;
 
 use App\Livewire\Messages\Discussion;
 use App\Livewire\Messages\Liste;
+use App\Livewire\Partenaire\Espace;
 use App\Models\FichierMessage;
 use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\Messages\MessagesClientsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -133,5 +135,36 @@ class MessagesClientsTest extends TestCase
 
         $sansMessages = Utilisateur::factory()->avecPermissions('salle')->create();
         $this->actingAs($sansMessages)->get(route('contrats.fiche', $r))->assertOk()->assertDontSee('Discussion client');
+    }
+
+    public function test_demande_importante_pour_chaque_service(): void
+    {
+        $contrat = Reservation::factory()->le(today()->addDays(5)->toDateString())->create(['noms_maries' => 'Sami & Rim']);
+        $troupe = Reservation::factory()->service('troupe', $contrat)->le(today()->addDays(5)->toDateString())->create(['noms_maries' => 'Sami & Rim']);
+        Reservation::factory()->service('limousine', $contrat)->le(today()->addDays(5)->toDateString())->create(['noms_maries' => 'Sami & Rim']);
+        $m = $this->message($contrat, ['message' => 'Chanson Lamouni pour l\'entrée']);
+
+        // la discussion propose les services réservés sur ce contrat
+        $t = Livewire::actingAs($this->equipe)->test(Discussion::class, ['reservation' => $contrat])
+            ->assertSee('Salle (serveurs)')->assertSee('Troupe')->assertSee('Limousine')->assertDontSee('Photographe');
+        $t->call('important', $m->id, true, 'Entrée des mariés', ['troupe', 'limousine', 'inconnu']);
+        $this->assertSame(['troupe', 'limousine'], $m->fresh()->listeServices());
+
+        // la troupe la voit sur sa réservation ; le photographe et la salle non
+        Livewire::actingAs(Utilisateur::factory()->avecPermissions('troupe')->create())->test(Espace::class, ['service' => 'troupe'])
+            ->assertSee('Demandes importantes du couple')->assertSee('Entrée des mariés');
+        $this->assertSame([$troupe->id], app(MessagesClientsService::class)->pourService([$troupe], 'troupe')->keys()->all());
+        $this->assertTrue(app(MessagesClientsService::class)->pourService([$troupe], 'photographe')->isEmpty());
+        $this->assertTrue(app(MessagesClientsService::class)->demandesDuJour($contrat->date_reservation->toDateString(), 'salle')->isEmpty());
+
+        // demande notée au bureau pour la salle seulement (par défaut) ; une ancienne demande sans service = salle
+        $this->actingAs($this->equipe);
+        $t->set('mode', 'demande')->set('texte', 'Bougies sur les tables')->call('envoyer')->assertHasNoErrors();
+        $demande = MessageClient::where('message', 'Bougies sur les tables')->sole();
+        $this->assertSame(['salle'], $demande->listeServices());
+        $this->assertCount(1, app(MessagesClientsService::class)->demandesDuJour($contrat->date_reservation->toDateString(), 'salle'));
+        $t->set('mode', 'demande')->set('texte', 'Pétales de roses')->set('servicesDemande', ['photographe', 'troupe'])->call('envoyer');
+        $this->assertSame(['troupe', 'photographe'], MessageClient::where('message', 'Pétales de roses')->sole()->listeServices());
+        $this->assertSame(['salle'], MessageClient::services(null));
     }
 }

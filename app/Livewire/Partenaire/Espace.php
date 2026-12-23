@@ -4,11 +4,13 @@ namespace App\Livewire\Partenaire;
 
 use App\Livewire\Concerns\AvecNotesService;
 use App\Models\Chanteur;
+use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Historique;
 use App\Services\Lieux\LieuxService;
 use App\Services\Limousine\Course;
+use App\Services\Messages\MessagesClientsService;
 use App\Support\DetailsService;
 use App\Support\Permissions;
 use App\Support\TrajetLimousine;
@@ -137,6 +139,17 @@ class Espace extends Component
     {
         return $this->avecExtras(Reservation::query()->deType($this->service)->actives()->with(['salle', 'contratSalle.salle'])
             ->whereDate('date_reservation', today())->orderBy('heure_debut')->get());
+    }
+
+    /**
+     * Demandes importantes du couple marquées pour ce service, par réservation (événement du jour + planning affiché).
+     *
+     * @return Collection<int, Collection<int, MessageClient>>
+     */
+    #[Computed]
+    public function demandes(): Collection
+    {
+        return app(MessagesClientsService::class)->pourService($this->duJour->concat($this->fetes), $this->service);
     }
 
     #[Computed]

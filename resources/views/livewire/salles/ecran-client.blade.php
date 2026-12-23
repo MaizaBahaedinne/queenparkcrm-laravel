@@ -15,11 +15,11 @@
     x-data="{ plein: !! document.fullscreenElement }" x-on:fullscreenchange.document="plein = !! document.fullscreenElement">
     {{-- Liseré champagne et filigrane --}}
     <div class="absolute inset-x-0 top-0 h-1.5 bg-[#C3A477]"></div>
-    <img src="{{ asset('images/q-menu.png') }}" alt="" class="pointer-events-none absolute -bottom-24 -right-24 h-[70vh] w-auto opacity-[.05]">
+    <img src="{{ asset('images/q-couronne.png') }}" alt="" class="pointer-events-none absolute -bottom-24 -right-24 h-[70vh] w-auto opacity-[.05]">
 
     <header class="relative z-10 flex items-center justify-between px-[5vw] pt-[4vh]">
         <div class="flex items-center gap-4">
-            <img src="{{ asset('images/q-menu.png') }}" alt="Queen Park" class="h-[7vh] w-auto">
+            <img src="{{ asset('images/q-couronne.png') }}" alt="Queen Park" class="h-[7vh] w-auto">
             <div>
                 <p class="text-[1.6vh] font-semibold uppercase tracking-[.35em] text-[#C3A477]">Queen Park</p>
                 <p class="text-[2vh] text-white/70">{{ $noms }}</p>

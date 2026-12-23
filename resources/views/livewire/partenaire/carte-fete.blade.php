@@ -145,6 +145,8 @@
                 @endif
             </div>
         @endif
+
+        <x-qp.demandes-importantes :demandes="$demandes ?? collect()" />
     </div>
 
     @if ($avecPrix)

@@ -27,15 +27,18 @@
                 </p>
             @endif
             @if ($chef && ! $r->estPreContrat())
-                @if ($equipe->isEmpty())
-                    <p class="mt-2 text-sm font-semibold text-red-700"><i class="bi bi-exclamation-circle"></i> Équipe non choisie</p>
-                @else
-                    <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-sm" aria-label="Équipe">
-                        @foreach ($equipe as $s)
-                            <span class="inline-flex items-center gap-1.5 rounded-full border border-trait py-0.5 ps-0.5 pe-2.5 text-xs font-medium text-gray-800 capitalize">{!! $avatar($s, 'size-6 text-[10px]') !!} {{ $s->nom }}</span>
-                        @endforeach
-                    </div>
-                @endif
+                <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-sm" aria-label="Équipe">
+                    @foreach ($equipe as $s)
+                        <span @class(['inline-flex items-center gap-1.5 rounded-full border py-0.5 ps-0.5 pe-2.5 text-xs font-medium text-gray-800 capitalize',
+                            'border-[#C3A477]/60 bg-[#C3A477]/10' => $s->est_chef ?? false, 'border-trait' => ! ($s->est_chef ?? false)])>
+                            {!! $avatar($s, 'size-6 text-[10px]') !!} {{ $s->nom }}
+                            @if ($s->est_chef ?? false)<i class="bi bi-star-fill text-[10px] text-[#a8884f]" title="Chef d'équipe, toujours présent"></i>@endif
+                        </span>
+                    @endforeach
+                    @if ($equipe->every(fn ($s) => $s->est_chef ?? false))
+                        <span class="text-sm font-semibold text-red-700"><i class="bi bi-exclamation-circle"></i> Équipe non choisie</span>
+                    @endif
+                </div>
             @endif
         </div>
     </div>

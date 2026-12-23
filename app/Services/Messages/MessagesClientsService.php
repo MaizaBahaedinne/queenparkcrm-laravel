@@ -91,13 +91,19 @@ class MessagesClientsService
         });
     }
 
-    /** Une demande dite par le client au bureau ou au téléphone : notée comme une demande importante (rappel le jour J). */
-    public function noterDemande(Reservation $r, string $texte, string $par): MessageClient
+    /**
+     * Une demande dite par le client au bureau ou au téléphone : notée comme une demande importante (rappel le jour J),
+     * pour les services choisis (salle, troupe, limousine…).
+     *
+     * @param  list<string>  $services
+     */
+    public function noterDemande(Reservation $r, string $texte, string $par, array $services = ['salle']): MessageClient
     {
         $par = mb_substr($par, 0, 100);
 
         return MessageClient::create(['id_reservation' => $r->id, 'message' => $this->texte($texte), 'auteur' => 'client', 'auteur_nom' => $par,
-            'lu' => true, 'vu_par' => $par, 'date_vu' => now(), 'important' => true, 'important_par' => $par, 'date_message' => now()]);
+            'lu' => true, 'vu_par' => $par, 'date_vu' => now(), 'important' => true, 'important_par' => $par, 'date_message' => now(),
+            'services' => MessageClient::normaliserServices($services)]);
     }
 
     /** Les messages du client sont traités sans réponse écrite (« pas besoin de répondre »). */
@@ -107,12 +113,16 @@ class MessagesClientsService
             ->update(['lu' => true, 'vu_par' => DB::raw('COALESCE(vu_par, '.DB::getPdo()->quote(mb_substr($par, 0, 100)).')'), 'date_vu' => DB::raw('COALESCE(date_vu, NOW())')]);
     }
 
-    /** Marquer « important » (rappel le jour de l'événement), avec une note facultative ; ou retirer. */
-    public function important(MessageClient $m, bool $important, ?string $note, string $par): void
+    /**
+     * Marquer « important » (rappel le jour de l'événement) pour les services choisis, avec une note facultative ; ou retirer.
+     *
+     * @param  list<string>  $services
+     */
+    public function important(MessageClient $m, bool $important, ?string $note, string $par, array $services = ['salle']): void
     {
         $par = mb_substr($par, 0, 100);
         if (! $important) {
-            $m->update(['important' => false, 'note_rappel' => null, 'important_par' => null]);
+            $m->update(['important' => false, 'note_rappel' => null, 'important_par' => null, 'services' => null]);
 
             return;
         }
@@ -120,7 +130,7 @@ class MessagesClientsService
             throw new RegleMetier('Seule une demande du client peut être marquée importante.');
         }
         $note = mb_substr(trim((string) $note), 0, 255);
-        $m->update(['important' => true, 'note_rappel' => $note !== '' ? $note : null, 'important_par' => $par, 'lu' => true,
+        $m->update(['important' => true, 'note_rappel' => $note !== '' ? $note : null, 'important_par' => $par, 'lu' => true, 'services' => MessageClient::normaliserServices($services),
             'regle_par' => null, 'date_regle' => null, 'vu_par' => $m->vu_par ?? $par, 'date_vu' => $m->date_vu ?? now()]);
     }
 
@@ -131,8 +141,8 @@ class MessagesClientsService
             ->update(['regle_par' => mb_substr($par, 0, 100), 'date_regle' => now()]) > 0;
     }
 
-    /** Demandes importantes des événements de ce jour (contrats non annulés) : à faire, puis déjà faites. */
-    public function demandesDuJour(string $date): Collection
+    /** Demandes importantes des événements de ce jour (contrats non annulés) : à faire, puis déjà faites. $service : seulement celles de ce service. */
+    public function demandesDuJour(string $date, ?string $service = null): Collection
     {
         return DB::table('clients_messages as m')
             ->join('reservations as r', 'r.id', '=', 'm.id_reservation')
@@ -140,10 +150,32 @@ class MessagesClientsService
                 $j->on('s.id', '=', 'r.service_id')->where('r.type_service', 'salle');
             })
             ->where('m.important', 1)->where('r.date_reservation', $date)->whereRaw('NOT '.self::ANNULE)
+            ->when($service, fn ($q) => MessageClient::conditionService($q, $service, 'm.services'))
             ->orderByRaw('m.date_regle IS NOT NULL')->orderBy('r.heure_debut')->orderBy('m.date_message')
-            ->select('m.id', 'm.id_reservation', 'm.message', 'm.note_rappel', 'm.regle_par', 'm.date_regle', 'r.noms_maries', 'r.nom_client', 'r.prenom_client',
+            ->select('m.id', 'm.id_reservation', 'm.message', 'm.note_rappel', 'm.services', 'm.regle_par', 'm.date_regle', 'r.noms_maries', 'r.nom_client', 'r.prenom_client',
                 'r.heure_debut', 'r.type_service', 's.nom as salle')
             ->get();
+    }
+
+    /**
+     * Demandes importantes du couple pour les réservations d'un service (troupe, limousine…) : celles de la discussion
+     * de la réservation elle-même ou de son contrat de salle, marquées pour ce service. Clé : id de la réservation du service.
+     *
+     * @param  iterable<Reservation>  $reservations
+     * @return Collection<int, Collection<int, MessageClient>>
+     */
+    public function pourService(iterable $reservations, string $service): Collection
+    {
+        $liens = collect($reservations)->mapWithKeys(fn (Reservation $r) => [$r->id => array_values(array_filter([$r->id, $r->id_contrat_salle ? (int) $r->id_contrat_salle : null]))]);
+        if ($liens->isEmpty()) {
+            return collect();
+        }
+        $demandes = MessageClient::query()->where('important', true)->whereIn('id_reservation', $liens->flatten()->unique()->values())
+            ->where(fn ($q) => MessageClient::conditionService($q, $service))
+            ->orderByRaw('date_regle IS NOT NULL')->orderBy('date_message')->get()->groupBy('id_reservation');
+
+        return $liens->map(fn (array $ids) => collect($ids)->flatMap(fn ($id) => $demandes->get($id, collect()))->values())
+            ->filter(fn (Collection $c) => $c->isNotEmpty());
     }
 
     private function texte(string $texte): string

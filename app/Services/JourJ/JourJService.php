@@ -34,11 +34,33 @@ class JourJService
 
     public function __construct(private Historique $historique) {}
 
-    /** Serveurs affectés au contrat, par nom. */
+    /** Serveurs affectés au contrat, par nom. Le chef d'équipe en fait toujours partie (contrats de salle). */
     public function equipe(Reservation $r): Collection
     {
-        return DB::table('reservation_serveurs as rs')->join('serveurs as s', 's.id', '=', 'rs.id_serveur')
-            ->where('rs.id_reservation', $r->id)->orderBy('s.nom')->get(['s.id', 's.nom', 's.photo', 's.poste', 's.type_employe']);
+        $affectes = DB::table('reservation_serveurs as rs')->join('serveurs as s', 's.id', '=', 'rs.id_serveur')
+            ->where('rs.id_reservation', $r->id)->get(['s.id', 's.nom', 's.photo', 's.poste', 's.type_employe']);
+
+        return self::avecChefs($affectes, $r->type_service === 'salle');
+    }
+
+    /**
+     * Chefs d'équipe (accès « permanent », hors personnel mensuel) de l'équipe de service :
+     * ils sont affectés d'office à toutes les soirées de salle.
+     */
+    public static function chefs(): Collection
+    {
+        return self::personnelDeService()->filter(fn ($s) => $s->type_acces === 'permanent' && $s->type_employe !== 'personnel')->values();
+    }
+
+    /** Ajoute les chefs d'équipe à une équipe (sans doublon), marque chacun (est_chef) et trie par nom. */
+    public static function avecChefs(Collection $equipe, bool $salle = true, ?Collection $chefs = null): Collection
+    {
+        $chefs = $salle ? ($chefs ?? self::chefs()) : collect();
+        $ids = $chefs->pluck('id')->map(fn ($v) => (int) $v)->all();
+
+        return $equipe->concat($chefs)->unique(fn ($s) => (int) $s->id)
+            ->map(fn ($s) => (object) ((array) $s + ['est_chef' => in_array((int) $s->id, $ids, true)]))
+            ->sortBy(fn ($s) => mb_strtolower((string) $s->nom))->values();
     }
 
     /**
@@ -51,7 +73,7 @@ class JourJService
 
         return DB::table('serveurs')
             ->where(fn ($q) => $q->whereIn('poste', $postes)->orWhere(fn ($q) => $q->where(fn ($q) => $q->whereNull('poste')->orWhere('poste', ''))->where('type_employe', 'serveur')))
-            ->orderBy('nom')->get(['id', 'nom', 'photo', 'poste', 'type_employe']);
+            ->orderBy('nom')->get(['id', 'nom', 'photo', 'poste', 'type_employe', 'type_acces']);
     }
 
     /**
@@ -76,18 +98,20 @@ class JourJService
     /** @param list<int> $ids */
     public function affecter(Reservation $r, array $ids, Utilisateur $par): bool
     {
-        $ids = self::personnelDeService()->whereIn('id', array_map('intval', $ids))->sortBy('id')->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
+        $chefs = $r->type_service === 'salle' ? self::chefs()->pluck('id')->map(fn ($v) => (int) $v)->all() : [];
+        $ids = array_merge(array_map('intval', $ids), $chefs); // le chef d'équipe est toujours dans l'équipe
+        $ids = self::personnelDeService()->whereIn('id', $ids)->sortBy('id')->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
         $avant = DB::table('reservation_serveurs')->where('id_reservation', $r->id)->orderBy('id_serveur')->pluck('id_serveur')->map(fn ($v) => (int) $v)->all();
         if ($avant === $ids) {
             return false;
         }
-        DB::transaction(function () use ($r, $ids, $par, $avant) {
+        DB::transaction(function () use ($r, $ids, $par, $avant, $chefs) {
             DB::table('reservation_serveurs')->where('id_reservation', $r->id)->delete();
             DB::table('reservation_serveurs')->insert(array_map(fn ($id) => ['id_reservation' => $r->id, 'id_serveur' => $id], $ids));
             $noms = DB::table('serveurs')->whereIn('id', $ids)->orderBy('nom')->pluck('nom')->all();
             $this->historique->noter($r, $par, "Mise à jour de l'équipe des serveurs affectés.", [], $noms ? [implode(', ', $noms)] : ['Aucun serveur']);
-            // 🔔 seulement les nouveaux affectés qui ont un compte
-            $comptes = DB::table('serveurs')->whereIn('id', array_diff($ids, $avant))->whereNotNull('id_utilisateur')->pluck('id_utilisateur')->map(fn ($v) => (int) $v)->all();
+            // 🔔 seulement les nouveaux affectés qui ont un compte (pas le chef, présent à chaque soirée)
+            $comptes = DB::table('serveurs')->whereIn('id', array_diff($ids, $avant, $chefs))->whereNotNull('id_utilisateur')->pluck('id_utilisateur')->map(fn ($v) => (int) $v)->all();
             if ($comptes) {
                 app(Activite::class)->personnel('affectation', $comptes, 'Vous êtes affecté(e) · '.Activite::decrire($r),
                     $r->heure_debut ? 'Début : '.Format::heure($r->heure_debut) : null, route('serveur.soiree', $r, false), $r->id, $par);

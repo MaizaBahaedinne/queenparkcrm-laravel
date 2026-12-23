@@ -469,7 +469,7 @@ class FicheContrat extends Component
             'mois' => $date ? mb_convert_case($mois[$date->month - 1], MB_CASE_TITLE, 'UTF-8') : '',
             'annee' => $date?->format('Y') ?? '',
             'heure' => $c->heure_debut ? Format::heure($c->heure_debut) : '',
-            'q' => asset('images/q-menu.png'),
+            'q' => asset('images/q-couronne.png'),
             'telephones' => array_values((array) ($societe['telephones'] ?? [])),
             'reseau' => $instagram !== '' ? $instagram : null,
             'reseaux' => $reseaux,

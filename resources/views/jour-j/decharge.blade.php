@@ -30,7 +30,7 @@
                 <p class="text-xl font-bold text-qp-900">QUEEN PARK</p>
                 <p class="text-xs text-gray-500">Évaluation & Décharge de Responsabilité</p>
             </div>
-            <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-12 w-auto">
+            <img src="{{ asset('images/q-couronne.png') }}" alt="" class="h-12 w-auto">
         </header>
         @include('partials.decharge')
     </main>

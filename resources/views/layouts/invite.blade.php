@@ -18,7 +18,7 @@
             <div class="absolute -right-24 -top-24 size-96 rounded-full bg-white/5"></div>
             <div class="absolute -bottom-32 -left-16 size-[28rem] rounded-full bg-white/5"></div>
             <div class="relative flex items-center gap-3 text-white">
-                <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-14 w-auto">
+                <x-qp.logo taille="size-16" />
                 <span class="text-xl font-bold tracking-wide">Queen Park</span>
             </div>
             <div class="relative text-white">

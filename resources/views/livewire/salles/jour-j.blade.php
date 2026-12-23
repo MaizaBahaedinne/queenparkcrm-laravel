@@ -128,7 +128,12 @@
                                         @foreach ($groupe as $s)
                                             @php $photo = \App\Services\Equipe\PersonnelService::urlPhoto($s->photo); @endphp
                                             <label wire:key="srv-{{ $s->id }}" class="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-transparent bg-gray-50 px-1.5 pt-3 pb-2 text-center text-sm transition select-none hover:bg-qp-50 has-checked:border-qp-600 has-checked:bg-qp-50 has-focus-visible:ring-2 has-focus-visible:ring-qp-400">
-                                                <input type="checkbox" wire:model="serveurs" value="{{ $s->id }}" class="peer absolute top-2 left-2 size-4 rounded border-gray-300 text-qp-700">
+                                                @if ($s->type_acces === 'permanent' && $s->type_employe !== 'personnel')
+                                                    {{-- chef d'équipe : affecté d'office à toutes les soirées --}}
+                                                    <input type="checkbox" checked disabled title="Chef d'équipe : toujours affecté" class="peer absolute top-2 left-2 size-4 rounded border-gray-300 text-qp-700">
+                                                @else
+                                                    <input type="checkbox" wire:model="serveurs" value="{{ $s->id }}" class="peer absolute top-2 left-2 size-4 rounded border-gray-300 text-qp-700">
+                                                @endif
                                                 @if ($photo)
                                                     <img src="{{ $photo }}" alt="" loading="lazy" class="size-14 rounded-full object-cover shadow ring-2 ring-white grayscale-[35%] transition peer-checked:grayscale-0 peer-checked:ring-qp-600">
                                                 @else

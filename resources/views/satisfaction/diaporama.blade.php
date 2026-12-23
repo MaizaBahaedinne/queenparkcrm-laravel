@@ -36,7 +36,7 @@
                             @endfor
                         </div>
                         <div class="relative flex h-full flex-col items-center justify-center text-center">
-                            <img src="{{ asset('images/q-menu.png') }}" alt="" class="e e-zoom tv-halo h-[22vh]" style="--d: 0">
+                            <img src="{{ asset('images/q-couronne.png') }}" alt="" class="e e-zoom tv-halo h-[22vh]" style="--d: 0">
                             <p class="lettres mt-[4vh] pl-[.8em] text-[3.4vh] font-medium tracking-[.8em] text-or" aria-label="Queen Park">{!! $lettres('QUEEN PARK') !!}</p>
                             <p class="e mt-[1.6vh] text-[1.7vh] tracking-[.5em] text-ivoire/55 uppercase" style="--d: 3">Mornag · Salles des fêtes</p>
                             <div class="filet mt-[3vh] w-[34vw]" style="--d: 4"></div>
@@ -272,7 +272,7 @@
                         </div>
                         <div class="relative grid h-full grid-cols-[1.3fr_.7fr] items-center gap-[5vw] px-[8vw]">
                             <div>
-                                <img src="{{ asset('images/q-menu.png') }}" alt="" class="e e-gauche tv-halo h-[12vh]" style="--d: 0">
+                                <img src="{{ asset('images/q-couronne.png') }}" alt="" class="e e-gauche tv-halo h-[12vh]" style="--d: 0">
                                 <h2 class="e e-gauche mt-[4vh] font-titre text-[13vh] leading-[.95] font-light" style="--d: 1">Votre date<br><span class="text-or italic">vous attend.</span></h2>
                                 <div class="filet mt-[4vh] w-[30vw] origin-left" style="--d: 3"></div>
                                 <p class="e e-gauche mt-[4vh] text-[2.6vh] font-light text-ivoire/80" style="--d: 4">Visite des salles, devis et disponibilités : notre équipe vous accueille.</p>
@@ -298,7 +298,7 @@
 
     {{-- Repères fixes : logo (sauf ouverture), heure, progression --}}
     <div id="tv-logo" class="pointer-events-none fixed top-[4vh] left-[4vw] z-30 flex items-center gap-[1.4vh] transition-opacity duration-700">
-        <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-[6vh]">
+        <img src="{{ asset('images/q-couronne.png') }}" alt="" class="h-[6vh]">
         <span class="text-[1.7vh] font-medium tracking-[.45em] text-or uppercase">Queen Park</span>
     </div>
     <div class="pointer-events-none fixed top-[4vh] right-[4vw] z-30 text-right">

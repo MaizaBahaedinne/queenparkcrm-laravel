@@ -67,7 +67,7 @@
                         <li wire:key="stat-membre-{{ $m->id }}" class="flex items-center gap-3 py-2.5">
                             {!! $avatar($m, 'size-10 text-sm') !!}
                             <div class="min-w-0 flex-1">
-                                <p class="truncate text-sm font-medium text-gray-900 capitalize">{{ $m->nom }}</p>
+                                <p class="truncate text-sm font-medium text-gray-900 capitalize">{{ $m->nom }}@if ($m->est_chef ?? false) <span class="ms-1 rounded-full bg-[#C3A477]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#8a6d3f] normal-case"><i class="bi bi-star-fill"></i> Chef · toutes les soirées</span>@endif</p>
                                 @if ($m->poste)<p class="truncate text-xs text-slate-500">{{ config('queenpark.types_comptes.'.$m->poste.'.label', $m->poste) }}</p>@endif
                                 <div class="mt-1.5 h-1.5 rounded-full bg-marque-50"><div class="h-1.5 rounded-full bg-marque-600" style="width: {{ round($m->mois * 100 / $maxMois) }}%"></div></div>
                             </div>

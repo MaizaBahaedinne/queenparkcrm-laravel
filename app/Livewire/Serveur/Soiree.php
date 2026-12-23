@@ -196,7 +196,7 @@ class Soiree extends Component
             'equipe' => $jourJ->equipe($r),
             'moiServeur' => $espace->fiche($this->moi())?->id,
             // Demandes que l'administration a épinglées « importantes » dans les messages du couple (non réglées d'abord)
-            'demandes' => MessageClient::where('id_reservation', $r->id)->where('important', true)
+            'demandes' => MessageClient::where('id_reservation', $r->id)->where('important', true)->where(fn ($q) => MessageClient::conditionService($q, 'salle'))
                 ->orderByRaw('date_regle IS NOT NULL')->orderBy('date_message')->get(),
         ])->title($r->noms_maries ?: 'Soirée');
     }

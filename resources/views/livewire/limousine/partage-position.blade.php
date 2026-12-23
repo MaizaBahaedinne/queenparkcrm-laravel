@@ -1,6 +1,6 @@
 <div class="mx-auto flex min-h-dvh max-w-lg flex-col">
     <header class="flex items-center gap-3 bg-[#211527] px-4 py-3 text-white" style="padding-top: max(.75rem, env(safe-area-inset-top))">
-        <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-9 w-auto rounded-md bg-[#4B1F5C] p-1">
+        <img src="{{ asset('images/q-couronne.png') }}" alt="" class="h-9 w-auto rounded-md bg-[#4B1F5C] p-1">
         <div class="min-w-0">
             <p class="font-bold">Votre limousine Queen Park</p>
             @if ($voiture)<p class="truncate text-xs text-white/60">{{ $voiture }}</p>@endif

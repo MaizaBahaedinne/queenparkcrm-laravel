@@ -14,6 +14,7 @@
     $suivantes = $soirees->reject(fn ($r) => $r->date_reservation->isToday())->values();
     $prochaine = $suivantes->first();
     $carte = ['profil' => $profil, 'avatar' => $avatar, 'nomCouple' => $nomCouple];
+    $scene = fn ($r) => ['titre' => $nomCouple($r), 'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin, 'lieu' => $r->salle?->nom];
     $titreSection = 'flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase';
 @endphp
 <div class="space-y-8">
@@ -44,28 +45,12 @@
     @endif
 
     {{-- Événement du jour : toujours affiché --}}
-    <section aria-labelledby="titre-jour" class="space-y-3">
-        <h2 id="titre-jour" class="{{ $titreSection }}"><i class="bi bi-calendar-event"></i> Événement du jour</h2>
-        @forelse ($duJour as $r)
+    <x-qp.scene-jour :evenements="$duJour->map($scene)->all()" :prochain="$prochaine ? $scene($prochaine) : null"
+        :vide="$profil === 'occasionnel' ? 'Vous n\'êtes affecté à aucune soirée pour le moment.' : 'Aucune soirée prévue pour le moment.'">
+        @foreach ($duJour as $r)
             @include('livewire.serveur.carte-soiree', $carte + ['r' => $r, 'vedette' => true])
-        @empty
-            <div class="flex flex-col gap-3 rounded-2xl border border-dashed border-qp-200 bg-surface/60 p-5 sm:flex-row sm:items-center">
-                <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-marque-50 text-xl text-marque-700"><i class="bi bi-cup-hot"></i></span>
-                <div class="min-w-0 flex-1">
-                    <p class="font-semibold text-gray-900">Pas de soirée aujourd'hui</p>
-                    @if ($prochaine)
-                        @php $dans = (int) today()->diffInDays($prochaine->date_reservation->copy()->startOfDay()); @endphp
-                        <p class="text-sm text-slate-500">
-                            Prochaine : <b class="font-semibold text-gray-700">{{ $nomCouple($prochaine) }}</b>,
-                            {{ $prochaine->date_reservation->locale('fr')->translatedFormat('l j F') }} ({{ $dans === 1 ? 'demain' : 'dans '.$dans.' jours' }})
-                        </p>
-                    @else
-                        <p class="text-sm text-slate-500">Aucune soirée prévue pour le moment.</p>
-                    @endif
-                </div>
-            </div>
-        @endforelse
-    </section>
+        @endforeach
+    </x-qp.scene-jour>
 
     {{-- Notes de la direction --}}
     <x-qp.notes-service :notes="$this->notesService" />
@@ -130,8 +115,15 @@
                 <h2 id="titre-equipe" class="text-lg font-bold text-qp-900"><i class="bi bi-people-fill"></i> Choisir l'équipe</h2>
                 <div class="mt-4 grid max-h-[60vh] grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 md:grid-cols-4">
                     @forelse ($tousServeurs as $s)
-                        <label wire:key="choix-{{ $s->id }}" class="relative cursor-pointer rounded-xl border-2 border-gray-200 p-3 text-center has-checked:border-emerald-600 has-checked:bg-emerald-50 has-focus-visible:ring-2 has-focus-visible:ring-qp-400">
-                            <input type="checkbox" wire:model="choisis" value="{{ $s->id }}" class="peer sr-only">
+                        @php $estChef = $s->type_acces === 'permanent' && $s->type_employe !== 'personnel'; @endphp
+                        <label wire:key="choix-{{ $s->id }}" @class(['relative rounded-xl border-2 border-gray-200 p-3 text-center has-checked:border-emerald-600 has-checked:bg-emerald-50 has-focus-visible:ring-2 has-focus-visible:ring-qp-400',
+                            'cursor-pointer' => ! $estChef, 'cursor-default' => $estChef])>
+                            @if ($estChef)
+                                <input type="checkbox" checked disabled class="peer sr-only">
+                                <span class="absolute start-2 top-2 rounded-full bg-[#C3A477] px-1.5 py-0.5 text-[10px] font-bold text-white">Toujours là</span>
+                            @else
+                                <input type="checkbox" wire:model="choisis" value="{{ $s->id }}" class="peer sr-only">
+                            @endif
                             <i class="bi bi-check-circle-fill absolute end-2 top-2 hidden text-xl text-emerald-600 peer-checked:block"></i>
                             <span class="mx-auto block w-fit">{!! $avatar($s, 'size-16 text-xl') !!}</span>
                             <span class="mt-2 block text-sm font-bold capitalize">{{ $s->nom }}</span>

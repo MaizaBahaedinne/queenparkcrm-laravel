@@ -21,7 +21,7 @@
     @unless (request()->routeIs('client.connexion'))
     <header class="bg-marque-800 text-white">
         <div class="mx-auto flex max-w-4xl items-center gap-3 px-4 py-4">
-            <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-10 w-auto">
+            <x-qp.logo taille="size-11" />
             <div class="flex-1">
                 <p class="font-bold tracking-wide">Queen Park</p>
                 <p class="text-xs text-marque-200">Espace client</p>

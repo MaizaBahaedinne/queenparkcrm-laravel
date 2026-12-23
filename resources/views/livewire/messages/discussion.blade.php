@@ -3,6 +3,9 @@
     $nomClient = $r->noms_maries ?: $r->nom_complet;
     $nonLus = $messages->where('auteur', 'client')->where('lu', false)->count();
     $jour = null;
+    $tousServices = \App\Models\NoteService::SERVICES;
+    $parDefaut = [array_key_first($servicesContrat)];
+    $puce = 'inline-flex cursor-pointer items-center gap-1 rounded-full border border-gray-300 bg-surface px-2 py-0.5 font-semibold text-gray-700 transition has-checked:border-marque-700 has-checked:bg-marque-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-qp-300';
 @endphp
 <div wire:poll.20s="rafraichir">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -52,6 +55,11 @@
                         <p class="mb-1 text-xs font-bold {{ $m->date_regle ? 'text-emerald-700' : 'text-red-700' }}"><i class="bi bi-pin-angle-fill"></i>
                             {{ $m->date_regle ? 'Fait par '.$m->regle_par.' · '.$m->date_regle->format('d/m H:i') : "Important — rappel le jour de l'événement" }}{{ $m->note_rappel ? ' :' : '' }}
                             @if ($m->note_rappel)<b>{{ $m->note_rappel }}</b>@endif</p>
+                        <p class="mb-1 flex flex-wrap gap-1" aria-label="Services concernés">
+                            @foreach ($m->listeServices() as $sv)
+                                <span class="inline-flex items-center gap-1 rounded-full bg-marque-50 px-2 py-0.5 text-[11px] font-semibold text-marque-800"><i class="bi {{ $tousServices[$sv][1] }}"></i> {{ $tousServices[$sv][0] }}</span>
+                            @endforeach
+                        </p>
                     @endif
                     @if (trim((string) $m->message) !== '')<p class="break-words whitespace-pre-wrap">{{ $m->message }}</p>@endif
 
@@ -86,11 +94,16 @@
                             @if ($m->important)
                                 <button type="button" wire:click="important({{ $m->id }}, false, null)" class="rounded-full border border-red-300 bg-surface px-2 py-0.5 font-semibold text-red-700 hover:bg-red-50" title="Retirer « important »"><i class="bi bi-pin-angle-fill"></i> Retirer</button>
                             @else
-                                <span x-data="{ ouvert: false, note: '' }" class="inline-flex items-center gap-1">
+                                <span x-data="{ ouvert: false, note: '', services: @js($parDefaut) }" class="inline-flex flex-wrap items-center justify-end gap-1">
                                     <button type="button" x-show="!ouvert" x-on:click="ouvert = true; $nextTick(() => $refs.note.focus())" class="rounded-full border border-red-300 bg-surface px-2 py-0.5 font-semibold text-red-700 hover:bg-red-50" title="Rappel le jour de l'événement"><i class="bi bi-pin-angle"></i> Important</button>
-                                    <span x-show="ouvert" x-cloak class="inline-flex items-center gap-1">
-                                        <input x-ref="note" x-model="note" maxlength="255" placeholder="Note pour le jour J (facultatif)" aria-label="Note pour le jour de l'événement" class="w-48 rounded border border-gray-300 px-1.5 py-0.5 text-xs" x-on:keydown.enter.prevent="$wire.important({{ $m->id }}, true, note); ouvert = false" x-on:keydown.escape="ouvert = false">
-                                        <button type="button" x-on:click="$wire.important({{ $m->id }}, true, note); ouvert = false" class="rounded-full bg-red-600 px-2 py-0.5 font-semibold text-white">OK</button>
+                                    <span x-show="ouvert" x-cloak class="inline-flex flex-wrap items-center justify-end gap-1">
+                                        <span class="inline-flex flex-wrap gap-1" role="group" aria-label="Pour quels services">
+                                            @foreach ($servicesContrat as $cle => [$libelle, $icone])
+                                                <label class="{{ $puce }}"><input type="checkbox" value="{{ $cle }}" x-model="services" class="sr-only"><i class="bi {{ $icone }}"></i> {{ $libelle }}</label>
+                                            @endforeach
+                                        </span>
+                                        <input x-ref="note" x-model="note" maxlength="255" placeholder="Note pour le jour J (facultatif)" aria-label="Note pour le jour de l'événement" class="w-48 rounded border border-gray-300 px-1.5 py-0.5 text-xs" x-on:keydown.enter.prevent="services.length && ($wire.important({{ $m->id }}, true, note, services), ouvert = false)" x-on:keydown.escape="ouvert = false">
+                                        <button type="button" x-on:click="$wire.important({{ $m->id }}, true, note, services); ouvert = false" x-bind:disabled="! services.length" class="rounded-full bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-40">OK</button>
                                     </span>
                                 </span>
                             @endif
@@ -129,6 +142,15 @@
             </div>
             <button type="submit" class="qp-bouton" wire:loading.attr="disabled" wire:target="envoyer"><i class="bi {{ $mode === 'demande' ? 'bi-pin-angle-fill' : 'bi-send-fill' }}"></i> {{ $mode === 'demande' ? 'Noter' : 'Envoyer' }}</button>
         </div>
+        @if ($mode === 'demande')
+            <fieldset class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                <legend class="sr-only">Pour quels services</legend>
+                <span class="me-1 font-semibold text-gray-600">À rappeler à :</span>
+                @foreach ($servicesContrat as $cle => [$libelle, $icone])
+                    <label wire:key="sd-{{ $cle }}" class="{{ $puce }}"><input type="checkbox" value="{{ $cle }}" wire:model="servicesDemande" class="sr-only"><i class="bi {{ $icone }}"></i> {{ $libelle }}</label>
+                @endforeach
+            </fieldset>
+        @endif
         @error('texte') <p class="qp-erreur">{{ $message }}</p> @enderror
     </form>
 </div>

@@ -304,8 +304,8 @@
 
     <section class="couverture">
         <span class="liseré"></span>
-        <img class="fond-q" src="{{ asset('images/q-menu.png') }}" alt="">
-        <img class="logo" src="{{ asset('images/q-menu.png') }}" alt="Queen Park">
+        <img class="fond-q" src="{{ asset('images/q-couronne.png') }}" alt="">
+        <img class="logo" src="{{ asset('images/q-couronne.png') }}" alt="Queen Park">
         <div class="marque">Queen Park</div>
         <div class="devise">On donne du style à votre page</div>
         <div class="filet">♛</div>

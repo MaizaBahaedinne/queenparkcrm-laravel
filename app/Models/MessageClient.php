@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Message de la discussion avec le client (table clients_messages), écrit depuis l'espace client ou par l'équipe.
@@ -38,5 +40,38 @@ class MessageClient extends Model
     public function deClient(): bool
     {
         return $this->auteur === 'client';
+    }
+
+    /** Services concernés par la demande importante (vide = la salle seulement). @return list<string> */
+    public function listeServices(): array
+    {
+        return self::services($this->services);
+    }
+
+    /** @return list<string> */
+    public static function services(?string $valeur): array
+    {
+        $liste = array_values(array_intersect(array_filter(explode(',', (string) $valeur)), array_keys(NoteService::SERVICES)));
+
+        return $liste ?: ['salle'];
+    }
+
+    /** Ne garder que les services connus, dans l'ordre de NoteService::SERVICES ; aucun = la salle. */
+    public static function normaliserServices(array $services): string
+    {
+        $liste = array_values(array_intersect(array_keys(NoteService::SERVICES), array_map('strval', $services)));
+
+        return implode(',', $liste ?: ['salle']);
+    }
+
+    /** Condition SQL : demande qui concerne ce service (colonne $colonne, vide = salle). */
+    public static function conditionService(Builder|QueryBuilder $q, string $service, string $colonne = 'services'): void
+    {
+        $q->where(function ($q) use ($service, $colonne) {
+            $q->whereRaw("FIND_IN_SET(?, {$colonne})", [$service]);
+            if ($service === 'salle') {
+                $q->orWhereNull($colonne)->orWhere($colonne, '');
+            }
+        });
     }
 }

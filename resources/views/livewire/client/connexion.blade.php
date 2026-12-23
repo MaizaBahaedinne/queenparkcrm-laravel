@@ -4,7 +4,7 @@
 <div class="mx-auto max-w-md">
     <div class="qp-carte overflow-hidden">
         <div class="bg-marque-800 px-8 py-7 text-center text-white">
-            <img src="{{ asset('images/q-menu.png') }}" alt="" class="mx-auto h-14 w-auto">
+            <img src="{{ asset('images/q-couronne.png') }}" alt="" class="mx-auto h-14 w-auto">
             <h1 class="mt-3 text-2xl font-bold">Votre espace client</h1>
             <p class="mt-1 text-sm text-marque-200">Contrats, paiements, messages, préparation du mariage et service après-vente.</p>
         </div>

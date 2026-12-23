@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Livewire\Barre\NotesService;
 use App\Livewire\NotesServices\Page;
 use App\Livewire\Partenaire\Espace;
+use App\Livewire\Serveur\Accueil;
 use App\Livewire\Serveur\Equipe;
 use App\Models\NoteService;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
+use App\Services\EspaceServeur\EspaceServeurService;
+use App\Services\JourJ\JourJService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -77,7 +80,7 @@ class NotesServicesTest extends TestCase
         Reservation::factory()->service('troupe')->le(today()->addDays(4)->toDateString())->create(['noms_maries' => 'Rim & Sami']);
 
         Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])
-            ->assertSee('Événement du jour')->assertSee("Pas d'événement aujourd'hui", false)->assertSee('Prochain')->assertSee('dans 4 jours');
+            ->assertSee('Événement du jour')->assertSee("Pas d'événement aujourd'hui", false)->assertSee('prochain')->assertSee('Rim &amp; Sami', false)->assertSee('Début dans')->assertSee('jours');
 
         Reservation::factory()->service('troupe')->le(today()->toDateString())->create(['noms_maries' => 'Amel & Karim']);
         $t = Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])
@@ -126,5 +129,36 @@ class NotesServicesTest extends TestCase
         // un serveur simple n'a ni le lien ni la page
         $this->actingAs($sonia)->get(route('serveur.accueil'))->assertOk()->assertDontSee('Mon équipe en chiffres');
         $this->actingAs($sonia)->get(route('serveur.equipe'))->assertForbidden();
+    }
+
+    public function test_le_chef_d_equipe_est_toujours_affecte_aux_soirees_de_salle(): void
+    {
+        [$chef, $idChef] = $this->serveur('moez', 'permanent');
+        [, $idKarim] = $this->serveur('karim');
+        [$sonia, $idSonia] = $this->serveur('sonia');
+        $r = Reservation::factory()->le(today()->addDays(2)->toDateString())->create(['noms_maries' => 'Ali & Rim']);
+        $jourJ = app(JourJService::class);
+
+        // sans rien choisir, le chef est dans l'équipe ; la soirée reste « sans équipe »
+        $this->assertSame([$idChef], $jourJ->equipe($r)->pluck('id')->map(fn ($v) => (int) $v)->all());
+        $this->assertTrue($jourJ->equipe($r)->first()->est_chef);
+        $this->assertSame(1, app(EspaceServeurService::class)->statistiquesEquipe()['sans_equipe']);
+
+        // le chef choisit sonia (en décochant tout le reste) : il reste affecté, sans notification pour lui
+        Livewire::actingAs($chef)->test(Accueil::class)->call('ouvrirEquipe', $r->id)->set('choisis', [(string) $idSonia])->call('enregistrerEquipe');
+        $ids = DB::table('reservation_serveurs')->where('id_reservation', $r->id)->orderBy('id_serveur')->pluck('id_serveur')->map(fn ($v) => (int) $v)->all();
+        $this->assertSame([$idChef, $idSonia], $ids);
+        $this->assertSame(0, app(EspaceServeurService::class)->statistiquesEquipe()['sans_equipe']);
+        $this->assertDatabaseMissing('notifications_activite', ['id_utilisateur' => $chef->id, 'type' => 'affectation']);
+        $this->assertDatabaseHas('notifications_activite', ['id_utilisateur' => $sonia->id, 'type' => 'affectation']);
+
+        // la carte de sonia montre le chef dans l'équipe
+        $this->actingAs($chef)->get(route('serveur.accueil'))->assertOk()->assertSee('toujours présent', false)->assertDontSee('Équipe non choisie');
+
+        // le chef compte sur toutes les soirées de salle passées
+        Reservation::factory()->le(today()->toDateString())->create();
+        $classement = app(EspaceServeurService::class)->statistiquesEquipe()['classement'];
+        $this->assertSame(1, $classement->firstWhere('nom', 'moez')->mois);
+        $this->assertSame(0, $classement->firstWhere('nom', 'karim')->mois);
     }
 }

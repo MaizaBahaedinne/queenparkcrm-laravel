@@ -1,7 +1,7 @@
 <div>
     <div class="mb-8 lg:hidden">
         <span class="inline-flex rounded-xl bg-marque-800 p-2.5">
-            <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-10 w-auto">
+            <img src="{{ asset('images/q-couronne.png') }}" alt="" class="h-10 w-auto">
         </span>
     </div>
 

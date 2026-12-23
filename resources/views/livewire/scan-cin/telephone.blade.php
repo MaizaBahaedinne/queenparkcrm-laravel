@@ -1,6 +1,6 @@
 <div class="mx-auto flex min-h-screen max-w-lg flex-col px-4 pb-8 pt-5">
     <header class="mb-4 flex items-center gap-3">
-        <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-9 w-auto">
+        <img src="{{ asset('images/q-couronne.png') }}" alt="" class="h-9 w-auto">
         <div>
             <p class="text-xs uppercase tracking-widest text-[#C3A477]">Queen Park</p>
             <h1 class="text-lg font-semibold leading-tight">Scan de la pièce d'identité</h1>

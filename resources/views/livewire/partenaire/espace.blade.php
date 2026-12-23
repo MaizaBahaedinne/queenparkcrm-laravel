@@ -35,35 +35,25 @@
     <p x-show="message" x-cloak x-transition class="rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status"><i class="bi bi-check-circle"></i> <span x-text="message"></span></p>
 
     {{-- Événement du jour : toujours affiché --}}
-    <section aria-labelledby="titre-jour" class="space-y-3">
-        <h2 id="titre-jour" class="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase"><i class="bi bi-calendar-event"></i> Événement du jour</h2>
+    @php
+        $scene = fn ($r) => [
+            'titre' => $r->noms_maries ?: ($r->contratSalle?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: 'Événement')),
+            'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin,
+            'lieu' => $r->contratSalle?->salle?->nom ?? $r->salle?->nom,
+        ];
+    @endphp
+    <x-qp.scene-jour :evenements="$this->duJour->map($scene)->all()" :prochain="$prochain ? $scene($prochain) : null" vide="Aucun événement prévu pour le moment.">
         @if ($service === 'limousine' && $this->coursesDuJour->isNotEmpty())
             @foreach ($this->coursesDuJour as $course)
                 <livewire:partenaire.course-limousine :limo-id="$course->id" :key="'course-'.$course->id" />
-            @endforeach
-        @elseif ($this->duJour->isNotEmpty())
-            @foreach ($this->duJour as $r)
-                @include('livewire.partenaire.carte-fete', ['r' => $r, 'passe' => false, 'vedette' => true])
+                <x-qp.demandes-importantes :demandes="$this->demandes->get($course->id, collect())" class="mt-0" />
             @endforeach
         @else
-            <div class="flex flex-col gap-3 rounded-2xl border border-dashed border-qp-200 bg-surface/60 p-5 sm:flex-row sm:items-center">
-                <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-marque-50 text-xl text-marque-700"><i class="bi bi-cup-hot"></i></span>
-                <div class="min-w-0 flex-1">
-                    <p class="font-semibold text-gray-900">Pas d'événement aujourd'hui</p>
-                    @if ($prochain)
-                        <p class="text-sm text-slate-500">
-                            Prochain : <b class="font-semibold text-gray-700">{{ $prochain->noms_maries ?: ($prochain->contratSalle?->noms_maries ?: 'Événement') }}</b>,
-                            {{ \Illuminate\Support\Carbon::parse($prochain->date_reservation)->locale('fr')->translatedFormat('l j F') }}
-                            @php $dans = (int) today()->diffInDays(\Illuminate\Support\Carbon::parse($prochain->date_reservation)->startOfDay()); @endphp
-                            ({{ $dans === 1 ? 'demain' : 'dans '.$dans.' jours' }})
-                        </p>
-                    @else
-                        <p class="text-sm text-slate-500">Aucun événement prévu pour le moment.</p>
-                    @endif
-                </div>
-            </div>
+            @foreach ($this->duJour as $r)
+                @include('livewire.partenaire.carte-fete', ['r' => $r, 'passe' => false, 'vedette' => true, 'demandes' => $this->demandes->get($r->id, collect())])
+            @endforeach
         @endif
-    </section>
+    </x-qp.scene-jour>
 
     {{-- Notes de la direction --}}
     <x-qp.notes-service :notes="$this->notesService" />
@@ -169,7 +159,7 @@
     @else
         <div class="space-y-3">
             @foreach ($this->fetes as $r)
-                @include('livewire.partenaire.carte-fete', ['r' => $r, 'passe' => $passe])
+                @include('livewire.partenaire.carte-fete', ['r' => $r, 'passe' => $passe, 'demandes' => $this->demandes->get($r->id, collect())])
             @endforeach
         </div>
     @endif

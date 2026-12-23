@@ -123,8 +123,8 @@ class Accueil extends Component
             'profil' => $profil,
             'soirees' => $espace->soirees($fiche),
             'demandes' => $chef ? [
-                ['date' => today(), 'libelle' => "Aujourd'hui", 'liste' => $messages->demandesDuJour(today()->toDateString())->whereNull('date_regle')],
-                ['date' => today()->addDay(), 'libelle' => 'Demain', 'liste' => $messages->demandesDuJour(today()->addDay()->toDateString())->whereNull('date_regle')],
+                ['date' => today(), 'libelle' => "Aujourd'hui", 'liste' => $messages->demandesDuJour(today()->toDateString(), 'salle')->whereNull('date_regle')],
+                ['date' => today()->addDay(), 'libelle' => 'Demain', 'liste' => $messages->demandesDuJour(today()->addDay()->toDateString(), 'salle')->whereNull('date_regle')],
             ] : [],
             'tousServeurs' => $chef && $this->equipePour ? JourJService::personnelDeService() : collect(),
         ])->title('Mes soirées');

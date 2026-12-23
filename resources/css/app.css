@@ -353,6 +353,89 @@ main :is(div, section) > .qp-carte:nth-child(n + 6) { animation-delay: 250ms; }
     scrollbar-color: var(--color-qp-200) transparent;
 }
 
+/* ── Scène « Événement du jour » (x-qp.scene-jour) : fond noir, halos qui dérivent, étincelles, reflet doré ── */
+.qp-scene::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #c3a477, transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    animation: qp-filet 6s ease-in-out infinite;
+}
+@keyframes qp-filet {
+    0% { background-position: -50% 0; }
+    100% { background-position: 150% 0; }
+}
+.qp-scene-halo {
+    position: absolute;
+    z-index: -1;
+    border-radius: 9999px;
+    filter: blur(70px);
+    pointer-events: none;
+}
+.qp-scene-halo-1 {
+    top: -9rem;
+    left: -7rem;
+    width: 24rem;
+    height: 24rem;
+    background: #4b1f5c;
+    opacity: 0.75;
+    animation: qp-derive 16s ease-in-out infinite alternate;
+}
+.qp-scene-halo-2 {
+    right: -6rem;
+    bottom: -10rem;
+    width: 20rem;
+    height: 20rem;
+    background: #c3a477;
+    opacity: 0.22;
+    animation: qp-derive 20s ease-in-out infinite alternate-reverse;
+}
+@keyframes qp-derive {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(4rem, 2.5rem) scale(1.2); }
+}
+.qp-scene-etincelles {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        radial-gradient(1.5px 1.5px at 12% 22%, rgb(255 244 220 / 0.9) 50%, transparent 51%),
+        radial-gradient(1px 1px at 34% 70%, rgb(255 244 220 / 0.7) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 58% 18%, rgb(233 215 181 / 0.9) 50%, transparent 51%),
+        radial-gradient(1px 1px at 76% 58%, rgb(255 244 220 / 0.8) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 90% 28%, rgb(233 215 181 / 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 46% 44%, rgb(255 255 255 / 0.6) 50%, transparent 51%),
+        radial-gradient(1px 1px at 22% 88%, rgb(255 255 255 / 0.5) 50%, transparent 51%);
+    animation: qp-scintille 3.5s ease-in-out infinite alternate;
+}
+@keyframes qp-scintille {
+    from { opacity: 0.25; }
+    to { opacity: 0.9; }
+}
+.qp-texte-or {
+    background: linear-gradient(100deg, #c3a477 0%, #c3a477 35%, #fbf1dc 50%, #c3a477 65%, #a8884f 100%);
+    background-size: 250% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: qp-reflet 5s linear infinite;
+}
+@keyframes qp-reflet {
+    from { background-position: 120% center; }
+    to { background-position: -120% center; }
+}
+.qp-case-secondes {
+    animation: qp-battement 1s ease-in-out infinite;
+}
+@keyframes qp-battement {
+    0%, 100% { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1); }
+    50% { box-shadow: 0 0 0 1px rgb(195 164 119 / 0.6), 0 0 18px rgb(195 164 119 / 0.25); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 1ms !important;

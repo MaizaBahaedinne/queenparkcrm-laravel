@@ -43,7 +43,7 @@
         :class="[! (panneau || menuOuvert) && 'lg:!w-20', menuOuvert && 'translate-x-0']" :data-etroit="(panneau || menuOuvert) ? 'false' : 'true'">
         <div class="flex h-[61px] shrink-0 items-center gap-3 border-b border-white/10 px-4 group-data-[etroit=true]/menu:justify-center group-data-[etroit=true]/menu:px-0">
             <a href="{{ route('accueil') }}" wire:navigate class="flex min-w-0 items-center gap-2.5 transition hover:opacity-90" title="Queen Park">
-                <img src="{{ asset('images/q-menu.png') }}" alt="" class="h-9 w-auto shrink-0">
+                <x-qp.logo taille="size-10" />
                 <span class="truncate font-serif text-lg font-bold tracking-wide group-data-[etroit=true]/menu:hidden">Queen Park</span>
             </a>
             <button type="button" x-on:click="menuOuvert = false; panneau = false" class="ms-auto flex size-8 shrink-0 items-center justify-center rounded-lg text-marque-200 transition hover:bg-white/10 hover:text-white group-data-[etroit=true]/menu:hidden" aria-label="Réduire le menu">

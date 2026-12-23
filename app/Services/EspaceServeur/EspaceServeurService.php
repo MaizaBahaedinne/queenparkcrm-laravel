@@ -59,9 +59,12 @@ class EspaceServeurService
         };
         $soirees = $q->get();
         $equipes = DB::table('reservation_serveurs as rs')->join('serveurs as s', 's.id', '=', 'rs.id_serveur')
-            ->whereIn('rs.id_reservation', $soirees->pluck('id'))->orderBy('s.nom')->get(['rs.id_reservation', 's.id', 's.nom', 's.photo'])->groupBy('id_reservation');
+            ->whereIn('rs.id_reservation', $soirees->pluck('id'))->get(['rs.id_reservation', 's.id', 's.nom', 's.photo'])->groupBy('id_reservation');
+        // le chef d'équipe est toujours dans l'équipe de chaque soirée de salle
+        $chefs = JourJService::chefs()->map(fn ($c) => (object) ['id' => $c->id, 'nom' => $c->nom, 'photo' => $c->photo]);
 
-        return $soirees->each(fn ($r) => $r->setRelation('equipeServeurs', $equipes->get($r->id, collect())));
+        return $soirees->each(fn ($r) => $r->setRelation('equipeServeurs',
+            JourJService::avecChefs($equipes->get($r->id, collect())->map(fn ($s) => (object) ['id' => $s->id, 'nom' => $s->nom, 'photo' => $s->photo]), true, $chefs)));
     }
 
     /**
@@ -84,9 +87,18 @@ class EspaceServeurService
         $aVenirMois = (clone $duMois)->whereDate('date_reservation', '>=', today())->count();
         $invitesMois = (int) (clone $duMois)->sum('nombre_invites');
 
+        // « sans équipe » : personne d'autre que le chef (affecté d'office partout)
+        $idsChefs = JourJService::chefs()->pluck('id')->map(fn ($v) => (int) $v)->all();
         $sansEquipe = $salle()->whereDate('date_reservation', '>=', today())->whereDate('date_reservation', '<=', today()->addDays(self::JOURS_CHEF))
-            ->whereNotExists(fn ($q) => $q->from('reservation_serveurs')->whereColumn('reservation_serveurs.id_reservation', 'reservations.id'))
+            ->whereNotExists(fn ($q) => $q->from('reservation_serveurs')->whereColumn('reservation_serveurs.id_reservation', 'reservations.id')
+                ->when($idsChefs, fn ($q) => $q->whereNotIn('reservation_serveurs.id_serveur', $idsChefs)))
             ->count();
+
+        // le chef est compté sur toutes les soirées de salle déjà passées
+        $soireesChef = [
+            'mois' => $salle()->whereBetween('date_reservation', [$debutMois->toDateString(), $finPresences->toDateString()])->count(),
+            'annee' => $salle()->whereYear('date_reservation', $debutMois->year)->whereDate('date_reservation', '<=', today())->count(),
+        ];
 
         $personnel = JourJService::personnelDeService();
         $affectations = DB::table('reservation_serveurs as rs')->join('reservations as r', 'r.id', '=', 'rs.id_reservation')
@@ -99,7 +111,9 @@ class EspaceServeurService
 
         $classement = $personnel->map(fn ($s) => (object) [
             'id' => $s->id, 'nom' => $s->nom, 'photo' => $s->photo, 'poste' => $s->poste,
-            'mois' => (int) ($affectations[$s->id]->mois ?? 0), 'annee' => (int) ($affectations[$s->id]->annee ?? 0),
+            'est_chef' => $chef = in_array((int) $s->id, $idsChefs, true),
+            'mois' => $chef ? $soireesChef['mois'] : (int) ($affectations[$s->id]->mois ?? 0),
+            'annee' => $chef ? $soireesChef['annee'] : (int) ($affectations[$s->id]->annee ?? 0),
         ])->sortBy([['mois', 'desc'], ['annee', 'desc'], ['nom', 'asc']])->values();
 
         return [
