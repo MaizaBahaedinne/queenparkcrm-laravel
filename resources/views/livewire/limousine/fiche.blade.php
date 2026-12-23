@@ -29,7 +29,8 @@
     @endif
 
     {{-- En-tête --}}
-    <header class="mt-4 overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
+    <header class="relative isolate mt-4 overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
+        <x-qp.fond-hero :reservation="$l" />
         <div class="flex flex-wrap items-start justify-between gap-4 p-6">
             <div>
                 <p class="text-sm uppercase tracking-widest text-white/70">Limousine · N° {{ $l->numero ?? $l->id }}</p>

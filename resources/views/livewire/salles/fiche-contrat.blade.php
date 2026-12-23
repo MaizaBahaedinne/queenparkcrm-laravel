@@ -32,6 +32,7 @@
     {{-- ═══ En-tête ═══ --}}
     @php $boutonHero = 'inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20'; @endphp
     <header class="relative isolate overflow-hidden rounded-2xl border-b-4 border-[#d4af37] text-white shadow-lg {{ $c->estPreContrat() ? 'bg-slate-800' : 'bg-marque-900' }}">
+        <x-qp.fond-hero :reservation="$c" />
         <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgb(135_82_157/0.5),transparent_60%),radial-gradient(ellipse_at_bottom_right,rgb(212_175_55/0.12),transparent_55%)]" aria-hidden="true"></div>
 
         {{-- Barre du haut : retour · statut et numéro --}}

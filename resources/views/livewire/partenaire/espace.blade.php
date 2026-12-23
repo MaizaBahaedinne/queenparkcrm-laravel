@@ -36,7 +36,10 @@
 
     {{-- Événement du jour : toujours affiché --}}
     @php
+        // photo de fond : celle du service (limousine, troupe, artiste, photographe), sinon la salle de la fête
+        $photos = app(\App\Services\EspaceClient\PhotoHero::class);
         $scene = fn ($r) => [
+            'photo' => $photos->pour($r),
             'titre' => $r->noms_maries ?: ($r->contratSalle?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: 'Événement')),
             'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin,
             'lieu' => $r->contratSalle?->salle?->nom ?? $r->salle?->nom,

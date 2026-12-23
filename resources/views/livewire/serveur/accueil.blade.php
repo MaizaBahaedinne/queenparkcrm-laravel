@@ -14,7 +14,9 @@
     $suivantes = $soirees->reject(fn ($r) => $r->date_reservation->isToday())->values();
     $prochaine = $suivantes->first();
     $carte = ['profil' => $profil, 'avatar' => $avatar, 'nomCouple' => $nomCouple, 'demandes' => $demandes];
-    $scene = fn ($r) => ['titre' => $nomCouple($r), 'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin, 'lieu' => $r->salle?->nom, 'type' => $r->typeEvenement()];
+    // photo de fond du bloc « Événement du jour » : la salle de la soirée
+    $photos = app(\App\Services\EspaceClient\PhotoHero::class);
+    $scene = fn ($r) => ['photo' => $photos->pour($r), 'titre' => $nomCouple($r), 'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin, 'lieu' => $r->salle?->nom, 'type' => $r->typeEvenement()];
     $titreSection = 'flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase';
 @endphp
 <div class="space-y-8">

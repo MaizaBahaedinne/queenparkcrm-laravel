@@ -30,7 +30,8 @@
         </div>
     @endif
 
-    <header class="mt-4 overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
+    <header class="relative isolate mt-4 overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
+        <x-qp.fond-hero :reservation="$s" />
         <div class="flex flex-wrap items-start justify-between gap-4 p-6">
             <div>
                 <p class="text-sm uppercase tracking-widest text-white/70"><i class="bi {{ $conf['icone'] }}"></i> {{ $conf['titre'] }} · N° {{ $s->numero ?? $s->id }}</p>
