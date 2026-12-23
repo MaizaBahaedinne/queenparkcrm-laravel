@@ -4,7 +4,8 @@
 <div class="grid gap-4 sm:grid-cols-2">
     <div class="sm:col-span-2">
         <label for="noms_maries" class="qp-label">Noms des mariés / célébrants @if ($pre)<span class="font-normal text-gray-500">(facultatif)</span>@else<span class="text-red-600">*</span>@endif</label>
-        <input wire:model="noms_maries" id="noms_maries" maxlength="150" @required(! $pre) class="qp-champ" placeholder="Ex. Ahmed &amp; Sarra">
+        <input wire:model="noms_maries" x-noms-maries id="noms_maries" maxlength="150" @required(! $pre) class="qp-champ" placeholder="Ex. Ahmed &amp; Sarra">
+        <p class="mt-1 text-xs text-slate-500">Format : Prénom &amp; Prénom (« - », « / » ou « et » sont remplacés par « &amp; »)</p>
         @error('noms_maries') <p class="qp-erreur">{{ $message }}</p> @enderror
     </div>
     <div>

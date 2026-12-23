@@ -69,26 +69,36 @@ class EspacesServicesTest extends TestCase
         $extra = Reservation::factory()->service('prestation', $contrat)->le(today()->addDays(2)->toDateString())->create(['options_choisies' => json_encode(['artiste' => 'Hatem'])]);
         $troupe = Utilisateur::factory()->avecPermissions('troupe')->create();
 
-        // proposition : Zahra 45, pause 15, Adel 45, pause 15, extra Hatem 45 — à partir de 20:30
+        // proposition : entrée 45, Zahra 45, pause 15, Adel 45, pause 15, extra Hatem 45, clôture 15 — à partir de 20:30
         $t = Livewire::actingAs($troupe)->test(Programme::class)->call('ouvrir', $r->id)
-            ->assertSet('debut', '20:30')->assertSee('Programme de scène')->assertSee('Ali &amp; Rim', false);
-        $this->assertSame(['chanteur', 'pause', 'chanteur', 'pause', 'extra'], array_column($t->get('lignes'), 'type'));
-        $this->assertSame(['Zahra', '', 'Adel', '', 'Hatem'], array_column($t->get('lignes'), 'nom'));
-        $t->assertSee('Dépasse la fin de la soirée'); // 20:30 + 165 min = 23:15 > 23:00
+            ->assertSet('debut', '20:30')->assertSee('Programme de scène')->assertSee('Ali &amp; Rim', false)
+            ->assertSee(['À placer', 'Chanteurs de la soirée', 'Moments de la soirée', 'Planning de la soirée']);
+        $this->assertSame(['entree', 'chanteur', 'pause', 'chanteur', 'pause', 'extra', 'cloture'], array_column($t->get('lignes'), 'type'));
+        $this->assertSame(['', 'Zahra', '', 'Adel', '', 'Hatem', ''], array_column($t->get('lignes'), 'nom'));
+        $this->assertSame([45, 45, 15, 45, 15, 45, 15], array_column($t->get('lignes'), 'duree'));
+        $t->assertSee('après la fin de la soirée'); // 20:30 + 225 min = 00:15 > 23:00
 
-        // une pause en plus, nom vide refusé, puis enregistré
+        // glisser-déposer : un chanteur de la liste déposé en 2e position, puis l'extra remonté juste après l'entrée
+        $t->call('placer', 'P:chanteur|Nadia', 1);
+        $this->assertSame(['entree', 'Nadia'], [$t->get('lignes.0.type'), $t->get('lignes.1.nom')]);
+        $t->call('retirer', 1)->call('placer', 'L5', 1)->call('duree', 1, -1);
+        $this->assertSame(['entree', 'extra', 'chanteur', 'pause', 'chanteur', 'pause', 'cloture'], array_column($t->get('lignes'), 'type'));
+
+        // un chanteur sans nom est refusé, puis enregistré
         $t->call('ajouter', 'chanteur')->call('enregistrer')->assertHasErrors('lignes');
-        $t->call('retirer', 5)->set('lignes.4.duree', 30)->call('enregistrer')->assertHasNoErrors()->assertDispatched('programme-enregistre');
+        $t->call('retirer', 7)->call('enregistrer')->assertHasNoErrors()->assertDispatched('programme-enregistre');
         $lignes = DB::table('programmes_scene')->where('id_reservation', $r->id)->orderBy('ordre')->get();
-        $this->assertSame(['20:30:00', '21:15:00', '21:30:00', '22:15:00', '22:30:00'], $lignes->pluck('heure_debut')->all());
-        $this->assertSame([45, 15, 45, 15, 30], $lignes->pluck('duree')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(['20:30:00', '21:15:00', '21:55:00', '22:40:00', '22:55:00', '23:40:00', '23:55:00'], $lignes->pluck('heure_debut')->all());
+        $this->assertSame([45, 40, 45, 15, 45, 15, 15], $lignes->pluck('duree')->map(fn ($v) => (int) $v)->all());
+        $this->assertNull($lignes->first()->nom);
 
-        // la carte montre le programme ; l'événement montre son type
+        // la carte montre le programme heure par heure ; l'événement montre son type
         Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])
-            ->assertSee('Modifier le programme de scène')->assertSeeInOrder(['20:30', 'Zahra', '21:15', 'Pause 15 min', '22:30', 'Hatem'])->assertSee('Fiançailles');
+            ->assertSee('Modifier le programme de scène')
+            ->assertSeeInOrder(['20:30', 'Entrée', '21:15', 'Hatem', '21:55', 'Zahra', '22:40', 'Pause technique', '23:55', 'Clôture'])->assertSee('Fiançailles');
 
         // réouvrir : on retrouve le programme enregistré
-        Livewire::actingAs($troupe)->test(Programme::class)->call('ouvrir', $r->id)->assertSet('debut', '20:30')->assertSet('lignes.4.duree', 30);
+        Livewire::actingAs($troupe)->test(Programme::class)->call('ouvrir', $r->id)->assertSet('debut', '20:30')->assertSet('lignes.1.duree', 40);
 
         // un autre service n'y a pas accès
         Livewire::actingAs(Utilisateur::factory()->avecPermissions('limousine')->create())->test(Programme::class)->call('ouvrir', $r->id)->assertForbidden();

@@ -6,6 +6,7 @@ use App\Services\Impression\ImpressionService;
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\DetailsService;
 use App\Support\Format;
+use App\Support\NomsMaries;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -28,6 +29,12 @@ class Reservation extends Model
      */
     protected static function booted(): void
     {
+        // noms des mariés toujours « Prénom & Prénom » (jamais « Prénom - Prénom »)
+        static::saving(function (Reservation $r) {
+            if ($r->isDirty('noms_maries')) {
+                $r->noms_maries = NomsMaries::normaliser($r->noms_maries);
+            }
+        });
         static::created(fn (Reservation $r) => app(ImpressionService::class)->nouvellePreReservation($r));
         static::saved(function (Reservation $r) {
             $champs = AccesEspaceClient::CHAMPS;

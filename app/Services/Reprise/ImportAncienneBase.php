@@ -4,6 +4,7 @@ namespace App\Services\Reprise;
 
 use App\Services\WhatsApp\AccesEspaceClient;
 use App\Support\Chanteurs;
+use App\Support\NomsMaries;
 use App\Support\Tunisie;
 use Closure;
 use Illuminate\Database\ConnectionInterface;
@@ -405,7 +406,7 @@ final class ImportAncienneBase
                 'id' => $id, 'id_contrat_salle' => null, 'type_service' => 'salle', 'service_id' => $salle,
                 'date_reservation' => $o['datedebut'], 'heure_debut' => $hd, 'heure_fin' => $hf,
                 'type_evenement' => self::evenement($this->dechiffrer($o['type'] ?? null)), 'nombre_invites' => (int) ($o['nbplace'] ?? 0) ?: null,
-                'noms_maries' => self::limite($titre, 150), 'options_choisies' => $options ? implode(', ', $options) : null,
+                'noms_maries' => self::limite(NomsMaries::normaliser($titre), 150), 'options_choisies' => $options ? implode(', ', $options) : null,
                 'prix_total' => $prix, 'avance' => $paye, 'reste' => max(0, $prix - $paye), 'type_contrat' => $typeContrat,
                 'date_creation' => self::date($contrat['createddate'] ?? null) ?? self::date($o['createddtm'] ?? null) ?? $o['datedebut'].' 00:00:00',
                 'statut' => $statut, 'source_client' => $this->personnes[(int) ($o['clientid'] ?? 0)]['source'] ?? null,

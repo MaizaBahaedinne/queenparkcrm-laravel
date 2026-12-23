@@ -17,11 +17,21 @@ class ProgrammeScene
 {
     /** type => [libellé, icône, durée par défaut en minutes] */
     public const TYPES = [
+        'entree' => ['Entrée', 'bi-door-open', 45],
         'chanteur' => ['Chanteur', 'bi-mic-fill', 45],
         'artiste' => ['Artiste', 'bi-person-video3', 45],
         'extra' => ['Extra', 'bi-stars', 45],
         'pause' => ['Pause technique', 'bi-pause-circle', 15],
+        'cloture' => ['Clôture', 'bi-flag', 15],
     ];
+
+    /** Blocs sans nom (pas de personne sur scène à indiquer). */
+    public const SANS_NOM = ['entree', 'pause', 'cloture'];
+
+    public static function sansNom(string $type): bool
+    {
+        return in_array($type, self::SANS_NOM, true);
+    }
 
     public const MAX_LIGNES = 30;
 
@@ -54,7 +64,8 @@ class ProgrammeScene
     }
 
     /**
-     * Proposition : chaque chanteur de la soirée, puis l'extra, avec une pause technique entre deux passages.
+     * Proposition : l'entrée (45 min), chaque chanteur de la soirée, puis l'extra, avec une pause technique entre deux
+     * passages, et la clôture (15 min) à la fin.
      *
      * @return list<array{type: string, nom: string, duree: int}>
      */
@@ -67,13 +78,14 @@ class ProgrammeScene
         if ($passages->isEmpty()) {
             $passages->push(['type' => 'chanteur', 'nom' => '']);
         }
-        $lignes = [];
+        $lignes = [['type' => 'entree', 'nom' => '', 'duree' => self::TYPES['entree'][2]]];
         foreach ($passages->values() as $i => $p) {
             if ($i > 0) {
                 $lignes[] = ['type' => 'pause', 'nom' => '', 'duree' => self::TYPES['pause'][2]];
             }
             $lignes[] = $p + ['duree' => self::TYPES[$p['type']][2]];
         }
+        $lignes[] = ['type' => 'cloture', 'nom' => '', 'duree' => self::TYPES['cloture'][2]];
 
         return $lignes;
     }
@@ -126,7 +138,7 @@ class ProgrammeScene
             if (! isset(self::TYPES[$l['type'] ?? ''])) {
                 throw new RegleMetier('Type de passage inconnu.');
             }
-            if (($l['type'] ?? '') !== 'pause' && trim((string) ($l['nom'] ?? '')) === '') {
+            if (! self::sansNom((string) ($l['type'] ?? '')) && trim((string) ($l['nom'] ?? '')) === '') {
                 throw new RegleMetier('Indiquez le nom de chaque chanteur, artiste ou extra.');
             }
         }
@@ -136,7 +148,7 @@ class ProgrammeScene
         DB::transaction(function () use ($r, $horaires, $par) {
             DB::table('programmes_scene')->where('id_reservation', $r->id)->delete();
             DB::table('programmes_scene')->insert(array_map(fn ($l, $i) => [
-                'id_reservation' => $r->id, 'ordre' => $i, 'type' => $l['type'], 'nom' => $l['type'] === 'pause' ? null : mb_substr($l['nom'], 0, 120),
+                'id_reservation' => $r->id, 'ordre' => $i, 'type' => $l['type'], 'nom' => self::sansNom($l['type']) ? null : mb_substr($l['nom'], 0, 120),
                 'heure_debut' => $l['debut'].':00', 'duree' => $l['duree'], 'modifie_par' => $par, 'modifie_le' => now(),
             ], $horaires, array_keys($horaires)));
         });

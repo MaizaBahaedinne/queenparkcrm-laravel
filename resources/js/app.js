@@ -11,6 +11,7 @@ import { envoiFichiers } from './envoi-fichiers';
 import { graphiqueContrats } from './graphique-contrats';
 import { graphiqueStats } from './graphique-stats';
 import { installerApp } from './installer-app';
+import { nomsMaries } from './noms-maries';
 import { notificationsPush } from './notifications-push';
 import { positionLimousine } from './position-limousine';
 import { preparerTelephone } from './preparer-telephone';
@@ -37,6 +38,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('selfie', selfie);
     window.Alpine.data('suiviLimousine', suiviLimousine);
     window.Alpine.directive('compteur', compteur);
+    window.Alpine.directive('noms-maries', nomsMaries);
     window.Alpine.data('courseChauffeur', courseChauffeur);
     window.Alpine.data('choixTheme', choixTheme);
     window.Alpine.data('verrouSession', verrouSession);

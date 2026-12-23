@@ -15,7 +15,8 @@ use Livewire\Component;
 
 /**
  * Fenêtre « Programme de scène » de l'espace troupe : l'heure de passage de chaque chanteur, de l'artiste ou de l'extra
- * (45 min par défaut) et les pauses techniques (15 min par défaut), les heures se suivant à partir du début.
+ * (45 min par défaut), l'entrée (45 min), les pauses techniques et la clôture (15 min) ; les heures se suivent à partir
+ * du début. Le planning s'organise par glisser-déposer (wire:sort), aussi au doigt sur téléphone.
  */
 class Programme extends Component
 {
@@ -26,6 +27,9 @@ class Programme extends Component
 
     /** @var list<array{type: string, nom: string, duree: int|string}> */
     public array $lignes = [];
+
+    /** Change à chaque ajout / déplacement / retrait : les éléments glissés sont redessinés à neuf. */
+    public int $tour = 0;
 
     private function moi(): Utilisateur
     {
@@ -72,12 +76,56 @@ class Programme extends Component
         $r = $this->reservation();
         $this->debut = ProgrammeScene::debutSoiree($r);
         $this->lignes = $programme->proposition($r, $this->extra($r));
+        $this->tour++;
     }
 
-    public function ajouter(string $type): void
+    /** Ajoute à la fin (clic sur un élément de la liste « À placer »). Clé : « type » ou « type|nom ». */
+    public function ajouter(string $cle): void
     {
-        if (isset(ProgrammeScene::TYPES[$type]) && count($this->lignes) < ProgrammeScene::MAX_LIGNES) {
-            $this->lignes[] = ['type' => $type, 'nom' => $type === 'extra' ? $this->extra($this->reservation()) : '', 'duree' => ProgrammeScene::TYPES[$type][2]];
+        $this->inserer($cle, count($this->lignes));
+    }
+
+    /**
+     * Glisser-déposer (wire:sort) : une ligne du planning déplacée (clé « L3 ») ou un élément de la liste
+     * « À placer » déposé dans le planning (clé « P:type|nom »), à la position donnée.
+     */
+    public function placer(string $cle, int $position): void
+    {
+        if (str_starts_with($cle, 'P:')) {
+            $this->inserer(substr($cle, 2), $position);
+
+            return;
+        }
+        $i = (int) ltrim($cle, 'L');
+        if (! isset($this->lignes[$i])) {
+            return;
+        }
+        $ligne = $this->lignes[$i];
+        unset($this->lignes[$i]);
+        $this->lignes = array_values($this->lignes);
+        array_splice($this->lignes, max(0, min($position, count($this->lignes))), 0, [$ligne]);
+        $this->tour++;
+    }
+
+    private function inserer(string $cle, int $position): void
+    {
+        [$type, $nom] = array_pad(explode('|', $cle, 2), 2, '');
+        if (! isset(ProgrammeScene::TYPES[$type]) || count($this->lignes) >= ProgrammeScene::MAX_LIGNES) {
+            return;
+        }
+        if ($type === 'extra' && $nom === '') {
+            $nom = $this->extra($this->reservation());
+        }
+        $ligne = ['type' => $type, 'nom' => ProgrammeScene::sansNom($type) ? '' : mb_substr(trim($nom), 0, 120), 'duree' => ProgrammeScene::TYPES[$type][2]];
+        array_splice($this->lignes, max(0, min($position, count($this->lignes))), 0, [$ligne]);
+        $this->tour++;
+    }
+
+    /** Durée ± 5 minutes. */
+    public function duree(int $i, int $delta): void
+    {
+        if (isset($this->lignes[$i])) {
+            $this->lignes[$i]['duree'] = max(5, min(240, (int) $this->lignes[$i]['duree'] + ($delta < 0 ? -5 : 5)));
         }
     }
 
@@ -85,14 +133,7 @@ class Programme extends Component
     {
         unset($this->lignes[$i]);
         $this->lignes = array_values($this->lignes);
-    }
-
-    public function deplacer(int $i, int $sens): void
-    {
-        $j = $i + ($sens < 0 ? -1 : 1);
-        if (isset($this->lignes[$i], $this->lignes[$j])) {
-            [$this->lignes[$i], $this->lignes[$j]] = [$this->lignes[$j], $this->lignes[$i]];
-        }
+        $this->tour++;
     }
 
     public function enregistrer(ProgrammeScene $programme): void
@@ -123,13 +164,27 @@ class Programme extends Component
         }
         $r = $this->reservation();
         $details = DetailsService::depuis($r);
+        $soiree = collect($details->chanteurs)->map(fn ($n) => trim((string) $n))->filter()->unique()->values();
+        $extra = trim($this->extra($r));
+        $troupe = Chanteur::query()->tries()->get()->toBase()->map(fn ($c) => trim((string) $c->nom))->filter()->unique()->diff($soiree)->values();
+        $places = collect($this->lignes)->pluck('nom')->map(fn ($n) => trim((string) $n))->filter()->all();
 
         return view('livewire.partenaire.programme', [
             'r' => $r,
             'horaires' => ProgrammeScene::horaires($this->debut, $this->lignes),
             'finSoiree' => preg_match('/^\d{2}:\d{2}/', (string) $r->heure_fin) && substr((string) $r->heure_fin, 0, 5) !== '00:00' ? substr((string) $r->heure_fin, 0, 5) : null,
-            'noms' => collect($details->chanteurs)->concat(Chanteur::query()->tries()->get()->map->nom)->push($this->extra($r))
-                ->map(fn ($n) => trim((string) $n))->filter()->unique()->values(),
+            'noms' => $soiree->concat($troupe)->push($extra)->filter()->unique()->values(),
+            // liste « À placer » : groupe => [[clé, type, nom, déjà dans le planning ?]]
+            'palette' => array_filter([
+                'Chanteurs de la soirée' => $soiree->map(fn ($n) => ['chanteur|'.$n, 'chanteur', $n, in_array($n, $places, true)])->all(),
+                'Artiste · Extra' => array_values(array_filter([
+                    $extra !== '' ? ['extra|'.$extra, 'extra', $extra, in_array($extra, $places, true)] : null,
+                    ['artiste', 'artiste', 'Artiste', false],
+                    ['extra', 'extra', 'Extra', false],
+                ])),
+                'Moments de la soirée' => [['entree', 'entree', 'Entrée', false], ['pause', 'pause', 'Pause technique', false], ['cloture', 'cloture', 'Clôture', false]],
+                'Autres chanteurs de la troupe' => $troupe->map(fn ($n) => ['chanteur|'.$n, 'chanteur', $n, in_array($n, $places, true)])->all(),
+            ]),
         ]);
     }
 }

@@ -693,7 +693,7 @@
                         </div>
                         <div class="sm:col-span-2">
                             <label for="ev-maries" class="qp-label">Noms des mariés</label>
-                            <input wire:model="evenement.noms_maries" id="ev-maries" type="text" class="qp-champ">
+                            <input wire:model="evenement.noms_maries" x-noms-maries id="ev-maries" type="text" maxlength="150" placeholder="Prénom &amp; Prénom" class="qp-champ">
                             @error('evenement.noms_maries') <p class="qp-erreur">{{ $message }}</p> @enderror
                         </div>
                         <fieldset class="sm:col-span-2">

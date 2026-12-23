@@ -15,7 +15,8 @@
         </div>
         <div class="sm:col-span-2">
             <label for="noms_maries" class="qp-label">Noms des mariés <span class="text-red-600">*</span></label>
-            <input wire:model="noms_maries" id="noms_maries" type="text" maxlength="150" placeholder="Ex. Ahmed & Sarah" required class="qp-champ">
+            <input wire:model="noms_maries" x-noms-maries id="noms_maries" type="text" maxlength="150" placeholder="Ex. Ahmed & Sarah" required class="qp-champ">
+            <p class="mt-1 text-xs text-slate-500">Format : Prénom &amp; Prénom (« - », « / » ou « et » sont remplacés par « &amp; »)</p>
             @error('noms_maries') <p class="qp-erreur">{{ $message }}</p> @enderror
         </div>
         <fieldset class="sm:col-span-2">

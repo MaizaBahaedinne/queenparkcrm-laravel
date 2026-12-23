@@ -13,6 +13,7 @@ use App\Services\Activite\Activite;
 use App\Services\Historique;
 use App\Services\Paiements\PaiementService;
 use App\Support\Format;
+use App\Support\NomsMaries;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -126,7 +127,7 @@ class ContratSalleService
 
                 Reservation::where('id_contrat_salle', $ligne->id)->update([
                     'date_reservation' => $d['date_reservation'],
-                    'noms_maries' => trim($d['noms_maries']),
+                    'noms_maries' => NomsMaries::normaliser($d['noms_maries']),
                 ]);
 
                 $this->avanceEtCarnetClient($ligne, $d, $avance, $par);
@@ -156,7 +157,7 @@ class ContratSalleService
             'heure_fin' => Disponibilite::heure($d['heure_fin']),
             'type_evenement' => $d['type_evenement'],
             'nombre_invites' => (int) $d['nombre_invites'],
-            'noms_maries' => trim($d['noms_maries']),
+            'noms_maries' => NomsMaries::normaliser($d['noms_maries']),
             'options_choisies' => implode(',', $d['options'] ?? []),
             'source_client' => $preContrat ? null : (($d['source_client'] ?? null) ?: null),
             'cin' => $preContrat ? null : trim((string) $d['cin']),
@@ -228,7 +229,7 @@ class ContratSalleService
                     'heure_fin' => Disponibilite::heure($d['heure_fin']),
                     'type_evenement' => $d['type_evenement'],
                     'nombre_invites' => (int) $d['nombre_invites'],
-                    'noms_maries' => trim($d['noms_maries']),
+                    'noms_maries' => NomsMaries::normaliser($d['noms_maries']),
                     'options_choisies' => implode(', ', $d['options'] ?? []),
                     'source_client' => ($d['source_client'] ?? null) ?: null,
                 ])->save();
@@ -239,7 +240,7 @@ class ContratSalleService
 
                 Reservation::where('id_contrat_salle', $contrat->id)->update([
                     'date_reservation' => $d['date_reservation'],
-                    'noms_maries' => trim($d['noms_maries']),
+                    'noms_maries' => NomsMaries::normaliser($d['noms_maries']),
                 ]);
 
                 $contrat->refresh()->load('salle');
