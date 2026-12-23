@@ -70,7 +70,9 @@
     <section class="relative isolate overflow-hidden rounded-2xl bg-marque-800 text-white shadow-sm">
         @if ($photoHero)
             <img src="{{ $photoHero }}" alt="" class="absolute inset-0 -z-10 size-full object-cover">
-            <span class="absolute inset-0 -z-10 bg-gradient-to-r from-[#211527]/95 via-[#211527]/75 to-[#211527]/25"></span>
+            <span class="pointer-events-none absolute inset-0 -z-10 bg-[#211527]/70" aria-hidden="true"></span>
+            <span class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#211527]/90 via-[#211527]/50 to-transparent" aria-hidden="true"></span>
+            <span class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-28 bg-gradient-to-b from-[#211527]/90 to-transparent" aria-hidden="true"></span>
         @endif
         <div class="p-6 sm:p-8 sm:py-12">
             <p class="text-sm uppercase tracking-widest text-marque-200"><i class="bi {{ $icones[$c->type_service] ?? 'bi-star' }}"></i> {{ $c->type_service === 'salle' ? ($c->type_evenement ?: 'Votre événement') : Format::service($c->type_service) }}</p>

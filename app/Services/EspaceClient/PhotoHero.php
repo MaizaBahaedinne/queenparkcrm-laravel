@@ -94,11 +94,6 @@ class PhotoHero
 
     private function artiste(string $nom): ?string
     {
-        if (trim($nom) === '') {
-            return null;
-        }
-        $photo = Artiste::where('nom', trim($nom))->whereNotNull('photo')->where('photo', '<>', '')->value('photo');
-
-        return $photo ? PhotoArtiste::url($photo) : null;
+        return PhotoArtiste::parNom('artiste', $nom);
     }
 }

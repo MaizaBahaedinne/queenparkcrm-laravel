@@ -49,4 +49,13 @@ class PhotoHeroTest extends TestCase
         $chauffeur = Utilisateur::factory()->avecPermissions('limousine')->create();
         Livewire::actingAs($chauffeur)->test(Espace::class, ['service' => 'limousine'])->assertSee('uploads/vitrine/limousine-blanche.jpg');
     }
+
+    public function test_la_fiche_d_un_artiste_montre_sa_photo(): void
+    {
+        DB::table('artistes')->insert(['nom_artiste' => 'Hamza DJ', 'photo' => 'artiste_7_ab12cd.jpg']);
+        $artiste = Reservation::factory()->service('prestation', $this->contrat)->le(today()->toDateString())->create(['options_choisies' => json_encode(['artiste' => 'Hamza DJ'])]);
+        $admin = Utilisateur::factory()->avecPermissions(['prestation', 'salle'])->create();
+
+        $this->actingAs($admin)->get(route('services.fiche', $artiste))->assertOk()->assertSee('uploads/artistes/artiste_7_ab12cd.jpg');
+    }
 }

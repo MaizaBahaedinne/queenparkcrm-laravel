@@ -39,8 +39,8 @@
 @endphp
 <section aria-labelledby="titre-jour" {{ $attributes->class('qp-scene relative isolate overflow-hidden rounded-3xl bg-[#0c090e] text-white shadow-xl shadow-marque-950/30 ring-1 ring-white/10') }}>
     @if (! empty($cible['photo']))
-        <img src="{{ $cible['photo'] }}" alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-60" loading="lazy">
-        <span class="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c090e] via-[#0c090e]/80 to-[#0c090e]/25"></span>
+        <img src="{{ $cible['photo'] }}" alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-50" loading="lazy">
+        <span class="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c090e] via-[#0c090e]/85 to-[#0c090e]/55"></span>
     @endif
     <span class="qp-scene-halo qp-scene-halo-1"></span>
     <span class="qp-scene-halo qp-scene-halo-2"></span>
