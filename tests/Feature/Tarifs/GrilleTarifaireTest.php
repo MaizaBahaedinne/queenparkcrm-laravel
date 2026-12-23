@@ -5,8 +5,10 @@ namespace Tests\Feature\Tarifs;
 use App\Livewire\Disponibilite\Page;
 use App\Livewire\Salles\NouveauContrat;
 use App\Livewire\Tarifs\Grille;
+use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\Utilisateur;
+use App\Services\Salles\PlanningSoiree;
 use App\Services\Tarifs\GrilleTarifaire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +73,45 @@ class GrilleTarifaireTest extends TestCase
         // Hors saison : aucun prix affiché
         $this->actingAs($accueil)->get(route('disponibilite', ['service' => 'salle', 'date' => '2027-10-15', 'debut' => '21:00', 'fin' => '23:59']))->assertOk()
             ->assertDontSee('Haute saison')->assertDontSee('Cuisine +');
+    }
+
+    public function test_planning_d_une_formule_diner_debut_milieu_fin(): void
+    {
+        $soiree = $this->formule('Soirée'); // 21:00 → 23:59
+        $t = Livewire::actingAs($this->gerant)->test(Grille::class)->call('choisirOnglet', 'formules')
+            ->assertSee('Définir le planning')
+            ->call('ouvrirEtapes', $soiree)->assertSee('Planning de la formule « Soirée »')
+            // proposition : 4 étapes qui se partagent l'horaire
+            ->assertSet('etapes', [
+                ['nom' => 'Dîner', 'debut' => '21:00', 'fin' => '21:55'],
+                ['nom' => 'Début de soirée', 'debut' => '21:55', 'fin' => '22:40'],
+                ['nom' => 'Milieu de soirée', 'debut' => '22:40', 'fin' => '23:25'],
+                ['nom' => 'Fin de soirée', 'debut' => '23:25', 'fin' => '23:59'],
+            ])
+            // hors de l'horaire de la formule, ou deux étapes en même temps : refusé
+            ->set('etapes.0.debut', '20:00')->call('enregistrerEtapes')->assertHasErrors('etapes.0.fin')
+            ->set('etapes.0.debut', '21:00')->set('etapes.1.debut', '21:30')->call('enregistrerEtapes')->assertHasErrors('etapes.1.debut')
+            ->set('etapes.1.debut', '21:55')->call('retirerEtape', 3)->call('ajouterEtape')
+            ->assertSet('etapes.3', ['nom' => '', 'debut' => '23:25', 'fin' => '23:55'])
+            ->set('etapes.3.nom', 'Gâteau')->call('enregistrerEtapes')->assertHasNoErrors()
+            ->assertSet('etapesPour', null)->assertSee('Modifier le planning');
+
+        $this->assertSame(['Dîner', 'Début de soirée', 'Milieu de soirée', 'Gâteau'],
+            DB::table('tarif_formule_etapes')->where('id_formule', $soiree)->orderBy('ordre')->pluck('nom')->all());
+
+        // repris dans le planning d'une soirée vendue avec cette formule (même horaire, puis horaire plus long)
+        $c = Reservation::factory()->create(['heure_debut' => '21:00:00', 'heure_fin' => '23:59:00']);
+        $salle = app(PlanningSoiree::class)->pour($c)['lignes'][0];
+        $this->assertSame(['Dîner', 'Début de soirée', 'Milieu de soirée', 'Gâteau'], array_column($salle['blocs'], 'titre'));
+        $this->assertSame(21 * 60, $salle['blocs'][0]['debut']);
+
+        $c->update(['heure_debut' => '20:00:00', 'heure_fin' => '01:00:00']);
+        $blocs = app(PlanningSoiree::class)->pour($c->fresh())['lignes'][0]['blocs'];
+        $this->assertSame([20 * 60, 25 * 60 - 5], [$blocs[0]['debut'], $blocs[3]['fin']]); // étiré sur 20:00 → 01:00
+
+        // seul le gérant de la grille modifie le planning
+        $vendeur = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        Livewire::actingAs($vendeur)->test(Grille::class)->call('ouvrirEtapes', $soiree)->assertForbidden();
     }
 
     public function test_choisir_une_formule_sur_la_page_disponibilite(): void

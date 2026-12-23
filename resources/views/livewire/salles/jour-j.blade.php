@@ -111,8 +111,10 @@
     @endif
 
     @if ($fenetre)
+        {{-- hors de l'en-tête sombre de la fiche : sinon la fenêtre reste sous le reste de la page --}}
+        @teleport('body')
         <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">
-            <div class="qp-carte w-full max-w-3xl p-6" role="dialog" aria-modal="true" aria-labelledby="titre-jour-j">
+            <div class="qp-carte w-full max-w-3xl p-6 text-gray-800" role="dialog" aria-modal="true" aria-labelledby="titre-jour-j">
                 @if (session('succes'))
                     <p class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status"><i class="bi bi-check-circle"></i> {{ session('succes') }}</p>
                 @endif
@@ -286,5 +288,6 @@
                 @endif
             </div>
         </div>
+        @endteleport
     @endif
 </div>

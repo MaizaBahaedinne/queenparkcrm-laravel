@@ -8,6 +8,7 @@ use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\EspaceServeur\EspaceServeurService;
 use App\Services\JourJ\JourJService;
+use App\Services\Salles\PlanningSoiree;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -184,7 +185,7 @@ class Soiree extends Component
         $this->fenetre = 'decharge';
     }
 
-    public function render(JourJService $jourJ, EspaceServeurService $espace)
+    public function render(JourJService $jourJ, EspaceServeurService $espace, PlanningSoiree $planning)
     {
         $r = $this->soiree;
         $entrees = $jourJ->entrees($r);
@@ -194,6 +195,8 @@ class Soiree extends Component
             'cloture' => JourJService::clotureFaite($entrees),
             'evaluation' => $jourJ->evaluation($r),
             'equipe' => $jourJ->equipe($r),
+            // planning général de la soirée : salle, troupe, artiste, photographe, limousine
+            'planning' => $planning->pour($r),
             'moiServeur' => $espace->fiche($this->moi())?->id,
             // Demandes que l'administration a épinglées « importantes » dans les messages du couple (non réglées d'abord)
             'demandes' => MessageClient::where('id_reservation', $r->id)->where('important', true)->where(fn ($q) => MessageClient::conditionService($q, 'salle'))

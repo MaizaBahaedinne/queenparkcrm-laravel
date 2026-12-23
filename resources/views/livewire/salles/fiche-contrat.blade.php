@@ -555,6 +555,9 @@
         </div>
     </section>
 
+    {{-- ═══ Planning de la soirée : tous les services ═══ --}}
+    <x-qp.planning-soiree :planning="$planning" class="mt-5" />
+
     {{-- Fenêtres de modification --}}
     @if ($edition)
         <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-10" x-data @keydown.escape.window="$wire.fermer()">

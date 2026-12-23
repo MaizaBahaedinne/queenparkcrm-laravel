@@ -76,6 +76,18 @@ class JourJService
             ->orderBy('nom')->get(['id', 'nom', 'photo', 'poste', 'type_employe', 'type_acces']);
     }
 
+    /** Serveur (poste « serveur », ou ancien compte sans poste de type serveur) : pas femme de ménage, sécurité… */
+    public static function estServeur(object $p): bool
+    {
+        return (string) $p->poste === 'serveur' || ((string) $p->poste === '' && ($p->type_employe ?? null) === 'serveur');
+    }
+
+    /** Les serveurs seulement : ce que le chef d'équipe choisit pour une soirée. */
+    public static function serveurs(): Collection
+    {
+        return self::personnelDeService()->filter(fn ($p) => self::estServeur($p))->values();
+    }
+
     /**
      * Personnel regroupé par catégorie (poste) : d'abord l'équipe de service dans l'ordre de « equipe_service »,
      * puis les autres postes dans l'ordre de « types_comptes », puis « Autres » (poste vide ou inconnu). Clé : libellé de la catégorie.

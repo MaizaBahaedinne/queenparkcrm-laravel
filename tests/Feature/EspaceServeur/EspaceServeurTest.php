@@ -98,6 +98,27 @@ class EspaceServeurTest extends TestCase
             ->call('ouvrirEquipe', $r->id)->assertForbidden();
     }
 
+    public function test_le_chef_ne_choisit_que_des_serveurs_et_garde_le_reste_de_l_equipe(): void
+    {
+        $r = Reservation::factory()->le(today()->addDay()->toDateString())->create(['noms_maries' => 'Ali & Rim']);
+        [$chef] = $this->compte('moez', 'permanent');
+        [, $idKarim] = $this->compte('karim');
+        [, $idFatma] = $this->compte('fatma');
+        DB::table('serveurs')->where('id', $idFatma)->update(['poste' => 'femme_menage', 'type_employe' => 'personnel']);
+        [, $idSami] = $this->compte('sami');
+        DB::table('serveurs')->where('id', $idSami)->update(['poste' => 'securite', 'type_employe' => 'personnel']);
+        $this->affecter($r, $idFatma); // choisie par l'administration
+
+        Livewire::actingAs($chef)->test(Accueil::class)->call('ouvrirEquipe', $r->id)
+            ->assertSeeHtml('wire:key="choix-'.$idKarim.'"')->assertDontSeeHtml('wire:key="choix-'.$idFatma.'"')->assertDontSeeHtml('wire:key="choix-'.$idSami.'"')
+            ->set('choisis', [(string) $idKarim, (string) $idSami])->call('enregistrerEquipe');
+
+        $ids = DB::table('reservation_serveurs')->where('id_reservation', $r->id)->pluck('id_serveur')->map(fn ($v) => (int) $v)->all();
+        $this->assertContains($idKarim, $ids);
+        $this->assertContains($idFatma, $ids);    // gardée
+        $this->assertNotContains($idSami, $ids);  // pas un serveur : refusé
+    }
+
     public function test_entrees_puis_sorties_ferment_les_entrees(): void
     {
         $r = Reservation::factory()->le(today()->toDateString())->create();

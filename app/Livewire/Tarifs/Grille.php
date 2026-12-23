@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -59,6 +60,13 @@ class Grille extends Component
     public array $formules = [];
 
     public array $nouvelleFormule = ['nom' => '', 'debut' => '', 'fin' => ''];
+
+    /** Formule dont on édite le planning (étapes), null = fenêtre fermée. */
+    #[Locked]
+    public ?int $etapesPour = null;
+
+    /** @var list<array{nom: string, debut: string, fin: string}> */
+    public array $etapes = [];
 
     public function mount(): void
     {
@@ -156,6 +164,101 @@ class Grille extends Component
         DB::table('tarif_formules')->where('id', $id)->delete(); // ses prix partent avec elle
         $this->chargerFormules();
         session()->now('succes', 'Formule supprimée, avec ses prix.');
+    }
+
+    // ─────────────── Planning d'une formule (dîner, début, milieu, fin de soirée) ───────────────
+
+    private function formuleEditee(): object
+    {
+        return DB::table('tarif_formules')->where('id', (int) $this->etapesPour)->first() ?? abort(404);
+    }
+
+    public function ouvrirEtapes(int $id): void
+    {
+        $this->gerer();
+        $f = DB::table('tarif_formules')->where('id', $id)->first() ?? abort(404);
+        $this->etapesPour = $id;
+        $this->resetValidation();
+        $enregistrees = DB::table('tarif_formule_etapes')->where('id_formule', $id)->orderBy('ordre')->get();
+        $this->etapes = $enregistrees->isNotEmpty()
+            ? $enregistrees->map(fn ($e) => ['nom' => $e->nom, 'debut' => substr($e->heure_debut, 0, 5), 'fin' => substr($e->heure_fin, 0, 5)])->all()
+            : GrilleTarifaire::propositionEtapes($f->heure_debut, $f->heure_fin);
+    }
+
+    public function fermerEtapes(): void
+    {
+        $this->etapesPour = null;
+        $this->etapes = [];
+        $this->resetValidation();
+    }
+
+    public function proposerEtapes(): void
+    {
+        $this->gerer();
+        $f = $this->formuleEditee();
+        $this->etapes = GrilleTarifaire::propositionEtapes($f->heure_debut, $f->heure_fin);
+        $this->resetValidation();
+    }
+
+    /** Nouvelle étape à la suite de la dernière (30 min, sans dépasser la fin de la formule). */
+    public function ajouterEtape(): void
+    {
+        $this->gerer();
+        $f = $this->formuleEditee();
+        $min = fn (string $h) => ((int) substr($h, 0, 2)) * 60 + (int) substr($h, 3, 2);
+        $finFormule = $min($f->heure_fin);
+        $debut = min($finFormule, max($min($f->heure_debut), ...collect($this->etapes)->pluck('fin')->filter(fn ($h) => preg_match('/^\d{2}:\d{2}$/', (string) $h))->map($min)->push(0)->all()));
+        $fin = min($debut + 30, $finFormule);
+        [$debut, $fin] = [sprintf('%02d:%02d', intdiv($debut, 60), $debut % 60), sprintf('%02d:%02d', intdiv($fin, 60), $fin % 60)];
+        if (count($this->etapes) < 12) {
+            $this->etapes[] = ['nom' => '', 'debut' => $debut, 'fin' => $fin];
+        }
+    }
+
+    public function retirerEtape(int $i): void
+    {
+        $this->gerer();
+        unset($this->etapes[$i]);
+        $this->etapes = array_values($this->etapes);
+        $this->resetValidation();
+    }
+
+    public function enregistrerEtapes(): void
+    {
+        $this->gerer();
+        $f = $this->formuleEditee();
+        $this->validate([
+            'etapes' => ['array', 'max:12'],
+            'etapes.*.nom' => ['required', 'string', 'max:60'],
+            'etapes.*.debut' => ['required', self::HEURE], 'etapes.*.fin' => ['required', self::HEURE],
+        ], attributes: ['etapes.*.nom' => 'nom', 'etapes.*.debut' => 'début', 'etapes.*.fin' => 'fin']);
+
+        $etapes = collect($this->etapes)->map(fn ($e) => ['nom' => trim($e['nom']), 'debut' => $e['debut'], 'fin' => $e['fin']]);
+        [$min, $max] = [substr($f->heure_debut, 0, 5), substr($f->heure_fin, 0, 5)];
+        foreach ($etapes as $i => $e) {
+            if ($e['fin'] <= $e['debut']) {
+                throw ValidationException::withMessages(["etapes.$i.fin" => 'La fin doit être après le début.']);
+            }
+            if ($e['debut'] < $min || $e['fin'] > $max) {
+                throw ValidationException::withMessages(["etapes.$i.fin" => "Dans l'horaire de la formule : de $min à $max."]);
+            }
+        }
+        // pas deux étapes en même temps
+        $triees = $etapes->sortBy('debut')->values();
+        foreach ($triees as $i => $e) {
+            if ($i > 0 && $e['debut'] < $triees[$i - 1]['fin']) {
+                $j = $etapes->search($e);
+                throw ValidationException::withMessages(["etapes.$j.debut" => "« {$e['nom']} » commence avant la fin de « {$triees[$i - 1]['nom']} »."]);
+            }
+        }
+
+        DB::transaction(function () use ($f, $triees) {
+            DB::table('tarif_formule_etapes')->where('id_formule', $f->id)->delete();
+            DB::table('tarif_formule_etapes')->insert($triees->map(fn ($e, $i) => ['id_formule' => $f->id, 'ordre' => $i + 1, 'nom' => $e['nom'],
+                'heure_debut' => $e['debut'], 'heure_fin' => $e['fin'], 'created_at' => now(), 'updated_at' => now()])->all());
+        });
+        $this->fermerEtapes();
+        session()->now('succes', 'Planning de la formule « '.$f->nom.' » enregistré.');
     }
 
     // ─────────────── Saisons & périodes ───────────────
@@ -355,6 +458,7 @@ class Grille extends Component
             'consultation' => $this->onglet === 'consulter' ? $grille->grille($this->date) : null,
             'calendrier' => $this->onglet === 'saisons' ? $grille->calendrier($this->annee) : [],
             'listeFormules' => $grille->formules(),
+            'etapesFormules' => $this->onglet === 'formules' ? $grille->etapes() : collect(),
             'lignes' => $lignes,
             'optionsSalle' => config('queenpark.options_salle'),
             'peutGerer' => Gate::allows('grille_tarifaire'),

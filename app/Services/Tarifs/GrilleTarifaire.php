@@ -73,6 +73,44 @@ class GrilleTarifaire
         return DB::table('tarif_formules')->orderBy('heure_debut')->orderBy('heure_fin')->orderBy('id')->get();
     }
 
+    /** Étapes proposées pour une nouvelle formule, dans l'ordre. */
+    public const ETAPES = ['Dîner', 'Début de soirée', 'Milieu de soirée', 'Fin de soirée'];
+
+    /** Part de chaque étape proposée dans la durée de la formule. */
+    private const PARTS = [0.3, 0.25, 0.25, 0.2];
+
+    /**
+     * Étapes (planning type) des formules, dans l'ordre. Clé : id de la formule.
+     *
+     * @return Collection<int, Collection<int, object>>
+     */
+    public function etapes(): Collection
+    {
+        return DB::table('tarif_formule_etapes')->orderBy('ordre')->orderBy('heure_debut')->get()->groupBy('id_formule');
+    }
+
+    /**
+     * Proposition : dîner, début, milieu et fin de soirée qui se partagent l'horaire de la formule (arrondi à 5 min).
+     *
+     * @return list<array{nom: string, debut: string, fin: string}>
+     */
+    public static function propositionEtapes(string $debut, string $fin): array
+    {
+        $min = fn (string $h) => ((int) substr($h, 0, 2)) * 60 + (int) substr($h, 3, 2);
+        $hh = fn (int $m) => sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+        [$d, $f] = [$min($debut), $min($fin)];
+        $etapes = [];
+        $cumul = 0.0;
+        foreach (self::ETAPES as $i => $nom) {
+            $a = $d + (int) (round(($f - $d) * $cumul / 5) * 5);
+            $cumul += self::PARTS[$i];
+            $b = $i === count(self::ETAPES) - 1 ? $f : $d + (int) (round(($f - $d) * $cumul / 5) * 5);
+            $etapes[] = ['nom' => $nom, 'debut' => $hh($a), 'fin' => $hh($b)];
+        }
+
+        return $etapes;
+    }
+
     /** La formule qui recouvre le plus l'horaire (null si aucune ne le touche). */
     public function formulePour(string $debut, string $fin): ?object
     {

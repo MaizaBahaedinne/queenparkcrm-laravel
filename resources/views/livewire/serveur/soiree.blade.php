@@ -93,6 +93,9 @@
         </section>
     </div>
 
+    {{-- 🗓️ Planning général : tous les services de la soirée --}}
+    <x-qp.planning-soiree :planning="$planning" />
+
     <h2 class="text-center font-bold text-gray-600">Que voulez-vous faire ?</h2>
     <div class="grid gap-3 sm:grid-cols-3">
         @if ($cloture)

@@ -72,7 +72,7 @@ class Accueil extends Component
     {
         $this->exigerChef();
         $r = Reservation::where('type_service', 'salle')->actives()->contrats()->findOrFail($id);
-        $this->choisis = $jourJ->equipe($r)->pluck('id')->map(fn ($v) => (string) $v)->all();
+        $this->choisis = $jourJ->equipe($r)->filter(fn ($p) => JourJService::estServeur($p))->pluck('id')->map(fn ($v) => (string) $v)->values()->all();
         $this->equipePour = $r->id;
     }
 
@@ -86,7 +86,11 @@ class Accueil extends Component
     {
         $this->exigerChef();
         $r = Reservation::where('type_service', 'salle')->actives()->contrats()->findOrFail((int) $this->equipePour);
-        $jourJ->affecter($r, array_map('intval', $this->choisis), $this->moi());
+        // le chef ne choisit que des serveurs ; le reste de l'équipe (ménage, sécurité…) choisi par l'administration est gardé
+        $serveurs = JourJService::serveurs()->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $choisis = array_values(array_intersect(array_map('intval', $this->choisis), $serveurs));
+        $autres = $jourJ->equipe($r)->reject(fn ($p) => JourJService::estServeur($p))->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $jourJ->affecter($r, array_merge($choisis, $autres), $this->moi());
         session()->now('succes', "L'équipe de {$r->noms_maries} est enregistrée.");
         $this->fermer();
     }
@@ -118,7 +122,7 @@ class Accueil extends Component
             'soirees' => $soirees,
             // notes importantes des couples (service « salle »), dans la carte de chaque soirée
             'demandes' => $messages->pourService($soirees, 'salle'),
-            'tousServeurs' => $chef && $this->equipePour ? JourJService::personnelDeService() : collect(),
+            'tousServeurs' => $chef && $this->equipePour ? JourJService::serveurs() : collect(),
         ])->title('Mes soirées');
     }
 }

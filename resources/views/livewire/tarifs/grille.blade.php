@@ -292,11 +292,33 @@
                 <p class="mb-3 text-xs text-gray-500">Un horaire vendu. À la création d'un contrat, la formule est trouvée d'après l'horaire choisi.</p>
                 <ul class="space-y-3">
                     @foreach (collect($formules)->sortBy(fn ($f) => $f['debut'].$f['fin']) as $id => $f)
-                        <li wire:key="f-{{ $id }}" class="grid grid-cols-[1fr_auto_auto_auto] items-start gap-2">
-                            <div><input wire:model="formules.{{ $id }}.nom" aria-label="Nom" class="qp-champ" maxlength="60">@error("formules.$id.nom") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
-                            <input type="time" wire:model="formules.{{ $id }}.debut" aria-label="Début" class="qp-champ w-auto">
-                            <div><input type="time" wire:model="formules.{{ $id }}.fin" aria-label="Fin" class="qp-champ w-auto">@error("formules.$id.fin") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
-                            <button type="button" wire:click="supprimerFormule({{ $id }})" wire:confirm="Supprimer la formule « {{ $f['nom'] }} » et tous ses prix ?" class="pt-2 text-gray-400 hover:text-red-600" title="Supprimer"><i class="bi bi-trash"></i></button>
+                        @php
+                            $etapesF = $etapesFormules->get($id, collect());
+                            $mn = fn ($h) => ((int) substr($h, 0, 2)) * 60 + (int) substr($h, 3, 2);
+                            $duree = max(1, $mn($f['fin']) - $mn($f['debut']));
+                        @endphp
+                        <li wire:key="f-{{ $id }}" class="rounded-xl border border-trait p-3">
+                            <div class="grid grid-cols-[1fr_auto_auto_auto] items-start gap-2">
+                                <div><input wire:model="formules.{{ $id }}.nom" aria-label="Nom" class="qp-champ" maxlength="60">@error("formules.$id.nom") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
+                                <input type="time" wire:model="formules.{{ $id }}.debut" aria-label="Début" class="qp-champ w-auto">
+                                <div><input type="time" wire:model="formules.{{ $id }}.fin" aria-label="Fin" class="qp-champ w-auto">@error("formules.$id.fin") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
+                                <button type="button" wire:click="supprimerFormule({{ $id }})" wire:confirm="Supprimer la formule « {{ $f['nom'] }} » et tous ses prix ?" class="pt-2 text-gray-400 hover:text-red-600" title="Supprimer"><i class="bi bi-trash"></i></button>
+                            </div>
+                            {{-- Planning type de la formule : dîner, début, milieu, fin de soirée --}}
+                            <div class="mt-2.5 flex items-center gap-3">
+                                @if ($etapesF->isNotEmpty())
+                                    <div class="relative h-7 min-w-0 flex-1 overflow-hidden rounded-md bg-gray-100" aria-label="Planning : {{ $etapesF->map(fn ($e) => substr($e->heure_debut, 0, 5).' '.$e->nom)->join(', ') }}">
+                                        @foreach ($etapesF as $e)
+                                            <span class="absolute inset-y-0 flex items-center overflow-hidden border-e border-white px-1.5 text-[0.65rem] font-semibold text-white"
+                                                  style="left: {{ round(($mn($e->heure_debut) - $mn($f['debut'])) / $duree * 100, 2) }}%; width: {{ round(($mn($e->heure_fin) - $mn($e->heure_debut)) / $duree * 100, 2) }}%; background: {{ ['#7e3a99', '#4B1F5C', '#C3A477', '#211527'][$loop->index % 4] }}"
+                                                  title="{{ substr($e->heure_debut, 0, 5) }} → {{ substr($e->heure_fin, 0, 5) }} · {{ $e->nom }}"><span class="truncate">{{ $e->nom }}</span></span>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <p class="min-w-0 flex-1 text-xs text-gray-500"><i class="bi bi-calendar3-range"></i> Pas encore de planning (dîner, début, milieu, fin de soirée).</p>
+                                @endif
+                                <button type="button" wire:click="ouvrirEtapes({{ $id }})" class="qp-bouton-clair shrink-0 py-1 text-xs"><i class="bi bi-calendar3-range"></i> {{ $etapesF->isNotEmpty() ? 'Modifier le planning' : 'Définir le planning' }}</button>
+                            </div>
                         </li>
                     @endforeach
                 </ul>
@@ -368,6 +390,73 @@
                     <div class="flex justify-end gap-2">
                         <button type="button" wire:click="fermerLigne" class="qp-bouton-clair">Annuler</button>
                         <button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        @endteleport
+    @endif
+    {{-- Planning d'une formule : ses étapes (dîner, début, milieu, fin de soirée) --}}
+    @if ($etapesPour !== null)
+        @php
+            $fe = collect($listeFormules)->firstWhere('id', $etapesPour);
+            $mn = fn ($h) => preg_match('/^\d{2}:\d{2}/', (string) $h) ? ((int) substr($h, 0, 2)) * 60 + (int) substr($h, 3, 2) : null;
+            [$fd, $ff] = [$mn($fe?->heure_debut), $mn($fe?->heure_fin)];
+            $couleursEtapes = ['#7e3a99', '#4B1F5C', '#C3A477', '#211527', '#0f766e', '#db2777'];
+        @endphp
+        @teleport('body')
+            <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" wire:keydown.escape.window="fermerEtapes">
+                <form wire:submit="enregistrerEtapes" class="max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-surface p-5 text-gray-800 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="titre-etapes">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 id="titre-etapes" class="text-lg font-bold text-qp-900"><i class="bi bi-calendar3-range"></i> Planning de la formule « {{ $fe?->nom }} »</h2>
+                            <p class="text-sm text-gray-500">De {{ substr((string) $fe?->heure_debut, 0, 5) }} à {{ substr((string) $fe?->heure_fin, 0, 5) }} · repris dans le planning de chaque soirée vendue avec cette formule.</p>
+                        </div>
+                        <button type="button" wire:click="fermerEtapes" class="text-gray-400 hover:text-gray-700" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+                    </div>
+
+                    {{-- Aperçu --}}
+                    @if ($fd !== null && $ff > $fd)
+                        <div>
+                            <div class="relative h-9 overflow-hidden rounded-lg bg-gray-100">
+                                @foreach ($etapes as $i => $e)
+                                    @php [$a, $b] = [$mn($e['debut'] ?? ''), $mn($e['fin'] ?? '')]; @endphp
+                                    @if ($a !== null && $b !== null && $b > $a)
+                                        <span wire:key="apercu-{{ $i }}" class="absolute inset-y-0 flex items-center overflow-hidden border-e border-white px-2 text-xs font-semibold text-white"
+                                              style="left: {{ max(0, round(($a - $fd) / ($ff - $fd) * 100, 2)) }}%; width: {{ max(0, round((min($b, $ff) - max($a, $fd)) / ($ff - $fd) * 100, 2)) }}%; background: {{ $couleursEtapes[$i % 6] }}"><span class="truncate">{{ $e['nom'] ?: '…' }}</span></span>
+                                    @endif
+                                @endforeach
+                            </div>
+                            <div class="mt-1 flex justify-between text-[0.7rem] font-semibold text-gray-500 tabular-nums"><span>{{ substr($fe->heure_debut, 0, 5) }}</span><span>{{ substr($fe->heure_fin, 0, 5) }}</span></div>
+                        </div>
+                    @endif
+
+                    <datalist id="noms-etapes">@foreach (GrilleTarifaire::ETAPES as $n)<option value="{{ $n }}">@endforeach<option value="Cocktail d'accueil"><option value="Entrée des mariés"><option value="Gâteau"></datalist>
+                    <div class="hidden grid-cols-[1.25rem_1fr_7rem_7rem_2rem] gap-2 text-xs font-semibold text-gray-600 sm:grid"><span></span><span>Étape</span><span>De</span><span>À</span><span></span></div>
+                    <ol class="space-y-2">
+                        @foreach ($etapes as $i => $e)
+                            <li wire:key="etape-{{ $i }}" class="grid grid-cols-[1.25rem_1fr_2rem] items-start gap-2 sm:grid-cols-[1.25rem_1fr_7rem_7rem_2rem]">
+                                <span class="mt-3 size-3 rounded-full" style="background: {{ $couleursEtapes[$i % 6] }}" aria-hidden="true"></span>
+                                <div>
+                                    <input wire:model.blur="etapes.{{ $i }}.nom" list="noms-etapes" maxlength="60" aria-label="Nom de l'étape {{ $i + 1 }}" placeholder="Ex : Dîner" class="qp-champ">
+                                    @error("etapes.$i.nom") <p class="qp-erreur">{{ $message }}</p> @enderror
+                                </div>
+                                <button type="button" wire:click="retirerEtape({{ $i }})" class="mt-2 text-gray-400 hover:text-red-600 sm:order-last" aria-label="Retirer l'étape {{ $i + 1 }}"><i class="bi bi-trash"></i></button>
+                                <div class="col-start-2 grid grid-cols-2 gap-2 sm:col-start-auto sm:contents">
+                                    <div><input type="time" wire:model.blur="etapes.{{ $i }}.debut" aria-label="Début de l'étape {{ $i + 1 }}" class="qp-champ">@error("etapes.$i.debut") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
+                                    <div><input type="time" wire:model.blur="etapes.{{ $i }}.fin" aria-label="Fin de l'étape {{ $i + 1 }}" class="qp-champ">@error("etapes.$i.fin") <p class="qp-erreur">{{ $message }}</p> @enderror</div>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                    @if (! $etapes)<p class="text-sm text-gray-500">Aucune étape : la soirée s'affichera d'un seul bloc.</p>@endif
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" wire:click="ajouterEtape" class="qp-bouton-clair py-1.5 text-sm"><i class="bi bi-plus-lg"></i> Ajouter une étape</button>
+                        <button type="button" wire:click="proposerEtapes" wire:confirm="Remplacer par la proposition (dîner, début, milieu, fin de soirée) ?" class="qp-bouton-clair py-1.5 text-sm"><i class="bi bi-magic"></i> Proposition automatique</button>
+                    </div>
+                    <div class="flex justify-end gap-2 border-t border-trait pt-4">
+                        <button type="button" wire:click="fermerEtapes" class="qp-bouton-clair">Annuler</button>
+                        <button type="submit" class="qp-bouton"><i class="bi bi-check-lg"></i> Enregistrer le planning</button>
                     </div>
                 </form>
             </div>

@@ -15,6 +15,7 @@ use App\Services\Factures\FactureService;
 use App\Services\JourJ\JourJService;
 use App\Services\Paiements\PaiementService;
 use App\Services\Salles\ContratSalleService;
+use App\Services\Salles\PlanningSoiree;
 use App\Support\Format;
 use App\Support\Telephone;
 use Illuminate\Support\Facades\Auth;
@@ -500,7 +501,7 @@ class FicheContrat extends Component
         $this->dispatch('ouvrir-document', titre: 'Facture', url: route('contrats.document', ['reservation' => $this->contratId, 'document' => 'facture']));
     }
 
-    public function render(JourJService $jourJ)
+    public function render(JourJService $jourJ, PlanningSoiree $planning)
     {
         $c = $this->contrat;
         $jourJActif = ! $c->estPreContrat();
@@ -511,6 +512,8 @@ class FicheContrat extends Component
             'preparation' => PreparationMariage::firstWhere('id_reservation', $c->id),
             'remise' => RemiseContrat::firstWhere('id_reservation', $c->id),
             'facture' => $c->estPreContrat() ? null : FactureService::de($c),
+            // planning général : salle + services liés (troupe, artiste, photographe, limousine)
+            'planning' => $planning->pour($c),
         ])
             ->title(($c->estPreContrat() ? 'Pré-réservation' : 'Contrat').' n° '.($c->numero ?? $c->id));
     }
