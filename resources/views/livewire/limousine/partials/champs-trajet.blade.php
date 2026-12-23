@@ -86,7 +86,8 @@
                     <p class="text-sm font-semibold text-gray-800">{{ $duree($calcul['aller']['total']) }}</p>
                     <p class="mt-1 text-xs text-gray-500">Route {{ $duree($calcul['aller']['conduite']) }} + {{ $calcul['aller']['nb_arrets'] }} arrêt(s) × {{ config('queenpark.limousine.itineraire.arret_minutes') }} min</p>
                     @if ($calcul['aller']['depart'])
-                        <p class="mt-1 text-xs text-gray-500">Départ {{ $calcul['aller']['depart'] }} · voiture libre vers {{ $calcul['aller']['fin'] }}</p>
+                        <p class="mt-1 text-xs text-gray-500">Prise en charge (point 1) à <b>{{ $calcul['aller']['prise_en_charge'] }}</b> · arrivée ≈ {{ $calcul['aller']['arrivee'] }}</p>
+                        <p class="text-xs text-gray-500">Départ de Queen Park {{ $calcul['aller']['depart'] }} · voiture libre vers {{ $calcul['aller']['fin'] }}</p>
                     @endif
                 </div>
                 @if ($calcul['retour'])
@@ -95,7 +96,8 @@
                         <p class="mt-1 text-2xl font-extrabold text-amber-950 tabular-nums">{{ number_format($calcul['retour']['km'], 1, ',', ' ') }} km</p>
                         <p class="text-sm font-semibold text-gray-800">{{ $duree($calcul['retour']['total']) }}</p>
                         @if ($calcul['retour']['depart'])
-                            <p class="mt-1 text-xs text-gray-500">Transfert à {{ $calcul['retour']['depart'] }} · voiture libre vers {{ $calcul['retour']['fin'] }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Transfert à <b>{{ $calcul['retour']['prise_en_charge'] }}</b> · arrivée ≈ {{ $calcul['retour']['arrivee'] }}</p>
+                            <p class="text-xs text-gray-500">Départ de Queen Park {{ $calcul['retour']['depart'] }} · voiture libre vers {{ $calcul['retour']['fin'] }}</p>
                         @else
                             <p class="mt-1 text-xs text-amber-700">Indiquez l'heure de départ du transfert.</p>
                         @endif

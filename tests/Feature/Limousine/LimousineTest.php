@@ -296,7 +296,9 @@ class LimousineTest extends TestCase
         $this->assertSame(42.3, $calcul['aller']['km']);
         $this->assertSame(50 + 2 * 30, $calcul['aller']['total']); // 50 min de route + 2 arrêts de 30 min
         $this->assertSame('16:50', $calcul['aller']['fin']);
-        $this->assertSame(['km' => 18.0, 'conduite' => 25, 'arrets' => 0, 'nb_arrets' => 0, 'total' => 25, 'depart' => '01:30', 'fin' => '01:55'], $calcul['retour']);
+        $this->assertSame('15:00', $calcul['aller']['prise_en_charge']);
+        $this->assertSame(['km' => 18.0, 'conduite' => 25, 'arrets' => 0, 'nb_arrets' => 0, 'total' => 25, 'cortege' => 25,
+            'prise_en_charge' => '01:30', 'depart' => '01:30', 'arrivee' => '01:55', 'fin' => '01:55'], $calcul['retour']);
         $this->assertSame(60.3, $calcul['km']);
         $this->assertTrue($calcul['approx']); // La Marsa : centre de la ville (relevé OpenStreetMap)
         $t->assertSee('60,3 km')->assertSee('2 h 15 min')->assertDontSee('Salon Rania|');
@@ -344,18 +346,22 @@ class LimousineTest extends TestCase
             'a_retour' => 1, 'lieu_retour' => 'Hôtel Mövenpick|36.84,10.24', 'heure_transfert' => '01:30'])]);
 
         $carte = Livewire::actingAs($this->gerant)->test(Fiche::class, ['reservation' => $l])
-            ->assertSee('Départ de Queen Park à')->assertSee('Arrivée ≈')->assertSee('20 min · 15,4 km')
+            ->assertSee('Départ de Queen Park à')->assertSee('Prise en charge à')->assertSee('Arrivée ≈')->assertSee('20 min · 15,4 km')
             ->assertSee('Arrivée estimée à')->assertSeeHtml('carteItineraire(')
             ->instance()->carteItineraire;
 
         $this->assertTrue($carte['complet']);
         $this->assertFalse($carte['estime']);
         $heures = array_map(fn ($p) => [$p['type'], $p['arrivee'], $p['depart']], $carte['points']);
-        $this->assertSame([['depart', null, '15:00'], ['etape', '15:20', '15:50'], ['etape', '16:05', '16:35'], ['arrivee', '16:45', null], ['retour', '01:55', null]], $heures);
+        $this->assertSame([['depart', null, '14:40'], ['etape', '15:00', '15:30'], ['etape', '15:45', '16:15'], ['arrivee', '16:25', null], ['retour', '01:55', null]], $heures);
         $this->assertSame('01:30', $carte['points'][3]['transfert']);
         $this->assertSame(['approche', 'aller', 'aller', 'retour'], array_column($carte['troncons'], 'groupe'));
         $this->assertSame([[36.7, 10.2], [36.75, 10.21], [36.8, 10.22]], $carte['troncons'][0]['trace']);
         $this->assertSame('25 min · 18,0 km', $carte['troncons'][3]['libelle']);
+        // une couleur par tronçon : l'approche en gris, puis une couleur différente à chaque tronçon du cortège
+        $couleurs = array_column($carte['troncons'], 'couleur');
+        $this->assertSame('#9ca3af', $couleurs[0]);
+        $this->assertCount(4, array_unique($couleurs));
     }
 
     public function test_sans_service_de_route_la_carte_trace_des_lignes_droites(): void
@@ -365,6 +371,20 @@ class LimousineTest extends TestCase
         $this->assertTrue($carte['complet']);
         $this->assertTrue($carte['estime']);
         $this->assertCount(2, $carte['troncons'][0]['trace']);
-        $this->assertSame('15:00', $carte['points'][0]['depart']);
+        $this->assertSame('15:00', $carte['points'][1]['arrivee']); // prise en charge au point 1 à l'heure du contrat
+        $this->assertLessThan('15:00', $carte['points'][0]['depart']);
+    }
+
+    public function test_l_heure_du_contrat_est_la_prise_en_charge_au_point_1(): void
+    {
+        config(['queenpark.limousine.itineraire.osrm_url' => 'https://osrm.test']);
+        // Queen Park → point 1 : 20 min ; point 1 → arrivée : 30 min ; arrivée → Queen Park : 10 min
+        Http::fake(['osrm.test/route/v1/driving/*' => Http::response(['code' => 'Ok', 'routes' => [['distance' => 40000, 'duration' => 3600,
+            'legs' => [['duration' => 1200, 'distance' => 1], ['duration' => 1800, 'distance' => 1], ['duration' => 600, 'distance' => 1]]]]])]);
+
+        $aller = $this->remplir($this->nouvelle(), '17:00')->assertSee('Prise en charge (point 1) à')->get('itineraire')['aller'];
+
+        $this->assertEquals(['prise_en_charge' => '17:00', 'depart' => '16:40', 'arrivee' => '18:00', 'fin' => '18:10', 'cortege' => 60],
+            array_intersect_key($aller, array_flip(['prise_en_charge', 'depart', 'arrivee', 'fin', 'cortege'])));
     }
 }

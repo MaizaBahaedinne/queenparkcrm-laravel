@@ -36,7 +36,7 @@
                 <h1 class="mt-1 text-3xl font-bold">{{ $nomsMaries ?: trim($this->infoClient('prenom_client').' '.$this->infoClient('nom_client')) }}</h1>
                 <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-white/85">
                     <span><i class="bi bi-calendar-heart me-1"></i>{{ ucfirst(Format::date($l->date_reservation)) }}</span>
-                    <span><i class="bi bi-clock me-1"></i>Départ à {{ Format::heure($l->heure_debut) }}</span>
+                    <span><i class="bi bi-clock me-1"></i>Prise en charge à {{ Format::heure($l->heure_debut) }}</span>
                     <span><i class="bi bi-car-front-fill me-1"></i>{{ $t->voiture }}</span>
                     @if ($parent)<span class="rounded bg-white/15 px-2 text-sm font-semibold"><i class="bi bi-link-45deg"></i> {{ $parent->salle?->nom }}</span>@endif
                 </div>
@@ -82,11 +82,11 @@
                         <li class="relative">
                             <span class="absolute -left-[33px] inline-flex size-6 items-center justify-center rounded-full bg-marque-800 text-xs font-bold text-white">{{ $i + 1 }}</span>
                             @if ($pe = $parEtape[$i] ?? null)
-                                <p class="text-xs text-gray-400"><i class="bi bi-arrow-down"></i> {{ $pe['trajet'] }}</p>
+                                <p class="text-xs text-gray-500"><span class="me-1 inline-block h-1 w-4 rounded align-middle" style="background: {{ $pe['couleur'] }}"></span>{{ $pe['trajet'] }}</p>
                             @endif
                             <p class="font-medium text-gray-900">{{ $e['nom'] }}</p>
                             @if ($pe && $pe['arrivee'])
-                                <p class="text-sm text-gray-600"><i class="bi bi-clock text-marque-700"></i> Arrivée ≈ <b>{{ $pe['arrivee'] }}</b> · repart à <b>{{ $pe['depart'] }}</b></p>
+                                <p class="text-sm text-gray-600"><i class="bi bi-clock text-marque-700"></i> {{ $loop->first ? 'Prise en charge à' : 'Arrivée ≈' }} <b>{{ $pe['arrivee'] }}</b> · repart à <b>{{ $pe['depart'] }}</b></p>
                             @endif
                             @if ($lien = TrajetLimousine::lien($e['coords']))
                                 <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
@@ -102,7 +102,7 @@
                     <li class="relative">
                         <span class="absolute -left-[33px] inline-flex size-6 items-center justify-center rounded-full bg-emerald-600 text-xs text-white"><i class="bi bi-flag-fill"></i></span>
                         @if ($ptArrivee)
-                            <p class="text-xs text-gray-400"><i class="bi bi-arrow-down"></i> {{ $ptArrivee['trajet'] }}</p>
+                            <p class="text-xs text-gray-500"><span class="me-1 inline-block h-1 w-4 rounded align-middle" style="background: {{ $ptArrivee['couleur'] }}"></span>{{ $ptArrivee['trajet'] }}</p>
                         @endif
                         <p class="font-medium text-gray-900">Arrivée : {{ $t->arrivee ?: 'Queen Park' }}</p>
                         @if ($ptArrivee && $ptArrivee['arrivee'])
@@ -124,7 +124,7 @@
                                 <p class="text-sm font-semibold text-amber-700"><i class="bi bi-clock"></i> Départ du transfert à {{ $t->heureTransfert }}@if ($ptRetour && $ptRetour['arrivee']) · arrivée ≈ {{ $ptRetour['arrivee'] }}@endif</p>
                             @endif
                             @if ($ptRetour)
-                                <p class="text-xs text-gray-400"><i class="bi bi-arrow-right"></i> {{ $ptRetour['trajet'] }}</p>
+                                <p class="text-xs text-gray-500"><span class="me-1 inline-block h-1 w-4 rounded align-middle" style="background: {{ $ptRetour['couleur'] }}"></span>{{ $ptRetour['trajet'] }}</p>
                             @endif
                             @if ($lien = TrajetLimousine::lien($t->retour['coords']))
                                 <a href="{{ $lien }}" target="_blank" rel="noopener" class="text-sm text-qp-700 hover:underline"><i class="bi bi-geo-alt-fill"></i> Ouvrir dans Google Maps</a>
@@ -141,9 +141,9 @@
                             <div x-ref="carte" class="relative isolate z-0 h-[26rem] w-full" role="img" aria-label="Carte de l'itinéraire de la limousine"></div>
                         </div>
                         <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-                            <span><span class="me-1 inline-block h-0.5 w-5 border-t-2 border-dashed border-gray-400 align-middle"></span>Queen Park → 1<sup>re</sup> étape</span>
-                            <span><span class="me-1 inline-block h-1 w-5 rounded bg-marque-800 align-middle"></span>Cortège</span>
-                            @if ($ptRetour)<span><span class="me-1 inline-block h-1 w-5 rounded bg-sky-600 align-middle"></span>Retour</span>@endif
+                            <span><span class="me-1 inline-block h-0.5 w-5 border-t-2 border-dashed border-gray-400 align-middle"></span>Queen Park → point 1 (voiture vide)</span>
+                            <span>Une couleur par tronçon du cortège</span>
+                            @if ($ptRetour)<span><span class="me-1 inline-block h-1 w-5 rounded bg-sky-600 align-middle"></span>Retour (pointillés)</span>@endif
                             <span>Heures estimées{{ $ci['estime'] ? " (sans le service de routes : estimation à vol d'oiseau)" : '' }}, {{ config('queenpark.limousine.itineraire.arret_minutes') }} min comptées à chaque arrêt{{ $ci['approx'] ? ' · certains lieux sont placés au centre de leur ville' : '' }}.</span>
                         </p>
                     </div>
@@ -230,7 +230,7 @@
                                 @endif
                             </div>
                             <div>
-                                <label for="m-heure" class="qp-label">Heure de départ</label>
+                                <label for="m-heure" class="qp-label">Heure de prise en charge (point 1)</label>
                                 <input wire:model="heure_debut" id="m-heure" type="time" required class="qp-champ">
                                 @error('heure_debut') <p class="qp-erreur">{{ $message }}</p> @enderror
                             </div>
@@ -254,7 +254,7 @@
                 @elseif ($edition === 'client')
                     @include('livewire.partials.modal-client-service')
                 @else
-                    @include('livewire.partials.modal-annulation-service', ['r' => $l, 'titreAnnulation' => 'Annuler la limousine', 'resumeAnnulation' => ucfirst(Format::date($l->date_reservation)).' · départ à '.Format::heure($l->heure_debut).'. Le créneau sera libéré.'])
+                    @include('livewire.partials.modal-annulation-service', ['r' => $l, 'titreAnnulation' => 'Annuler la limousine', 'resumeAnnulation' => ucfirst(Format::date($l->date_reservation)).' · prise en charge à '.Format::heure($l->heure_debut).'. Le créneau sera libéré.'])
                 @endif
             </div>
         </div>

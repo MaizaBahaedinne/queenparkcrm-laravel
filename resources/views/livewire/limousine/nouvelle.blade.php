@@ -31,7 +31,7 @@
                     </div>
                 @endunless
                 <div>
-                    <label for="heure_debut" class="qp-label">Heure de départ <span class="text-red-600">*</span></label>
+                    <label for="heure_debut" class="qp-label">Heure de prise en charge (point 1) <span class="text-red-600">*</span></label>
                     <input wire:model="heure_debut" id="heure_debut" type="time" required class="qp-champ">
                     @error('heure_debut') <p class="qp-erreur">{{ $message }}</p> @enderror
                 </div>

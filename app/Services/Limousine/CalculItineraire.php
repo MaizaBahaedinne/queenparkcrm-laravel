@@ -81,18 +81,28 @@ class CalculItineraire
         $route = $this->route([$qp, ...$points, $arrivee, $qp]);
         $estime = $estime || $route['estime'];
         $arrets = count($points) * (int) config('queenpark.limousine.itineraire.arret_minutes');
+        // L'heure de la réservation est la prise en charge au 1er point : la voiture quitte Queen Park avant (trajet d'approche).
+        [$approche, $rentree] = [$route['legs'][0] ?? 0, count($route['legs']) > 1 ? end($route['legs']) : 0];
         $aller = [
             'km' => $route['km'], 'conduite' => $route['minutes'], 'arrets' => $arrets, 'nb_arrets' => count($points),
-            'total' => $route['minutes'] + $arrets, 'depart' => $this->heure($heureDepart), 'fin' => $this->ajouter($heureDepart, $route['minutes'] + $arrets),
+            'total' => $route['minutes'] + $arrets, 'cortege' => max(0, $route['minutes'] - $approche - $rentree) + $arrets,
+            'prise_en_charge' => $this->heure($heureDepart), 'depart' => $this->ajouter($heureDepart, -$approche),
+            'arrivee' => $this->ajouter($heureDepart, max(0, $route['minutes'] - $approche - $rentree) + $arrets),
+            'fin' => $this->ajouter($heureDepart, $route['minutes'] - $approche + $arrets),
         ];
 
         $leRetour = null;
         if ($t->aRetour) {
             $route = $this->route([$qp, $arrivee, $retour, $qp]);
             $estime = $estime || $route['estime'];
+            // l'heure du transfert est le départ de la salle avec les mariés
+            [$approche, $rentree] = [$route['legs'][0] ?? 0, count($route['legs']) > 1 ? end($route['legs']) : 0];
             $leRetour = [
                 'km' => $route['km'], 'conduite' => $route['minutes'], 'arrets' => 0, 'nb_arrets' => 0, 'total' => $route['minutes'],
-                'depart' => $this->heure($t->heureTransfert), 'fin' => $this->ajouter($t->heureTransfert, $route['minutes']),
+                'cortege' => max(0, $route['minutes'] - $approche - $rentree),
+                'prise_en_charge' => $this->heure($t->heureTransfert), 'depart' => $this->ajouter($t->heureTransfert, -$approche),
+                'arrivee' => $this->ajouter($t->heureTransfert, max(0, $route['minutes'] - $approche - $rentree)),
+                'fin' => $this->ajouter($t->heureTransfert, $route['minutes'] - $approche),
             ];
         }
 
@@ -164,11 +174,14 @@ class CalculItineraire
         $route = $this->traces(array_column($points, 'coords'));
         $estime = $route['estime'];
         $troncons = [];
-        $horloge = $this->enMinutes($heureDepart);
+        // l'heure de la réservation = prise en charge au 1er point ; départ de Queen Park avant, le temps de l'approche
+        $prise = $this->enMinutes($heureDepart);
+        $horloge = $prise === null ? null : $prise - $route['legs'][0]['minutes'];
         $points[0]['depart'] = self::horloge($horloge);
         for ($k = 1; $k < count($points); $k++) {
             $leg = $route['legs'][$k - 1];
-            $troncons[] = $leg + ['groupe' => $k === 1 ? 'approche' : 'aller', 'libelle' => self::libelleTroncon($leg)];
+            $troncons[] = $leg + ['groupe' => $k === 1 ? 'approche' : 'aller', 'libelle' => self::libelleTroncon($leg),
+                'couleur' => $k === 1 ? self::GRIS_APPROCHE : self::COULEURS_TRONCONS[($k - 2) % count(self::COULEURS_TRONCONS)]];
             $horloge = $horloge === null ? null : $horloge + $leg['minutes'];
             $points[$k]['arrivee'] = self::horloge($horloge);
             $points[$k]['trajet'] = self::libelleTroncon($leg);
@@ -185,13 +198,15 @@ class CalculItineraire
                 $approx = $approx || $retour['approx'];
                 $depart = $this->enMinutes($t->heureTransfert);
                 $points[count($points) - 1]['transfert'] = self::horloge($depart);
-                $troncons[] = $leg + ['groupe' => 'retour', 'libelle' => self::libelleTroncon($leg)];
+                $troncons[] = $leg + ['groupe' => 'retour', 'libelle' => self::libelleTroncon($leg), 'couleur' => self::COULEUR_RETOUR];
                 $points[] = ['type' => 'retour', 'nom' => 'Retour : '.($t->retour['nom'] ?: 'à préciser'), 'coords' => $retour['coords'], 'approx' => $retour['approx'],
                     'arrivee' => self::horloge($depart === null ? null : $depart + $leg['minutes']), 'trajet' => self::libelleTroncon($leg)];
             }
         }
 
-        foreach ($points as &$p) {
+        foreach ($points as $k => &$p) {
+            // couleur du tronçon qui arrive à ce point (rappelée dans la liste de la fiche)
+            $p['couleur'] = $k === 0 ? null : $troncons[$k - 1]['couleur'] ?? null;
             [$p['lat'], $p['lng']] = array_map('floatval', explode(',', $p['coords']));
             $p += ['arrivee' => null, 'depart' => null, 'transfert' => null, 'trajet' => null, 'index' => null];
         }
@@ -203,6 +218,13 @@ class CalculItineraire
 
         return ['complet' => true, 'manquants' => [], 'points' => $points, 'troncons' => $troncons, 'estime' => $estime, 'approx' => $approx];
     }
+
+    /** Une couleur par tronçon du cortège (bien distinctes, pour suivre les tracés qui se superposent). */
+    public const COULEURS_TRONCONS = ['#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#ca8a04', '#4f46e5', '#be123c'];
+
+    public const GRIS_APPROCHE = '#9ca3af';
+
+    public const COULEUR_RETOUR = '#0284c7';
 
     /** « 25 min · 18,4 km » */
     private static function libelleTroncon(array $leg): string
@@ -219,7 +241,12 @@ class CalculItineraire
 
     private static function horloge(?int $minutes): ?string
     {
-        return $minutes === null ? null : sprintf('%02d:%02d', intdiv($minutes % 1440, 60), $minutes % 60);
+        if ($minutes === null) {
+            return null;
+        }
+        $minutes = (($minutes % 1440) + 1440) % 1440;
+
+        return sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
     }
 
     /**
@@ -237,7 +264,7 @@ class CalculItineraire
 
                 return ((float) $lng).','.((float) $lat);
             }, $points));
-            $cle = 'itineraire:carte:'.md5($chemin);
+            $cle = 'itineraire:carte2:'.md5($chemin);
             if ($trouve = Cache::get($cle)) {
                 return $trouve;
             }
@@ -257,7 +284,7 @@ class CalculItineraire
                                 }
                             }
                         }
-                        $legs[] = ['km' => round($leg['distance'] / 1000, 1), 'minutes' => (int) ceil($leg['duration'] / 60), 'trace' => $trace, 'estime' => false];
+                        $legs[] = ['km' => round($leg['distance'] / 1000, 1), 'minutes' => (int) round($leg['duration'] / 60), 'trace' => $trace, 'estime' => false];
                     }
                     $resultat = ['legs' => $legs, 'estime' => false];
                     Cache::put($cle, $resultat, now()->addDays(30));
@@ -272,7 +299,7 @@ class CalculItineraire
         $legs = [];
         for ($i = 1; $i < count($points); $i++) {
             $e = $this->estimation([$points[$i - 1], $points[$i]]);
-            $legs[] = ['km' => $e['km'], 'minutes' => $e['minutes'], 'estime' => true,
+            $legs[] = ['km' => $e['km'], 'minutes' => $e['legs'][0], 'estime' => true,
                 'trace' => array_map(fn ($p) => array_map(fn ($v) => round((float) $v, 5), explode(',', $p)), [$points[$i - 1], $points[$i]])];
         }
 
@@ -289,6 +316,7 @@ class CalculItineraire
         return [
             'km' => $calcul['km'], 'minutes' => $calcul['minutes'],
             'aller_km' => $calcul['aller']['km'], 'aller_minutes' => $calcul['aller']['total'], 'arrets' => $calcul['aller']['nb_arrets'],
+            'cortege_minutes' => $calcul['aller']['cortege'], 'retour_trajet_minutes' => $calcul['retour']['cortege'] ?? null,
             'retour_km' => $calcul['retour']['km'] ?? null, 'retour_minutes' => $calcul['retour']['total'] ?? null,
             'estime' => $calcul['estime'] || $calcul['approx'], 'calcule_le' => now()->toDateTimeString(),
         ];
@@ -443,7 +471,7 @@ class CalculItineraire
 
                 return ((float) $lng).','.((float) $lat);
             }, $points));
-            $cle = 'itineraire:route:'.md5($chemin);
+            $cle = 'itineraire:route2:'.md5($chemin);
             if ($trouve = Cache::get($cle)) {
                 return $trouve;
             }
@@ -451,7 +479,8 @@ class CalculItineraire
                 $r = Http::timeout(6)->withHeaders(['User-Agent' => 'QueenPark-CRM/1.0'])->get($url.'/route/v1/driving/'.$chemin, ['overview' => 'false']);
                 $route = $r->successful() && $r->json('code') === 'Ok' ? $r->json('routes.0') : null;
                 if ($route) {
-                    $resultat = ['km' => round($route['distance'] / 1000, 1), 'minutes' => (int) ceil($route['duration'] / 60), 'estime' => false];
+                    $resultat = ['km' => round($route['distance'] / 1000, 1), 'minutes' => (int) ceil($route['duration'] / 60), 'estime' => false,
+                        'legs' => array_map(fn ($l) => (int) round($l['duration'] / 60), $route['legs'] ?? [])];
                     Cache::put($cle, $resultat, now()->addDays(30));
 
                     return $resultat;
@@ -473,7 +502,14 @@ class CalculItineraire
         }
         $km *= (float) config('queenpark.limousine.itineraire.facteur_detour');
 
-        return ['km' => round($km, 1), 'minutes' => (int) ceil($km / (float) config('queenpark.limousine.itineraire.vitesse_kmh') * 60), 'estime' => true];
+        $vitesse = (float) config('queenpark.limousine.itineraire.vitesse_kmh');
+        $detour = (float) config('queenpark.limousine.itineraire.facteur_detour');
+        $legs = [];
+        for ($i = 1; $i < count($points); $i++) {
+            $legs[] = (int) round($this->volOiseau($points[$i - 1], $points[$i]) * $detour / $vitesse * 60);
+        }
+
+        return ['km' => round($km, 1), 'minutes' => (int) ceil($km / $vitesse * 60), 'estime' => true, 'legs' => $legs];
     }
 
     private function volOiseau(string $a, string $b): float

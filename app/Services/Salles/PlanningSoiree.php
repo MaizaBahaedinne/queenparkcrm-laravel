@@ -103,10 +103,11 @@ final class PlanningSoiree
 
                 case 'limousine':
                     $trajet = TrajetLimousine::depuis($s);
-                    // fin estimée d'après l'itinéraire calculé (trajet, arrêts et retour de la voiture à Queen Park compris)
+                    // de la prise en charge (heure de la réservation, au 1er point) à l'arrivée, arrêts compris, d'après l'itinéraire calculé ;
+                    // un ancien calcul (sans ce détail) garde sa durée totale jusqu'au prochain enregistrement du trajet
                     $it = (array) ($trajet->itineraire ?? []);
-                    $allerMin = (int) ($it['aller_minutes'] ?? 0);
-                    $retourMin = (int) ($it['retour_minutes'] ?? 0);
+                    $allerMin = (int) ($it['cortege_minutes'] ?? $it['aller_minutes'] ?? 0);
+                    $retourMin = (int) ($it['retour_trajet_minutes'] ?? $it['retour_minutes'] ?? 0);
                     $blocs = [];
                     if ($debut !== null) {
                         $blocs[] = $allerMin > 0 ? $this->bloc($debut, $debut + $allerMin, 'Cortège', 'limousine') + ['estime' => true]

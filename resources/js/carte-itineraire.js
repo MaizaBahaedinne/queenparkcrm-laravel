@@ -2,7 +2,6 @@
  * 🗺 Itinéraire de la limousine sur la carte (lecture seule) : tracé de chaque tronçon avec sa durée,
  * et pour chaque point d'arrêt l'heure d'arrivée estimée. Données préparées par CalculItineraire::carte().
  */
-const COULEURS = { approche: '#9ca3af', aller: '#4B1F5C', retour: '#0284c7' };
 const FONDS = { depart: '#6b7280', etape: '#4B1F5C', arrivee: '#059669', retour: '#0284c7' };
 
 /** Point au milieu du tracé (à mi-distance), pour y écrire la durée du tronçon. */
@@ -39,10 +38,14 @@ export const carteItineraire = (donnees) => {
             }).addTo(carte);
 
             const limites = [];
-            donnees.troncons.forEach((t) => {
+            // Une couleur par tronçon. Quand des tracés passent par la même route, les premiers sont plus larges :
+            // le suivant se dessine au milieu et les deux couleurs restent visibles.
+            const nb = donnees.troncons.length;
+            donnees.troncons.forEach((t, k) => {
                 if (t.trace.length < 2) return;
-                L.polyline(t.trace, { color: '#fff', weight: 9, opacity: 0.9 }).addTo(carte);
-                L.polyline(t.trace, { color: COULEURS[t.groupe], weight: 5, opacity: 0.95, dashArray: t.groupe === 'approche' ? '8 8' : null }).addTo(carte);
+                const largeur = t.groupe === 'approche' ? 4 : Math.min(14, 4 + 2 * (nb - 1 - k));
+                L.polyline(t.trace, { color: '#fff', weight: largeur + 3, opacity: 0.9 }).addTo(carte);
+                L.polyline(t.trace, { color: t.couleur, weight: largeur, opacity: 0.95, dashArray: t.groupe === 'approche' ? '8 8' : t.groupe === 'retour' ? '12 6' : null }).addTo(carte);
                 limites.push(...t.trace);
                 // durée du tronçon, au milieu du tracé
                 const milieu = milieuDe(t.trace);
@@ -52,7 +55,7 @@ export const carteItineraire = (donnees) => {
                     icon: L.divIcon({
                         className: '',
                         iconSize: null,
-                        html: `<span style="transform:translate(-50%,-50%);border-color:${COULEURS[t.groupe]}" class="absolute whitespace-nowrap rounded-full border-2 bg-white px-2 py-0.5 text-[11px] font-bold text-gray-800 shadow">${echapper(t.libelle)}</span>`,
+                        html: `<span style="transform:translate(-50%,-50%);border-color:${t.couleur}" class="absolute whitespace-nowrap rounded-full border-2 bg-white px-2 py-0.5 text-[11px] font-bold text-gray-800 shadow">${echapper(t.libelle)}</span>`,
                     }),
                 }).addTo(carte);
             });
