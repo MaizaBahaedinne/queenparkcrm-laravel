@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\DetailsService;
 use Illuminate\Database\Eloquent\Builder;
 
 /** Artiste pour une prestation (chanteur, DJ…), avec son prix et sa couleur au calendrier. */
@@ -20,6 +21,13 @@ class Artiste extends Model
     protected function casts(): array
     {
         return ['prix' => 'decimal:3', 'ordre' => 'integer'];
+    }
+
+    /** La fiche des services relit les noms de la liste (DetailsService) : on oublie l'ancienne liste. */
+    protected static function booted(): void
+    {
+        static::saved(fn () => DetailsService::oublierOfficiels());
+        static::deleted(fn () => DetailsService::oublierOfficiels());
     }
 
     public function getNomAttribute(): string

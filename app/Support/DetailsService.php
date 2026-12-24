@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Artiste;
+use App\Models\Chanteur;
+use App\Models\PackPhoto;
 use App\Models\Reservation;
 
 /**
@@ -10,9 +13,16 @@ use App\Models\Reservation;
  *   troupe      { nom_troupe, lieu_evenement, musiciens, chanteurs: [] }
  *   prestation  { artiste, lieu_evenement }
  *   photographe { pack, lieu_evenement }
+ *
+ * Les noms (chanteurs, artiste, pack) reprennent l'orthographe de la liste des tarifs quand ils y figurent,
+ * sans tenir compte des majuscules : « adel tlili » enregistré par l'ancienne application → « Adel Tlili ».
+ * Sinon la fiche ne cochait pas le chanteur (ni ne choisissait l'artiste) et il se perdait à l'enregistrement.
  */
 final class DetailsService
 {
+    /** @var array<string, array<string, string>> */
+    private static array $officiels = [];
+
     /** @param list<string> $chanteurs */
     public function __construct(
         public string $type,
@@ -35,10 +45,47 @@ final class DetailsService
             type: (string) $r->type_service,
             lieu: $texte($o['lieu_evenement'] ?? ''),
             musiciens: $musiciens > 0 ? $musiciens : null,
-            chanteurs: array_values(array_filter(array_map($texte, is_array($chanteurs) ? $chanteurs : [$chanteurs]))),
-            artiste: $texte($o['artiste'] ?? ''),
-            pack: $texte($o['pack'] ?? $o['nom_pack'] ?? ''),
+            chanteurs: array_values(array_unique(array_map(fn ($n) => self::officiel('chanteurs', $n), array_filter(array_map($texte, is_array($chanteurs) ? $chanteurs : [$chanteurs]))))),
+            artiste: self::officiel('artistes', $texte($o['artiste'] ?? '')),
+            pack: self::officiel('packs', $texte($o['pack'] ?? $o['nom_pack'] ?? '')),
         );
+    }
+
+    /** Le nom tel qu'il est écrit dans la liste des tarifs (même nom aux majuscules près), sinon tel quel. */
+    private static function officiel(string $liste, string $nom): string
+    {
+        return $nom === '' ? '' : (self::officiels($liste)[mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $nom)))] ?? $nom);
+    }
+
+    /**
+     * Nom en minuscules → nom de la liste des tarifs. Lu une fois par requête (réinitialisé quand la liste change).
+     *
+     * @return array<string, string>
+     */
+    public static function officiels(string $liste): array
+    {
+        [$modele, $colonne] = match ($liste) {
+            'chanteurs' => [Chanteur::class, Chanteur::COLONNE_NOM],
+            'artistes' => [Artiste::class, Artiste::COLONNE_NOM],
+            default => [PackPhoto::class, PackPhoto::COLONNE_NOM],
+        };
+        if (! isset(self::$officiels[$liste])) {
+            self::$officiels[$liste] = [];
+            foreach ($modele::query()->pluck($colonne) as $n) {
+                $n = trim((string) preg_replace('/\s+/u', ' ', (string) $n));
+                if ($n !== '') {
+                    self::$officiels[$liste][mb_strtolower($n)] = $n;
+                }
+            }
+        }
+
+        return self::$officiels[$liste];
+    }
+
+    /** À appeler quand la liste des chanteurs, artistes ou packs change. */
+    public static function oublierOfficiels(): void
+    {
+        self::$officiels = [];
     }
 
     /** JSON enregistré dans options_choisies. */

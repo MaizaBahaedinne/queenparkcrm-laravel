@@ -143,6 +143,34 @@ class ServicesLiesTest extends TestCase
         $this->assertArrayHasKey('photographe', Livewire::actingAs($this->gerant)->test(FicheContrat::class, ['reservation' => $contrat->fresh()])->instance()->servicesAAjouter());
     }
 
+    public function test_les_noms_de_l_ancienne_base_retrouvent_la_liste_aux_majuscules_pres(): void
+    {
+        // l'ancienne application gardait les noms tels que tapés : « adel ben ali », « hamza dj », « pack gold »
+        $troupe = Reservation::factory()->service('troupe')->le($this->date)->create([
+            'heure_debut' => '21:00:00', 'heure_fin' => '23:00:00',
+            'options_choisies' => json_encode(['nom_troupe' => 'Troupe', 'lieu_evenement' => 'Hôtel', 'musiciens' => '8', 'chanteurs' => ['adel ben ali', 'ZAHRA  LAHMEDI', 'Inconnu Chanteur']]),
+        ]);
+        $artiste = Reservation::factory()->service('prestation')->le($this->date)->create(['options_choisies' => json_encode(['artiste' => 'hamza dj'])]);
+        $photo = Reservation::factory()->service('photographe')->le($this->date)->create(['options_choisies' => json_encode(['pack' => 'pack gold'])]);
+
+        $this->assertSame(['Adel Ben Ali', 'Zahra Lahmedi', 'Inconnu Chanteur'], DetailsService::depuis($troupe)->chanteurs);
+        $this->assertSame('Hamza DJ', DetailsService::depuis($artiste)->artiste);
+        $this->assertSame('Pack Gold', DetailsService::depuis($photo)->pack);
+
+        // la fiche coche les bons chanteurs et choisit le bon artiste : rien ne se perd en enregistrant
+        Livewire::actingAs($this->gerant)->test(Fiche::class, ['reservation' => $troupe->fresh()])
+            ->assertSee('Adel Ben Ali')
+            ->call('modifierDetails')->assertSet('chanteurs', ['Adel Ben Ali', 'Zahra Lahmedi', 'Inconnu Chanteur'])
+            ->call('enregistrerDetails')->assertHasNoErrors();
+        $this->assertSame(['Adel Ben Ali', 'Zahra Lahmedi', 'Inconnu Chanteur'], json_decode($troupe->fresh()->options_choisies, true)['chanteurs']);
+        Livewire::actingAs($this->gerant)->test(Fiche::class, ['reservation' => $artiste->fresh()])
+            ->call('modifierDetails')->assertSet('artiste', 'Hamza DJ');
+
+        // un chanteur renommé dans les tarifs est relu tout de suite
+        Chanteur::where('nom_chanteur', 'Adel Ben Ali')->first()->update(['nom_chanteur' => 'Adel Ben Ali Jr']);
+        $this->assertSame('Adel Ben Ali Jr', DetailsService::officiels('chanteurs')['adel ben ali jr']);
+    }
+
     public function test_modifier_les_details_et_le_prix(): void
     {
         $s = Reservation::factory()->service('troupe')->le($this->date)->create([
