@@ -1,4 +1,4 @@
-{{-- Une ligne du menu flottant (fond aubergine) : lien, ou « bientôt » (module pas encore développé).
+{{-- Une ligne du menu latéral (fond aubergine) : lien, ou « bientôt » (module pas encore développé).
      $sous = true : sous-page d'une rubrique (texte seul, trait champagne à gauche) ; sinon ligne principale avec icône.
      $recherche : texte comparé à la recherche du menu (Ctrl K).
      Menu réduit (data-etroit sur le menu) : seule l'icône reste, le nom s'affiche en bulle au survol. --}}
@@ -32,7 +32,7 @@
 @else
     <a href="{{ Modules::url($cle) }}" wire:navigate x-show="{{ $filtre }}" @class([
         'relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition duration-200 group-data-[etroit=true]/menu:justify-center group-data-[etroit=true]/menu:px-0',
-        'bg-[#F8F5F0] font-semibold text-[#211527] shadow-sm' => $actif,
+        'bg-white font-semibold text-[#211527] shadow-sm' => $actif,
         'hover:bg-white/[0.06] hover:text-white' => ! $actif,
     ]) @if ($actif) aria-current="page" @endif aria-label="{{ $module['label'] }}"
         x-on:mouseenter="{{ $survol }}" x-on:mouseleave="bulle.texte = ''">

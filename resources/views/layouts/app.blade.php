@@ -22,7 +22,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="qp-ecran min-h-screen antialiased lg:bg-[#EDE5DC] dark:lg:bg-[#0d0a11] print:!bg-white"
+<body class="qp-ecran min-h-screen antialiased"
     x-data="{
         menuOuvert: false, panneau: $persist(true).as('qp-panneau'), ouverts: $persist({}).as('qp-menu-ouverts'), bulle: { texte: '', y: 0 }, filtre: '',
         sansAccent(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() },
@@ -46,11 +46,8 @@
     <div x-cloak x-show="menuOuvert" x-transition.opacity.duration.250ms @click="menuOuvert = false"
          class="fixed inset-0 z-40 bg-[#211527]/45 backdrop-blur-[2px] lg:hidden"></div>
 
-    {{-- Bande ivoire au-dessus du panneau de contenu : le contenu qui défile passe dessous (grand écran) --}}
-    <div class="fixed inset-x-0 top-0 z-30 hidden h-4 bg-[#EDE5DC] lg:block dark:bg-[#0d0a11] print:!hidden" aria-hidden="true"></div>
-
-    {{-- Menu flottant : une carte aubergine détachée du bord. Ouvert : rubriques dépliables ; réduit (bouton ☰) : les icônes seules. --}}
-    <aside class="group/menu fixed top-3 bottom-3 left-3 z-50 flex w-64 -translate-x-[110%] flex-col rounded-[22px] bg-[#211527] text-[#d6cbd9] shadow-2xl shadow-[#211527]/40 transition-[width,transform] duration-300 ease-out lg:top-4 lg:bottom-4 lg:left-4 lg:translate-x-0 print:hidden"
+    {{-- Menu latéral aubergine, collé au bord sur toute la hauteur. Ouvert : rubriques dépliables ; réduit (bouton ☰) : les icônes seules. --}}
+    <aside class="group/menu fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col bg-[#211527] text-[#d6cbd9] shadow-xl shadow-[#211527]/25 transition-[width,transform] duration-300 ease-out lg:translate-x-0 print:hidden"
         :class="[! (panneau || menuOuvert) && 'lg:!w-20', menuOuvert && '!translate-x-0']" :data-etroit="(panneau || menuOuvert) ? 'false' : 'true'">
         <div class="flex h-16 shrink-0 items-center gap-2.5 px-4 group-data-[etroit=true]/menu:justify-center group-data-[etroit=true]/menu:px-0">
             <a href="{{ route('accueil') }}" wire:navigate class="flex min-w-0 items-center gap-2.5 transition hover:opacity-90" title="Queen Park">
@@ -99,7 +96,7 @@
                         @class([
                             'relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition duration-200',
                             'group-data-[etroit=true]/menu:justify-center group-data-[etroit=true]/menu:px-0',
-                            'bg-[#F8F5F0] font-semibold text-[#211527] shadow-sm' => $estActif,
+                            'bg-white font-semibold text-[#211527] shadow-sm' => $estActif,
                             'hover:bg-white/[0.06] hover:text-white' => ! $estActif,
                         ])
                         :aria-expanded="(ouverts[{{ $cleJs }}] ?? false).toString()" aria-label="{{ $g['label'] }}">
@@ -133,14 +130,14 @@
 
     {{-- Bulle du nom (survol du menu réduit) --}}
     <div x-cloak x-show="bulle.texte" x-transition.opacity.duration.150ms :style="`top: ${bulle.y}px`"
-         class="pointer-events-none fixed left-[108px] z-[60] -translate-y-1/2 rounded-md bg-[#211527] px-2.5 py-1 text-xs font-medium text-white shadow-lg max-lg:hidden"
+         class="pointer-events-none fixed left-[88px] z-[60] -translate-y-1/2 rounded-md bg-[#211527] px-2.5 py-1 text-xs font-medium text-white shadow-lg max-lg:hidden"
          x-text="bulle.texte"></div>
 
-    {{-- Panneau de contenu : carte perle arrondie à droite du menu (grand écran) --}}
-    <div class="transition-[padding] duration-300 ease-out lg:py-4 lg:pr-4 lg:pl-[18rem] print:!p-0" :class="panneau ? 'lg:pl-[18rem]' : 'lg:!pl-[7.5rem]'">
-        <div class="min-h-screen bg-fond lg:min-h-[calc(100vh-2rem)] lg:rounded-[22px] lg:shadow-sm print:!min-h-0 print:!rounded-none print:!shadow-none">
-        {{-- Barre du haut : chemin de la page, demandes du jour J, notifications, messages des clients, compte --}}
-        <header class="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-trait bg-fond/85 px-4 backdrop-blur-md sm:gap-3 sm:px-6 lg:top-4 lg:rounded-t-[22px] lg:px-8 print:hidden">
+    <div class="transition-[padding] duration-300 ease-out lg:pl-64 print:!pl-0" :class="panneau ? 'lg:pl-64' : 'lg:!pl-20'">
+        {{-- Barre du haut flottante : une carte détachée des bords, qui reste en haut au défilement.
+             Chemin de la page, demandes du jour J, notifications, messages des clients, compte. --}}
+        <div class="sticky top-0 z-30 px-3 pt-3 sm:px-6 lg:px-8 print:hidden">
+        <header class="flex h-16 items-center gap-2 rounded-2xl border border-trait bg-surface/90 px-3 shadow-[0_8px_24px_-12px_rgb(33_21_39/0.18)] backdrop-blur-md sm:gap-3 sm:px-5">
             <button type="button" x-on:click="window.innerWidth < 1024 ? menuOuvert = !menuOuvert : panneau = !panneau"
                 class="qp-burger qp-bouton-icone size-10 flex-col !items-start justify-center px-2.5 text-qp-800"
                 :class="(window.innerWidth < 1024 ? menuOuvert : panneau) && 'ouvert'" aria-label="Menu"><span></span><span></span><span></span></button>
@@ -165,11 +162,11 @@
             @include('layouts.partials.installer-app')
             <livewire:barre.profil :key="'profil'" />
         </header>
+        </div>
 
         <main class="w-full p-4 sm:p-6 lg:p-8 print:p-0">
             {{ $slot }}
         </main>
-        </div>
     </div>
 
     @if (\App\Livewire\Barre\PreparerTelephone::visible($utilisateur))
