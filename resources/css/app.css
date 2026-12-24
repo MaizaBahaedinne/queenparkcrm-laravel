@@ -15,8 +15,8 @@
 /*
  * Charte Queen Park : violet #4b1f5c et blanc.
  * `qp-800` est la couleur de la marque ; les autres nuances en sont dérivées.
- * Thème « tableau de bord » : police Poppins, fond gris-lilas très clair, cartes blanches à ombre douce,
- * menu en deux parties (barre d'icônes violette + panneau blanc), animations courtes et discrètes.
+ * Thème « tableau de bord » : police Poppins, fond perle (#f8f5f0), cartes blanches à ombre douce,
+ * menu flottant aubergine détaché du bord, contenu dans un panneau perle sur fond ivoire, animations courtes et discrètes.
  */
 @theme {
     --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -48,8 +48,8 @@
 
     /* Fond de page, fond des cartes et ombre douce */
     --color-surface: #ffffff;
-    --color-fond: #f6f4f9;
-    --color-trait: #ebe6f0;
+    --color-fond: #f8f5f0;
+    --color-trait: #ece4da;
     --shadow-douce: 0 3px 10px 0 rgb(48 46 56 / 0.06);
     --shadow-douce-forte: 0 10px 24px -6px rgb(75 31 92 / 0.18);
 
