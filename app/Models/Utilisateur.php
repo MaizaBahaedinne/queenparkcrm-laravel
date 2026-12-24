@@ -24,6 +24,9 @@ class Utilisateur extends Model implements AuthenticatableContract, Authorizable
 
     protected $table = 'utilisateurs';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['nom'];
+
     protected $hidden = ['mot_de_passe', 'webauthn_id'];
 
     protected function casts(): array

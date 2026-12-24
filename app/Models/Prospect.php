@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Prospect extends Model
 {
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['nom', 'prenom'];
+
     public const OUVERTS = ['nouveau', 'contacte', 'visite', 'devis'];
 
     public $timestamps = true;

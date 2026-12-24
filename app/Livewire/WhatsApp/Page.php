@@ -8,6 +8,7 @@ use App\Services\WhatsApp\Fetes;
 use App\Services\WhatsApp\FileMessages;
 use App\Services\WhatsApp\Notifications;
 use App\Services\WhatsApp\Parametres;
+use App\Support\NomPropre;
 use App\Support\Telephone;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -282,7 +283,7 @@ class Page extends Component
                 }
             }
             if (trim($this->nouveauContact['nom']) !== '') {
-                DB::table('contacts_prestataires')->insertOrIgnore(['type' => $this->nouveauContact['type'], 'nom' => trim($this->nouveauContact['nom']),
+                DB::table('contacts_prestataires')->insertOrIgnore(['type' => $this->nouveauContact['type'], 'nom' => NomPropre::majuscules($this->nouveauContact['nom']),
                     'telephone' => $this->numero($this->nouveauContact['telephone'])]);
             }
         });

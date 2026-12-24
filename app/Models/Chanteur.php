@@ -9,6 +9,9 @@ class Chanteur extends Model
 {
     protected $table = 'chanteurs';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['nom_chanteur'];
+
     public const COLONNE_NOM = 'nom_chanteur';
 
     protected function casts(): array

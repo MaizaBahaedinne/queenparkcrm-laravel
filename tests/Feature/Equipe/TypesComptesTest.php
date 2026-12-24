@@ -71,8 +71,8 @@ class TypesComptesTest extends TestCase
         $this->assertSame('super_admin', Utilisateur::where('email', 'associe2@queenpark.tn')->value('role'));
 
         Livewire::actingAs($moi)->test(Page::class, ['vue' => 'acces'])->call('modifierCompte', $autre->id)
-            ->set('nom', 'Associé principal')->call('enregistrerCompte')->assertHasNoErrors();
-        $this->assertSame('Associé principal', $autre->fresh()->nom);
+            ->set('nom', 'Associé Principal')->call('enregistrerCompte')->assertHasNoErrors();
+        $this->assertSame('Associé Principal', $autre->fresh()->nom);
 
         Livewire::actingAs($moi)->test(Page::class, ['vue' => 'acces'])->call('supprimerCompte', $autre->id);
         $this->assertModelMissing($autre);

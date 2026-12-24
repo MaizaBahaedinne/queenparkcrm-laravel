@@ -21,6 +21,9 @@ class Reservation extends Model
 {
     protected $table = 'reservations';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['nom_client', 'prenom_client', 'noms_maries'];
+
     public const TYPES_SERVICE = ['salle', 'limousine', 'troupe', 'prestation', 'photographe'];
 
     /**

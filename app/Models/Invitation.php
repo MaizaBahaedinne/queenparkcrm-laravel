@@ -17,6 +17,9 @@ class Invitation extends Model
 
     protected $table = 'invitations';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['prenom_1', 'prenom_2'];
+
     private const JOURS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
     private const MOIS_AR = [1 => 'جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];

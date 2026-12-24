@@ -91,7 +91,7 @@ class EspaceServeurTest extends TestCase
             ->assertSee("L'équipe de Ali & Rim est enregistrée.")
             ->assertSee("C'est bon", false)->call('fait', $m->id)->assertSee('(réglé)')->assertDontSee("C'est bon", false);
         $this->assertDatabaseHas('reservation_serveurs', ['id_reservation' => $r->id, 'id_serveur' => $idExtra]);
-        $this->assertSame('moez', $m->fresh()->regle_par);
+        $this->assertSame('Moez', $m->fresh()->regle_par);
 
         // Le serveur affecté voit maintenant la soirée ; avec les notes du couple ; il ne peut ni régler une note ni choisir l'équipe
         Livewire::actingAs($extra)->test(Accueil::class)->assertSee('Ali &amp; Rim', false)->assertSee('Bougies sur les tables')->assertDontSee("C'est bon", false)
@@ -130,7 +130,7 @@ class EspaceServeurTest extends TestCase
             ->set('lignes', [['id' => null, 'quantite' => '50', 'nature' => 'Jus', 'moment' => 'Début (في البداية)'], ['id' => null, 'quantite' => '2 gâteaux', 'nature' => 'Gâteau', 'moment' => '']])
             ->call('enregistrerEntrees')->assertHasNoErrors();
         [$jus, $gateau] = DB::table('reservation_entrees')->where('id_reservation', $r->id)->orderBy('id')->get()->all();
-        $this->assertSame('karim', $jus->ajoute_par);
+        $this->assertSame('Karim', $jus->ajoute_par);
 
         // Le reste est obligatoire et pas plus que l'entrée
         $t->call('ouvrir', 'sorties')->set('restes', [$jus->id => '60', $gateau->id => '0'])->call('enregistrerSorties')->assertHasErrors("restes.{$jus->id}");
@@ -140,7 +140,7 @@ class EspaceServeurTest extends TestCase
         $jus = DB::table('reservation_entrees')->find($jus->id);
         $this->assertSame(['6.5', '43.5'], [$jus->quantite_restante, $jus->quantite_consommee]);
         $this->assertSame('2', DB::table('reservation_entrees')->where('id', $gateau->id)->value('quantite_consommee'));
-        $this->assertDatabaseHas('historique_modifications', ['id_reservation' => $r->id, 'modifie_par' => 'karim']);
+        $this->assertDatabaseHas('historique_modifications', ['id_reservation' => $r->id, 'modifie_par' => 'Karim']);
 
         // Fermé ensuite
         $t->assertSee('fermées après le compte')->call('ouvrir', 'entrees')->assertForbidden();
@@ -213,7 +213,7 @@ class EspaceServeurTest extends TestCase
             ->assertSee('Décharge de Responsabilité');
 
         $e = Satisfaction::where('id_reservation', $r->id)->sole();
-        $this->assertSame([4, 5, 'Sami Ben Ali', 'frere', 'karim'], [(int) $e->note_salle, (int) $e->note_service, $e->nom_receptionnaire, $e->relation_receptionnaire, $e->ajoute_par]);
+        $this->assertSame([4, 5, 'Sami Ben Ali', 'frere', 'Karim'], [(int) $e->note_salle, (int) $e->note_service, $e->nom_receptionnaire, $e->relation_receptionnaire, $e->ajoute_par]);
         $this->assertNotNull($e->photo_client);
 
         // Pas de seconde évaluation par le serveur

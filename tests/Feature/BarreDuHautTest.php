@@ -77,7 +77,7 @@ class BarreDuHautTest extends TestCase
         $photo = UploadedFile::fake()->createWithContent('moi.png', (string) ob_get_clean());
 
         $t = Livewire::actingAs($u)->test(Profil::class)
-            ->call('ouvrir', 'profil')->assertSet('nom', 'sonia')
+            ->call('ouvrir', 'profil')->assertSet('nom', 'Sonia')
             ->set('nom', 'Sonia Ben Ali')->set('photo', $photo)->call('enregistrerProfil')->assertHasNoErrors()
             ->assertSet('fenetre', null)->assertSee('Profil enregistré.');
         $u->refresh();

@@ -9,6 +9,9 @@ class Artiste extends Model
 {
     protected $table = 'artistes';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['nom_artiste'];
+
     public const COLONNE_NOM = 'nom_artiste';
 
     /** Types d'artiste (clé => libellé de l'administration) ; libellés du site : vitrine.artistes.types.* */

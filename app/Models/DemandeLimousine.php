@@ -24,6 +24,9 @@ class DemandeLimousine extends Model
 
     protected $table = 'demandes_limousine';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['passager_nom'];
+
     protected function casts(): array
     {
         return ['date_course' => 'date', 'traite_le' => 'datetime'];

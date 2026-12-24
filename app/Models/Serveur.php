@@ -11,6 +11,9 @@ class Serveur extends Model
 {
     protected $table = 'serveurs';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['nom', 'urgence_nom'];
+
     /** Types de contrat (Tunisie). */
     public const CONTRATS = [
         'cdi' => 'CDI',

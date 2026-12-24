@@ -25,6 +25,9 @@ class PartenaireApporteur extends Model implements AuthenticatableContract
 
     protected $table = 'partenaires_apporteurs';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['nom', 'contact'];
+
     protected $hidden = ['code_acces'];
 
     protected function casts(): array

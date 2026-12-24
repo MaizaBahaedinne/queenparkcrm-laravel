@@ -13,6 +13,9 @@ class Satisfaction extends Model
 {
     protected $table = 'reservation_satisfaction';
 
+    /** Noms de personnes : première lettre de chaque mot en majuscule (Model::boot). */
+    protected array $nomsPropres = ['nom_prenom_client', 'nom_receptionnaire'];
+
     protected function casts(): array
     {
         return ['afficher_diaporama' => 'boolean', 'date_ajout' => 'datetime', 'note_salle' => 'integer', 'note_service' => 'integer'];
