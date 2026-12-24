@@ -1,11 +1,12 @@
 {{--
     Trajet de la limousine (toujours en Tunisie). Variables : $arriveeFixe (nom de la salle quand la limousine suit un contrat, sinon null),
-    $prefixeId (pour des id uniques quand le formulaire est dans une fenêtre).
+    $prefixeId (pour des id uniques quand le formulaire est dans une fenêtre), $passager (vrai : client d'un partenaire, pas « les mariés »).
     Le départ et le retour de la voiture à Queen Park ne sont pas des étapes : ils sont seulement comptés dans le calcul.
 --}}
 @php
     use App\Services\Limousine\CalculItineraire;
     $p = $prefixeId ?? '';
+    $qui = ($passager ?? false) ? 'le passager' : 'les mariés';
     $calcul = $this->itineraire;
     $duree = fn (int $m) => CalculItineraire::duree($m);
 @endphp
@@ -14,7 +15,7 @@
     {{-- Itinéraire --}}
     <div>
         <p class="qp-label">Itinéraire <span class="text-red-600">*</span></p>
-        <p class="mb-3 text-xs text-gray-500">Où passer prendre les mariés, dans l'ordre : type de lieu, adresse, gouvernorat et ville. Le point sur la carte (facultatif) donne un lien Google Maps au chauffeur et un calcul plus précis.</p>
+        <p class="mb-3 text-xs text-gray-500">Où passer prendre {{ $qui }}, dans l'ordre : type de lieu, adresse, gouvernorat et ville. Le point sur la carte (facultatif) donne un lien Google Maps au chauffeur et un calcul plus précis.</p>
         <ol class="space-y-3">
             @foreach ($etapes as $i => $e)
                 <li class="flex items-start gap-2 rounded-xl border border-qp-100 bg-qp-50/40 p-3" wire:key="{{ $p }}etape{{ $i }}">
@@ -55,7 +56,7 @@
     <div>
         <label class="inline-flex items-center gap-2 text-sm font-semibold text-gray-800">
             <input type="checkbox" wire:model.live="a_retour" class="size-4 rounded border-gray-300 text-qp-800 focus:ring-qp-300">
-            Ramener les mariés après la fête
+            Ramener {{ $qui }}{{ ($passager ?? false) ? ' (retour)' : ' après la fête' }}
         </label>
         @if ($a_retour)
             <div class="mt-3 space-y-3 rounded-xl border border-qp-100 bg-qp-50/40 p-3">
@@ -67,7 +68,7 @@
                 <p class="qp-label mb-0">Lieu du retour <span class="text-red-600">*</span></p>
                 @include('livewire.limousine.partials.champ-lieu', [
                     'modele' => 'retour', 'cible' => 'retour', 'lieu' => $retour, 'id' => $p.'retour', 'libelle' => 'lieu du retour',
-                    'exemple' => 'Où ramener les mariés ?', 'requis' => true,
+                    'exemple' => 'Où ramener '.$qui.' ?', 'requis' => true,
                 ])
             </div>
         @endif
@@ -92,7 +93,7 @@
                 </div>
                 @if ($calcul['retour'])
                     <div class="rounded-lg bg-amber-50 p-3">
-                        <p class="text-xs font-bold tracking-wide text-amber-800 uppercase">Retour des mariés</p>
+                        <p class="text-xs font-bold tracking-wide text-amber-800 uppercase">{{ ($passager ?? false) ? 'Retour du passager' : 'Retour des mariés' }}</p>
                         <p class="mt-1 text-2xl font-extrabold text-amber-950 tabular-nums">{{ number_format($calcul['retour']['km'], 1, ',', ' ') }} km</p>
                         <p class="text-sm font-semibold text-gray-800">{{ $duree($calcul['retour']['total']) }}</p>
                         @if ($calcul['retour']['depart'])

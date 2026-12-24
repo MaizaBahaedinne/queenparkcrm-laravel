@@ -38,7 +38,7 @@
         </x-qp.section>
 
         <x-qp.section titre="3. Le trajet" icone="bi-signpost-split">
-            @include('livewire.limousine.partials.champs-trajet', ['arriveeFixe' => null])
+            @include('livewire.limousine.partials.champs-trajet', ['arriveeFixe' => null, 'passager' => true])
         </x-qp.section>
 
         <x-qp.section titre="4. Remarque" icone="bi-chat-left-text">

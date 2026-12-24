@@ -48,14 +48,17 @@
                        @class(['flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-gray-100 py-2.5 text-sm last:border-0 hover:bg-qp-50/60', 'opacity-60' => $r->estAnnulee()])>
                         <span class="w-24 font-semibold text-gray-900">{{ $r->date_reservation->format('d/m/Y') }}</span>
                         <span class="w-12 text-gray-600">{{ Format::heure($r->heure_debut) }}</span>
-                        <span class="min-w-0 flex-1 truncate">{{ $r->nom_complet ?: '—' }}
+                        <span class="min-w-0 flex-1">
+                            <span class="font-medium text-gray-900">{{ $r->nom_complet ?: '—' }}</span>
                             @if ($r->estExpress())<span class="ms-1 rounded-full bg-amber-100 px-2 text-[11px] font-bold text-amber-900">Express</span>@endif
                             @if ($r->estAnnulee())<span class="ms-1 rounded-full bg-red-100 px-2 text-[11px] font-bold text-red-800">Annulée</span>@endif
+                            <span class="block text-xs text-gray-500">payé par le {{ $r->paye_par === 'partenaire' ? 'partenaire' : 'passager' }}</span>
                         </span>
-                        <span class="text-xs text-gray-500">payé par le {{ $r->paye_par === 'partenaire' ? 'partenaire' : 'passager' }}</span>
-                        <span class="w-24 text-right tabular-nums">{{ Format::montant($r->prix_total) }}</span>
-                        <span @class(['w-28 text-right text-xs font-semibold', 'text-amber-700' => $resteR > 0 && ! $r->estAnnulee(), 'text-emerald-700' => $resteR <= 0])>
-                            {{ $r->estAnnulee() ? '—' : ($resteR > 0 ? 'Reste '.Format::montant($resteR) : 'Payé') }}
+                        <span class="text-right">
+                            <span class="block tabular-nums">{{ Format::montant($r->prix_total) }}</span>
+                            <span @class(['block text-xs font-semibold', 'text-amber-700' => $resteR > 0 && ! $r->estAnnulee(), 'text-emerald-700' => $resteR <= 0])>
+                                {{ $r->estAnnulee() ? '—' : ($resteR > 0 ? 'Reste '.Format::montant($resteR) : 'Payé') }}
+                            </span>
                         </span>
                     </a>
                 @empty
@@ -69,7 +72,7 @@
                     <div wire:key="d{{ $d->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-gray-100 py-2.5 text-sm last:border-0">
                         <span class="w-24 font-semibold text-gray-900">{{ $d->date_course->format('d/m/Y') }}</span>
                         <span class="w-12 text-gray-600">{{ Format::heure($d->heure) }}</span>
-                        <span class="min-w-0 flex-1 truncate">{{ $d->passager_nom }}</span>
+                        <span class="min-w-[10rem] flex-1">{{ $d->passager_nom }}</span>
                         <span @class(['rounded-full px-2 text-[11px] font-bold', 'bg-sky-100 text-sky-800' => $d->statut === 'en_attente', 'bg-emerald-100 text-emerald-800' => $d->statut === 'acceptee', 'bg-red-100 text-red-800' => $d->statut === 'refusee', 'bg-gray-100 text-gray-700' => $d->statut === 'annulee'])>{{ $d->libelleStatut() }}</span>
                         @if ($d->id_reservation)<a href="{{ route('limousine.fiche', $d->id_reservation) }}" wire:navigate class="text-xs font-semibold text-qp-700 hover:underline">Réservation</a>@endif
                     </div>

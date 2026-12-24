@@ -86,7 +86,7 @@
                         <span class="truncate"><i class="bi bi-signpost-split"></i> {{ $t->resume() }}</span>
                     </p>
                 </div>
-                <div class="text-right text-sm">
+                <div class="basis-full ps-[4.5rem] text-sm sm:basis-auto sm:ps-0 sm:text-right">
                     <p class="font-semibold tabular-nums text-gray-900">{{ Format::montant($x->prix_total) }}</p>
                     <p class="text-xs text-gray-500">Payé {{ Format::montant($paye) }} · par le {{ $x->paye_par === 'partenaire' ? 'partenaire' : 'passager' }}</p>
                     @unless ($x->estAnnulee())
