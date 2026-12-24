@@ -10,6 +10,7 @@ use App\Services\Historique;
 use App\Services\Lieux\LieuxService;
 use App\Services\Limousine\Course;
 use App\Services\Messages\MessagesClientsService;
+use App\Services\Salles\PlanningSoiree;
 use App\Services\Troupe\ProgrammeScene;
 use App\Support\DetailsService;
 use App\Support\Permissions;
@@ -141,6 +142,22 @@ class Espace extends Component
      * @return Collection<int, Collection<int, MessageClient>>
      */
     /**
+     * Troupe : planning général de la soirée (salle et services sur une ligne de temps), le jour J seulement.
+     *
+     * @return Collection<int, array> clé : id de la réservation de la troupe
+     */
+    #[Computed]
+    public function planningsDuJour(): Collection
+    {
+        if ($this->service !== 'troupe') {
+            return collect();
+        }
+        $planning = app(PlanningSoiree::class);
+
+        return $this->duJour->filter(fn ($r) => $r->contratSalle)->mapWithKeys(fn ($r) => [$r->id => $planning->pour($r->contratSalle)]);
+    }
+
+    /**
      * Troupe : programme de scène de chaque soirée (heures de passage, pauses), par réservation.
      *
      * @return Collection<int, Collection<int, object>>
@@ -155,7 +172,7 @@ class Espace extends Component
     #[On('programme-enregistre')]
     public function programmeEnregistre(): void
     {
-        unset($this->programmes);
+        unset($this->programmes, $this->planningsDuJour);
     }
 
     #[Computed]

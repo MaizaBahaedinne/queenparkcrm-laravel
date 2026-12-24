@@ -13,12 +13,14 @@ use App\Models\Utilisateur;
 use App\Services\Annulations\AnnulationService;
 use App\Services\Paiements\PaiementService;
 use App\Services\ServicesLies\ServiceLieService;
+use App\Services\Troupe\ProgrammeScene;
 use App\Support\DetailsService;
 use App\Support\Format;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -84,6 +86,20 @@ class Fiche extends Component
 
         return ! $s->estAnnulee() && ! $u->estPartenaire() && ! $u->estServeur()
             && ($u->peutVoir($s->type_service) || ($s->id_contrat_salle && $u->peutVoir('salle')));
+    }
+
+    /** Troupe : programme de scène (heures de passage). */
+    #[Computed]
+    public function programme()
+    {
+        return $this->service->type_service === 'troupe' ? app(ProgrammeScene::class)->lignes($this->service) : collect();
+    }
+
+    /** Le programme vient d'être enregistré dans la fenêtre. */
+    #[On('programme-enregistre')]
+    public function programmeEnregistre(): void
+    {
+        unset($this->programme);
     }
 
     public function peutEncaisser(): bool

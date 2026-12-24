@@ -14,7 +14,7 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * Fenêtre « Programme de scène » de l'espace troupe : l'heure de passage de chaque chanteur, de l'artiste ou de l'extra
+ * Fenêtre « Programme de scène » (espace troupe et fiche de la réservation dans l'administration) : l'heure de passage de chaque chanteur, de l'artiste ou de l'extra
  * (45 min par défaut), l'entrée (45 min), les pauses techniques et la clôture (15 min) ; les heures se suivent à partir
  * du début. Le planning s'organise par glisser-déposer (wire:sort), aussi au doigt sur téléphone.
  */
@@ -38,9 +38,12 @@ class Programme extends Component
 
     private function reservation(): Reservation
     {
-        abort_unless($this->moi()->peutVoir('troupe'), 403);
+        $u = $this->moi();
+        $r = Reservation::query()->deType('troupe')->actives()->with('contratSalle')->findOrFail((int) $this->reservationId);
+        // la troupe, ou l'administration (fiche de la réservation, contrat de salle)
+        abort_unless($u->peutVoir('troupe') || (! $u->estPartenaire() && ! $u->estServeur() && $r->id_contrat_salle && $u->peutVoir('salle')), 403);
 
-        return Reservation::query()->deType('troupe')->actives()->with('contratSalle')->findOrFail((int) $this->reservationId);
+        return $r;
     }
 
     /** L'extra (artiste réservé sur le même contrat). */

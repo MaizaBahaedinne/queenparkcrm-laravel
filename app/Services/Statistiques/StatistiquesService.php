@@ -3,6 +3,7 @@
 namespace App\Services\Statistiques;
 
 use App\Models\Utilisateur;
+use App\Support\DetailsService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -291,9 +292,12 @@ class StatistiquesService
             ->map(fn ($r) => ['total' => (int) $r->total, 'realises' => (int) $r->realises, 'a_venir' => (int) $r->a_venir, 'annules' => (int) $r->annules]);
 
         $detail = ['prestation' => [], 'chanteurs' => [], 'photographe' => [], 'limousine' => [], 'troupe' => []];
-        $compter = function (string $liste, $nom, string $date) use (&$detail, $aujourdhui) {
-            $nom = trim(html_entity_decode((string) $nom, ENT_QUOTES, 'UTF-8')) ?: 'Non précisé';
+        // nom de la liste des tarifs (même nom aux majuscules et espaces près), sinon tel quel
+        $officiels = ['prestation' => DetailsService::officiels('artistes'), 'chanteurs' => DetailsService::officiels('chanteurs'), 'photographe' => DetailsService::officiels('packs')];
+        $compter = function (string $liste, $nom, string $date) use (&$detail, $aujourdhui, $officiels) {
+            $nom = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode((string) $nom, ENT_QUOTES, 'UTF-8'))) ?: 'Non précisé';
             $cle = mb_strtolower($nom);
+            $nom = $officiels[$liste][$cle] ?? $nom;
             $detail[$liste][$cle] ??= ['nom' => $nom, 'total' => 0, 'realises' => 0, 'a_venir' => 0];
             $detail[$liste][$cle]['total']++;
             $detail[$liste][$cle][$date < $aujourdhui ? 'realises' : 'a_venir']++;

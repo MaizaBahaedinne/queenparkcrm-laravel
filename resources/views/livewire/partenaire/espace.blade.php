@@ -59,6 +59,11 @@
         @endif
     </x-qp.scene-jour>
 
+    {{-- Troupe : planning général de la soirée, le jour J seulement --}}
+    @foreach ($this->planningsDuJour as $idPlanning => $planningJour)
+        <x-qp.planning-soiree :planning="$planningJour" wire:key="planning-jour-{{ $idPlanning }}" />
+    @endforeach
+
     {{-- Troupe : chanteurs, prix et packs sur une page séparée --}}
     @if ($service === 'troupe')
         <a href="{{ route('partenaire.catalogue') }}" wire:navigate class="group flex items-center gap-4 rounded-2xl border border-trait bg-surface p-4 shadow-sm transition hover:border-marque-200 hover:shadow-md">

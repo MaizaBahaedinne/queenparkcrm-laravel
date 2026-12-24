@@ -23,7 +23,7 @@
     @endif
 
     {{-- Onglets --}}
-    @php $onglets = $listes + ['musicien' => ['titre' => 'Tarifs musiciens', 'icone' => 'bi-people-fill', 'couleur' => '#3b82f6']]; @endphp
+    @php $onglets = $listes + ['musicien' => ['titre' => 'Tarifs musiciens', 'icone' => 'bi-people-fill', 'couleur' => '#3b82f6'], 'anciens' => ['titre' => 'Anciens noms', 'icone' => 'bi-arrow-left-right', 'couleur' => '#d97706']]; @endphp
     <div class="qp-defilement mb-5 flex gap-1 overflow-x-auto rounded-xl bg-surface p-1.5 shadow-douce" role="tablist" aria-label="Catalogues">
         @foreach ($onglets as $type => $o)
             <button type="button" role="tab" id="onglet-{{ $type }}" aria-controls="liste-{{ $type }}" aria-selected="{{ $onglet === $type ? 'true' : 'false' }}"
@@ -104,6 +104,10 @@
                 </div>
             </section>
         @endforeach
+
+        @if ($onglet === 'anciens')
+            <livewire:tarifs.anciens-noms />
+        @endif
 
         {{-- Tarifs par nombre de musiciens --}}
         @if ($onglet === 'musicien')

@@ -5,6 +5,7 @@ namespace App\Livewire\Tarifs;
 use App\Exceptions\RegleMetier;
 use App\Models\Artiste;
 use App\Models\TarifMusiciens;
+use App\Services\Tarifs\AnciensNoms;
 use App\Services\Tarifs\CatalogueService;
 use App\Support\Telephone;
 use Illuminate\Support\Collection;
@@ -12,6 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -72,7 +74,7 @@ class Catalogues extends Component
     public function mount(): void
     {
         $this->authorize('artiste');
-        $this->onglet = in_array($this->onglet, [...array_keys(self::LISTES), 'musicien'], true) ? $this->onglet : 'artiste';
+        $this->onglet = in_array($this->onglet, [...array_keys(self::LISTES), 'musicien', 'anciens'], true) ? $this->onglet : 'artiste';
     }
 
     /** @return array<string, Collection> */
@@ -90,7 +92,7 @@ class Catalogues extends Component
     #[Computed]
     public function totaux(): array
     {
-        return collect(CatalogueService::CATALOGUES)->map(fn ($c) => $c['modele']::count())->all() + ['musicien' => TarifMusiciens::count()];
+        return collect(CatalogueService::CATALOGUES)->map(fn ($c) => $c['modele']::count())->all() + ['musicien' => TarifMusiciens::count(), 'anciens' => app(AnciensNoms::class)->total()];
     }
 
     #[Computed]
@@ -100,6 +102,13 @@ class Catalogues extends Component
 
         return TarifMusiciens::orderBy('prix')->orderBy('nombre')->get()
             ->when($texte !== '', fn ($c) => $c->filter(fn ($t) => str_contains($t->nombre.' musiciens', $texte))->values());
+    }
+
+    /** Des noms ont été corrigés (onglet « Anciens noms ») : les compteurs changent. */
+    #[On('anciens-noms-corriges')]
+    public function nomsCorriges(): void
+    {
+        unset($this->elements, $this->totaux);
     }
 
     public function ajouter(string $liste): void

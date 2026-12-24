@@ -83,6 +83,23 @@
                 @endif
             </x-qp.section>
 
+            @if ($s->type_service === 'troupe')
+                <x-qp.section titre="Programme de scène" icone="bi-music-note-list">
+                    @if ($this->programme->isEmpty())
+                        <p class="text-sm text-gray-500">Pas encore de programme : heures de passage des chanteurs, de l'extra, pauses techniques.</p>
+                    @endif
+                    <div class="-mt-3">@include('livewire.partials.programme-scene', ['programme' => $this->programme])</div>
+                    @if ($peutModifier)
+                        <button type="button" x-on:click="$dispatch('ouvrir-programme', { id: {{ $s->id }} })" class="qp-bouton-clair mt-4">
+                            <i class="bi bi-clock-history"></i> {{ $this->programme->isNotEmpty() ? 'Modifier le programme de scène' : 'Organiser le programme de scène' }}
+                        </button>
+                    @endif
+                </x-qp.section>
+                @if ($peutModifier)
+                    <livewire:partenaire.programme :key="'programme-scene-'.$s->id" />
+                @endif
+            @endif
+
             <x-qp.section titre="Paiements" icone="bi-cash-coin">
                 @include('livewire.partials.paiements', ['r' => $s])
             </x-qp.section>
