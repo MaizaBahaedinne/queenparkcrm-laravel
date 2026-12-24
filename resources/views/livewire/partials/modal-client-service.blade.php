@@ -1,9 +1,14 @@
-{{-- Contenu de la fenêtre « Modifier le client » (trait App\Livewire\Concerns\EditionClientService). --}}
-<h2 id="titre-edition" class="text-lg font-bold text-qp-900">Modifier le client</h2>
-<form wire:submit="enregistrerClient" class="mt-5 grid gap-4 sm:grid-cols-2">
+{{-- Contenu de la fenêtre « Modifier le client » (trait App\Livewire\Concerns\EditionClientService).
+     $completion : réservation express de la limousine à compléter (nom, prénom et CIN obligatoires). --}}
+@php $completion ??= false; @endphp
+<h2 id="titre-edition" class="text-lg font-bold text-qp-900">{{ $completion ? 'Compléter la réservation' : 'Modifier le client' }}</h2>
+@if ($completion)
+    <p class="mt-1 text-sm text-gray-600">Nom, prénom et CIN du client : la réservation redevient normale et le contrat devient disponible.</p>
+@endif
+<form wire:submit="{{ $completion ? 'enregistrerCompletion' : 'enregistrerClient' }}" class="mt-5 grid gap-4 sm:grid-cols-2">
     @foreach (['noms_maries' => 'Noms des mariés', 'nom_client' => 'Nom', 'prenom_client' => 'Prénom', 'cin' => 'CIN'] as $champ => $label)
         <div @class(['sm:col-span-2' => $champ === 'noms_maries'])>
-            <label for="cl-{{ $champ }}" class="qp-label">{{ $label }}</label>
+            <label for="cl-{{ $champ }}" class="qp-label">{{ $completion && $champ === 'noms_maries' ? 'Noms des mariés (si c\'est un mariage)' : $label }}@if ($completion && $champ !== 'noms_maries') <span class="text-red-600">*</span>@endif</label>
             <input wire:model="client.{{ $champ }}" id="cl-{{ $champ }}" type="text" class="qp-champ">
             @error('client.'.$champ) <p class="qp-erreur">{{ $message }}</p> @enderror
         </div>

@@ -3,7 +3,9 @@
 namespace App\Services\Limousine;
 
 use App\Exceptions\RegleMetier;
+use App\Models\DemandeLimousine;
 use App\Models\Paiement;
+use App\Models\PartenaireApporteur;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Activite\Activite;
@@ -50,13 +52,21 @@ class LimousineService
      *
      * @param  array<string, mixed>  $d  heure_debut, trajet (TrajetLimousine), prix_total, avance, et pour un client externe :
      *                                   date_reservation, nom_client, prenom_client, cin, date_delivrance, adresse, noms_maries, telephone…, whatsapp,
-     *                                   type_contrat « pre_contrat » + date_limite (pré-réservation : pas d'avance)
+     *                                   type_contrat « pre_contrat » + date_limite (pré-réservation : pas d'avance),
+     *                                   express (dernière minute : passager seulement, à compléter, pas de contrat),
+     *                                   id_apporteur + paye_par (passager | partenaire) : commandé par un partenaire
      *
      * @throws RegleMetier
      */
     public function creer(array $d, Utilisateur $par, ?Reservation $contrat = null): Reservation
     {
         $pre = ! $contrat && ($d['type_contrat'] ?? null) === 'pre_contrat';
+        // express : seulement sans contrat de salle (avec un contrat, c'est une réservation normale)
+        $express = ! $contrat && ! $pre && ! empty($d['express']);
+        $apporteur = $contrat ? null : (isset($d['id_apporteur']) && $d['id_apporteur'] ? PartenaireApporteur::find($d['id_apporteur']) : null);
+        if (! $contrat && ! empty($d['id_apporteur']) && ! $apporteur) {
+            throw new RegleMetier("Ce partenaire n'existe pas.", 'id_apporteur');
+        }
         $prix = round((float) $d['prix_total'], 3);
         $avance = $pre ? 0.0 : round((float) ($d['avance'] ?? 0), 3);
         if ($prix < 0 || $avance < 0 || round($avance - $prix, 3) > 0) {
@@ -73,12 +83,12 @@ class LimousineService
 
         $date = $contrat ? $contrat->date_reservation->toDateString() : $d['date_reservation'];
 
-        return $this->sousVerrou($date, function () use ($d, $par, $contrat, $date, $prix, $avance, $pre) {
+        return $this->sousVerrou($date, function () use ($d, $par, $contrat, $date, $prix, $avance, $pre, $express, $apporteur) {
             if ($occupee = $this->conflit($date, $d['heure_debut'])) {
                 throw $this->erreurConflit($occupee);
             }
 
-            return DB::transaction(function () use ($d, $par, $contrat, $date, $prix, $avance, $pre) {
+            return DB::transaction(function () use ($d, $par, $contrat, $date, $prix, $avance, $pre, $express, $apporteur) {
                 /** @var TrajetLimousine $trajet */
                 $trajet = $d['trajet'];
                 if ($contrat) {
@@ -101,6 +111,9 @@ class LimousineService
                     'reste' => max(0, round($prix - $avance, 3)),
                     'type_contrat' => $contrat ? null : ($pre ? 'pre_contrat' : 'contrat'),
                     'date_limite' => $pre ? $d['date_limite'] : null,
+                    'express' => $express,
+                    'id_apporteur' => $apporteur?->id,
+                    'paye_par' => $apporteur ? (($d['paye_par'] ?? null) === 'partenaire' ? 'partenaire' : 'passager') : null,
                     'statut' => 'valide',
                     'ajoute_par' => $par->nom,
                     'date_creation' => now(),
@@ -117,7 +130,9 @@ class LimousineService
                 }
 
                 $limo->refresh();
-                app(Activite::class)->reservation('service_nouveau', $limo, $par, 'Nouvelle limousine', 'Prix : '.Format::montant($prix));
+                $quoi = $express ? 'Limousine express (dernière minute)' : 'Nouvelle limousine';
+                $detail = 'Prise en charge à '.Format::heure($limo->heure_debut).' · Prix : '.Format::montant($prix).($apporteur ? ' · via '.$apporteur->nom : '');
+                app(Activite::class)->reservation('service_nouveau', $limo, $par, $quoi, $detail);
 
                 return $limo;
             });
@@ -173,6 +188,101 @@ class LimousineService
                 }
             });
         });
+    }
+
+    /**
+     * Réservation express complétée (CIN, nom…) : elle redevient une réservation normale et le contrat devient disponible.
+     *
+     * @param  array<string, mixed>  $client  champs du client (ClientService::CHAMPS)
+     */
+    public function completer(Reservation $limo, array $client, Utilisateur $par): void
+    {
+        if (! $limo->estExpress()) {
+            throw new RegleMetier('Cette réservation est déjà complète.');
+        }
+        if (blank($client['cin'] ?? null) || blank($client['nom_client'] ?? null) || blank($client['prenom_client'] ?? null)) {
+            throw new RegleMetier('Pour compléter la réservation : nom, prénom et CIN du client.', 'client.cin');
+        }
+        DB::transaction(function () use ($limo, $client, $par) {
+            app(ClientService::class)->modifier($limo, $client, $par);
+            $limo->forceFill(['express' => false])->save();
+            $this->historique->noter($limo, $par, 'Réservation express complétée : le contrat est disponible.');
+        });
+    }
+
+    /** Partenaire qui a commandé (ou aucun) et qui paie. */
+    public function changerApporteur(Reservation $limo, ?int $idApporteur, string $payePar, Utilisateur $par): void
+    {
+        if ($limo->id_contrat_salle) {
+            throw new RegleMetier('Une limousine liée à un contrat de salle ne passe pas par un partenaire.');
+        }
+        $apporteur = $idApporteur ? PartenaireApporteur::find($idApporteur) : null;
+        if ($idApporteur && ! $apporteur) {
+            throw new RegleMetier("Ce partenaire n'existe pas.", 'id_apporteur');
+        }
+        $payePar = $apporteur ? ($payePar === 'partenaire' ? 'partenaire' : 'passager') : null;
+        $avant = $limo->id_apporteur ? PartenaireApporteur::find($limo->id_apporteur)?->nom : null;
+        $avantPaye = $limo->paye_par;
+        if ((int) $limo->id_apporteur === (int) $apporteur?->id && $limo->paye_par === $payePar) {
+            return;
+        }
+        $limo->forceFill(['id_apporteur' => $apporteur?->id, 'paye_par' => $payePar])->save();
+        $libelle = fn (?string $nom, ?string $p) => $nom ? $nom.' (payé par le '.($p === 'partenaire' ? 'partenaire' : 'passager').')' : 'aucun';
+        $this->historique->noter($limo, $par, 'Partenaire modifié.', ['Commandé par : '.$libelle($avant, $avantPaye)], ['Commandé par : '.$libelle($apporteur?->nom, $payePar)]);
+    }
+
+    /**
+     * Demande d'un partenaire acceptée : elle devient une réservation express (au prix normal choisi par l'équipe).
+     *
+     * @param  array{prix_total: mixed, avance?: mixed, paye_par: string}  $d
+     *
+     * @throws RegleMetier
+     */
+    public function accepterDemande(DemandeLimousine $demande, array $d, Utilisateur $par): Reservation
+    {
+        if (! $demande->estEnAttente()) {
+            throw new RegleMetier('Cette demande a déjà été traitée.');
+        }
+        if ($demande->date_course->lt(today())) {
+            throw new RegleMetier('La date de cette demande est passée.');
+        }
+        [$prenom, $nom] = self::couperNom($demande->passager_nom);
+        $limo = $this->creer([
+            'date_reservation' => $demande->date_course->toDateString(),
+            'heure_debut' => substr((string) $demande->heure, 0, 5),
+            'trajet' => $demande->trajetLimousine(),
+            'prix_total' => $d['prix_total'],
+            'avance' => $d['avance'] ?? 0,
+            'express' => true,
+            'id_apporteur' => $demande->id_apporteur,
+            'paye_par' => $d['paye_par'],
+            'prenom_client' => $prenom,
+            'nom_client' => $nom,
+            'telephone' => $demande->passager_telephone,
+        ], $par);
+        $demande->forceFill(['statut' => 'acceptee', 'id_reservation' => $limo->id, 'traite_par' => $par->nom, 'traite_le' => now()])->save();
+        $this->historique->noter($limo, $par, 'Demande du partenaire '.PartenaireApporteur::find($demande->id_apporteur)?->nom.' acceptée.');
+
+        return $limo;
+    }
+
+    public function refuserDemande(DemandeLimousine $demande, string $motif, Utilisateur $par): void
+    {
+        if (! $demande->estEnAttente()) {
+            throw new RegleMetier('Cette demande a déjà été traitée.');
+        }
+        $demande->forceFill(['statut' => 'refusee', 'motif_refus' => trim($motif), 'traite_par' => $par->nom, 'traite_le' => now()])->save();
+    }
+
+    /** « Sami Ben Ali » → [« Sami », « Ben Ali »] (un seul mot : le nom). */
+    public static function couperNom(string $complet): array
+    {
+        $mots = preg_split('/\s+/u', trim($complet)) ?: [];
+        if (count($mots) < 2) {
+            return [null, trim($complet) ?: null];
+        }
+
+        return [array_shift($mots), implode(' ', $mots)];
     }
 
     /** Coordonnées du client d'une limousine externe (liée à un contrat : sur le contrat). */

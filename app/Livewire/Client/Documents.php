@@ -97,7 +97,10 @@ class Documents extends Component
 
             return $liste;
         }
-        $ajouter('contrat', 'Contrat '.Format::service($r->type_service), 'bi-file-earmark-check');
+        // limousine express : pas de contrat tant qu'elle n'est pas complétée
+        if (! $r->estExpress()) {
+            $ajouter('contrat', 'Contrat '.Format::service($r->type_service), 'bi-file-earmark-check');
+        }
         if ((float) $r->avance > 0) {
             $ajouter('recu', 'Reçu de paiement', 'bi-receipt');
         }

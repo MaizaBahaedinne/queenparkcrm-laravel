@@ -49,6 +49,7 @@ class Reservation extends Model
         return [
             'date_reservation' => 'date',
             'espace_client_ferme' => 'boolean',
+            'express' => 'boolean',
             'date_delivrance' => 'date',
             'date_limite' => 'date',
             'date_creation' => 'datetime',
@@ -62,6 +63,18 @@ class Reservation extends Model
     public function salle(): BelongsTo
     {
         return $this->belongsTo(Salle::class, 'service_id');
+    }
+
+    /** Partenaire apporteur qui a commandé (hôtel, agence…), pour la limousine. */
+    public function apporteur(): BelongsTo
+    {
+        return $this->belongsTo(PartenaireApporteur::class, 'id_apporteur');
+    }
+
+    /** Réservation express (dernière minute) : à compléter, pas de contrat tant qu'elle l'est. */
+    public function estExpress(): bool
+    {
+        return (bool) ($this->getAttributes()['express'] ?? false);
     }
 
     public function contratSalle(): BelongsTo

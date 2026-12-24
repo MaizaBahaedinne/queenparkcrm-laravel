@@ -37,6 +37,7 @@ class Activite
         'paiement' => ['label' => 'Paiement encaissé', 'groupe' => 'Paiements', 'icone' => 'bi-cash-coin', 'pages' => ['revenu', 'salle', 'caisse_limousine'], 'origine' => 'equipe'],
         'message_client' => ['label' => "Message d'un client (espace client)", 'groupe' => 'Clients', 'icone' => 'bi-chat-dots', 'pages' => ['messages'], 'origine' => 'client'],
         'avis_client' => ['label' => 'Avis client', 'groupe' => 'Clients', 'icone' => 'bi-star', 'pages' => ['satisfaction'], 'origine' => 'client'],
+        'demande_limousine' => ['label' => 'Demande de limousine d\'un partenaire (hôtel, agence…)', 'groupe' => 'Clients', 'icone' => 'bi-car-front', 'pages' => ['limousine'], 'origine' => 'client'],
         'demande_site' => ['label' => 'Demande du site web', 'groupe' => 'Clients', 'icone' => 'bi-globe2', 'pages' => ['crm'], 'origine' => 'client'],
         'affectation' => ['label' => 'Je suis affecté(e) à une fête', 'groupe' => 'Pour moi', 'icone' => 'bi-person-check', 'pages' => [], 'origine' => 'personnel'],
         // espaces des partenaires (troupe, limousine, photographe, artistes) et chefs d'équipe de la salle

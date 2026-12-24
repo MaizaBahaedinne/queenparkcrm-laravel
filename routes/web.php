@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccueilController;
 use App\Http\Controllers\Annulations\FeuilleController;
+use App\Http\Controllers\Apporteur\AccesDirectController as AccesDirectApporteur;
 use App\Http\Controllers\Client\AccesDirectController;
 use App\Http\Controllers\Client\DocumentsController as DocumentsClientController;
 use App\Http\Controllers\Client\FichiersController as FichiersClientController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\ServicesLies\EvenementsController as EvenementsServices
 use App\Http\Controllers\ServicesLies\ImpressionController as ImpressionServices;
 use App\Http\Controllers\SessionVerrouController;
 use App\Livewire\Annulations;
+use App\Livewire\Apporteur;
 use App\Livewire\Client;
 use App\Livewire\Communication;
 use App\Livewire\Crm;
@@ -118,6 +120,9 @@ Route::middleware('auth:web')->group(function () {
     Route::middleware('can:limousine')->group(function () {
         Route::livewire('/limousine', Limousine\Planning::class)->name('limousine');
         Route::get('/limousine/evenements', EvenementsLimousine::class)->name('limousine.evenements');
+        // partenaires apporteurs (hôtels, agences…) qui réservent pour leurs clients
+        Route::livewire('/limousine/partenaires', Limousine\Partenaires::class)->name('limousine.partenaires');
+        Route::livewire('/limousine/partenaires/{apporteur}', Limousine\PartenaireFiche::class)->whereNumber('apporteur')->name('limousine.partenaire');
     });
     Route::livewire('/limousine/nouvelle', Limousine\Nouvelle::class)->middleware('can:gerer')->name('limousine.nouvelle');
     Route::livewire('/limousine/caisse', Limousine\Caisse::class)->middleware('can:caisse_limousine')->name('limousine.caisse');
@@ -226,6 +231,32 @@ Route::get('/scan-cin/{jeton}', Telephone::class)->where('jeton', '[A-Za-z0-9]{4
 Route::get('/ma-limousine/{jeton}', Limousine\PartagePosition::class)->where('jeton', '[A-Za-z0-9]{40}')->middleware('throttle:30,1')->name('limousine.partage');
 // Carte d'invitation en ligne partagée par le couple (lien secret, public)
 Route::get('/invitation/{jeton}', InvitationCarteController::class)->where('jeton', '[A-Za-z0-9]{32}')->middleware('throttle:120,1')->name('invitation');
+
+/*
+|--------------------------------------------------------------------------
+| Espace des partenaires apporteurs (hôtels, agences, organisateurs…)
+|--------------------------------------------------------------------------
+| Connexion : numéro + code à 6 chiffres (comme l'espace client). Demandes de limousine, réservations
+| avec le prix et le reste à payer, et la voiture en direct pendant la course.
+*/
+Route::prefix('espace-partenaire')->name('apporteur.')->group(function () {
+    Route::get('/acces/{telephone}/{cle}', AccesDirectApporteur::class)->where(['telephone' => '[2-9][0-9]{7}', 'cle' => '[a-f0-9]{32}'])
+        ->middleware('throttle:20,1')->name('acces');
+    Route::middleware('guest:apporteur')->group(function () {
+        Route::livewire('/connexion', Apporteur\Connexion::class)->name('connexion');
+    });
+    Route::middleware('auth:apporteur')->group(function () {
+        Route::livewire('/', Apporteur\Accueil::class)->name('accueil');
+        Route::livewire('/demande', Apporteur\NouvelleDemande::class)->name('demande');
+        Route::post('/deconnexion', function (Request $request) {
+            Auth::guard('apporteur')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('apporteur.connexion');
+        })->name('deconnexion');
+    });
+});
 
 Route::prefix('espace-client')->name('client.')->group(function () {
     // Accès direct (lien ou QR code du contrat) : connecte le numéro sans taper le code

@@ -36,7 +36,7 @@ class EvenementsController extends Controller
             ->get()
             ->map(function (Reservation $r) use ($aujourdhui, $limiteImpaye, $partenaire) {
                 $t = TrajetLimousine::depuis($r);
-                $maries = $r->noms_maries ?: $r->contratSalle?->noms_maries ?: 'Sans nom';
+                $maries = $r->noms_maries ?: $r->contratSalle?->noms_maries ?: (trim($r->nom_complet) ?: 'Sans nom');
                 $voiture = implode(' ', array_slice(preg_split('/\s+/', trim($t->voiture)) ?: [], 0, 2));
                 $description = 'Trajet : '.$t->resume()."\nTél : ".($r->telephone ?: $r->contratSalle?->telephone ?: 'Non renseigné');
 
@@ -46,13 +46,16 @@ class EvenementsController extends Controller
                 if ($impaye) {
                     $description = '⚠️ Pas encore payé : reste '.Format::montant($reste)."\n".$description;
                 }
+                if ($r->estExpress()) {
+                    $description = '⚡ Réservation express : à compléter'."\n".$description;
+                }
                 if ($pre) {
                     $description = '⏳ Pré-réservation'.($r->date_limite ? ', à payer avant le '.$r->date_limite->format('d/m/Y') : '')."\n".$description;
                 }
 
                 return [
                     'id' => $r->id,
-                    'title' => ($pre ? '⏳ ' : '').ltrim(substr((string) $r->heure_debut, 0, 2), '0').'h '.$voiture.' ('.$maries.')',
+                    'title' => ($pre ? '⏳ ' : '').($r->estExpress() ? '⚡ ' : '').ltrim(substr((string) $r->heure_debut, 0, 2), '0').'h '.$voiture.' ('.$maries.')',
                     'start' => $r->date_reservation->toDateString().'T'.$r->heure_debut,
                     'backgroundColor' => $r->id_contrat_salle ? '#4b1f5c' : '#475569',
                     'borderColor' => $r->id_contrat_salle ? '#3d184b' : '#334155',

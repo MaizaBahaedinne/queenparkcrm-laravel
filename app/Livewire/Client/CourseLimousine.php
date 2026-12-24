@@ -28,7 +28,7 @@ class CourseLimousine extends Component
     }
 
     /** La limousine, seulement si elle appartient à un contrat de ce numéro (ou y est liée) et n'est pas annulée. */
-    private function limo(): ?Reservation
+    protected function limo(): ?Reservation
     {
         /** @var EspaceClient|null $compte */
         $compte = Auth::guard('client')->user();

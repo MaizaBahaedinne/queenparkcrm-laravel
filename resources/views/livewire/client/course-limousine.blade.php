@@ -8,7 +8,7 @@
                     <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-70"></span>
                     <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
                 </span>
-                Votre limousine · en direct
+                {{ $titre ?? 'Votre limousine · en direct' }}
             </h2>
             <p class="mt-1 truncate text-sm text-slate-500"><i class="bi bi-car-front-fill"></i> {{ $voiture }}</p>
         </div>

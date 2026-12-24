@@ -21,14 +21,18 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Un visiteur non connecté va vers la page de connexion de son espace.
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('espace-client', 'espace-client/*')
-            ? route('client.connexion')
-            : route('connexion'));
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->is('espace-client', 'espace-client/*') => route('client.connexion'),
+            $request->is('espace-partenaire', 'espace-partenaire/*') => route('apporteur.connexion'),
+            default => route('connexion'),
+        });
 
         // Une personne déjà connectée qui ouvre la page de connexion revient à l'accueil de son espace.
-        $middleware->redirectUsersTo(fn (Request $request) => $request->is('espace-client', 'espace-client/*')
-            ? route('client.accueil')
-            : route('accueil'));
+        $middleware->redirectUsersTo(fn (Request $request) => match (true) {
+            $request->is('espace-client', 'espace-client/*') => route('client.accueil'),
+            $request->is('espace-partenaire', 'espace-partenaire/*') => route('apporteur.accueil'),
+            default => route('accueil'),
+        });
 
         // Directeur : la base refuse les écritures pendant ses requêtes
         $middleware->web(append: [LectureSeule::class, VerrouSession::class]);

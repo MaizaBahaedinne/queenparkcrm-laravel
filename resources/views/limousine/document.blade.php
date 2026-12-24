@@ -27,7 +27,7 @@
         @if ($espaceClient ?? false)
         @elseif ($document === 'contrat')
             <a href="{{ route('limousine.recu', $l) }}" class="qp-bouton-clair"><i class="bi bi-receipt"></i> Reçu de paiement</a>
-        @else
+        @elseif (! $l->estExpress())
             <a href="{{ route('limousine.contrat', $l) }}" class="qp-bouton-clair"><i class="bi bi-file-earmark-text"></i> Contrat</a>
         @endif
         <button type="button" onclick="window.print()" class="qp-bouton"><i class="bi bi-printer"></i> Imprimer</button>

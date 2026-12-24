@@ -40,6 +40,7 @@
                     <span><i class="bi bi-clock me-1"></i>Prise en charge à {{ Format::heure($l->heure_debut) }}</span>
                     <span><i class="bi bi-car-front-fill me-1"></i>{{ $t->voiture }}</span>
                     @if ($parent)<span class="rounded bg-white/15 px-2 text-sm font-semibold"><i class="bi bi-link-45deg"></i> {{ $parent->salle?->nom }}</span>@endif
+                    @if ($l->apporteur)<span class="rounded bg-white/15 px-2 text-sm font-semibold"><i class="bi bi-building"></i> via {{ $l->apporteur->nom }}</span>@endif
                 </div>
             </div>
             <div class="text-right text-sm text-white/70">
@@ -57,6 +58,14 @@
             </div>
         @endif
         @include('livewire.partials.bandeau-pre-reservation', ['r' => $l])
+        @if ($l->estExpress() && ! $l->estAnnulee())
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-500 px-6 py-2 text-sm font-semibold text-amber-950">
+                <span><i class="bi bi-lightning-charge-fill me-1"></i> Réservation express · à compléter : pas de contrat tant qu'elle est express.</span>
+                @if ($peutModifier)
+                    <button type="button" wire:click="completerReservation" class="rounded-lg bg-white/90 px-3 py-1 text-amber-900 hover:bg-white"><i class="bi bi-person-check"></i> Compléter la réservation</button>
+                @endif
+            </div>
+        @endif
     </header>
 
     @if (\App\Livewire\Limousine\Suivi::visible(auth()->user(), $l))
@@ -187,14 +196,36 @@
                     @if ($adr = $this->infoClient('adresse'))<div><dt class="text-gray-500">Adresse</dt><dd class="font-medium">{{ $adr }}</dd></div>@endif
                 </dl>
                 @if ($peutModifier && ! $parent)
-                    <button type="button" wire:click="modifierClient" class="qp-bouton-clair mt-5 w-full"><i class="bi bi-pencil"></i> Modifier le client</button>
+                    @if ($l->estExpress())
+                        <button type="button" wire:click="completerReservation" class="qp-bouton mt-5 w-full"><i class="bi bi-person-check"></i> Compléter la réservation</button>
+                    @else
+                        <button type="button" wire:click="modifierClient" class="qp-bouton-clair mt-5 w-full"><i class="bi bi-pencil"></i> Modifier le client</button>
+                    @endif
                 @endif
+                @unless ($parent)
+                    <div class="mt-5 border-t border-qp-100 pt-4 text-sm">
+                        <p class="text-gray-500">Commandé par</p>
+                        @if ($l->apporteur)
+                            <p class="font-medium"><i class="bi bi-building text-qp-700"></i> <a href="{{ route('limousine.partenaire', $l->apporteur) }}" wire:navigate class="hover:underline">{{ $l->apporteur->nom }}</a></p>
+                            <p class="text-xs text-gray-500">Payé par le {{ $l->paye_par === 'partenaire' ? 'partenaire' : 'passager' }}</p>
+                        @else
+                            <p class="font-medium">Client direct</p>
+                        @endif
+                        @if ($peutModifier)
+                            <button type="button" wire:click="modifierPartenaire" class="mt-2 text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-pencil"></i> Changer</button>
+                        @endif
+                    </div>
+                @endunless
             </x-qp.section>
 
             {{-- Documents et annulation --}}
             <x-qp.section titre="Documents" icone="bi-printer">
                 <ul class="space-y-1 text-sm">
+                    @if ($l->estExpress())
+                    <li class="rounded-lg bg-amber-50 px-2 py-1.5 text-amber-900"><i class="bi bi-lightning-charge-fill"></i> Contrat disponible après avoir complété la réservation.</li>
+                    @else
                     <li><a href="{{ route('limousine.contrat', $l) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Contrat de la limousine'), url: $el.href })" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-file-earmark-text"></i> Contrat de location de la limousine</a></li>
+                    @endif
                     @if ($l->paiements->isNotEmpty() || $encaisse > 0)
                         <li><a href="{{ route('limousine.recu', $l) }}" target="_blank" x-on:click.prevent="$dispatch('ouvrir-document', { titre: @js('Reçu de paiement'), url: $el.href })" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-qp-800 hover:bg-qp-50"><i class="bi bi-receipt"></i> Reçu de paiement</a></li>
                     @endif
@@ -253,7 +284,37 @@
                         </div>
                     </form>
                 @elseif ($edition === 'client')
-                    @include('livewire.partials.modal-client-service')
+                    @include('livewire.partials.modal-client-service', ['completion' => $completion])
+                @elseif ($edition === 'partenaire')
+                    <h2 id="titre-edition" class="text-lg font-bold text-qp-900">Commandé par</h2>
+                    <form wire:submit="enregistrerPartenaire" class="mt-5 space-y-4">
+                        <div>
+                            <label for="p-apporteur" class="qp-label">Partenaire</label>
+                            <select wire:model.live="id_apporteur" id="p-apporteur" class="qp-champ">
+                                <option value="">Aucun (client direct)</option>
+                                @foreach ($this->apporteurs as $a)
+                                    <option value="{{ $a->id }}">{{ $a->nom }}</option>
+                                @endforeach
+                            </select>
+                            @error('id_apporteur') <p class="qp-erreur">{{ $message }}</p> @enderror
+                        </div>
+                        @if ($id_apporteur !== '')
+                            <div>
+                                <p class="qp-label">Payé par</p>
+                                <div class="flex gap-2">
+                                    @foreach (['passager' => 'Le passager', 'partenaire' => 'Le partenaire'] as $cle => $libelle)
+                                        <label @class(['inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold', 'border-marque-700 bg-marque-50 text-marque-900' => $paye_par === $cle, 'border-gray-200 text-gray-600' => $paye_par !== $cle])>
+                                            <input type="radio" wire:model.live="paye_par" value="{{ $cle }}" class="sr-only"> {{ $libelle }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                        <div class="flex justify-end gap-3">
+                            <button type="button" wire:click="fermer" class="qp-bouton-clair">Annuler</button>
+                            <button type="submit" class="qp-bouton" wire:loading.attr="disabled">Enregistrer</button>
+                        </div>
+                    </form>
                 @else
                     @include('livewire.partials.modal-annulation-service', ['r' => $l, 'titreAnnulation' => 'Annuler la limousine', 'resumeAnnulation' => ucfirst(Format::date($l->date_reservation)).' · prise en charge à '.Format::heure($l->heure_debut).'. Le créneau sera libéré.'])
                 @endif

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\EspaceClient;
+use App\Models\PartenaireApporteur;
 use App\Models\Utilisateur;
 
 /*
@@ -26,6 +27,11 @@ return [
             'driver' => 'session',
             'provider' => 'clients',
         ],
+        // espace des partenaires apporteurs (hôtels, agences…) : demandes et suivi de la limousine
+        'apporteur' => [
+            'driver' => 'session',
+            'provider' => 'apporteurs',
+        ],
     ],
 
     'providers' => [
@@ -36,6 +42,10 @@ return [
         'clients' => [
             'driver' => 'eloquent',
             'model' => EspaceClient::class,
+        ],
+        'apporteurs' => [
+            'driver' => 'eloquent',
+            'model' => PartenaireApporteur::class,
         ],
     ],
 

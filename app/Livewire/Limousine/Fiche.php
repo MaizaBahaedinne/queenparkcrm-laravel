@@ -8,6 +8,7 @@ use App\Livewire\Concerns\EditionClientService;
 use App\Livewire\Concerns\FicheEnFenetre;
 use App\Livewire\Concerns\ReimpressionPre;
 use App\Livewire\Limousine\Concerns\ChampsTrajet;
+use App\Models\PartenaireApporteur;
 use App\Models\Reservation;
 use App\Models\Utilisateur;
 use App\Services\Annulations\AnnulationService;
@@ -15,9 +16,11 @@ use App\Services\Limousine\CalculItineraire;
 use App\Services\Limousine\LimousineService;
 use App\Services\Paiements\PaiementService;
 use App\Support\Format;
+use App\Support\Telephone;
 use App\Support\TrajetLimousine;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -37,8 +40,15 @@ class Fiche extends Component
     #[Locked]
     public int $limoId;
 
-    /** null | trajet | client | annulation */
+    /** null | trajet | client | partenaire | annulation */
     public ?string $edition = null;
+
+    /** La fenêtre du client sert à compléter une réservation express (CIN obligatoire). */
+    public bool $completion = false;
+
+    public string $id_apporteur = '';
+
+    public string $paye_par = 'passager';
 
     public string $montant = '';
 
@@ -62,6 +72,7 @@ class Fiche extends Component
     {
         return Reservation::with([
             'contratSalle.salle',
+            'apporteur',
             'paiements' => fn ($q) => $q->orderByDesc('date_paiement')->orderByDesc('id'),
             'historique' => fn ($q) => $q->orderByDesc('date_modification')->orderByDesc('id'),
         ])->findOrFail($this->limoId);
@@ -208,6 +219,93 @@ class Fiche extends Component
         $this->prevenirContrat();
     }
 
+    // ── Réservation express : la compléter (elle redevient normale, le contrat est disponible) ──
+
+    public function completerReservation(): void
+    {
+        abort_unless($this->peutModifier() && $this->limo->estExpress(), 403);
+        $this->modifierClient();
+        $this->completion = true;
+    }
+
+    public function enregistrerCompletion(LimousineService $service): void
+    {
+        abort_unless($this->peutModifier() && $this->limo->estExpress(), 403);
+        $d = $this->validate([
+            'client.noms_maries' => ['nullable', 'string', 'max:150'],
+            'client.nom_client' => ['required', 'string', 'max:100'],
+            'client.prenom_client' => ['required', 'string', 'max:100'],
+            'client.cin' => ['required', 'regex:/^[A-Za-z0-9]{4,20}$/'],
+            'client.date_delivrance' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'client.adresse' => ['nullable', 'string', 'max:500'],
+            'telephones.1.numero' => ['required', 'string', 'max:20'],
+            'telephones.*.numero' => ['nullable', 'string', 'max:20'],
+            'telephones.*.nom' => ['nullable', 'string', 'max:40'],
+            'whatsapp_pays' => ['required', Rule::in(array_column(config('pays'), 0))],
+        ], [], ['client.nom_client' => 'nom', 'client.prenom_client' => 'prénom', 'client.cin' => 'CIN', 'telephones.1.numero' => 'téléphone 1']);
+
+        try {
+            $whatsapp = Telephone::whatsapp($this->whatsapp_numero, $this->whatsapp_pays);
+            $service->completer($this->limo, $d['client'] + [
+                'telephone' => Telephone::avecNom($this->telephones[1]['numero'], $this->telephones[1]['nom'] ?? ''),
+                'telephone2' => Telephone::avecNom($this->telephones[2]['numero'] ?? '', $this->telephones[2]['nom'] ?? ''),
+                'telephone3' => Telephone::avecNom($this->telephones[3]['numero'] ?? '', $this->telephones[3]['nom'] ?? ''),
+                'whatsapp' => $whatsapp,
+            ], $this->utilisateur());
+        } catch (InvalidArgumentException $e) {
+            $this->addError('whatsapp_numero', $e->getMessage());
+
+            return;
+        } catch (RegleMetier $e) {
+            $this->addError($e->champ === 'general' ? 'client.cin' : $e->champ, $e->getMessage());
+
+            return;
+        }
+
+        $this->edition = null;
+        $this->completion = false;
+        $this->apresModification();
+        session()->flash('succes', 'Réservation complétée : le contrat de la limousine est disponible.');
+    }
+
+    // ── Partenaire qui a commandé (hôtel, agence…) ──────────────────────
+
+    #[Computed]
+    public function apporteurs()
+    {
+        return PartenaireApporteur::query()
+            ->where(fn ($q) => $q->where('actif', true)->orWhere('id', (int) $this->limo->id_apporteur))
+            ->orderBy('nom')->get(['id', 'nom', 'type']);
+    }
+
+    public function modifierPartenaire(): void
+    {
+        abort_unless($this->peutModifier() && ! $this->limo->id_contrat_salle, 403);
+        $this->id_apporteur = (string) ($this->limo->id_apporteur ?? '');
+        $this->paye_par = $this->limo->paye_par ?: 'passager';
+        $this->resetErrorBag();
+        $this->edition = 'partenaire';
+    }
+
+    public function enregistrerPartenaire(LimousineService $service): void
+    {
+        abort_unless($this->peutModifier() && ! $this->limo->id_contrat_salle, 403);
+        $this->validate([
+            'id_apporteur' => ['nullable', Rule::exists('partenaires_apporteurs', 'id')],
+            'paye_par' => ['required', Rule::in(['passager', 'partenaire'])],
+        ], [], ['id_apporteur' => 'partenaire']);
+        try {
+            $service->changerApporteur($this->limo, $this->id_apporteur !== '' ? (int) $this->id_apporteur : null, $this->paye_par, $this->utilisateur());
+        } catch (RegleMetier $e) {
+            $this->addError('id_apporteur', $e->getMessage());
+
+            return;
+        }
+        $this->edition = null;
+        unset($this->limo);
+        session()->flash('succes', 'Partenaire enregistré.');
+    }
+
     // ── Annulation ─────────────────────────────────────────────────────
 
     public function ouvrirAnnulation(): void
@@ -246,6 +344,7 @@ class Fiche extends Component
     public function fermer(): void
     {
         $this->edition = null;
+        $this->completion = false;
         $this->resetErrorBag();
     }
 

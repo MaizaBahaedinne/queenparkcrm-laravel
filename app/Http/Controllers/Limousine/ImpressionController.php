@@ -17,6 +17,9 @@ class ImpressionController extends Controller
 {
     public function contrat(Request $request, Reservation $reservation)
     {
+        // réservation express (dernière minute) : pas de contrat tant qu'elle n'est pas complétée
+        abort_if($reservation->estExpress(), 403, 'Réservation express : complétez-la pour avoir le contrat.');
+
         return view('limousine.document', $this->donnees($request, $reservation) + ['document' => 'contrat']);
     }
 
