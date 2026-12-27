@@ -3,11 +3,11 @@
 @if ($interfaces)
     @if (($style ?? 'menu') === 'menu')
         <div class="mt-1 border-t border-gray-100 px-2 pb-1 pt-2">
-            <p class="mb-1 flex items-center gap-3 text-gray-600"><i class="bi bi-arrow-left-right text-base text-qp-700"></i> Changer d'interface</p>
+            <p class="mb-1 flex items-center gap-3 text-gray-600"><i class="bi bi-arrow-left-right text-base text-qp-700"></i> {{ __('Changer d\'interface') }}</p>
             <div class="grid grid-cols-2 gap-1">
                 @foreach ($interfaces as $i)
                     <a href="{{ $i['url'] }}" role="menuitem" @class(['flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition', 'bg-qp-100 font-semibold text-qp-800' => $i['actif'], 'text-gray-700 hover:bg-qp-50 hover:text-qp-800' => ! $i['actif']])>
-                        <i class="bi {{ $i['icone'] }}"></i> <span class="truncate" title="{{ $i['label'] }}">{{ $i['court'] }}</span></a>
+                        <i class="bi {{ $i['icone'] }}"></i> <span class="truncate" title="{{ __($i['label']) }}">{{ __($i['court']) }}</span></a>
                 @endforeach
             </div>
         </div>

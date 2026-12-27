@@ -20,16 +20,17 @@ class ChangerInterfaceTest extends TestCase
     {
         $sa = Utilisateur::factory()->superAdmin()->create();
         $this->actingAs($sa)->get(route('accueil'))->assertRedirect();
-        $page = $this->actingAs($sa)->get(route('salles'))->assertOk()->assertSee("Changer d'interface", false)
+        $page = $this->actingAs($sa)->get(route('salles'))->assertOk()->assertSee("Changer d'interface")
             ->assertSee(route('serveur.accueil'), false);
         foreach (['limousine', 'troupe', 'prestation', 'photographe'] as $service) {
             $page->assertSee(route('partenaire.espace', $service), false);
-            $this->actingAs($sa)->get(route('partenaire.espace', $service))->assertOk()->assertSee("Changer d'interface", false);
+            $this->actingAs($sa)->get(route('partenaire.espace', $service))->assertOk()->assertSee($service === 'limousine' ? 'تغيير الواجهة' : "Changer d'interface"); // limousine : en arabe
+            app()->setLocale('fr'); // comme au début d'une nouvelle requête
         }
 
         // un administrateur ordinaire n'a pas ce menu, ni l'espace serveur
         $admin = Utilisateur::factory()->avecPermissions(['salle'])->create();
-        $this->actingAs($admin)->get(route('salles'))->assertOk()->assertDontSee("Changer d'interface", false);
+        $this->actingAs($admin)->get(route('salles'))->assertOk()->assertDontSee("Changer d'interface");
         $this->actingAs($admin)->get(route('serveur.accueil'))->assertForbidden();
     }
 

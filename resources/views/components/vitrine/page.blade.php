@@ -312,6 +312,7 @@
                     <a href="{{ route('vitrine.suppression') }}" class="hover:text-perle/70">Suppression des données</a>
                 </span>
                 <span>{{ __('vitrine.palace.lieu') }}</span>
+                <span dir="ltr" lang="en">Made with love <i class="bi bi-heart-fill text-or-300" aria-hidden="true"></i> <a href="https://persomy.com" target="_blank" rel="noopener" class="hover:text-perle/70">Persomy.com</a></span>
             </p>
         </div>
     </footer>

@@ -67,7 +67,9 @@ class CourseLimousineTest extends TestCase
         Reservation::factory()->service('limousine')->le(today()->addDays(3)->toDateString())->create(['noms_maries' => 'Plus tard & Après']);
 
         $this->actingAs($this->chauffeur)->get(route('partenaire.espace', 'limousine'))->assertOk()
-            ->assertSee('Course du jour')->assertSee('Ouvrir la course')->assertSee('Prise en charge')->assertSee('Maison mariée')
+            ->assertSee('<html lang="ar" dir="rtl">', false)->assertSee('فضاء الليموزين')
+            ->assertSee('رحلة اليوم')->assertSee('نقطة الانطلاق')->assertSee('Maison mariée')->assertDontSee('Course du jour')
+            ->assertSee('Made with love')->assertSee('Persomy.com')
             ->assertSee('courseChauffeur', false);
 
         // une autre réservation que celles du jour : refusée
@@ -88,15 +90,15 @@ class CourseLimousineTest extends TestCase
         $c->call('action', 'confirmer')->call('action', 'demarrer');
         $this->assertDatabaseHas('historique_modifications', ['id_reservation' => $limo->id, 'action' => 'Course démarrée par le chauffeur']);
 
-        // position du chauffeur → itinéraire, heures d'arrivée (6 min ; puis 30 min d'arrêt + 10 min), instructions en français
+        // position du chauffeur → itinéraire, heures d'arrivée (6 min ; puis 30 min d'arrêt + 10 min), instructions en arabe
         $d = $c->call('position', 36.80, 10.18, 12, 90, 10)->effects['returns'][0];
         $this->assertSame('en_route', $d['etape']);
         $this->assertSame('en_cours', $d['points'][0]['statut']);
         $this->assertSame('16:36', $d['points'][0]['eta']);
         $this->assertSame('17:16', $d['points'][1]['eta']);
         $this->assertSame('Queen Park', $d['points'][2]['nom']);
-        $this->assertSame('Tournez à droite sur Avenue Habib Bourguiba', $d['instructions'][1]['texte']);
-        $this->assertSame('Au rond-point, prenez la deuxième sortie vers Rue des Jasmins', $d['instructions'][2]['texte']);
+        $this->assertSame('انعطف يمينًا في شارع الحبيب بورقيبة', $d['instructions'][1]['texte']);
+        $this->assertSame('في مفترق الطرق الدائري، خذ المخرج الثاني نحو Rue des Jasmins', $d['instructions'][2]['texte']);
         $this->assertCount(3, $d['trace']);
 
         // la position est gardée à part : un envoi GPS en même temps qu'un bouton n'efface pas l'étape de la course
@@ -156,6 +158,20 @@ class CourseLimousineTest extends TestCase
 
         $vue = $client->call('arreter')->effects['returns'][0];
         $this->assertFalse($vue['partage']);
+    }
+
+    public function test_l_arabe_reste_dans_l_espace_limousine(): void
+    {
+        $limo = $this->course();
+        // la langue suit les requêtes Livewire de la page, même si l'application est en français
+        $c = Livewire::actingAs($this->chauffeur)->test(CourseLimousine::class, ['limoId' => $limo->id]);
+        app()->setLocale('fr');
+        $this->assertSame('الوصول إلى الحفل', $c->call('donnees')->effects['returns'][0]['points'][2]['libelle']);
+
+        app()->setLocale('fr');
+        $troupe = Utilisateur::factory()->avecPermissions('troupe')->create();
+        $this->actingAs($troupe)->get(route('partenaire.espace', 'troupe'))->assertOk()
+            ->assertSee('<html lang="fr" dir="ltr">', false)->assertSee('Planning des événements')->assertSee('Made with love');
     }
 
     public function test_instructions_en_francais(): void

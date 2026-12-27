@@ -2,7 +2,7 @@
      evenements : liste de ['titre', 'date', 'debut' (« 20:00 » ou null), 'fin', 'lieu'] pour aujourd'hui ;
      prochain : le prochain événement (même forme) quand il n'y a rien aujourd'hui. Le slot affiche les cartes détaillées.
      Clé facultative 'photo' (URL) : photo de fond (la salle, le service), sous un voile sombre pour garder le texte lisible. --}}
-@props(['evenements' => [], 'prochain' => null, 'vide' => 'Aucun événement prévu pour le moment.', 'titre' => 'Événement du jour', 'titreProchain' => null])
+@props(['evenements' => [], 'prochain' => null, 'vide' => __('Aucun événement prévu pour le moment.'), 'titre' => __('Événement du jour'), 'titreProchain' => null])
 @php
     use Illuminate\Support\Carbon;
 
@@ -40,7 +40,7 @@
 <section aria-labelledby="titre-jour" {{ $attributes->class('qp-scene relative isolate overflow-hidden rounded-3xl bg-[#0c090e] text-white shadow-xl shadow-marque-950/30 ring-1 ring-white/10') }}>
     @if (! empty($cible['photo']))
         <img src="{{ $cible['photo'] }}" alt="" class="absolute inset-0 -z-10 size-full object-cover opacity-50" loading="lazy">
-        <span class="absolute inset-0 -z-10 bg-gradient-to-r from-[#0c090e] via-[#0c090e]/85 to-[#0c090e]/55"></span>
+        <span class="absolute inset-0 -z-10 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0c090e] via-[#0c090e]/85 to-[#0c090e]/55"></span>
     @endif
     <span class="qp-scene-halo qp-scene-halo-1"></span>
     <span class="qp-scene-halo qp-scene-halo-2"></span>
@@ -72,7 +72,7 @@
             <div class="mt-4 flex items-center gap-4">
                 <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/5 text-xl text-[#C3A477] ring-1 ring-white/10"><i class="bi bi-moon-stars"></i></span>
                 <div>
-                    <p class="font-serif text-2xl">Pas d'événement aujourd'hui</p>
+                    <p class="font-serif text-2xl">{{ __('Pas d\'événement aujourd\'hui') }}</p>
                     <p class="text-sm text-white/55">{{ $vide }}</p>
                 </div>
             </div>
@@ -80,19 +80,19 @@
             <div class="mt-4 grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
                 <div class="min-w-0">
                     @if ($modeProchain)
-                        <p class="text-sm text-white/55">@if ($titreProchain){{ $titreProchain }}@else Pas d'événement aujourd'hui · prochain :@endif</p>
+                        <p class="text-sm text-white/55">@if ($titreProchain){{ $titreProchain }}@else {{ __('Pas d\'événement aujourd\'hui · prochain :') }}@endif</p>
                     @endif
                     @if (! empty($cible['type']))
                         @php
                             $iconeType = ['Mariage' => 'bi-heart-fill', 'Fiançailles' => 'bi-gem', 'Henna' => 'bi-flower1', 'Outiya' => 'bi-stars', 'Réception' => 'bi-cup-straw'][$cible['type']] ?? 'bi-calendar-event';
                         @endphp
                         <span class="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#C3A477]/45 bg-[#C3A477]/10 px-3 py-1 text-xs font-semibold tracking-wider text-[#E9D7B5] uppercase">
-                            <i class="bi {{ $iconeType }} text-[#C3A477]"></i> {{ $cible['type'] }}
+                            <i class="bi {{ $iconeType }} text-[#C3A477]"></i> {{ __($cible['type']) }}
                         </span>
                     @endif
                     <p class="qp-texte-or truncate font-serif text-3xl leading-tight sm:text-4xl">{{ $cible['titre'] }}</p>
                     <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/65">
-                        <span><i class="bi bi-calendar3 text-[#C3A477]"></i> {{ $modeProchain ? '' : "Aujourd'hui, " }}{{ $cible['jour']->locale('fr')->translatedFormat('l j F') }}</span>
+                        <span><i class="bi bi-calendar3 text-[#C3A477]"></i> {{ $modeProchain ? '' : __('Aujourd\'hui,').' ' }}{{ \App\Support\Format::date($cible['jour'], 'l j F') }}</span>
                         @if (! empty($cible['debut']) && $cible['debutA'] && $cible['debutA']->format('H:i') !== '00:00')
                             <span><i class="bi bi-clock text-[#C3A477]"></i> {{ $cible['debutA']->format('H:i') }}@if (! empty($cible['fin'])) – {{ $cible['finA']->format('H:i') }}@endif</span>
                         @endif
@@ -101,21 +101,21 @@
                         @endif
                     </p>
                     @if ($autres > 0)
-                        <p class="mt-2 text-xs font-semibold text-white/45">+ {{ $autres }} autre{{ $autres > 1 ? 's' : '' }} événement{{ $autres > 1 ? 's' : '' }} aujourd'hui</p>
+                        <p class="mt-2 text-xs font-semibold text-white/45">+ {{ $autres }} {{ $autres > 1 ? __('autres événements aujourd\'hui') : __('autre événement aujourd\'hui') }}</p>
                     @endif
                 </div>
 
                 {{-- Compte à rebours --}}
                 <div class="min-w-0" aria-live="off">
                     <p class="mb-2 text-[11px] font-semibold tracking-[.2em] text-white/50 uppercase md:text-end">
-                        <span {{ $cache('avant') }} x-show="etat === 'avant'">Début dans</span>
-                        <span {{ $cache('encours') }} x-show="etat === 'encours'" class="text-emerald-300"><i class="bi bi-broadcast"></i> En cours · fin prévue {{ $cible['finA']->format('H:i') }}</span>
-                        <span {{ $cache('fini') }} x-show="etat === 'fini'">Terminé · bonne soirée !</span>
-                        <span {{ $cache('jour') }} x-show="etat === 'jour'">Aujourd'hui</span>
+                        <span {{ $cache('avant') }} x-show="etat === 'avant'">{{ __('Début dans') }}</span>
+                        <span {{ $cache('encours') }} x-show="etat === 'encours'" class="text-emerald-300"><i class="bi bi-broadcast"></i> {{ __('En cours · fin prévue :heure', ['heure' => $cible['finA']->format('H:i')]) }}</span>
+                        <span {{ $cache('fini') }} x-show="etat === 'fini'">{{ __('Terminé · bonne soirée !') }}</span>
+                        <span {{ $cache('jour') }} x-show="etat === 'jour'">{{ __('Aujourd\'hui') }}</span>
                     </p>
-                    <div {{ $cache('avant') }} x-show="etat === 'avant'" class="flex gap-2 sm:gap-3" role="timer" aria-label="Compte à rebours avant le début">
+                    <div {{ $cache('avant') }} x-show="etat === 'avant'" class="flex gap-2 sm:gap-3" role="timer" aria-label="{{ __('Compte à rebours avant le début') }}">
                         @php
-                            $cases = [['j', intdiv($reste, 86400), 'jours'], ['h', $deux(intdiv($reste % 86400, 3600)), 'heures'], ['m', $deux(intdiv($reste % 3600, 60)), 'min'], ['s', $deux($reste % 60), 'sec']];
+                            $cases = [['j', intdiv($reste, 86400), __('jours')], ['h', $deux(intdiv($reste % 86400, 3600)), __('heures')], ['m', $deux(intdiv($reste % 3600, 60)), __('min')], ['s', $deux($reste % 60), __('sec')]];
                         @endphp
                         @foreach ($cases as [$cle, $valeur, $libelle])
                             <div @if ($cle === 'j') x-show="j > 0" @if ($valeur === 0) x-cloak @endif @endif
@@ -127,7 +127,7 @@
                     </div>
                     <div {{ $cache('encours') }} x-show="etat === 'encours'" class="flex items-center gap-3 rounded-2xl bg-emerald-400/10 px-4 py-3 ring-1 ring-emerald-300/25">
                         <span class="relative flex size-3"><span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-300 opacity-70"></span><span class="relative inline-flex size-3 rounded-full bg-emerald-300"></span></span>
-                        <span class="font-semibold text-emerald-100">La fête a commencé</span>
+                        <span class="font-semibold text-emerald-100">{{ __('La fête a commencé') }}</span>
                     </div>
                 </div>
             </div>

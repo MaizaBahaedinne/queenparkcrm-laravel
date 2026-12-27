@@ -4,6 +4,8 @@
  * La classe « dark » est posée sur <html> dès le <head> (layouts/partials/theme.blade.php) pour éviter un flash clair.
  * Chaque changement envoie l'évènement « qp-theme » (les graphiques se redessinent).
  */
+import { t as traduire } from './langue';
+
 const CLE = 'qp-theme';
 const systeme = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -28,9 +30,9 @@ export function choixTheme() {
         theme: preference(),
         ouvert: false,
         choix: [
-            ['light', 'Clair', 'bi-sun'],
-            ['dark', 'Sombre', 'bi-moon-stars'],
-            ['system', 'Système', 'bi-display'],
+            ['light', traduire('Clair'), 'bi-sun'],
+            ['dark', traduire('Sombre'), 'bi-moon-stars'],
+            ['system', traduire('Système'), 'bi-display'],
         ],
         icone() {
             return this.theme === 'system' ? 'bi-circle-half' : (this.theme === 'dark' ? 'bi-moon-stars' : 'bi-sun');

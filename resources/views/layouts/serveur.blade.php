@@ -23,6 +23,7 @@
     ])
     <main class="mx-auto w-full max-w-6xl px-4 pt-6 pb-12 sm:px-6 print:p-0">
         {{ $slot }}
+        @include('layouts.partials.signature')
     </main>
     @if (\App\Livewire\Barre\PreparerTelephone::visible($utilisateur))
         <livewire:barre.preparer-telephone :key="'preparer-telephone'" />

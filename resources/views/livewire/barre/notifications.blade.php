@@ -5,18 +5,18 @@
 <div wire:poll.30s.visible class="relative" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false">
     <button type="button" x-on:click="ouvert = !ouvert" x-bind:aria-expanded="ouvert"
         class="qp-bouton-icone relative size-10 {{ $nonLues || $totalAFaire ? 'text-amber-500' : 'text-slate-500' }}"
-        aria-label="Notifications{{ $nonLues ? ' : '.$nonLues.' non lue(s)' : '' }}" title="Notifications">
+        aria-label="{{ __('Notifications') }}{{ $nonLues ? ' : '.__(':nombre non lue(s)', ['nombre' => $nonLues]) : '' }}" title="{{ __('Notifications') }}">
         <i class="bi {{ $nonLues || $totalAFaire ? 'bi-bell-fill' : 'bi-bell' }} text-lg"></i>
         @if ($nonLues)
-            <span class="absolute -right-1 -top-1 min-w-5 rounded-full border-2 border-white bg-red-600 px-1 text-center text-xs font-bold text-white">{{ $nonLues > 99 ? '99+' : $nonLues }}</span>
+            <span class="absolute -end-1 -top-1 min-w-5 rounded-full border-2 border-white bg-red-600 px-1 text-center text-xs font-bold text-white">{{ $nonLues > 99 ? '99+' : $nonLues }}</span>
         @elseif ($totalAFaire)
-            <span class="absolute -right-1 -top-1 min-w-5 rounded-full border-2 border-white bg-amber-500 px-1 text-center text-xs font-bold text-white">{{ $totalAFaire > 99 ? '99+' : $totalAFaire }}</span>
+            <span class="absolute -end-1 -top-1 min-w-5 rounded-full border-2 border-white bg-amber-500 px-1 text-center text-xs font-bold text-white">{{ $totalAFaire > 99 ? '99+' : $totalAFaire }}</span>
         @endif
     </button>
 
-    <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 max-h-[75vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">
+    <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:end-0 sm:mt-2 max-h-[75vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">
         <div class="flex items-center justify-between gap-2 px-2 pb-1">
-            <p class="font-bold text-qp-900"><i class="bi bi-bell-fill"></i> Notifications</p>
+            <p class="font-bold text-qp-900"><i class="bi bi-bell-fill"></i> {{ __('Notifications') }}</p>
             @unless (auth()->user()->estPartenaire())
                 <a href="{{ route('notifications.reglages') }}" wire:navigate class="text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-gear"></i> Réglages</a>
             @endunless
@@ -37,21 +37,21 @@
 
         @if ($onglet === 'activite')
             @if ($nonLues)
-                <div class="px-2 pb-1 text-right"><button type="button" wire:click="toutLu" class="text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-check2-all"></i> Tout marquer comme lu</button></div>
+                <div class="px-2 pb-1 text-end"><button type="button" wire:click="toutLu" class="text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-check2-all"></i> {{ __('Tout marquer comme lu') }}</button></div>
             @endif
             @forelse ($activite as $n)
                 <button type="button" wire:key="act-{{ $n->id }}" wire:click="ouvrir({{ $n->id }})"
-                    class="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-qp-50 {{ $n->lu_le ? '' : 'bg-qp-50/60' }}">
+                    class="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-qp-50 {{ $n->lu_le ? '' : 'bg-qp-50/60' }}">
                     <i class="bi {{ $types[$n->type]['icone'] ?? 'bi-bell' }} mt-0.5 text-qp-700"></i>
                     <span class="min-w-0 flex-1">
                         <span class="block {{ $n->lu_le ? 'text-gray-700' : 'font-semibold text-gray-900' }}">{{ $n->titre }}</span>
                         @if ($n->texte)<span class="block text-xs text-gray-500">{{ $n->texte }}</span>@endif
                         <span class="block text-xs text-gray-400">{{ \Illuminate\Support\Carbon::parse($n->cree_le)->diffForHumans() }}</span>
                     </span>
-                    @unless ($n->lu_le)<span class="mt-1.5 size-2 shrink-0 rounded-full bg-red-600" aria-label="Non lue"></span>@endunless
+                    @unless ($n->lu_le)<span class="mt-1.5 size-2 shrink-0 rounded-full bg-red-600" aria-label="{{ __('Non lue') }}"></span>@endunless
                 </button>
             @empty
-                <p class="px-2 py-3 text-gray-500"><i class="bi bi-check2-circle text-emerald-600"></i> Aucune activité pour le moment.</p>
+                <p class="px-2 py-3 text-gray-500"><i class="bi bi-check2-circle text-emerald-600"></i> {{ __('Aucune activité pour le moment.') }}</p>
             @endforelse
         @else
             @php $rien = true; @endphp

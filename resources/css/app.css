@@ -5,6 +5,9 @@
 @import '@fontsource/poppins/latin-500.css';
 @import '@fontsource/poppins/latin-600.css';
 @import '@fontsource/poppins/latin-700.css';
+@import '@fontsource/tajawal/arabic-400.css';
+@import '@fontsource/tajawal/arabic-500.css';
+@import '@fontsource/tajawal/arabic-700.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -54,6 +57,20 @@
     --shadow-douce-forte: 0 10px 24px -6px rgb(75 31 92 / 0.18);
 
     --animate-apparition: qp-apparition 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Écran en arabe (espace limousine) : Tajawal pour l'arabe, Poppins pour les chiffres et le latin.
+   Pas d'espacement entre les lettres : il couperait les lettres arabes liées. */
+html[dir='rtl'] body {
+    font-family: 'Poppins', 'Tajawal', ui-sans-serif, system-ui, sans-serif;
+}
+html[dir='rtl'] [class*='tracking-'] {
+    letter-spacing: 0;
+}
+
+/* Course ouverte en plein écran : son bloc « Événement du jour » (isolate) passe au-dessus de la barre du haut */
+.qp-scene:has(.qp-course-ouverte) {
+    z-index: 60;
 }
 
 /* Mode sombre : classe « dark » sur <html> (choix Clair / Sombre / Système, voir resources/js/theme.js) */

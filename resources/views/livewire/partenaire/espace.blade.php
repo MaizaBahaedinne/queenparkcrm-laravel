@@ -4,31 +4,32 @@
     $dt = fn ($v) => number_format((float) $v, 0, ',', ' ').' DT';
     $ongletActif = fn (string $v) => $jour === null && $this->vue === $v;
     $nomService = ['troupe' => 'Troupe', 'limousine' => 'Limousine', 'photographe' => 'Photographe', 'prestation' => 'Artiste'][$service] ?? ucfirst($service);
+    $nomService = __($nomService);
     $prochain = $this->prochain;
 @endphp
 <div class="space-y-5" x-data="{
         message: '',
         gps(id, cible, index, nom) {
-            if (! navigator.geolocation) { alert('La géolocalisation n\'est pas prise en charge par ce navigateur.'); return; }
-            if (! confirm('Enregistrer votre position GPS actuelle pour « ' + nom + ' » ?\n\nLa prochaine fois, ce lieu s\'ouvrira directement sur la carte.')) return;
+            if (! navigator.geolocation) { alert(@js(__('La géolocalisation n\'est pas prise en charge par ce navigateur.'))); return; }
+            if (! confirm(@js(__('Enregistrer votre position GPS actuelle pour « :nom » ?')).replace(':nom', () => nom) + '\n\n' + @js(__('La prochaine fois, ce lieu s\'ouvrira directement sur la carte.')))) return;
             navigator.geolocation.getCurrentPosition(
                 (p) => this.$wire.enregistrerPosition(id, cible, index, p.coords.latitude, p.coords.longitude),
-                () => alert('Impossible de récupérer votre position. Vérifiez que le GPS est activé et autorisé pour ce site.'),
+                () => alert(@js(__('Impossible de récupérer votre position. Vérifiez que le GPS est activé et autorisé pour ce site.'))),
                 { enableHighAccuracy: true },
             );
         },
     }"
-    x-on:position-enregistree.window="message = 'Position enregistrée pour « ' + $event.detail.nom + ' » : le lieu s\'ouvre maintenant dans Maps.'; setTimeout(() => message = '', 5000)"
-    x-on:position-refusee.window="alert('Position GPS invalide.')">
+    x-on:position-enregistree.window="message = @js(__('Position enregistrée pour « :nom » : le lieu s\'ouvre maintenant dans Maps.')).replace(':nom', () => $event.detail.nom); setTimeout(() => message = '', 5000)"
+    x-on:position-refusee.window="alert(@js(__('Position GPS invalide.')))">
 
     {{-- Bienvenue + date du jour --}}
     <header class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <p class="text-sm font-medium text-slate-500">{{ ucfirst(now()->locale('fr')->translatedFormat('l j F Y')) }}</p>
-            <h1 class="mt-0.5 text-2xl font-semibold text-gray-900">Bienvenue, {{ ucfirst(auth()->user()->nom) }}</h1>
+            <p class="text-sm font-medium text-slate-500">{{ ucfirst(\App\Support\Format::date(now())) }}</p>
+            <h1 class="mt-0.5 text-2xl font-semibold text-gray-900">{{ __('Bienvenue,') }} {{ ucfirst(auth()->user()->nom) }}</h1>
         </div>
         <span class="inline-flex items-center gap-1.5 rounded-full border border-[#C3A477]/50 bg-[#C3A477]/10 px-3 py-1 text-xs font-semibold text-[#8a6d3f]">
-            <i class="bi bi-patch-check-fill"></i> Partenaire Queen Park · {{ $nomService }}
+            <i class="bi bi-patch-check-fill"></i> {{ __('Partenaire Queen Park') }} · {{ $nomService }}
         </span>
     </header>
 
@@ -40,13 +41,13 @@
         $photos = app(\App\Services\EspaceClient\PhotoHero::class);
         $scene = fn ($r) => [
             'photo' => $photos->pour($r),
-            'titre' => $r->noms_maries ?: ($r->contratSalle?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: 'Événement')),
+            'titre' => $r->noms_maries ?: ($r->contratSalle?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: __('Événement'))),
             'date' => $r->date_reservation, 'debut' => $r->heure_debut, 'fin' => $r->heure_fin,
             'lieu' => $r->contratSalle?->salle?->nom ?? $r->salle?->nom,
             'type' => $r->typeEvenement() ?: $r->contratSalle?->typeEvenement(),
         ];
     @endphp
-    <x-qp.scene-jour :evenements="$this->duJour->map($scene)->all()" :prochain="$prochain ? $scene($prochain) : null" vide="Aucun événement prévu pour le moment.">
+    <x-qp.scene-jour :evenements="$this->duJour->map($scene)->all()" :prochain="$prochain ? $scene($prochain) : null" :vide="__('Aucun événement prévu pour le moment.')">
         @if ($service === 'limousine' && $this->coursesDuJour->isNotEmpty())
             @foreach ($this->coursesDuJour as $course)
                 <livewire:partenaire.course-limousine :limo-id="$course->id" :key="'course-'.$course->id" />
@@ -83,9 +84,9 @@
 
     {{-- Planning : onglets + recherche d'une date --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase"><i class="bi bi-calendar3"></i> Planning des événements</h2>
+        <h2 class="flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase"><i class="bi bi-calendar3"></i> {{ __('Planning des événements') }}</h2>
         <div class="inline-flex rounded-lg border border-qp-200 bg-surface p-1 text-sm shadow-sm" role="tablist">
-            @foreach (['avenir' => 'À venir', 'passe' => 'Passé'] + ($this->avecStat() ? ['stat' => 'Stat'] : []) as $v => $libelle)
+            @foreach (['avenir' => __('À venir'), 'passe' => __('Passé')] + ($this->avecStat() ? ['stat' => 'Stat'] : []) as $v => $libelle)
                 <button type="button" wire:click="choisirVue('{{ $v }}')" role="tab" aria-selected="{{ $ongletActif($v) ? 'true' : 'false' }}"
                         @class(['rounded-md px-3 py-1.5 font-semibold transition', 'bg-marque-800 text-white' => $ongletActif($v), 'text-slate-600 hover:bg-marque-50' => ! $ongletActif($v)])>
                     @if ($v === 'stat')<i class="bi bi-bar-chart-fill"></i>@endif {{ $libelle }}
@@ -96,13 +97,13 @@
 
     @if ($this->vue !== 'stat' || $jour)
         <div class="flex flex-wrap items-center gap-2">
-            <label for="recherche-date" class="text-sm font-semibold text-gray-500"><i class="bi bi-search"></i> Rechercher une date :</label>
+            <label for="recherche-date" class="text-sm font-semibold text-gray-500"><i class="bi bi-search"></i> {{ __('Rechercher une date :') }}</label>
             <input type="date" id="recherche-date" wire:model.live.debounce.600ms="date" class="qp-champ w-auto max-w-48 py-1.5">
             @if ($jour)
-                <button type="button" wire:click="effacerDate" class="qp-bouton-clair py-1.5 text-sm"><i class="bi bi-x-lg"></i> Effacer</button>
-                <span class="rounded-full bg-marque-50 px-3 py-1 text-sm font-semibold text-marque-800 ring-1 ring-marque-200">Le {{ $jour->format('d/m/Y') }}</span>
+                <button type="button" wire:click="effacerDate" class="qp-bouton-clair py-1.5 text-sm"><i class="bi bi-x-lg"></i> {{ __('Effacer') }}</button>
+                <span class="rounded-full bg-marque-50 px-3 py-1 text-sm font-semibold text-marque-800 ring-1 ring-marque-200">{{ __('Le :date', ['date' => $jour->format('d/m/Y')]) }}</span>
             @elseif ($this->date !== '')
-                <span class="text-sm font-bold text-red-600">Date invalide</span>
+                <span class="text-sm font-bold text-red-600">{{ __('Date invalide') }}</span>
             @endif
         </div>
     @endif
@@ -162,7 +163,7 @@
     @elseif ($this->fetes->isEmpty())
         <div class="qp-carte py-12 text-center text-gray-500">
             <i class="bi bi-calendar-x mb-3 block text-5xl opacity-50"></i>
-            <p class="text-lg font-bold">{{ $jour ? 'Aucun événement le '.$jour->format('d/m/Y').'.' : ($passe ? 'Aucun événement passé pour vous.' : 'Aucun événement à venir pour vous.') }}</p>
+            <p class="text-lg font-bold">{{ $jour ? __('Aucun événement le :date.', ['date' => $jour->format('d/m/Y')]) : ($passe ? __('Aucun événement passé pour vous.') : __('Aucun événement à venir pour vous.')) }}</p>
         </div>
     @else
         <div class="space-y-3">

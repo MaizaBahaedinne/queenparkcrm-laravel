@@ -35,11 +35,11 @@ class EspacesServicesTest extends TestCase
         Reservation::factory()->service('troupe')->le(today()->addDays(4)->toDateString())->create(['noms_maries' => 'Rim & Sami']);
 
         Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])
-            ->assertSee('Événement du jour')->assertSee("Pas d'événement aujourd'hui", false)->assertSee('prochain')->assertSee('Rim &amp; Sami', false)->assertSee('Début dans')->assertSee('jours');
+            ->assertSee('Événement du jour')->assertSee("Pas d'événement aujourd'hui")->assertSee('prochain')->assertSee('Rim &amp; Sami', false)->assertSee('Début dans')->assertSee('jours');
 
         Reservation::factory()->service('troupe')->le(today()->toDateString())->create(['noms_maries' => 'Amel & Karim']);
         $t = Livewire::actingAs($troupe)->test(Espace::class, ['service' => 'troupe'])
-            ->assertSee('Amel &amp; Karim', false)->assertDontSee("Pas d'événement aujourd'hui", false);
+            ->assertSee('Amel &amp; Karim', false)->assertDontSee("Pas d'événement aujourd'hui");
         // le planning « À venir » commence demain
         $this->assertSame(['Rim & Sami'], $t->instance()->fetes->pluck('noms_maries')->all());
     }
@@ -187,7 +187,8 @@ class EspacesServicesTest extends TestCase
 
         // limousine : rien pour elle
         $this->actingAs(Utilisateur::factory()->avecPermissions('limousine')->create())->get(route('partenaire.espace', 'limousine'))->assertOk()
-            ->assertDontSee('Chanson Lamouni')->assertDontSee('Notes importantes du couple');
+            ->assertDontSee('Chanson Lamouni')->assertDontSee('ملاحظات مهمة من العروسين'); // en arabe
+        app()->setLocale('fr'); // comme au début d'une nouvelle requête
 
         // serveurs : dans la carte de la soirée ; le chef voit toutes les soirées, un serveur seulement les siennes
         [$chef] = $this->serveur('moez', 'permanent');

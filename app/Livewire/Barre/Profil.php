@@ -58,13 +58,13 @@ class Profil extends Component
         $this->validate([
             'nom' => ['required', 'string', 'max:100'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ], attributes: ['nom' => 'nom', 'photo' => 'photo']);
+        ], attributes: ['nom' => __('nom'), 'photo' => __('photo')]);
         $u = $this->moi();
         $u->nom = trim($this->nom);
         if ($this->photo) {
             $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$this->photo->getMimeType()] ?? null;
             if (! $ext || ! @getimagesize($this->photo->getRealPath())) {
-                $this->addError('photo', 'La photo doit être une vraie image (JPG, PNG, WEBP).');
+                $this->addError('photo', __('La photo doit être une vraie image (JPG, PNG, WEBP).'));
 
                 return;
             }
@@ -78,7 +78,7 @@ class Profil extends Component
         }
         $u->save();
         $this->fermer();
-        session()->now('succes-profil', 'Profil enregistré.');
+        session()->now('succes-profil', __('Profil enregistré.'));
     }
 
     public function retirerPhoto(): void
@@ -95,16 +95,16 @@ class Profil extends Component
         $this->validate([
             'actuel' => ['required', 'string'],
             'nouveau' => ['required', 'string', 'confirmed', Password::min(8)],
-        ], attributes: ['actuel' => 'mot de passe actuel', 'nouveau' => 'nouveau mot de passe']);
+        ], attributes: ['actuel' => __('mot de passe actuel'), 'nouveau' => __('nouveau mot de passe')]);
         $u = $this->moi();
         if (! Hash::check($this->actuel, $u->mot_de_passe)) {
-            $this->addError('actuel', 'Le mot de passe actuel est faux.');
+            $this->addError('actuel', __('Le mot de passe actuel est faux.'));
 
             return;
         }
         $u->forceFill(['mot_de_passe' => Hash::make($this->nouveau)])->save();
         $this->fermer();
-        session()->now('succes-profil', 'Mot de passe changé.');
+        session()->now('succes-profil', __('Mot de passe changé.'));
     }
 
     public function render()

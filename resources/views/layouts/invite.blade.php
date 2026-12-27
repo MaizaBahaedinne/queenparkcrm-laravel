@@ -29,6 +29,7 @@
         <div class="flex items-center justify-center p-6 sm:p-12">
             <div class="w-full max-w-sm">
                 {{ $slot }}
+                @include('layouts.partials.signature')
             </div>
         </div>
     </div>

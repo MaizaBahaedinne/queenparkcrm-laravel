@@ -14,7 +14,7 @@ use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 /**
- * 🚘 Course du jour du chauffeur (espace limousine), comme Uber / Bolt : carte plein écran, itinéraire en français,
+ * 🚘 Course du jour du chauffeur (espace limousine), comme Uber / Bolt : carte plein écran, itinéraire en arabe,
  * heure d'arrivée à chaque point, position du client en direct. La carte n'est jamais redessinée par Livewire :
  * elle lit les données par donnees() / position() / action() (sans rendu).
  */
@@ -28,6 +28,7 @@ class CourseLimousine extends Component
         abort_unless($this->moi()?->peutVoir('limousine'), 403);
         abort_unless(Course::duJour()->contains('id', $limoId), 404);
         $this->limoId = $limoId;
+        app()->setLocale('ar'); // écran du chauffeur en arabe (lang/ar.json)
     }
 
     private function moi(): ?Utilisateur
@@ -118,7 +119,7 @@ class CourseLimousine extends Component
         $p = $t['points'][$t['courant']] ?? null;
         $c = $t['client'];
         if (! $p || ! $c || ! in_array($p['cible'], ['etape', 'retour'], true)) {
-            return $t + ['message' => 'Aucune position du client à utiliser.'];
+            return $t + ['message' => __('Aucune position du client à utiliser.')];
         }
         $coords = sprintf('%.6f,%.6f', $c['lat'], $c['lng']);
         $trajet = TrajetLimousine::depuis($r);
@@ -130,7 +131,7 @@ class CourseLimousine extends Component
         $r->update(['options_choisies' => $trajet->json()]);
         app(Historique::class)->noter($r, $this->moi(), 'Point placé à la position du client', [], [$p['nom'].' : '.$coords]);
 
-        return $course->tableau($r->fresh()) + ['message' => 'Point « '.$p['nom'].' » placé à la position du client.'];
+        return $course->tableau($r->fresh()) + ['message' => __('Point « :nom » placé à la position du client.', ['nom' => $p['nom']])];
     }
 
     private function telephone(Reservation $r): ?string
@@ -148,7 +149,7 @@ class CourseLimousine extends Component
 
         return view('livewire.partenaire.course-limousine', [
             'r' => $r,
-            'couple' => $r->noms_maries ?: ($contrat?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: 'Client')),
+            'couple' => $r->noms_maries ?: ($contrat?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: __('Client'))),
             'telephone' => $tel,
             'lienTel' => $tel ? 'tel:'.preg_replace('/[^0-9+]/', '', $tel) : null,
             'trajet' => TrajetLimousine::depuis($r),

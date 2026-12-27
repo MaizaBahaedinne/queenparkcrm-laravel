@@ -78,11 +78,11 @@ final class Course
         $lieuArrivee = ($t->arriveeLieu['coords'] ?? '') === '' && $t->lienArrivee() !== null
             ? ['coords' => (string) config('queenpark.limousine.itineraire.queen_park')] // arrivée dans une de nos salles
             : $t->arriveeLieu + ['nom' => $t->arrivee];
-        $points[] = ['nom' => $nomArrivee, 'libelle' => 'Arrivée à la fête'] + $place($lieuArrivee) + [
+        $points[] = ['nom' => $nomArrivee, 'libelle' => __('Arrivée à la fête')] + $place($lieuArrivee) + [
             'type' => 'arrivee', 'cible' => 'arrivee', 'index' => 0, 'arret' => false,
         ];
         if ($t->aRetour && $t->retour['nom'] !== '') {
-            $points[] = ['nom' => $t->retour['nom'], 'libelle' => 'Retour des mariés'.($t->heureTransfert ? ' · départ à '.$t->heureTransfert : '')] + $place($t->retour) + [
+            $points[] = ['nom' => $t->retour['nom'], 'libelle' => __('Retour des mariés').($t->heureTransfert ? ' · '.__('départ à :heure', ['heure' => $t->heureTransfert]) : '')] + $place($t->retour) + [
                 'type' => 'retour', 'cible' => 'retour', 'index' => 0, 'arret' => false,
             ];
         }
@@ -257,7 +257,7 @@ final class Course
 
     /**
      * Itinéraire par la route depuis la position du chauffeur, jusqu'aux points suivants (tant qu'ils sont localisés) :
-     * tracé, distance et durée de chaque tronçon, instructions en français du premier tronçon.
+     * tracé, distance et durée de chaque tronçon, instructions (dans la langue de l'écran) du premier tronçon.
      *
      * @param  list<string>  $vers  « lat,lng »
      * @return array{trace: list<array{0: float, 1: float}>, troncons: list<array{km: float, minutes: int}>, instructions: list<array>, estime: bool}|null
@@ -273,7 +273,7 @@ final class Course
             $chemin = implode(';', array_map(fn ($p) => implode(',', array_reverse(array_map('floatval', explode(',', $p)))), $points));
             // départ arrondi à ~50 m pour la clé : le même itinéraire sert pendant quelques secondes
             [$la, $lo] = array_map('floatval', explode(',', $depuis));
-            $cle = 'limousine:course:route:'.md5(round($la, 4).','.round($lo, 4).'|'.implode(';', $vers));
+            $cle = 'limousine:course:route:'.md5(round($la, 4).','.round($lo, 4).'|'.implode(';', $vers).'|'.app()->getLocale());
             if ($trouve = Cache::get($cle)) {
                 return $trouve;
             }

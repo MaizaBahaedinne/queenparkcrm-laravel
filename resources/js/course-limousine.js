@@ -1,10 +1,12 @@
 /**
  * 🚘 Course de la limousine en direct (comme Uber / Bolt).
- *  - courseChauffeur : écran plein du chauffeur (carte, itinéraire en français, heure d'arrivée à chaque point,
+ *  - courseChauffeur : écran plein du chauffeur (en arabe : carte, itinéraire, heure d'arrivée à chaque point,
  *    position du client en direct) ; la position du téléphone du chauffeur part au serveur toutes les quelques secondes ;
  *  - partageClient : page du client, qui partage sa position et voit arriver la limousine.
  * La carte est en français (fond OpenStreetMap France : noms des lieux en français quand ils existent).
  */
+
+import { enArabe, t } from './langue';
 
 const VIOLET = '#4B1F5C';
 const CHAMPAGNE = '#C3A477';
@@ -39,18 +41,20 @@ export const metres = (a, b) => {
 /** 340 → « 340 m », 1250 → « 1,3 km » */
 export const distanceTexte = (m) => {
     if (m === null || m === undefined || Number.isNaN(m)) return '';
-    if (m < 1000) return (m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50) + ' m';
+    if (m < 1000) return (m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50) + ' ' + t('m');
 
-    return (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',') + ' km';
+    return (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',') + ' ' + t('km');
 };
 
 /** 75 → « 1 h 15 », 8 → « 8 min » */
 export const dureeTexte = (min) => {
     if (min === null || min === undefined) return '';
-    if (min < 1) return 'moins d\'1 min';
+    if (min < 1) return t('moins d\'1 min');
     const h = Math.floor(min / 60);
 
-    return h ? h + ' h ' + String(min % 60).padStart(2, '0') : min + ' min';
+    if (h && enArabe()) return h + ' ' + t('h') + (min % 60 ? ' ' + (min % 60) + ' ' + t('min') : '');
+
+    return h ? h + ' h ' + String(min % 60).padStart(2, '0') : min + ' ' + t('min');
 };
 
 const pastille = (L, texte, fond, taille = 30, bord = '#fff') => L.divIcon({
@@ -158,7 +162,7 @@ export const courseChauffeur = (initial) => {
                 try {
                     ({ L, carte } = await carteFr(this.$refs.carte, this.d.queen_park, 13, false)); // zoom aux doigts
                 } catch {
-                    this.message = 'La carte n\'a pas pu se charger. Vérifiez la connexion.';
+                    this.message = t('La carte n\'a pas pu se charger. Vérifiez la connexion.');
 
                     return;
                 }
@@ -261,8 +265,8 @@ export const courseChauffeur = (initial) => {
 
         async faire(quoi) {
             if (this.envoi) return;
-            if (quoi === 'terminer' && !confirm('Terminer la course maintenant ?')) return;
-            if (quoi === 'reprendre' && !confirm('Remettre la course au début (préparation) ?')) return;
+            if (quoi === 'terminer' && !confirm(t('Terminer la course maintenant ?'))) return;
+            if (quoi === 'reprendre' && !confirm(t('Remettre la course au début (préparation) ?'))) return;
             this.envoi = true;
             try {
                 this.d = await this.$wire.action(quoi);
@@ -295,14 +299,15 @@ export const courseChauffeur = (initial) => {
             this.lien ??= await this.$wire.lienClient();
             try {
                 await navigator.clipboard.writeText(this.lien.url);
-                this.annoncer('Lien copié.');
+                this.annoncer(t('Lien copié.'));
             } catch {
-                prompt('Lien à envoyer au client :', this.lien.url);
+                prompt(t('Lien à envoyer au client :'), this.lien.url);
             }
         },
 
         async utiliserPositionClient() {
-            if (!confirm('Placer « ' + (this.point?.nom ?? 'ce point') + ' » à la position actuelle du client ?\n\nFaites-le seulement après l\'avoir appelé pour vérifier qu\'il est bien au point de prise en charge.')) return;
+            if (!confirm(t('Placer « :nom » à la position actuelle du client ?').replace(':nom', () => this.point?.nom ?? t('ce point'))
+                + '\n\n' + t('Faites-le seulement après l\'avoir appelé pour vérifier qu\'il est bien au point de prise en charge.'))) return;
             const r = await this.$wire.utiliserPositionClient();
             this.annoncer(r.message ?? '');
             delete r.message;
@@ -395,7 +400,7 @@ export const courseChauffeur = (initial) => {
                     L.marker([p.lat, p.lng], {
                         icon: pastille(L, texte, fait ? '#059669' : courant ? VIOLET : '#a679ba', courant ? 38 : 30, courant ? CHAMPAGNE : '#fff'),
                         zIndexOffset: courant ? 500 : 0,
-                    }).bindTooltip(p.nom + (p.approx ? ' · zone approximative : ' + p.zone : '')).addTo(couches);
+                    }).bindTooltip(p.nom + (p.approx ? ' · ' + t('zone approximative :') + ' ' + p.zone : '')).addTo(couches);
                 });
             }
             route.setLatLngs(this.d.trace || []);
@@ -405,7 +410,7 @@ export const courseChauffeur = (initial) => {
             const c = this.d.client;
             if (c) {
                 if (!client) {
-                    client = L.marker([c.lat, c.lng], { icon: iconeClient(L), zIndexOffset: 900 }).bindTooltip('Client (en direct)').addTo(carte);
+                    client = L.marker([c.lat, c.lng], { icon: iconeClient(L), zIndexOffset: 900 }).bindTooltip(t('Client (en direct)')).addTo(carte);
                     precisionClient = L.circle([c.lat, c.lng], { radius: c.precision || 0, color: BLEU, weight: 1, fillOpacity: 0.08 }).addTo(carte);
                     lienClient = L.polyline([], { color: BLEU, weight: 2, dashArray: '6 6' }).addTo(carte);
                 }

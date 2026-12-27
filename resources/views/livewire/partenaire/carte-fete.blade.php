@@ -12,11 +12,11 @@
 
     $contrat = $r->contratSalle;
     $details = DetailsService::depuis($r);
-    $couple = $r->noms_maries ?: ($contrat?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: 'Client'));
+    $couple = $r->noms_maries ?: ($contrat?->noms_maries ?: (trim($r->prenom_client.' '.$r->nom_client) ?: __('Client')));
     $lieu = $service === 'limousine' ? ($contrat?->salle?->nom ?: 'Queen Park') : $details->lieuAffiche($contrat);
     $debut = $heure($r->heure_debut);
     $fin = $heure($r->heure_fin);
-    $horaire = $debut ? $debut.($fin ? ' - '.$fin : '') : 'À définir';
+    $horaire = $debut ? $debut.($fin ? ' - '.$fin : '') : __('À définir');
     if ($service === 'photographe' && $heure($contrat?->heure_debut)) {
         $horaire = $heure($contrat->heure_debut).($heure($contrat->heure_fin) ? ' → '.$heure($contrat->heure_fin) : '');
     }
@@ -72,9 +72,9 @@
 
             @if (in_array($service, ['photographe', 'limousine'], true))
                 @forelse ($service === 'limousine' ? array_slice($telephones, 0, 1) : $telephones as $tel)
-                    <a href="{{ $lienTel($tel) }}" class="{{ $badge }} border border-marque-200 bg-surface text-marque-800 transition hover:bg-marque-50" title="Appeler le client"><i class="bi bi-telephone"></i> {{ $tel }}</a>
+                    <a href="{{ $lienTel($tel) }}" class="{{ $badge }} border border-marque-200 bg-surface text-marque-800 transition hover:bg-marque-50" title="{{ __('Appeler le client') }}"><i class="bi bi-telephone"></i> <bdi dir="ltr">{{ $tel }}</bdi></a>
                 @empty
-                    <span class="{{ $badge }} bg-slate-100 text-slate-500"><i class="bi bi-telephone-x"></i> Non renseigné</span>
+                    <span class="{{ $badge }} bg-slate-100 text-slate-500"><i class="bi bi-telephone-x"></i> {{ __('Non renseigné') }}</span>
                 @endforelse
             @endif
         </div>
@@ -118,38 +118,38 @@
                     @foreach ($trajet->etapes as $i => $etape)
                         @continue($etape['nom'] === '')
                         @if ($lien = TrajetLimousine::lien($etape['coords']))
-                            <a href="{{ $lien }}" target="_blank" rel="noopener" class="{{ $badge }} bg-marque-700 text-white hover:bg-marque-800" title="Ouvrir dans Maps"><i class="bi bi-geo-alt-fill"></i> {{ $etape['nom'] }}</a>
+                            <a href="{{ $lien }}" target="_blank" rel="noopener" class="{{ $badge }} bg-marque-700 text-white hover:bg-marque-800" title="{{ __('Ouvrir dans Maps') }}"><i class="bi bi-geo-alt-fill"></i> {{ $etape['nom'] }}</a>
                         @else
                             <span class="{{ $badge }} border border-qp-200 bg-surface text-gray-800">
                                 @if ($z = TrajetLimousine::zone($etape))
-                                    <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-amber-700 hover:underline" title="Pas de point précis · zone : {{ $z['zone'] }}"><i class="bi bi-bullseye"></i> {{ $etape['nom'] }}</a>
+                                    <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-amber-700 hover:underline" title="{{ __('Pas de point précis · zone : :zone', ['zone' => $z['zone']]) }}"><i class="bi bi-bullseye"></i> {{ $etape['nom'] }}</a>
                                 @else
                                     {{ $etape['nom'] }}
                                 @endif
-                                <button type="button" x-on:click="gps({{ $r->id }}, 'etape', {{ $i }}, @js($etape['nom']))" class="ms-1 inline-flex size-6 items-center justify-center rounded-full border border-red-500 text-red-600 transition hover:bg-red-600 hover:text-white" title="Enregistrer ma position GPS" aria-label="Enregistrer ma position GPS pour {{ $etape['nom'] }}"><i class="bi bi-crosshair"></i></button>
+                                <button type="button" x-on:click="gps({{ $r->id }}, 'etape', {{ $i }}, @js($etape['nom']))" class="ms-1 inline-flex size-6 items-center justify-center rounded-full border border-red-500 text-red-600 transition hover:bg-red-600 hover:text-white" title="{{ __('Enregistrer ma position GPS') }}" aria-label="{{ __('Enregistrer ma position GPS pour :lieu', ['lieu' => $etape['nom']]) }}"><i class="bi bi-crosshair"></i></button>
                             </span>
                         @endif
-                        <i class="bi bi-arrow-right text-xs text-gray-400"></i>
+                        <i class="bi bi-arrow-right text-xs text-gray-400 rtl:-scale-x-100"></i>
                     @endforeach
                     @php($lienArrivee = $trajet->lienArrivee())
-                    <a @if ($lienArrivee) href="{{ $lienArrivee }}" target="_blank" rel="noopener" title="Ouvrir dans Maps" @endif class="{{ $badge }} bg-marque-950 text-white"><i class="bi bi-flag-fill text-[#C3A477]"></i> {{ $trajet->arrivee ?: 'Queen Park' }}</a>
+                    <a @if ($lienArrivee) href="{{ $lienArrivee }}" target="_blank" rel="noopener" title="{{ __('Ouvrir dans Maps') }}" @endif class="{{ $badge }} bg-marque-950 text-white"><i class="bi bi-flag-fill text-[#C3A477]"></i> {{ $trajet->arrivee ?: 'Queen Park' }}</a>
                 </div>
                 @if ($it = $trajet->itineraire)
-                    <p class="mt-2 text-xs font-semibold text-marque-800"><i class="bi bi-speedometer2"></i> {{ number_format((float) $it['km'], 1, ',', ' ') }} km · {{ \App\Services\Limousine\CalculItineraire::duree((int) $it['minutes']) }} (départ et retour à Queen Park compris)</p>
+                    <p class="mt-2 text-xs font-semibold text-marque-800"><i class="bi bi-speedometer2"></i> {{ number_format((float) $it['km'], 1, ',', ' ') }} {{ __('km') }} · {{ \App\Services\Limousine\CalculItineraire::duree((int) $it['minutes']) }} {{ __('(départ et retour à Queen Park compris)') }}</p>
                 @endif
                 @if ($trajet->aRetour && $trajet->retour['nom'] !== '')
                     <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-trait pt-2">
-                        <span class="text-xs font-bold text-gray-500">Retour{{ $trajet->heureTransfert ? ' à '.$trajet->heureTransfert : '' }} :</span>
+                        <span class="text-xs font-bold text-gray-500">{{ $trajet->heureTransfert ? __('Retour à :heure', ['heure' => $trajet->heureTransfert]) : __('Retour') }} :</span>
                         @if ($lien = TrajetLimousine::lien($trajet->retour['coords']))
                             <a href="{{ $lien }}" target="_blank" rel="noopener" class="{{ $badge }} bg-amber-300 text-amber-950 hover:bg-amber-400"><i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}</a>
                         @else
                             <span class="{{ $badge }} border border-qp-200 bg-surface text-gray-800">
                                 @if ($z = TrajetLimousine::zone($trajet->retour))
-                                    <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-amber-700 hover:underline" title="Pas de point précis · zone : {{ $z['zone'] }}"><i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}</a>
+                                    <a href="{{ $z['lien'] }}" target="_blank" rel="noopener" class="text-amber-700 hover:underline" title="{{ __('Pas de point précis · zone : :zone', ['zone' => $z['zone']]) }}"><i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}</a>
                                 @else
                                     <i class="bi bi-arrow-return-left"></i> {{ $trajet->retour['nom'] }}
                                 @endif
-                                <button type="button" x-on:click="gps({{ $r->id }}, 'retour', 0, @js($trajet->retour['nom']))" class="ms-1 inline-flex size-6 items-center justify-center rounded-full border border-red-500 text-red-600 transition hover:bg-red-600 hover:text-white" title="Enregistrer ma position GPS" aria-label="Enregistrer ma position GPS pour {{ $trajet->retour['nom'] }}"><i class="bi bi-crosshair"></i></button>
+                                <button type="button" x-on:click="gps({{ $r->id }}, 'retour', 0, @js($trajet->retour['nom']))" class="ms-1 inline-flex size-6 items-center justify-center rounded-full border border-red-500 text-red-600 transition hover:bg-red-600 hover:text-white" title="{{ __('Enregistrer ma position GPS') }}" aria-label="{{ __('Enregistrer ma position GPS pour :lieu', ['lieu' => $trajet->retour['nom']]) }}"><i class="bi bi-crosshair"></i></button>
                             </span>
                         @endif
                     </div>

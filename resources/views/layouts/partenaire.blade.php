@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="fr">
+{{-- Espace limousine : en arabe, de droite à gauche (langue choisie par Partenaire\Espace) --}}
+<html lang="{{ app()->getLocale() === 'ar' ? 'ar' : 'fr' }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -21,6 +22,7 @@
     ])
     <main class="mx-auto w-full max-w-5xl px-4 pt-6 pb-12 sm:px-6">
         {{ $slot }}
+        @include('layouts.partials.signature')
     </main>
     @include('layouts.partials.verrou-session')
     @livewireScripts

@@ -328,7 +328,7 @@ class CalculItineraire
         $h = intdiv($minutes, 60);
         $m = $minutes % 60;
 
-        return $h > 0 ? $h.' h'.($m ? ' '.str_pad((string) $m, 2, '0', STR_PAD_LEFT).' min' : '') : $m.' min';
+        return $h > 0 ? $h.' '.__('h').($m ? ' '.str_pad((string) $m, 2, '0', STR_PAD_LEFT).' '.__('min') : '') : $m.' '.__('min');
     }
 
     /**
@@ -374,7 +374,7 @@ class CalculItineraire
             return ['coords' => $c, 'niveau' => 'ville', 'zone' => $ville.' ('.$gouvernorat.')', 'rayon' => self::RAYON_ZONE['ville'], 'contour' => [], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
         }
         if ($c = Tunisie::centre($gouvernorat)) {
-            return ['coords' => $c, 'niveau' => 'gouvernorat', 'zone' => ($ville !== '' ? $ville.', ' : '').'gouvernorat de '.$gouvernorat, 'rayon' => self::RAYON_ZONE['gouvernorat'], 'contour' => [], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
+            return ['coords' => $c, 'niveau' => 'gouvernorat', 'zone' => ($ville !== '' ? $ville.', ' : '').__('gouvernorat de').' '.$gouvernorat, 'rayon' => self::RAYON_ZONE['gouvernorat'], 'contour' => [], 'ville' => $ville, 'gouvernorat' => $gouvernorat];
         }
 
         return null;

@@ -53,6 +53,7 @@ final class TrajetLimousine
     public static function libelle(array $lieu): string
     {
         $type = config('queenpark.limousine.types_lieux')[$lieu['type'] ?? ''] ?? '';
+        $type = $type !== '' ? __($type) : '';
         $ou = implode(', ', array_filter([trim((string) ($lieu['adresse'] ?? '')), trim((string) ($lieu['ville'] ?? ''))]));
 
         return trim($type.($type !== '' && $ou !== '' ? ' — ' : '').$ou);

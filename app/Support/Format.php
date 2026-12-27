@@ -14,10 +14,16 @@ final class Format
         return $devise ? $texte.' '.config('queenpark.devise') : $texte;
     }
 
+    /** Langue des dates : arabe de Tunisie (جانفي، فيفري…) sur un écran en arabe, sinon français. */
+    public static function langueDates(): string
+    {
+        return app()->getLocale() === 'ar' ? 'ar_TN' : 'fr';
+    }
+
     /** « samedi 12 juin 2027 » */
     public static function date(?CarbonInterface $date, string $format = 'l j F Y'): string
     {
-        return $date ? $date->locale('fr')->translatedFormat($format) : '—';
+        return $date ? $date->locale(self::langueDates())->translatedFormat($format) : '—';
     }
 
     /** « 18:00:00 » → « 18h00 » */

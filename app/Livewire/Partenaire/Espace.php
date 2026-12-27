@@ -33,6 +33,7 @@ use Livewire\Component;
  *  - Stat (troupe, photographe) : fêtes par nombre de musiciens ou par pack, par année ;
  *  - limousine : course du jour en direct (carte, itinéraire, position du client : CourseLimousine),
  *    trajet avec liens Maps, position GPS enregistrée par le chauffeur sur place.
+ * L'espace limousine est en arabe (textes : lang/ar.json), les autres en français.
  * Pas de lien vers la fiche (modifiable) : le partenaire consulte seulement.
  */
 #[Layout('layouts.partenaire')]
@@ -56,6 +57,9 @@ class Espace extends Component
     {
         abort_unless(in_array($service, Permissions::SERVICES_PARTENAIRES, true) && $this->moi()->peutVoir($service), 403);
         $this->service = $service;
+        if ($service === 'limousine') {
+            app()->setLocale('ar'); // gardé par Livewire pour les requêtes suivantes de la page
+        }
         if (! in_array($this->vue, ['avenir', 'passe', 'stat'], true) || ($this->vue === 'stat' && ! $this->avecStat())) {
             $this->vue = 'avenir';
         }
@@ -308,6 +312,6 @@ class Espace extends Component
 
     public function render()
     {
-        return view('livewire.partenaire.espace')->title('Espace '.ucfirst($this->service));
+        return view('livewire.partenaire.espace')->title(__('Espace '.ucfirst($this->service)));
     }
 }

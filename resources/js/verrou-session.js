@@ -4,6 +4,8 @@
  * Téléphones et tablettes : jamais (la connexion reste ouverte).
  * Tous les onglets partagent l'activité et le verrou (localStorage) ; le serveur applique aussi le verrou (VerrouSession).
  */
+import { enArabe, t } from './langue';
+
 const ACTIVITE = 'qp-activite';
 const VERROU = 'qp-verrou';
 const EVENEMENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'];
@@ -98,10 +100,10 @@ export const verrouSession = (c) => ({
                 this.masquer();
                 return;
             }
-            this.erreur = (await r.json().catch(() => ({}))).message || 'Mot de passe incorrect.';
+            this.erreur = (!enArabe() && (await r.json().catch(() => ({}))).message) || t('Mot de passe incorrect.');
             this.motDePasse = '';
         } catch {
-            this.erreur = 'Connexion impossible : vérifiez internet et réessayez.';
+            this.erreur = t('Connexion impossible : vérifiez internet et réessayez.');
         } finally {
             this.envoi = false;
         }

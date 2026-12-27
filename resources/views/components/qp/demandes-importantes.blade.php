@@ -3,7 +3,7 @@
     dans la carte de la réservation. Les demandes déjà réglées (« C'est bon ») restent visibles, en grisé.
     $regler : bouton « C'est bon » (méthode Livewire fait(id)) sur celles qui restent à faire.
 --}}
-@props(['demandes', 'titre' => 'Notes importantes du couple', 'regler' => false])
+@props(['demandes', 'titre' => __('Notes importantes du couple'), 'regler' => false])
 @if ($demandes->isNotEmpty())
     @php $aFaire = $demandes->whereNull('date_regle')->count(); @endphp
     <div {{ $attributes->class(['mt-3 rounded-xl border-s-4 p-3 text-sm',
@@ -20,8 +20,8 @@
                     <div class="flex min-w-0 flex-1 flex-wrap items-start gap-x-2 gap-y-1">
                     <span class="min-w-0 flex-1 basis-40">
                         @if ($d->note_rappel)<b @class(['text-red-900 dark:text-red-200' => ! $fait])>{{ $d->note_rappel }}</b>@if (trim((string) $d->message) !== '') · @endif @endif
-                        <span class="whitespace-pre-line">{{ \Illuminate\Support\Str::limit(trim((string) $d->message), 300) ?: ($d->note_rappel ? '' : 'Photo / vidéo jointe') }}</span>
-                        @if ($fait)<span class="ms-1 text-xs">(réglé)</span>@endif
+                        <span class="whitespace-pre-line">{{ \Illuminate\Support\Str::limit(trim((string) $d->message), 300) ?: ($d->note_rappel ? '' : __('Photo / vidéo jointe')) }}</span>
+                        @if ($fait)<span class="ms-1 text-xs">{{ __('(réglé)') }}</span>@endif
                     </span>
                     @if ($regler && ! $fait)
                         <button type="button" wire:click="fait({{ $d->id }})" class="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700"><i class="bi bi-check-lg"></i> C'est bon</button>

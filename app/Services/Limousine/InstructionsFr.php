@@ -21,12 +21,13 @@ final class InstructionsFr
      */
     public static function depuisEtapes(array $etapes): array
     {
+        $arabe = app()->getLocale() === 'ar'; // espace du chauffeur
         $liste = [];
         foreach ($etapes as $e) {
             $m = $e['maneuver'] ?? [];
             $loc = $m['location'] ?? [0, 0];
             $liste[] = [
-                'texte' => self::texte($e), 'rue' => self::rue($e),
+                'texte' => $arabe ? InstructionsAr::texte($e) : self::texte($e), 'rue' => self::rue($e, $arabe),
                 'metres' => (int) round((float) ($e['distance'] ?? 0)), // distance parcourue APRÈS cette manœuvre
                 'icone' => self::icone((string) ($m['type'] ?? ''), (string) ($m['modifier'] ?? '')),
                 'lat' => round((float) ($loc[1] ?? 0), 6), 'lng' => round((float) ($loc[0] ?? 0), 6),
@@ -71,14 +72,14 @@ final class InstructionsFr
         };
     }
 
-    /** Nom de la rue : le nom en lettres latines si la rue en a un (« شارع الحبيب بورقيبة / Avenue Habib Bourguiba »). */
-    private static function rue(array $e): string
+    /** Nom de la rue : en lettres latines (ou en arabe) si la rue a les deux (« شارع الحبيب بورقيبة / Avenue Habib Bourguiba »). */
+    public static function rue(array $e, bool $arabe = false): string
     {
         $nom = trim((string) ($e['name'] ?? ''));
         $ref = trim((string) ($e['ref'] ?? ''));
         if ($nom !== '' && preg_match('/\p{Arabic}/u', $nom)) {
-            $latin = collect(preg_split('/\s*[\/;]\s*/u', $nom))->first(fn ($p) => $p !== '' && ! preg_match('/\p{Arabic}/u', $p));
-            $nom = $latin ?? $nom;
+            $choisi = collect(preg_split('/\s*[\/;]\s*/u', $nom))->first(fn ($p) => $p !== '' && (bool) preg_match('/\p{Arabic}/u', $p) === $arabe);
+            $nom = $choisi ?? $nom;
         }
 
         return $nom !== '' ? $nom.($ref !== '' && ! str_contains($nom, $ref) ? ' ('.$ref.')' : '') : $ref;

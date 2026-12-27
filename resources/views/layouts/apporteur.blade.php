@@ -55,6 +55,7 @@
     @endunless
     <main @class(['mx-auto w-full px-4 sm:px-6', 'max-w-5xl pt-6 pb-12' => ! request()->routeIs('apporteur.connexion'), 'flex min-h-screen max-w-4xl flex-col justify-center py-10' => request()->routeIs('apporteur.connexion')])>
         {{ $slot }}
+        @include('layouts.partials.signature')
     </main>
     @livewireScripts
 </body>
