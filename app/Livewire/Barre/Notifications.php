@@ -4,6 +4,7 @@ namespace App\Livewire\Barre;
 
 use App\Models\Utilisateur;
 use App\Services\Activite\Activite;
+use App\Services\Activite\Affichage;
 use App\Services\Personnel\CentreNotifications;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ use Livewire\Component;
  */
 class Notifications extends Component
 {
-    public const AFFICHEES = 30;
+    public const AFFICHEES = 15;
 
     public string $onglet = 'activite';
 
@@ -72,7 +73,7 @@ class Notifications extends Component
             'aFaire' => $aFaire,
             'groupes' => $groupes,
             'totalAFaire' => array_sum(array_column($groupes, 'total')),
-            'activite' => DB::table('notifications_activite')->where('id_utilisateur', $u->id)->orderByDesc('id')->limit(self::AFFICHEES)->get(),
+            'activite' => Affichage::preparer(DB::table('notifications_activite')->where('id_utilisateur', $u->id)->orderByDesc('cree_le')->orderByDesc('id')->limit(self::AFFICHEES)->get()),
         ]);
     }
 }

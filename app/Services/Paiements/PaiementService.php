@@ -95,7 +95,7 @@ class PaiementService
             $r->forceFill(['avance' => $nouvelleAvance, 'reste' => max(0, round((float) $r->prix_total - $nouvelleAvance, 3))])->save();
 
             $this->historique->noter($r, $par, "Ajout d'un paiement ({$libelle}) : +".Format::montant($montant));
-            app(Activite::class)->reservation('paiement', $r, $par, 'Paiement de '.Format::montant($montant), 'Reste : '.Format::montant((float) $r->reste));
+            app(Activite::class)->reservation('paiement', $r, $par, 'Paiement de '.Activite::court($montant).' '.config('queenpark.devise'), 'Reste : '.Format::montant((float) $r->reste));
 
             return $paiement;
         });

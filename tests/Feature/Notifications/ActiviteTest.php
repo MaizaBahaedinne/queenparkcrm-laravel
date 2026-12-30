@@ -4,7 +4,9 @@ namespace Tests\Feature\Notifications;
 
 use App\Livewire\Barre\Notifications;
 use App\Livewire\Barre\PreparerTelephone;
+use App\Livewire\Notifications\Liste;
 use App\Livewire\Notifications\Reglages;
+use App\Models\Salle;
 use App\Models\MessageClient;
 use App\Models\Reservation;
 use App\Models\Serveur;
@@ -60,9 +62,11 @@ class ActiviteTest extends TestCase
         // toute la branche au-dessus de l'agent, et le PDG ; ni l'agent lui-même, ni un collègue hors branche, ni les pages sans rapport
         $this->assertSame([$chef->id, $grandChef->id, $pdg->id], $this->recoivent('paiement'));
         $n = DB::table('notifications_activite')->where('id_utilisateur', $chef->id)->first();
-        $this->assertStringContainsString('Paiement de 1 000', $n->titre);
-        $this->assertStringContainsString('Sami Ben Ali', $n->titre);
-        $this->assertStringContainsString('par Agent', $n->texte);
+        // titre court, sans le nom du client (salle) ; l'acteur est enregistré à part pour son avatar
+        $this->assertStringStartsWith('Paiement de 1 000', $n->titre);
+        $this->assertStringNotContainsString('Ben Ali', $n->titre.$n->texte);
+        $this->assertSame('Agent', $n->auteur);
+        $this->assertSame($agent->id, (int) $n->id_auteur);
         $this->assertSame(route('contrats.fiche', $r, false), $n->lien);
         $this->assertNotContains($limo->id, $this->recoivent('paiement'));
         $this->assertNotContains($serveur->id, $this->recoivent('paiement'));
@@ -159,6 +163,27 @@ class ActiviteTest extends TestCase
 
         $t->call('toutLu')->assertSet('nonLues', 0);
         $this->assertSame(0, DB::table('notifications_activite')->where('id_utilisateur', $u->id)->whereNull('lu_le')->count());
+    }
+
+    public function test_affichage_symbole_avatar_et_reperes_sans_client_pour_la_salle(): void
+    {
+        $u = Utilisateur::factory()->avecPermissions(['salle'])->create();
+        $sonia = Utilisateur::factory()->create(['nom' => 'Sonia Agent']);
+        $salle = Salle::factory()->create(['nom' => 'Ambassadeur']);
+        $r = Reservation::factory()->create(['service_id' => $salle->id, 'date_reservation' => '2027-06-12', 'prix_total' => 9000, 'avance' => 2000, 'reste' => 7000,
+            'nom_client' => 'Trabelsi', 'prenom_client' => 'Ines']);
+        // ancienne notification : nom du client dans le titre, acteur dans le texte
+        DB::table('notifications_activite')->insert(['id_utilisateur' => $u->id, 'type' => 'paiement', 'titre' => 'Paiement de 500 DT · Salle N° 4 du 12/06/2027 · Ines Trabelsi',
+            'texte' => 'Reste : 7 000 · par Sonia Agent', 'auteur' => 'Sonia Agent', 'id_auteur' => $sonia->id, 'id_reservation' => $r->id, 'lien' => '/x', 'cree_le' => now()]);
+
+        Livewire::actingAs($u)->test(Notifications::class)
+            ->assertSee('Paiement de 500 DT')->assertDontSee('Trabelsi')->assertSee('Ambassadeur')->assertSee('12/06/2027')
+            ->assertSee('9 000')->assertSee('Reste 7 000')->assertSee('Sonia Agent')->assertSee('bi-cash-stack', false)
+            ->assertSee('Voir toutes les notifications');
+
+        $this->actingAs($u)->get(route('notifications'))->assertOk()->assertSee('Notifications')->assertSee("Aujourd'hui")->assertDontSee('Trabelsi');
+        Livewire::actingAs($u)->test(Liste::class)->set('groupe', 'Réservations')->assertSee('Aucune notification.')
+            ->set('groupe', 'Paiements')->assertSee('Paiement de 500 DT')->call('toutLu')->assertSee('Tout est lu.');
     }
 
     public function test_reglages_et_telephones(): void

@@ -35,6 +35,7 @@ use App\Livewire\Lieux\Page;
 use App\Livewire\Limousine;
 use App\Livewire\Messages;
 use App\Livewire\Meta;
+use App\Livewire\Notifications\Liste as ListeNotifications;
 use App\Livewire\Notifications\Reglages;
 use App\Livewire\Partenaire;
 use App\Livewire\Personnel;
@@ -162,6 +163,7 @@ Route::middleware('auth:web')->group(function () {
     Route::livewire('/gestion-salles', Salles\Gestion::class)->middleware('can:gestion_salles')->name('salles.gestion');
 
     // 🔔 Mes notifications : ce que je reçois, sur la cloche et sur mon téléphone
+    Route::livewire('/notifications', ListeNotifications::class)->name('notifications');
     Route::livewire('/mes-notifications', Reglages::class)->name('notifications.reglages');
 
     Route::livewire('/satisfaction', Satisfaction\Page::class)->middleware('can:satisfaction')->name('satisfaction');

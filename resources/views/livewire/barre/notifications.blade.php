@@ -1,6 +1,5 @@
 @php
     $nonLues = $this->nonLues;
-    $types = \App\Services\Activite\Activite::TYPES;
 @endphp
 <div wire:poll.30s.visible class="relative" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false">
     <button type="button" x-on:click="ouvert = !ouvert" x-bind:aria-expanded="ouvert"
@@ -14,12 +13,17 @@
         @endif
     </button>
 
-    <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:end-0 sm:mt-2 max-h-[75vh] sm:w-96 overflow-y-auto rounded-xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">
-        <div class="flex items-center justify-between gap-2 px-2 pb-1">
-            <p class="font-bold text-qp-900"><i class="bi bi-bell-fill"></i> {{ __('Notifications') }}</p>
-            @unless (auth()->user()->estPartenaire())
-                <a href="{{ route('notifications.reglages') }}" wire:navigate class="text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-gear"></i> Réglages</a>
-            @endunless
+    <div x-cloak x-show="ouvert" x-transition.origin.top.right class="fixed inset-x-2 top-16 z-40 sm:absolute sm:inset-x-auto sm:top-auto sm:end-0 sm:mt-2 max-h-[75vh] sm:w-[26rem] overflow-y-auto rounded-2xl border border-qp-100 bg-surface p-2 text-sm shadow-xl">
+        <div class="flex items-center justify-between gap-2 px-2 pb-2 pt-1">
+            <p class="text-base font-bold text-qp-900">{{ __('Notifications') }}</p>
+            <span class="flex items-center gap-1">
+                @if ($nonLues && $onglet === 'activite')
+                    <button type="button" wire:click="toutLu" class="qp-bouton-icone size-8 text-qp-700" title="{{ __('Tout marquer comme lu') }}" aria-label="{{ __('Tout marquer comme lu') }}"><i class="bi bi-check2-all"></i></button>
+                @endif
+                @unless (auth()->user()->estPartenaire())
+                    <a href="{{ route('notifications.reglages') }}" wire:navigate class="qp-bouton-icone size-8 text-qp-700" title="Réglages" aria-label="Réglages"><i class="bi bi-gear"></i></a>
+                @endunless
+            </span>
         </div>
 
         @if ($aFaire)
@@ -36,23 +40,14 @@
         @endif
 
         @if ($onglet === 'activite')
-            @if ($nonLues)
-                <div class="px-2 pb-1 text-end"><button type="button" wire:click="toutLu" class="text-xs font-semibold text-qp-700 hover:underline"><i class="bi bi-check2-all"></i> {{ __('Tout marquer comme lu') }}</button></div>
-            @endif
-            @forelse ($activite as $n)
-                <button type="button" wire:key="act-{{ $n->id }}" wire:click="ouvrir({{ $n->id }})"
-                    class="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-qp-50 {{ $n->lu_le ? '' : 'bg-qp-50/60' }}">
-                    <i class="bi {{ $types[$n->type]['icone'] ?? 'bi-bell' }} mt-0.5 text-qp-700"></i>
-                    <span class="min-w-0 flex-1">
-                        <span class="block {{ $n->lu_le ? 'text-gray-700' : 'font-semibold text-gray-900' }}">{{ $n->titre }}</span>
-                        @if ($n->texte)<span class="block text-xs text-gray-500">{{ $n->texte }}</span>@endif
-                        <span class="block text-xs text-gray-400">{{ \Illuminate\Support\Carbon::parse($n->cree_le)->diffForHumans() }}</span>
-                    </span>
-                    @unless ($n->lu_le)<span class="mt-1.5 size-2 shrink-0 rounded-full bg-red-600" aria-label="{{ __('Non lue') }}"></span>@endunless
-                </button>
-            @empty
-                <p class="px-2 py-3 text-gray-500"><i class="bi bi-check2-circle text-emerald-600"></i> {{ __('Aucune activité pour le moment.') }}</p>
-            @endforelse
+            <div class="space-y-0.5">
+                @forelse ($activite as $n)
+                    @include('livewire.notifications.partials.ligne', ['n' => $n])
+                @empty
+                    <p class="px-2 py-6 text-center text-gray-500"><i class="bi bi-check2-circle text-emerald-600"></i> {{ __('Aucune activité pour le moment.') }}</p>
+                @endforelse
+            </div>
+            <a href="{{ route('notifications') }}" wire:navigate class="mt-1 block rounded-lg px-2 py-2 text-center text-xs font-semibold text-qp-700 hover:bg-qp-50">{{ __('Voir toutes les notifications') }} <i class="bi bi-arrow-right"></i></a>
         @else
             @php $rien = true; @endphp
             @foreach ($groupes as $g)
