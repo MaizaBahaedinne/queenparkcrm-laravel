@@ -129,7 +129,7 @@ class ProspectsTest extends TestCase
 
         $crm = Utilisateur::factory()->avecPermissions(['crm', 'dashboard'])->create();
         $this->actingAs($crm)->get(route('crm.prospects'))->assertOk()
-            ->assertSee('title="2 nouveaux à contacter · 2 à relancer">3</span>', false)
+            ->assertSee('title="2 nouveaux à contacter">2</span>', false)
             ->assertSee('en attente', false);
 
         Prospect::query()->update(['statut' => 'perdu']);

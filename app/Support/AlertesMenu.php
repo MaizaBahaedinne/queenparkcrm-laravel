@@ -8,7 +8,7 @@ use App\Services\Messages\MessagesClientsService;
 use App\Services\Sav\SavService;
 
 /**
- * 🔔 Pastilles du menu : ce qui attend un traitement (messages non lus, SAV, prospects nouveaux ou à relancer)
+ * 🔔 Pastilles du menu : ce qui attend un traitement (messages non lus, SAV, nouveaux prospects)
  * et, en rouge, les contrats pas soldés à temps (fête dans les 30 jours, comme le clignotement du calendrier), par service.
  * Calculées une seule fois par requête.
  */
@@ -58,13 +58,7 @@ class AlertesMenu
         }
         if ($voit('prospects')) {
             $nouveaux = Prospect::where('statut', 'nouveau')->count();
-            $relances = Prospect::aRelancer()->count();
-            $total = Prospect::ouverts()->where(fn ($q) => $q->where('statut', 'nouveau')
-                ->orWhere(fn ($r) => $r->whereNotNull('date_relance')->whereDate('date_relance', '<=', today())))->count();
-            $alertes['prospects'] = ['nombre' => $total, 'titre' => collect([
-                $nouveaux ? $nouveaux.' nouveau'.($nouveaux > 1 ? 'x' : '').' à contacter' : null,
-                $relances ? $relances.' à relancer' : null,
-            ])->filter()->join(' · ')];
+            $alertes['prospects'] = ['nombre' => $nouveaux, 'titre' => $nouveaux.' nouveau'.($nouveaux > 1 ? 'x' : '').' à contacter'];
         }
 
         $services = array_filter(self::SERVICES, fn ($type, $cle) => $voit($cle), ARRAY_FILTER_USE_BOTH);
