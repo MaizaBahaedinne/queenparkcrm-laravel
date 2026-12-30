@@ -54,8 +54,9 @@ class ProspectsTest extends TestCase
 
         $this->prospect(['nom' => 'Abandon', 'statut' => 'perdu']);
         $this->prospect(['nom' => 'Retard', 'date_relance' => today()->subDay()->toDateString()]);
+        $this->prospect(['nom' => 'Deja Contacte', 'statut' => 'contacte']);
         Livewire::actingAs($u)->test(Prospects::class)
-            ->assertSee('Ben Salah')->assertDontSee('Abandon')->assertSee('en retard')
+            ->assertSet('filtre', 'nouveau')->assertSee('Ben Salah')->assertDontSee('Abandon')->assertDontSee('Deja Contacte')->assertSee('en retard')
             ->set('filtre', 'a_relancer')->assertSee('Retard')->assertDontSee('Ben Salah')
             ->set('filtre', 'tous')->assertSee('Abandon')
             ->set('recherche', '98765')->assertSee('Ben Salah')->assertDontSee('Retard');

@@ -158,9 +158,10 @@ class PreReservationService
      *
      * @return array{tout: int, en_cours: int, depasse: int, annule_manuel: int}
      */
-    public function chiffres(?int $annee): array
+    public function chiffres(?int $annee, ?int $depuis = null): array
     {
-        $base = fn () => Reservation::preContrats()->when($annee, fn ($q) => $q->whereYear('date_reservation', $annee));
+        $base = fn () => Reservation::preContrats()->when($annee, fn ($q) => $q->whereYear('date_reservation', $annee))
+            ->when($depuis, fn ($q) => $q->whereYear('date_reservation', '>=', $depuis));
 
         return [
             'tout' => $base()->count(),

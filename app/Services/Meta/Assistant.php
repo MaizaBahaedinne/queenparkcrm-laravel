@@ -275,7 +275,7 @@ TXT;
             $p = Prospect::create($donnees + ['source' => $source, 'statut' => 'nouveau', 'date_relance' => today(), 'cree_par' => 'Assistant '.$source,
                 'notes' => mb_substr("Demande reçue sur $source (assistant automatique).".($notes !== '' ? "\n".$notes : ''), 0, 2000)]);
             $conv->update(['id_prospect' => $p->id]);
-            app(Activite::class)->client('demande_site', "Demande $source · ".$p->nom,
+            app(Activite::class)->client('demande_site', "Demande $source",
                 trim($type.($date ? ' le '.Carbon::parse($date)->format('d/m/Y') : '').' · '.$tel), route('crm.prospects.fiche', $p, false));
         }
         ProspectEchange::create(['id_prospect' => $p->id, 'type' => 'note', 'par' => 'Assistant '.$source,
@@ -288,7 +288,7 @@ TXT;
     {
         $raison = mb_substr(trim($raison) ?: 'À reprendre par l\'équipe.', 0, 255);
         $conv->update(['ia_active' => false, 'raison_equipe' => $raison]);
-        app(Activite::class)->client('demande_site', 'À reprendre : '.self::SOURCES[$conv->canal].' · '.($conv->nom ?: 'client'),
+        app(Activite::class)->client('demande_site', 'À reprendre : '.self::SOURCES[$conv->canal],
             $raison, route('meta.conversations', ['conversation' => $conv->id], false));
 
         return 'C\'est noté : l\'équipe reprend la conversation. Écris au client un court message pour dire qu\'un membre de l\'équipe va lui répondre.';

@@ -90,7 +90,7 @@ class NouvelleDemande extends Component
         ]);
 
         $activite->client('demande_limousine', 'Demande de limousine · '.$p->nom,
-            $d->passager_nom.' · '.$d->date_course->format('d/m/Y').' à '.Format::heure($d->heure).' · '.$d->trajetLimousine()->resume(),
+            $d->date_course->format('d/m/Y').' à '.Format::heure($d->heure).' · '.$d->trajetLimousine()->resume(),
             route('limousine', [], false));
 
         session()->flash('succes', 'Demande envoyée : Queen Park vous répond ici dès que possible.');

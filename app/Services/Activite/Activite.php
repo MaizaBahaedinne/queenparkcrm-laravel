@@ -97,12 +97,10 @@ class Activite
             ->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
     }
 
-    /** « Mariage de Sami & Rim · samedi 26/12 » pour l'espace d'un partenaire. */
+    /** « Troupe · samedi 26/12/2026 » pour l'espace d'un partenaire (jamais le nom du client). */
     public static function decrireCouple(Reservation $r): string
     {
-        $couple = $r->noms_maries ?: trim(($r->prenom_client ?? '').' '.($r->nom_client ?? ''));
-
-        return trim(($couple !== '' ? $couple : Format::service($r->type_service))
+        return trim(Format::service($r->type_service)
             .($r->date_reservation ? ' · '.$r->date_reservation->locale('fr')->translatedFormat('l d/m/Y') : ''));
     }
 
@@ -232,42 +230,44 @@ class Activite
 
     // ===== Outils =====
 
-    /** « Salle Ambassadeur N° 12 du 26/12/2026 » ; pour un autre service, le nom du client suit (jamais pour la salle). */
+    /** « Salle Ambassadeur N° 12 du 26/12/2026 », « Limousine N° 40 du … » : jamais le nom du client. */
     public static function decrire(Reservation $r): string
     {
-        $client = $r->type_service === 'salle' ? '' : trim(($r->prenom_client ?? '').' '.($r->nom_client ?? ''));
-        $service = $r->type_service === 'salle' && $r->salle?->nom ? 'Salle '.$r->salle->nom : Format::service($r->type_service);
-
-        return trim($service.' N° '.($r->numero ?: $r->id)
-            .($r->date_reservation ? ' du '.$r->date_reservation->format('d/m/Y') : '')
-            .($client !== '' ? ' · '.$client : ''));
+        return trim(self::service($r).' N° '.($r->numero ?: $r->id)
+            .($r->date_reservation ? ' du '.$r->date_reservation->format('d/m/Y') : ''));
     }
 
+    /** Le service : « Salle Ambassadeur », « Limousine », « Troupe »… */
+    public static function service(Reservation $r): string
+    {
+        if ($r->type_service === 'salle' && $r->salle?->nom) {
+            return str_starts_with(mb_strtolower($r->salle->nom), 'salle') ? $r->salle->nom : 'Salle '.$r->salle->nom;
+        }
+
+        return Format::service($r->type_service);
+    }
+
+    public const ICONES_SERVICE = ['salle' => 'bi-building', 'limousine' => 'bi-car-front', 'troupe' => 'bi-music-note-beamed',
+        'photographe' => 'bi-camera', 'prestation' => 'bi-stars'];
+
     /**
-     * Les repères d'une réservation, dans l'ordre : date, salle (ou service), prix, reste, et le client sauf pour la salle.
+     * Les repères d'une réservation, dans l'ordre : service, date, prix, reste. Jamais le nom du client.
      *
      * @return list<array{icone: string, texte: string, classe?: string}>
      */
     public static function reperes(Reservation $r, bool $avecPrix = true): array
     {
-        $salle = $r->type_service === 'salle';
         $reste = max(0, round((float) $r->reste, 3));
-        $reperes = [];
+        $reperes = [['icone' => self::ICONES_SERVICE[$r->type_service] ?? 'bi-tag', 'texte' => self::service($r), 'classe' => 'font-semibold text-qp-800']];
         if ($r->date_reservation) {
             $reperes[] = ['icone' => 'bi-calendar3', 'texte' => $r->date_reservation->locale('fr')->translatedFormat('D d/m/Y')];
         }
-        $reperes[] = ['icone' => $salle ? 'bi-building' : 'bi-tag', 'texte' => $salle ? ($r->salle?->nom ?? 'Salle') : Format::service($r->type_service)];
         if ($avecPrix) {
             $reperes[] = ['icone' => 'bi-cash', 'texte' => self::court($r->prix_total)];
             $reperes[] = $reste > 0
                 ? ['icone' => 'bi-hourglass-bottom', 'texte' => 'Reste '.self::court($reste), 'classe' => 'text-amber-700']
                 : ['icone' => 'bi-check2-circle', 'texte' => 'Soldé', 'classe' => 'text-emerald-700'];
         }
-        $client = $salle ? '' : trim(($r->prenom_client ?? '').' '.($r->nom_client ?? ''));
-        if ($client !== '') {
-            $reperes[] = ['icone' => 'bi-person', 'texte' => $client];
-        }
-
         return $reperes;
     }
 

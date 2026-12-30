@@ -32,7 +32,7 @@
 
     <div class="qp-carte mt-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-qp-100 px-5 py-4">
-            <h2 class="font-semibold text-qp-900">{{ $filtres[$filtre][0] ?? 'À suivre' }} <span class="ms-1 text-sm font-normal text-gray-500">({{ $prospects->total() }})</span></h2>
+            <h2 class="font-semibold text-qp-900">{{ $filtres[$filtre][0] ?? 'Nouveaux' }} <span class="ms-1 text-sm font-normal text-gray-500">({{ $prospects->total() }})</span></h2>
             <div class="relative">
                 <i class="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"></i>
                 <input wire:model.live.debounce.300ms="recherche" type="search" placeholder="Nom ou téléphone…" aria-label="Rechercher un prospect" class="qp-champ w-64 py-1.5 pl-9">

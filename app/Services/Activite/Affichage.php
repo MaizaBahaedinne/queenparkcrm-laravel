@@ -27,12 +27,16 @@ class Affichage
         return $lignes->map(function (object $n) use ($reservations, $auteurs) {
             $type = Activite::TYPES[$n->type] ?? ['symbole' => 'bi-bell-fill', 'couleur' => 'bg-qp-700', 'origine' => 'client', 'label' => ''];
             $r = $n->id_reservation ? $reservations[$n->id_reservation] ?? null : null;
-            // repères et titre court pour l'équipe et les événements clients ; les espaces partenaires et serveurs gardent leur texte
-            $repere = $r && in_array($type['origine'], ['equipe', 'client'], true);
+            // titre court + repères (service, date ; prix et reste pour l'équipe), jamais le nom du client
+            $repere = $r !== null;
+            $avecPrix = in_array($type['origine'], ['equipe', 'client'], true);
             $texte = $n->texte;
             if ($texte !== null && $n->auteur) {
                 // anciennes notifications : « … · par Sonia » ou « Par Sonia »
                 $texte = trim((string) preg_replace('/(^|\s·\s)par\s+'.preg_quote($n->auteur, '/').'$/iu', '', $texte)) ?: null;
+            }
+            if ($n->type === 'demande_limousine' && $texte !== null && preg_match('/^\D[^·]*·\s*(\d.*)$/u', $texte, $m)) {
+                $texte = $m[1]; // anciennes demandes : le nom du passager en tête
             }
             if ($repere && $r->type_service === 'salle' && $type['origine'] === 'equipe') {
                 $texte = null; // salle : date, salle, prix, reste suffisent
@@ -44,9 +48,9 @@ class Affichage
                 'symbole' => $type['symbole'],
                 'couleur' => $type['couleur'],
                 'action' => $type['label'],
-                'titre' => $repere ? Str::before($n->titre, ' · ') : $n->titre,
+                'titre' => $repere || $n->type === 'demande_site' ? Str::before($n->titre, ' · ') : $n->titre,
                 'texte' => $texte,
-                'reperes' => $repere ? Activite::reperes($r) : [],
+                'reperes' => $repere ? Activite::reperes($r, $avecPrix) : [],
                 'annulee' => $r?->estAnnulee() ?? false,
                 'auteur' => $n->id_auteur ? $auteurs[$n->id_auteur] ?? null : null,
                 'nomAuteur' => $n->auteur,

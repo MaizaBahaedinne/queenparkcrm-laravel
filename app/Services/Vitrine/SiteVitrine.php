@@ -335,7 +335,7 @@ class SiteVitrine
             ]);
             ProspectEchange::create(['id_prospect' => $p->id, 'type' => 'note', 'par' => self::SOURCE,
                 'texte' => mb_substr((filled($d['origine'] ?? null) ? 'Demande reçue sur le site web ('.$d['origine'].").\n" : "Demande de devis reçue sur le site web.\n").$notes, 0, 2000)]);
-            app(Activite::class)->client('demande_site', 'Demande du site · '.$p->nom, trim($evenement.($p->date_souhaitee ? ' le '.$p->date_souhaitee->format('d/m/Y') : '').($services ? ' · '.$services : '')), route('crm.prospects.fiche', $p, false));
+            app(Activite::class)->client('demande_site', 'Demande du site', trim($evenement.($p->date_souhaitee ? ' le '.$p->date_souhaitee->format('d/m/Y') : '').($services ? ' · '.$services : '')), route('crm.prospects.fiche', $p, false));
 
             return $p;
         });

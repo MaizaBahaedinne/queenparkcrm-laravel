@@ -23,8 +23,9 @@ class Liste extends Component
     #[Url(except: 'en_cours')]
     public string $etat = 'en_cours';
 
-    #[Url(except: '')]
-    public string $annee = '';
+    /** a_venir (année en cours et suivantes, par défaut) | toutes | une année */
+    #[Url(except: 'a_venir')]
+    public string $annee = 'a_venir';
 
     #[Url(as: 'q', except: '')]
     public string $recherche = '';
@@ -61,11 +62,17 @@ class Liste extends Component
         return ctype_digit($this->annee) ? (int) $this->annee : null;
     }
 
+    /** « année en cours et + » : à partir du 1er janvier de cette année. */
+    private function depuis(): ?int
+    {
+        return $this->annee === 'a_venir' ? (int) now()->year : null;
+    }
+
     /** @return array{tout: int, en_cours: int, depasse: int, annule_manuel: int} */
     #[Computed]
     public function chiffres(): array
     {
-        return app(PreReservationService::class)->chiffres($this->anneeChoisie());
+        return app(PreReservationService::class)->chiffres($this->anneeChoisie(), $this->depuis());
     }
 
     /** @return list<int> */
@@ -80,7 +87,8 @@ class Liste extends Component
     {
         $service = app(PreReservationService::class);
         $q = Reservation::preContrats()->with('salle')
-            ->when($this->anneeChoisie(), fn ($q, $a) => $q->whereYear('date_reservation', $a));
+            ->when($this->anneeChoisie(), fn ($q, $a) => $q->whereYear('date_reservation', $a))
+            ->when($this->depuis(), fn ($q, $a) => $q->whereYear('date_reservation', '>=', $a));
         $service->filtrer($q, $this->etat);
 
         $texte = trim($this->recherche);

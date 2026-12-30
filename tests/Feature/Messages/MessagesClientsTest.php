@@ -187,7 +187,8 @@ class MessagesClientsTest extends TestCase
         $n = DB::table('notifications_activite')->where('id_utilisateur', $compteTroupe->id)->sole();
         $this->assertSame(['demande_service', $troupe->id], [$n->type, (int) $n->id_reservation]);
         $this->assertSame(route('partenaire.espace', ['service' => 'troupe', 'date' => $troupe->date_reservation->toDateString()], false), $n->lien);
-        $this->assertStringContainsString('Sami & Rim', $n->titre);
+        $this->assertStringContainsString('Troupe', $n->titre);
+        $this->assertStringNotContainsString('Sami', $n->titre.$n->texte); // jamais le nom du client
         $this->assertDatabaseMissing('notifications_activite', ['id_utilisateur' => $compteLimousine->id]);
 
         // une fête de la troupe modifiée : le compte troupe est prévenu

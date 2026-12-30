@@ -20,9 +20,9 @@ class Prospects extends Component
     use FormulaireProspect;
     use WithPagination;
 
-    /** ouverts | a_relancer | tous | un statut */
-    #[Url(except: 'ouverts')]
-    public string $filtre = 'ouverts';
+    /** ouverts | a_relancer | tous | un statut ; par défaut les nouveaux (à contacter) */
+    #[Url(except: 'nouveau')]
+    public string $filtre = 'nouveau';
 
     #[Url(as: 'q', except: '')]
     public string $recherche = '';

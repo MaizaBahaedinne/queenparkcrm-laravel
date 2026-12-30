@@ -87,6 +87,16 @@ class ListeTest extends TestCase
         $this->assertSame(1, $page->instance()->chiffres['tout']);
     }
 
+    public function test_par_defaut_l_annee_en_cours_et_les_suivantes(): void
+    {
+        $this->pre(['nom_client' => 'Ancienne', 'date_reservation' => now()->subYear()->format('Y').'-05-01'], now()->subYear()->format('Y').'-04-01');
+        $this->pre(['nom_client' => 'Prochaine', 'date_reservation' => now()->addYear()->format('Y').'-05-01'], now()->addYear()->format('Y').'-04-01');
+
+        $page = Livewire::actingAs($this->accueil)->test(Liste::class)->call('filtrer', 'tout')
+            ->assertSet('annee', 'a_venir')->assertSee('Prochaine')->assertDontSee('Ancienne')->assertSee(now()->year.' et +');
+        $page->set('annee', 'toutes')->assertSee('Prochaine')->assertSee('Ancienne');
+    }
+
     public function test_une_pre_reservation_expiree_libere_la_salle_tout_de_suite(): void
     {
         $date = today()->addMonth()->toDateString();

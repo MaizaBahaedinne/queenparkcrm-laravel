@@ -6,7 +6,7 @@
         'en_cours' => ['En cours', 'Encore valables', 'bi-hourglass-split', 'emerald'],
         'depasse' => ['Délai passé', 'Salle libérée automatiquement', 'bi-calendar-x', 'slate'],
         'annule_manuel' => ['Annulées', 'Annulées à la main', 'bi-x-octagon', 'red'],
-        'tout' => ['Toutes', $annee ? 'Fêtes en '.$annee : 'Toutes les années', 'bi-collection', 'qp'],
+        'tout' => ['Toutes', match (true) { $annee === 'a_venir' => 'Fêtes de '.now()->year.' et après', ctype_digit($annee) => 'Fêtes en '.$annee, default => 'Toutes les années' }, 'bi-collection', 'qp'],
     ];
     $teintes = [
         'emerald' => ['fond' => 'bg-emerald-50', 'texte' => 'text-emerald-700', 'anneau' => 'ring-emerald-500'],
@@ -51,7 +51,8 @@
             <div class="flex flex-wrap items-center gap-3">
                 <label class="text-sm text-gray-600">Année de la fête
                     <select wire:model.live="annee" class="qp-champ ms-2 inline-block w-auto py-1.5">
-                        <option value="">Toutes</option>
+                        <option value="a_venir">{{ now()->year }} et +</option>
+                        <option value="toutes">Toutes</option>
                         @foreach ($this->annees as $a)<option value="{{ $a }}">{{ $a }}</option>@endforeach
                     </select>
                 </label>
