@@ -325,7 +325,7 @@ class FicheProspect extends Component
         return view('livewire.crm.fiche-prospect', [
             'echanges' => $this->prospect->echanges()->get(),
             'reservation' => $this->prospect->reservation,
-            'agentEnCharge' => $this->prospect->agent,
+            'agentEnCharge' => $this->prospect->agent()->with('serveur')->first(),
         ])->title('Prospect · '.$this->prospect->nomComplet());
     }
 }

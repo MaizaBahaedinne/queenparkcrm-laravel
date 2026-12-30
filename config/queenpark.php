@@ -243,7 +243,7 @@ return [
             'statut' => ['label' => 'Statut', 'icone' => 'bi-arrow-right-circle'],
         ],
         // Contacté : la personne a-t-elle répondu ?
-        'resultats_contact' => ['repondu' => 'Répondu', 'injoignable' => 'Non joignable'],
+        'resultats_contact' => ['repondu' => 'Joignable', 'injoignable' => 'Non joignable'],
         // Devis envoyé : par quel canal
         'canaux_devis' => ['email' => 'Par e-mail', 'telephone' => 'Par téléphone', 'message' => 'Par message'],
         // Types de compte qui désignent l'agent en charge d'un prospect (la direction)

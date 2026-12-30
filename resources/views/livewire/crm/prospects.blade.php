@@ -66,7 +66,7 @@
                             </td>
                             <td class="hidden px-5 py-3 text-gray-600 md:table-cell">{{ $p->source ?: '—' }}</td>
                             <td class="px-5 py-3"><span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold {{ $s['classes'] }}"><i class="bi {{ $s['icone'] }}"></i> {{ $s['label'] }}</span></td>
-                            <td class="hidden px-5 py-3 text-gray-600 md:table-cell">{{ $p->agent?->nom ?? '—' }}</td>
+                            <td class="hidden px-5 py-3 text-gray-600 md:table-cell">@if ($p->agent)<span class="inline-flex items-center gap-2 whitespace-nowrap">@include('livewire.crm.partials.avatar-agent', ['a' => $p->agent]) {{ $p->agent->nom }}</span>@else — @endif</td>
                             <td class="px-5 py-3 whitespace-nowrap">
                                 @if ($p->date_relance && $p->estOuvert())
                                     @php $retard = $p->date_relance->lt(today()); $jour = $p->date_relance->isToday(); @endphp

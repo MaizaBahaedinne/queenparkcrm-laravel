@@ -36,7 +36,7 @@ class SuiviProspectTest extends TestCase
 
         // un agent voit qui est en charge, sans pouvoir changer
         Livewire::actingAs($agent)->test(FicheProspect::class, ['prospect' => $p])
-            ->assertSee('désigné par la direction')
+            ->assertSee('Sonia')->assertDontSee('Choisir l')
             ->set('agent', '')->assertHasErrors('agent');
         $this->assertSame($agent->id, (int) $p->fresh()->id_agent);
 
@@ -54,7 +54,7 @@ class SuiviProspectTest extends TestCase
         $this->assertSame(['contacte', 'injoignable'], [$p->fresh()->statut, $p->fresh()->contact_resultat]);
 
         // même étape : le détail est mis à jour
-        $t->call('statut', 'contacte')->assertSet('resultat', 'injoignable')->set('resultat', 'repondu')->call('confirmerEtape')->assertSee('Contacté : Répondu');
+        $t->call('statut', 'contacte')->assertSet('resultat', 'injoignable')->set('resultat', 'repondu')->call('confirmerEtape')->assertSee('Contacté : Joignable');
         $this->assertSame('repondu', $p->fresh()->contact_resultat);
 
         $jour = today()->addDays(4)->format('Y-m-d');

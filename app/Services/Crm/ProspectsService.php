@@ -165,7 +165,7 @@ class ProspectsService
      */
     public function agentsPossibles(): Collection
     {
-        return Utilisateur::query()->orderBy('nom')->get()->toBase()
+        return Utilisateur::query()->with('serveur')->orderBy('nom')->get()->toBase()
             ->filter(fn (Utilisateur $a) => ! $a->estPartenaire() && ! config("queenpark.types_comptes.{$a->role}.propre_espace") && $a->peutVoir('crm'))
             ->values();
     }

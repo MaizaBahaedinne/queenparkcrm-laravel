@@ -26,7 +26,7 @@
     @endif
 
     {{-- Parcours : un clic change le statut --}}
-    <div class="qp-carte mt-5 p-4">
+    <div class="qp-carte relative z-10 mt-5 p-4">
         <p class="mb-3 text-xs font-semibold tracking-wide text-gray-500 uppercase">Parcours</p>
         <div class="flex flex-wrap gap-2">
             @foreach ($statuts as $cle => $st)
@@ -38,6 +38,9 @@
                     'border-gray-200 bg-surface text-gray-500 hover:bg-gray-50' => $p->statut !== $cle && ! $fait,
                 ])>
                     <i class="bi {{ $st['icone'] }}"></i> {{ $st['label'] }}
+                    @if ($cle === 'contacte' && $p->contact_resultat && $fait)
+                        <span @class(['rounded-full px-2 py-0.5 text-xs', 'bg-emerald-600 text-white' => $p->contact_resultat === 'repondu', 'bg-red-600 text-white' => $p->contact_resultat !== 'repondu'])>{{ config('queenpark.crm.resultats_contact.'.$p->contact_resultat) }}</span>
+                    @endif
                 </button>
             @endforeach
         </div>
@@ -45,7 +48,6 @@
         @php
             $crm = config('queenpark.crm');
             $details = array_filter([
-                $p->contact_resultat ? ['bi-telephone', 'Contacté', $crm['resultats_contact'][$p->contact_resultat] ?? $p->contact_resultat] : null,
                 $p->date_visite ? ['bi-geo-alt', 'Visite', ucfirst(Format::date($p->date_visite)).' à '.$p->date_visite->format('H:i')] : null,
                 $p->devis_canal ? ['bi-file-earmark-text', 'Devis envoyé', ($crm['canaux_devis'][$p->devis_canal] ?? $p->devis_canal).($p->devis_envoye_le ? ' le '.$p->devis_envoye_le->format('d/m/Y') : '').' · '.$p->devis_detail] : null,
                 $p->statut === 'perdu' && $p->motif_perte ? ['bi-x-circle', 'Raison', $p->motif_perte] : null,
@@ -63,13 +65,38 @@
         <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 text-sm">
             <span class="text-gray-500"><i class="bi bi-person-check"></i> Agent en charge :</span>
             @if ($this->peutDesigner)
-                <select wire:model.live="agent" class="qp-champ w-auto py-1" aria-label="Agent en charge">
-                    <option value="">— Personne —</option>
-                    @foreach ($this->agents as $a)<option value="{{ $a->id }}">{{ $a->nom }} · {{ $a->libelleRole() }}</option>@endforeach
-                </select>
+                {{-- Choix de l'agent : avatar et nom --}}
+                <div class="relative" x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape="ouvert = false">
+                    <button type="button" x-on:click="ouvert = ! ouvert" class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-surface py-1 ps-1 pe-3 font-semibold text-gray-800 hover:bg-gray-50" aria-haspopup="listbox" :aria-expanded="ouvert">
+                        @if ($agentEnCharge)
+                            @include('livewire.crm.partials.avatar-agent', ['a' => $agentEnCharge])
+                            {{ $agentEnCharge->nom }}
+                        @else
+                            <span class="inline-flex size-7 items-center justify-center rounded-full bg-gray-100 text-gray-400"><i class="bi bi-person"></i></span>
+                            <span class="font-normal text-gray-500">Choisir l'agent</span>
+                        @endif
+                        <i class="bi bi-chevron-down text-xs text-gray-400"></i>
+                    </button>
+                    <ul x-show="ouvert" x-cloak x-transition class="absolute z-20 mt-1 max-h-72 w-64 overflow-y-auto rounded-xl border border-gray-100 bg-surface p-1 shadow-lg" role="listbox" aria-label="Agent en charge">
+                        @foreach ($this->agents as $a)
+                            <li wire:key="agent-{{ $a->id }}">
+                                <button type="button" role="option" aria-selected="{{ (int) $agent === $a->id ? 'true' : 'false' }}" x-on:click="ouvert = false; $wire.set('agent', '{{ $a->id }}')"
+                                    @class(['flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-qp-50', 'bg-qp-50 font-semibold' => (int) $agent === $a->id])>
+                                    @include('livewire.crm.partials.avatar-agent', ['a' => $a]) {{ $a->nom }}
+                                </button>
+                            </li>
+                        @endforeach
+                        @if ($agentEnCharge)
+                            <li class="mt-1 border-t border-gray-100 pt-1">
+                                <button type="button" x-on:click="ouvert = false; $wire.set('agent', '')" class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-gray-500 hover:bg-gray-50"><i class="bi bi-x-circle"></i> Retirer l'agent</button>
+                            </li>
+                        @endif
+                    </ul>
+                </div>
+            @elseif ($agentEnCharge)
+                <span class="inline-flex items-center gap-2 font-semibold text-gray-800">@include('livewire.crm.partials.avatar-agent', ['a' => $agentEnCharge]) {{ $agentEnCharge->nom }}</span>
             @else
-                <b>{{ $agentEnCharge?->nom ?? 'Non désigné' }}</b>
-                <span class="text-xs text-gray-400">(désigné par la direction)</span>
+                <b class="text-gray-500">Non désigné</b>
             @endif
             @error('agent') <p class="qp-erreur w-full">{{ $message }}</p> @enderror
         </div>
