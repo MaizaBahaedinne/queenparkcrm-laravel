@@ -11,6 +11,7 @@ use App\Models\Prospect;
 use App\Models\Reservation;
 use App\Models\Salle;
 use App\Models\TarifMusiciens;
+use App\Services\Crm\DossierTelephone;
 use App\Services\Crm\EstimationCouts;
 use App\Services\Crm\ProspectsService;
 use App\Services\Tarifs\GrilleTarifaire;
@@ -187,6 +188,36 @@ class FicheProspect extends Component
             'date' => $this->prospect->date_souhaitee && $this->prospect->date_souhaitee->gte(today()) ? $this->prospect->date_souhaitee->toDateString() : null,
             'prospect' => $this->prospect->id, 'gagne' => 1,
         ]));
+    }
+
+    // ── Même numéro de téléphone : client, pré-réservations, réservations, autres prospects ──
+
+    /** @return array{numeros: list<string>, client: ?object, pre: \Illuminate\Support\Collection, reservations: \Illuminate\Support\Collection, prospects: \Illuminate\Support\Collection} */
+    #[Computed]
+    public function dossier(): array
+    {
+        $d = app(DossierTelephone::class);
+        $numeros = DossierTelephone::numeros($this->prospect->telephone, $this->prospect->telephone2);
+        $toutes = $d->reservations($numeros);
+        [$pre, $reservations] = $toutes->partition(fn (Reservation $r) => $r->estPreContrat());
+
+        return [
+            'numeros' => $numeros,
+            'client' => $d->client($toutes),
+            'pre' => $pre->values(),
+            'reservations' => $reservations->values(),
+            'prospects' => $d->prospects($numeros, $this->prospect->id),
+        ];
+    }
+
+    /** Lien vers la fiche d'une réservation (salle, pré-réservation, limousine, autre service). */
+    public function lienReservation(Reservation $r): string
+    {
+        return match ($r->type_service) {
+            'salle' => $r->estPreContrat() && $this->utilisateur()->peutVoir('pre_reservation') ? route('pre-reservations.valider', $r) : route('contrats.fiche', $r),
+            'limousine' => route('limousine.fiche', $r),
+            default => route('services.fiche', $r),
+        };
     }
 
     // ── Agent en charge ─────────────────────────────────────────────────

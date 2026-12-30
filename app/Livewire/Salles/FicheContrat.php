@@ -11,6 +11,7 @@ use App\Models\Salle;
 use App\Models\Utilisateur;
 use App\Models\VitrinePhoto;
 use App\Services\Annulations\AnnulationService;
+use App\Services\Crm\DossierTelephone;
 use App\Services\Factures\FactureService;
 use App\Services\JourJ\JourJService;
 use App\Services\Paiements\PaiementService;
@@ -65,6 +66,18 @@ class FicheContrat extends Component
         abort_unless($reservation->type_service === 'salle', 404);
         abort_unless($this->utilisateur()->peutVoirUne(['salle', 'pre_reservation', 'revenu', 'annulation']), 403);
         $this->contratId = $reservation->id;
+    }
+
+    /** Prospects du CRM liés à ce contrat (reliés, ou même numéro de téléphone) : visibles avec l'accès CRM. */
+    #[Computed]
+    public function prospectsLies()
+    {
+        if (! $this->utilisateur()->can('crm')) {
+            return collect();
+        }
+        $c = $this->contrat;
+
+        return app(DossierTelephone::class)->prospects(DossierTelephone::numeros($c->telephone, $c->telephone2, $c->telephone3, $c->whatsapp), null, $c->id);
     }
 
     #[Computed]

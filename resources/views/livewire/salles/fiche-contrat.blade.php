@@ -351,6 +351,12 @@
                 @endif
                 <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Adresse</dt><dd class="{{ $valeur }}">{{ $c->adresse ?: '—' }}</dd></div>
                 <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Gouvernorat</dt><dd class="{{ $valeur }} text-sky-700">{{ $c->wilaya ?: '—' }}</dd></div>
+                @foreach ($this->prospectsLies as $pl)
+                    @php $spl = $pl->infosStatut(); @endphp
+                    <div class="{{ $ligne }}" wire:key="prospect-lie-{{ $pl->id }}"><dt class="{{ $etiquette }}">Prospect CRM</dt>
+                        <dd class="{{ $valeur }}"><a href="{{ route('crm.prospects.fiche', $pl) }}" wire:navigate class="text-qp-700 hover:underline"><i class="bi bi-bullseye me-1"></i>{{ $pl->nomComplet() }}</a>
+                            <span class="ms-1 rounded-full px-2 py-0.5 text-xs font-semibold {{ $spl['classes'] }}">{{ $spl['label'] }}</span></dd></div>
+                @endforeach
             </dl>
         </section>
 

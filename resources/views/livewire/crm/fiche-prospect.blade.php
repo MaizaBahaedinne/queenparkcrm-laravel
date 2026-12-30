@@ -154,6 +154,63 @@
                     <p class="text-sm text-gray-500">Aucune.</p>
                 @endif
             </section>
+
+            {{-- Même numéro de téléphone : client, pré-réservations, réservations, autres prospects --}}
+            @php $dossier = $this->dossier; $libService = ['salle' => 'Salle', 'limousine' => 'Limousine', 'troupe' => 'Troupe', 'photographe' => 'Photographe', 'prestation' => 'Artiste']; @endphp
+            <section class="qp-carte p-5" aria-labelledby="titre-dossier">
+                <h2 id="titre-dossier" class="mb-1 font-semibold text-qp-900"><i class="bi bi-telephone-inbound"></i> Ce numéro chez Queen Park</h2>
+                @if (! $dossier['numeros'])
+                    <p class="text-sm text-gray-500">Numéro non reconnu (8 chiffres attendus) : rien à rapprocher.</p>
+                @else
+                    <p class="mb-3 text-xs text-gray-500">{{ implode(' · ', array_map(fn ($n) => trim(chunk_split($n, 2, ' ')), $dossier['numeros'])) }}</p>
+
+                    {{-- Client (contrats signés) --}}
+                    @if ($c = $dossier['client'])
+                        <a href="{{ route('crm.clients', ['q' => $dossier['numeros'][0]]) }}" wire:navigate class="block rounded-lg border border-emerald-200 bg-emerald-50 p-3 hover:bg-emerald-100">
+                            <p class="font-semibold text-emerald-900"><i class="bi bi-person-check-fill"></i> Déjà client : {{ $c->nom }}</p>
+                            <p class="text-sm text-emerald-800">{{ $c->nb }} contrat{{ $c->nb > 1 ? 's' : '' }}@if ($c->ca > 0) · {{ Format::montant($c->ca) }}@endif @if ($c->reste > 0) · reste {{ Format::montant($c->reste) }}@endif</p>
+                        </a>
+                    @else
+                        <p class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600"><i class="bi bi-person"></i> Pas encore client.</p>
+                    @endif
+
+                    @foreach (['pre' => 'Pré-réservations', 'reservations' => 'Réservations'] as $cle => $titreListe)
+                        @if ($dossier[$cle]->isNotEmpty())
+                            <p class="mt-4 mb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">{{ $titreListe }} ({{ $dossier[$cle]->count() }})</p>
+                            <ul class="divide-y divide-gray-100">
+                                @foreach ($dossier[$cle] as $r)
+                                    <li wire:key="dossier-{{ $r->id }}">
+                                        <a href="{{ $this->lienReservation($r) }}" wire:navigate class="flex items-center justify-between gap-2 py-2 text-sm hover:text-qp-700">
+                                            <span class="min-w-0">
+                                                <b>{{ $libService[$r->type_service] ?? ucfirst($r->type_service) }} N° {{ $r->numero ?: $r->id }}</b>
+                                                · {{ $r->date_reservation?->format('d/m/Y') }}@if ($r->salle) · {{ $r->salle->nom }}@endif
+                                                @if ((int) $p->id_reservation === $r->id)<span class="ms-1 rounded-full bg-qp-100 px-2 py-0.5 text-xs font-semibold text-qp-800">reliée</span>@endif
+                                            </span>
+                                            @if ($r->estAnnulee())<span class="shrink-0 text-xs font-semibold text-red-600">Annulée</span>
+                                            @else<span class="shrink-0 text-xs text-gray-500 tabular-nums">{{ Format::montant($r->prix_total) }}</span>@endif
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    @endforeach
+
+                    @if ($dossier['prospects']->isNotEmpty())
+                        <p class="mt-4 mb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Autres demandes de ce numéro ({{ $dossier['prospects']->count() }})</p>
+                        <ul class="divide-y divide-gray-100">
+                            @foreach ($dossier['prospects'] as $autre)
+                                @php $sa = $autre->infosStatut(); @endphp
+                                <li wire:key="autre-{{ $autre->id }}">
+                                    <a href="{{ route('crm.prospects.fiche', $autre) }}" wire:navigate class="flex items-center justify-between gap-2 py-2 text-sm hover:text-qp-700">
+                                        <span>{{ $autre->nomComplet() }} · {{ $autre->created_at?->format('d/m/Y') }}</span>
+                                        <span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {{ $sa['classes'] }}">{{ $sa['label'] }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                @endif
+            </section>
         </div>
 
         {{-- Échanges --}}
