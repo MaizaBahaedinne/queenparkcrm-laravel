@@ -74,9 +74,10 @@ class ProspectsTest extends TestCase
         $this->assertSame(['contacte', today()->addDays(5)->toDateString()], [$p->statut, $p->date_relance->toDateString()]); // nouveau → contacté
 
         $t->set('relance', today()->subDay()->toDateString())->set('texteEchange', 'x')->call('ajouterEchange')->assertHasErrors('relance');
-        $t->call('statut', 'visite')->assertSee('Contacté → Visite prévue');
-        $t->call('statut', 'perdu')->assertSet('perteOuverte', true)->call('confirmerPerte')->assertHasErrors('motif')
-            ->set('motif', 'Prix trop élevé')->call('confirmerPerte')->assertHasNoErrors();
+        $t->call('statut', 'visite')->assertSet('etapeOuverte', 'visite')->set('visite', today()->addDays(3)->format('Y-m-d').'T15:30')
+            ->call('confirmerEtape')->assertHasNoErrors()->assertSee('Contacté → Visite prévue');
+        $t->call('statut', 'perdu')->assertSet('etapeOuverte', 'perdu')->call('confirmerEtape')->assertHasErrors('motif')
+            ->set('motif', 'Prix trop élevé')->call('confirmerEtape')->assertHasNoErrors()->assertSet('etapeOuverte', null);
         $p->refresh();
         $this->assertSame(['perdu', 'Prix trop élevé', null], [$p->statut, $p->motif_perte, $p->date_relance]);
         $t->call('statut', 'inconnu')->assertStatus(400);

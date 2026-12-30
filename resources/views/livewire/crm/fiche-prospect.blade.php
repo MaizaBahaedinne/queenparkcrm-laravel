@@ -41,9 +41,38 @@
                 </button>
             @endforeach
         </div>
-        @if ($p->statut === 'perdu' && $p->motif_perte)
-            <p class="mt-3 text-sm text-gray-600">Raison : <b>{{ $p->motif_perte }}</b></p>
+        {{-- Détail de chaque étape franchie --}}
+        @php
+            $crm = config('queenpark.crm');
+            $details = array_filter([
+                $p->contact_resultat ? ['bi-telephone', 'Contacté', $crm['resultats_contact'][$p->contact_resultat] ?? $p->contact_resultat] : null,
+                $p->date_visite ? ['bi-geo-alt', 'Visite', ucfirst(Format::date($p->date_visite)).' à '.$p->date_visite->format('H:i')] : null,
+                $p->devis_canal ? ['bi-file-earmark-text', 'Devis envoyé', ($crm['canaux_devis'][$p->devis_canal] ?? $p->devis_canal).($p->devis_envoye_le ? ' le '.$p->devis_envoye_le->format('d/m/Y') : '').' · '.$p->devis_detail] : null,
+                $p->statut === 'perdu' && $p->motif_perte ? ['bi-x-circle', 'Raison', $p->motif_perte] : null,
+            ]);
+        @endphp
+        @if ($details)
+            <dl class="mt-4 grid gap-2 border-t border-gray-100 pt-3 text-sm sm:grid-cols-2">
+                @foreach ($details as [$ico, $lib, $val])
+                    <div class="flex gap-2"><dt class="shrink-0 text-gray-500"><i class="bi {{ $ico }}"></i> {{ $lib }} :</dt><dd class="font-medium whitespace-pre-line text-gray-800">{{ $val }}</dd></div>
+                @endforeach
+            </dl>
         @endif
+
+        {{-- Agent en charge : désigné par la direction --}}
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 text-sm">
+            <span class="text-gray-500"><i class="bi bi-person-check"></i> Agent en charge :</span>
+            @if ($this->peutDesigner)
+                <select wire:model.live="agent" class="qp-champ w-auto py-1" aria-label="Agent en charge">
+                    <option value="">— Personne —</option>
+                    @foreach ($this->agents as $a)<option value="{{ $a->id }}">{{ $a->nom }} · {{ $a->libelleRole() }}</option>@endforeach
+                </select>
+            @else
+                <b>{{ $agentEnCharge?->nom ?? 'Non désigné' }}</b>
+                <span class="text-xs text-gray-400">(désigné par la direction)</span>
+            @endif
+            @error('agent') <p class="qp-erreur w-full">{{ $message }}</p> @enderror
+        </div>
     </div>
 
     <div class="mt-5 grid gap-5 xl:grid-cols-3">
@@ -355,20 +384,93 @@
         </div>
     </section>
 
-    {{-- Perdu : raison --}}
-    @if ($perteOuverte)
-        <div class="fixed inset-0 z-50 flex items-start justify-center bg-marque-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.set('perteOuverte', false)">
-            <form wire:submit="confirmerPerte" class="qp-carte w-full max-w-md p-6" role="dialog" aria-modal="true" aria-labelledby="titre-perte">
-                <h2 id="titre-perte" class="text-lg font-bold text-qp-900"><i class="bi bi-x-circle"></i> Prospect perdu</h2>
-                <label for="motif" class="qp-label mt-4">Pourquoi ?</label>
-                <select id="motif" wire:model="motif" class="qp-champ" required>
-                    <option value="">— Choisir —</option>
-                    @foreach (config('queenpark.crm.motifs_perte') as $m)<option>{{ $m }}</option>@endforeach
-                </select>
-                @error('motif') <p class="qp-erreur">{{ $message }}</p> @enderror
+    {{-- Détail de l'étape choisie dans le parcours --}}
+    @if ($etapeOuverte)
+        @php $crm = config('queenpark.crm'); $st = $crm['statuts'][$etapeOuverte]; @endphp
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-marque-950/50 p-4 sm:py-16" x-on:keydown.escape.window="$wire.fermerEtape()">
+            <form wire:submit="confirmerEtape" class="qp-carte w-full max-w-lg p-6" role="dialog" aria-modal="true" aria-labelledby="titre-etape">
+                <h2 id="titre-etape" class="text-lg font-bold text-qp-900"><i class="bi {{ $st['icone'] }}"></i> {{ $st['label'] }}</h2>
+
+                @if ($etapeOuverte === 'contacte')
+                    <fieldset class="mt-4">
+                        <legend class="qp-label">La personne a-t-elle répondu ?</legend>
+                        <div class="mt-1 flex flex-wrap gap-2">
+                            @foreach ($crm['resultats_contact'] as $cle => $lib)
+                                <label @class(['inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold', 'border-marque-600 bg-marque-50 text-marque-900' => $resultat === $cle, 'border-gray-200' => $resultat !== $cle])>
+                                    <input type="radio" wire:model.live="resultat" value="{{ $cle }}" class="text-marque-700"> {{ $lib }}
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('resultat') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    </fieldset>
+                @elseif ($etapeOuverte === 'visite')
+                    <label for="visite" class="qp-label mt-4">Date et heure du rendez-vous</label>
+                    <input type="datetime-local" id="visite" wire:model="visite" class="qp-champ">
+                    <p class="mt-1 text-xs text-gray-500">Le prospect apparaît dans les relances le jour du rendez-vous.</p>
+                    @error('visite') <p class="qp-erreur">{{ $message }}</p> @enderror
+                @elseif ($etapeOuverte === 'devis')
+                    <fieldset class="mt-4">
+                        <legend class="qp-label">Envoyé</legend>
+                        <div class="mt-1 flex flex-wrap gap-2">
+                            @foreach ($crm['canaux_devis'] as $cle => $lib)
+                                <label @class(['inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold', 'border-marque-600 bg-marque-50 text-marque-900' => $canal === $cle, 'border-gray-200' => $canal !== $cle])>
+                                    <input type="radio" wire:model.live="canal" value="{{ $cle }}" class="text-marque-700"> {{ $lib }}
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('canal') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    </fieldset>
+                    <label for="detail" class="qp-label mt-4">Détail du devis (montant, formule, options…)</label>
+                    <textarea id="detail" wire:model="detail" rows="4" maxlength="2000" class="qp-champ"></textarea>
+                    @error('detail') <p class="qp-erreur">{{ $message }}</p> @enderror
+                @elseif ($etapeOuverte === 'perdu')
+                    <label for="motif" class="qp-label mt-4">Pourquoi ?</label>
+                    <select id="motif" wire:model.live="motif" class="qp-champ">
+                        <option value="">— Choisir —</option>
+                        @foreach ($crm['motifs_perte'] as $m)<option>{{ $m }}</option>@endforeach
+                    </select>
+                    @error('motif') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    @if ($motif === 'Autre')
+                        <label for="precision" class="qp-label mt-3">Précisez</label>
+                        <input type="text" id="precision" wire:model="precision" maxlength="200" class="qp-champ">
+                        @error('precision') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    @endif
+                @elseif ($etapeOuverte === 'gagne')
+                    <p class="mt-2 text-sm text-gray-600">Le prospect est gagné quand sa réservation existe : créez-la, ou rattachez une réservation déjà faite.</p>
+                    @if (auth()->user()->can('gerer') && auth()->user()->can('salle'))
+                        <div class="mt-4 grid gap-2 sm:grid-cols-2">
+                            <a href="{{ $this->lienGagne('contrat') }}" wire:navigate class="qp-bouton justify-center"><i class="bi bi-file-earmark-check"></i> Créer le contrat</a>
+                            <a href="{{ $this->lienGagne('pre_contrat') }}" wire:navigate class="qp-bouton-clair justify-center"><i class="bi bi-hourglass-split"></i> Créer la pré-réservation</a>
+                        </div>
+                    @endif
+                    @if ($reservation && ! $reservation->estAnnulee())
+                        <button type="button" wire:click="rattacher({{ $reservation->id }})" class="mt-3 flex w-full items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-left text-sm hover:bg-emerald-100">
+                            <span><b>{{ $reservation->estPreContrat() ? 'Pré-réservation' : 'Contrat' }} Salle N° {{ $reservation->numero ?: $reservation->id }}</b> déjà reliée · {{ $reservation->date_reservation?->format('d/m/Y') }}</span>
+                            <span class="font-semibold text-emerald-800">Gagné</span>
+                        </button>
+                    @endif
+                    <label for="recherche-resa" class="qp-label mt-4">Rattacher une réservation existante</label>
+                    <input type="search" id="recherche-resa" wire:model.live.debounce.300ms="rechercheReservation" class="qp-champ" placeholder="N° de contrat, nom, téléphone, mariés…" autocomplete="off">
+                    @error('rechercheReservation') <p class="qp-erreur">{{ $message }}</p> @enderror
+                    <ul class="mt-2 divide-y divide-gray-100">
+                        @foreach ($this->reservationsTrouvees as $r)
+                            <li wire:key="resa-{{ $r->id }}" class="flex items-center justify-between gap-3 py-2 text-sm">
+                                <span class="min-w-0">
+                                    <b>{{ $r->estPreContrat() ? 'Pré-réservation' : 'Contrat' }} N° {{ $r->numero ?: $r->id }}</b> · {{ $r->date_reservation?->format('d/m/Y') }}<br>
+                                    <span class="text-gray-500">{{ $r->noms_maries ?: trim($r->prenom_client.' '.$r->nom_client) }}</span>
+                                </span>
+                                <button type="button" wire:click="rattacher({{ $r->id }})" class="qp-bouton-clair shrink-0 py-1 text-sm">Rattacher</button>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @if (mb_strlen(trim($rechercheReservation)) >= 2 && $this->reservationsTrouvees->isEmpty())
+                        <p class="mt-2 text-sm text-gray-500">Aucune réservation trouvée.</p>
+                    @endif
+                @endif
+
                 <div class="mt-5 flex justify-end gap-2">
-                    <button type="button" wire:click="$set('perteOuverte', false)" class="qp-bouton-clair">Annuler</button>
-                    <button type="submit" class="qp-bouton">Confirmer</button>
+                    <button type="button" wire:click="fermerEtape" class="qp-bouton-clair">{{ $etapeOuverte === 'gagne' ? 'Fermer' : 'Annuler' }}</button>
+                    @if ($etapeOuverte !== 'gagne')<button type="submit" class="qp-bouton">Enregistrer</button>@endif
                 </div>
             </form>
         </div>

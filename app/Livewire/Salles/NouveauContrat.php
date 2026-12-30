@@ -52,6 +52,10 @@ class NouveauContrat extends Component
     #[Url(as: 'prospect', except: null)]
     public ?int $idProspect = null;
 
+    /** Venu de l'étape « Gagné » du prospect : à l'enregistrement, le prospect passe à « gagné ». */
+    #[Url(as: 'gagne', except: false)]
+    public bool $pourGagne = false;
+
     public function mount(): void
     {
         $this->authorize('gerer');
@@ -231,7 +235,7 @@ class NouveauContrat extends Component
         }
 
         if ($this->prospect) {
-            app(ProspectsService::class)->lierReservation($this->prospect, $contrat, $this->utilisateur());
+            app(ProspectsService::class)->lierReservation($this->prospect, $contrat, $this->utilisateur(), $this->pourGagne);
         }
         session()->flash('succes', $this->estPreContrat() ? 'Pré-réservation enregistrée.' : 'Contrat enregistré.');
         if ($this->estPreContrat() && $this->retour === 'dispo') {

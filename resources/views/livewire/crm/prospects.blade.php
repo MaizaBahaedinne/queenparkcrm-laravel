@@ -47,6 +47,7 @@
                         <th scope="col" class="px-5 py-3">Projet</th>
                         <th scope="col" class="hidden px-5 py-3 md:table-cell">Source</th>
                         <th scope="col" class="px-5 py-3">Statut</th>
+                        <th scope="col" class="hidden px-5 py-3 md:table-cell">Agent</th>
                         <th scope="col" class="px-5 py-3">Relance</th>
                         <th scope="col" class="hidden px-5 py-3 lg:table-cell">Dernier échange</th>
                     </tr>
@@ -65,6 +66,7 @@
                             </td>
                             <td class="hidden px-5 py-3 text-gray-600 md:table-cell">{{ $p->source ?: '—' }}</td>
                             <td class="px-5 py-3"><span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold {{ $s['classes'] }}"><i class="bi {{ $s['icone'] }}"></i> {{ $s['label'] }}</span></td>
+                            <td class="hidden px-5 py-3 text-gray-600 md:table-cell">{{ $p->agent?->nom ?? '—' }}</td>
                             <td class="px-5 py-3 whitespace-nowrap">
                                 @if ($p->date_relance && $p->estOuvert())
                                     @php $retard = $p->date_relance->lt(today()); $jour = $p->date_relance->isToday(); @endphp
@@ -79,7 +81,7 @@
                             <td class="hidden px-5 py-3 text-xs text-gray-500 lg:table-cell">{{ $p->dernier_echange ? \Illuminate\Support\Carbon::parse($p->dernier_echange)->format('d/m/Y H:i') : '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-5 py-10 text-center text-gray-500">Aucun prospect ici.</td></tr>
+                        <tr><td colspan="7" class="px-5 py-10 text-center text-gray-500">Aucun prospect ici.</td></tr>
                     @endforelse
                 </tbody>
             </table>

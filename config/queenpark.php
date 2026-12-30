@@ -242,6 +242,12 @@ return [
             'note' => ['label' => 'Note', 'icone' => 'bi-journal-text'],
             'statut' => ['label' => 'Statut', 'icone' => 'bi-arrow-right-circle'],
         ],
+        // Contacté : la personne a-t-elle répondu ?
+        'resultats_contact' => ['repondu' => 'Répondu', 'injoignable' => 'Non joignable'],
+        // Devis envoyé : par quel canal
+        'canaux_devis' => ['email' => 'Par e-mail', 'telephone' => 'Par téléphone', 'message' => 'Par message'],
+        // Types de compte qui désignent l'agent en charge d'un prospect (la direction)
+        'direction' => ['super_admin', 'pdg', 'dg', 'directeur'],
         'motifs_perte' => ['Prix trop élevé', 'Date déjà prise', 'A choisi une autre salle', 'Projet annulé ou reporté', 'Ne répond plus', 'Autre'],
         'jours_relance' => 2, // relance proposée par défaut après un échange
     ],

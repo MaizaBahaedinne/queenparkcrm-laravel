@@ -79,7 +79,7 @@ class Prospects extends Component
 
     public function render()
     {
-        $q = Prospect::with('salle')
+        $q = Prospect::with(['salle', 'agent'])
             ->withMax('echanges as dernier_echange', 'created_at');
         match ($this->filtre) {
             'tous' => null,

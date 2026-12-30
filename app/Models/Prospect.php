@@ -21,12 +21,18 @@ class Prospect extends Model
 
     protected function casts(): array
     {
-        return ['date_souhaitee' => 'date', 'date_relance' => 'date', 'budget' => 'decimal:3', 'nombre_invites' => 'integer', 'estimation' => 'array'];
+        return ['date_souhaitee' => 'date', 'date_relance' => 'date', 'budget' => 'decimal:3', 'nombre_invites' => 'integer', 'estimation' => 'array', 'date_visite' => 'datetime', 'devis_envoye_le' => 'date'];
     }
 
     public function salle(): BelongsTo
     {
         return $this->belongsTo(Salle::class, 'id_salle');
+    }
+
+    /** L'agent en charge (désigné par la direction). */
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(Utilisateur::class, 'id_agent');
     }
 
     public function reservation(): BelongsTo
