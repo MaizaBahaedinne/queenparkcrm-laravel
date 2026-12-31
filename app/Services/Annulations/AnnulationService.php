@@ -83,6 +83,7 @@ class AnnulationService
             foreach ($ligne->services()->actives()->get() as $service) {
                 if (in_array($service->id, $aAnnuler, true)) {
                     $service->forceFill($annulation)->save();
+                    app(Activite::class)->fetePartenaire('annulation', $service, null, $par);
 
                     continue;
                 }
@@ -172,6 +173,7 @@ class AnnulationService
                 }
 
                 $servicesAvec = $this->servicesAnnulesAvec($ligne);
+                $reprogrammes = [];
                 $ancienneDate = $ligne->date_reservation;
 
                 $ligne->forceFill([
@@ -190,10 +192,12 @@ class AnnulationService
                 ])->save();
 
                 foreach ($servicesAvec as $service) {
+                    $feteAvant = Activite::instantane($service);
                     $service->forceFill([
                         'date_reservation' => $d['date_reservation'], 'statut' => 'valide', 'motif_annulation' => null, 'annule_par' => null,
                     ])->save();
                     $this->historique->noter($service, $par, 'Réactivé avec le contrat salle #'.$ligne->id.' (reprogrammation).');
+                    $reprogrammes[] = [$service, $feteAvant];
                 }
 
                 $date = Carbon::parse($d['date_reservation'])->format('d/m/Y');
@@ -202,6 +206,9 @@ class AnnulationService
                     array_filter(['Date : '.$date, 'Prix : '.Format::montant($prix), $servicesAvec->isNotEmpty() ? 'Services réactivés : '.$servicesAvec->map->libelleService()->join(', ') : null]));
                 $ligne->refresh();
                 app(Activite::class)->reservation('reservation_reportee', $ligne, $par, 'Fête reprogrammée', 'Ancienne date : '.($ancienneDate?->format('d/m/Y') ?? '—'));
+                foreach ($reprogrammes as [$service, $feteAvant]) {
+                    app(Activite::class)->fetePartenaire('date', $service->refresh(), $feteAvant, $par, 'Fête reprogrammée');
+                }
 
                 return $ligne;
             });

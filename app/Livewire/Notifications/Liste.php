@@ -90,6 +90,10 @@ class Liste extends Component
             'encore' => $encore,
             'groupes' => array_keys($groupes),
             'totalNonLues' => DB::table('notifications_activite')->where('id_utilisateur', $u->id)->whereNull('lu_le')->count(),
-        ])->layout($u->estServeur() ? 'layouts.serveur' : 'layouts.app');
+        ])->layout(match (true) {
+            $u->estPartenaire() => 'layouts.partenaire',
+            $u->estServeur() => 'layouts.serveur',
+            default => 'layouts.app',
+        });
     }
 }

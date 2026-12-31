@@ -42,6 +42,20 @@ class Affichage
                 $texte = null; // salle : date, salle, prix, reste suffisent
             }
 
+            $fete = isset($n->donnees) && $n->donnees ? json_decode($n->donnees, true) : null;
+            if (is_array($fete) && isset($fete['apres'])) {
+                // fête d'un partenaire : date, espace, équipe ; l'ancienne valeur barrée
+                [$symbole, $couleur] = Activite::EVENEMENTS_FETE[$fete['evenement']] ?? Activite::EVENEMENTS_FETE['modif'];
+
+                return [
+                    'id' => $n->id, 'type' => $n->type, 'symbole' => $symbole, 'couleur' => $couleur, 'action' => $type['label'],
+                    'titre' => $n->titre, 'texte' => null, 'reperes' => Activite::reperesFete($fete),
+                    'annulee' => $fete['evenement'] === 'annulation',
+                    'auteur' => $n->id_auteur ? $auteurs[$n->id_auteur] ?? null : null, 'nomAuteur' => $n->auteur,
+                    'quand' => Carbon::parse($n->cree_le), 'lu' => $n->lu_le !== null, 'lien' => $n->lien,
+                ];
+            }
+
             return [
                 'id' => $n->id,
                 'type' => $n->type,

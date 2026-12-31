@@ -26,7 +26,7 @@ class AccesDirectController extends Controller
             return redirect()->route('client.connexion')->with('acces_direct', 'Trop de tentatives sur ce numéro. Réessayez dans quelques minutes, ou contactez Queen Park.');
         }
 
-        $compte->enregistrerConnexion();
+        $compte->enregistrerConnexion('lien');
         Auth::guard('client')->login($compte);
         $request->session()->regenerate();
 

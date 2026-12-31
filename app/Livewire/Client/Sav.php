@@ -116,6 +116,7 @@ class Sav extends Component
 
             return;
         }
+        \App\Services\EspaceClient\Journal::action('sav', $this->categorie ?: null, (int) $this->idContrat);
         $this->resetErrorBag();
         $this->reset('categorie', 'sujet', 'message', 'nouvelle');
         unset($this->demandes);

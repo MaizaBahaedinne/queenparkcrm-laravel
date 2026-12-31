@@ -49,7 +49,7 @@
                     <label for="lien" class="qp-label">Lien de l'invitation</label>
                     <div class="flex gap-2">
                         <input id="lien" readonly value="{{ $lien }}" class="qp-champ font-mono text-xs" x-on:focus="$el.select()">
-                        <button type="button" class="qp-bouton shrink-0" x-on:click="copier(@js($lien))">
+                        <button type="button" class="qp-bouton shrink-0" x-on:click="copier(@js($lien)); $wire.envoyee('Copier')">
                             <i class="bi" x-bind:class="copie ? 'bi-check2' : 'bi-copy'"></i> <span x-text="copie ? 'Copié' : 'Copier'"></span>
                         </button>
                     </div>
@@ -58,15 +58,15 @@
                 <div>
                     <p class="qp-label">Envoyer</p>
                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        <button type="button" x-on:click="partager(@js('Invitation au mariage '.$noms), @js('Nous avons la joie de vous inviter à notre mariage 💍'), @js($lien))"
+                        <button type="button" x-on:click="partager(@js('Invitation au mariage '.$noms), @js('Nous avons la joie de vous inviter à notre mariage 💍'), @js($lien)); $wire.envoyee('Partage du téléphone')"
                                 class="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-marque-700 px-3 py-2.5 font-semibold text-white hover:bg-marque-800 sm:col-span-4">
                             <i class="bi bi-share-fill"></i> Partager (Instagram, TikTok, Snapchat… depuis le téléphone)
                         </button>
                         @foreach ($partages as [$nom, $icone, $couleur, $url])
-                            <a href="{{ $url }}" target="_blank" rel="noopener" class="{{ $couleur }} flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 font-semibold text-white hover:opacity-90"><i class="bi {{ $icone }}"></i> {{ $nom }}</a>
+                            <a href="{{ $url }}" target="_blank" rel="noopener" x-on:click="$wire.envoyee(@js($nom))" class="{{ $couleur }} flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 font-semibold text-white hover:opacity-90"><i class="bi {{ $icone }}"></i> {{ $nom }}</a>
                         @endforeach
-                        <button type="button" x-on:click="copier(@js($lien)); window.open('https://www.instagram.com/direct/inbox/', '_blank')" class="flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] px-3 py-2.5 font-semibold text-white hover:opacity-90"><i class="bi bi-instagram"></i> Instagram</button>
-                        <button type="button" x-on:click="copier(@js($lien)); window.open('https://www.tiktok.com/messages', '_blank')" class="flex items-center justify-center gap-2 rounded-xl bg-black px-3 py-2.5 font-semibold text-white hover:opacity-90"><i class="bi bi-tiktok"></i> TikTok</button>
+                        <button type="button" x-on:click="copier(@js($lien)); $wire.envoyee('Instagram'); window.open('https://www.instagram.com/direct/inbox/', '_blank')" class="flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] px-3 py-2.5 font-semibold text-white hover:opacity-90"><i class="bi bi-instagram"></i> Instagram</button>
+                        <button type="button" x-on:click="copier(@js($lien)); $wire.envoyee('TikTok'); window.open('https://www.tiktok.com/messages', '_blank')" class="flex items-center justify-center gap-2 rounded-xl bg-black px-3 py-2.5 font-semibold text-white hover:opacity-90"><i class="bi bi-tiktok"></i> TikTok</button>
                     </div>
                     <p class="mt-2 text-xs text-gray-500">Instagram et TikTok n'acceptent pas de lien tout prêt : le lien est copié, collez-le dans votre message (ou dans votre bio / story).</p>
                 </div>

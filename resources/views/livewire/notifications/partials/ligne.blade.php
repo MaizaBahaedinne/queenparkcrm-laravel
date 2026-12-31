@@ -22,7 +22,7 @@
         @if ($n['reperes'])
             <span class="mt-0.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs text-gray-600 {{ $n['annulee'] ? 'line-through opacity-70' : '' }}">
                 @foreach ($n['reperes'] as $x)
-                    <span class="inline-flex items-center gap-1 whitespace-nowrap {{ $x['classe'] ?? '' }}"><i class="bi {{ $x['icone'] }} text-gray-400"></i>{{ $x['texte'] }}</span>
+                    <span class="inline-flex items-center gap-1 whitespace-nowrap {{ $x['classe'] ?? '' }}"><i class="bi {{ $x['icone'] }} text-gray-400"></i>@isset($x['avant'])<s class="text-gray-400 decoration-red-500">{{ $x['avant'] }}</s><i class="bi bi-arrow-right text-gray-400"></i>@endisset{{ $x['texte'] }}</span>
                 @endforeach
             </span>
         @endif

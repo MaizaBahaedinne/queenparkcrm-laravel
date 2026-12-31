@@ -200,4 +200,50 @@ class MessagesClientsTest extends TestCase
         Livewire::actingAs($compteTroupe)->test(Notifications::class)
             ->assertSee('Demande importante du couple')->assertDontSee(route('notifications.reglages'));
     }
+
+    public function test_notifications_de_l_espace_troupe_date_espace_musiciens_chanteurs(): void
+    {
+        $salle = \App\Models\Salle::factory()->create(['nom' => 'Ambassadeur']);
+        $contrat = Reservation::factory()->le('2027-06-12')->create(['noms_maries' => 'Sami & Rim', 'service_id' => $salle->id]);
+        $troupe = Reservation::factory()->service('troupe', $contrat)->le('2027-06-12')->create(['noms_maries' => 'Sami & Rim',
+            'options_choisies' => json_encode(['musiciens' => '8', 'chanteurs' => ['Zahra']])]);
+        $compte = Utilisateur::factory()->avecPermissions('troupe')->create();
+        $notifs = fn () => DB::table('notifications_activite')->where('id_utilisateur', $compte->id)->orderBy('id')->get();
+        $activite = app(Activite::class);
+
+        // nouvelle : date · espace · musiciens · chanteur
+        $activite->reservation('service_nouveau', $troupe, $this->equipe, 'Nouveau service');
+        $n = $notifs()->last();
+        $this->assertSame('Nouvelle fête', $n->titre);
+        $this->assertSame(['nouvelle', 'Ambassadeur', 8, ['Zahra']], [json_decode($n->donnees, true)['evenement'], ...array_values(array_intersect_key(json_decode($n->donnees, true)['apres'], array_flip(['espace', 'musiciens', 'chanteurs'])))]);
+
+        // le contrat change de date : la troupe suit, ancienne date barrée
+        $avant = Activite::instantane($troupe);
+        $troupe->update(['date_reservation' => '2027-06-19']);
+        $activite->reservation('reservation_modifiee', $troupe, $this->equipe, 'Service modifié', null, $avant);
+        $this->assertSame('Date modifiée', $notifs()->last()->titre);
+
+        // le service change : ancien service barré
+        $avant = Activite::instantane($troupe->refresh());
+        $troupe->update(['options_choisies' => json_encode(['musiciens' => '10', 'chanteurs' => ['Zahra', 'Adel']])]);
+        $activite->reservation('reservation_modifiee', $troupe, $this->equipe, 'Service modifié', null, $avant);
+        $this->assertSame('Service modifié', $notifs()->last()->titre);
+
+        // seulement le prix : rien pour la troupe
+        $avant = Activite::instantane($troupe->refresh());
+        $troupe->update(['prix_total' => 1234]);
+        $activite->reservation('reservation_modifiee', $troupe, $this->equipe, 'Service modifié', 'Prix', $avant);
+        $this->assertCount(3, $notifs());
+
+        // contrat annulé avec la troupe
+        app(\App\Services\Annulations\AnnulationService::class)->annulerContrat($contrat->refresh(), $this->equipe, 'Raison', [$troupe->id]);
+        $this->assertSame('Fête annulée', $notifs()->last()->titre);
+
+        Livewire::actingAs($compte)->test(Notifications::class)
+            ->assertSee('Nouvelle fête')->assertSee('Date modifiée')->assertSee('Service modifié')->assertSee('Fête annulée')
+            ->assertSee('Ambassadeur')->assertSee('10 musiciens')->assertSee('Zahra + Adel')
+            ->assertSee('<s class="text-gray-400 decoration-red-500">8 musiciens</s>', false)
+            ->assertSee('<s class="text-gray-400 decoration-red-500">sam. 12/06/2027</s>', false)
+            ->assertDontSee('Sami')->assertDontSee('1 234');
+    }
 }

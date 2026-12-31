@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Invitation;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invitation;
+use App\Services\EspaceClient\Journal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -19,6 +20,7 @@ class CarteController extends Controller
         $cle = 'invitation_vue_'.$invitation->id;
         if (! $request->cookie($cle)) {
             $invitation->increment('vues');
+            Journal::carteOuverte((int) $invitation->id_reservation, trim((string) $request->query('invite')) !== '');
             cookie()->queue($cle, '1', 60 * 24);
         }
 

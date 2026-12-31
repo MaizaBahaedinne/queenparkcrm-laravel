@@ -120,6 +120,7 @@ class Preparation extends Component
                 'message' => '📋 Préparation du mariage '.($nouvelle ? 'remplie' : 'mise à jour').' par le couple (voir la fiche du contrat).']);
             EspaceClientService::prevenirMessage($c->id, 'Préparation du mariage '.($nouvelle ? 'remplie' : 'mise à jour').' par le couple');
         }
+        \App\Services\EspaceClient\Journal::action('preparation', $nouvelle ? 'remplie' : 'mise à jour', $c->id);
         session()->now('succes', 'Enregistré. L\'équipe Queen Park voit vos informations.');
     }
 

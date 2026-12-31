@@ -68,6 +68,13 @@ class FicheContrat extends Component
         $this->contratId = $reservation->id;
     }
 
+    /** 📊 Usage de l'espace client par ce client (statistiques). */
+    #[Computed]
+    public function usageEspace(): ?array
+    {
+        return $this->utilisateur()->can('statistiques') ? \App\Services\Statistiques\UsageEspaceClient::client($this->contrat->telephone, $this->contrat->id) : null;
+    }
+
     /** Prospects du CRM liés à ce contrat (reliés, ou même numéro de téléphone) : visibles avec l'accès CRM. */
     #[Computed]
     public function prospectsLies()

@@ -276,6 +276,7 @@ return [
         'artistes' => ['label' => 'Tarifs & artistes', 'icone' => 'bi-tags-fill', 'permission' => 'artiste', 'route' => 'tarifs', 'ancien' => 'index.php?page=artistes'],
         // Statistique
         'statistiques' => ['label' => 'Statistiques des services', 'icone' => 'bi-bar-chart-fill', 'permission' => 'statistiques', 'route' => 'statistiques', 'ancien' => 'statistiques_services.php'],
+        'usage_espace_client' => ['label' => "Usage de l'espace client", 'icone' => 'bi-phone-fill', 'permission' => 'statistiques', 'route' => 'statistiques.espace-client'],
         'satisfaction' => ['label' => 'Satisfaction', 'icone' => 'bi-star-fill', 'permission' => 'satisfaction', 'route' => 'satisfaction', 'ancien' => 'index.php?page=satisfaction'],
         // Communication
         'messages' => ['label' => 'Messages clients', 'icone' => 'bi-chat-heart', 'permission' => 'messages', 'route' => 'messages', 'ancien' => 'messages_clients.php'],
@@ -304,7 +305,7 @@ return [
         'reservation' => ['label' => 'Réservation', 'icone' => 'bi-calendar-heart', 'modules' => ['disponibilite', 'salles', 'limousine', 'troupe', 'prestation', 'photographe', 'annulations']],
         'crm' => ['label' => 'CRM', 'icone' => 'bi-bullseye', 'modules' => ['prospects', 'clients', 'pre_reservations']],
         'finance' => ['label' => 'Finance', 'icone' => 'bi-cash-coin', 'modules' => ['revenus', 'caisse_limousine', 'artistes', 'grille_tarifaire']],
-        'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'satisfaction']],
+        'statistique' => ['label' => 'Statistique', 'icone' => 'bi-graph-up-arrow', 'modules' => ['statistiques', 'usage_espace_client', 'satisfaction']],
         'communication' => ['label' => 'Communication', 'icone' => 'bi-chat-dots-fill', 'modules' => ['messages', 'sav', 'whatsapp', 'sms', 'reseaux_sociaux', 'emails', 'modeles_messages', 'site_vitrine']],
         'rh' => ['label' => 'Ressources humaines', 'icone' => 'bi-person-badge-fill', 'modules' => ['equipe', 'comptabilite']],
         'administration' => ['label' => 'Administration', 'icone' => 'bi-gear-fill', 'modules' => ['comptes', 'lieux', 'gestion_salles', 'connexion_whatsapp', 'connexion_sms', 'connexion_meta', 'connexion_email', 'impression']],

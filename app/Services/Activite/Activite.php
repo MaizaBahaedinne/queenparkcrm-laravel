@@ -5,6 +5,7 @@ namespace App\Services\Activite;
 use App\Models\Reservation;
 use App\Models\Serveur;
 use App\Models\Utilisateur;
+use App\Support\DetailsService;
 use App\Support\Format;
 use App\Support\Permissions;
 use Illuminate\Support\Collection;
@@ -48,6 +49,18 @@ class Activite
     /** Activité d'une réservation de service qui prévient aussi le partenaire de ce service. */
     public const POUR_PARTENAIRES = ['service_nouveau', 'reservation_modifiee', 'reservation_reportee', 'annulation'];
 
+    /** Services dont le partenaire reçoit la fête détaillée (date, espace, équipe), avec l'ancienne valeur barrée. */
+    public const FETES_DETAILLEES = ['troupe', 'prestation', 'photographe'];
+
+    /** Événement d'une fête de partenaire → symbole et couleur. */
+    public const EVENEMENTS_FETE = [
+        'nouvelle' => ['bi-plus-lg', 'bg-emerald-600'],
+        'date' => ['bi-calendar2-week-fill', 'bg-indigo-600'],
+        'service' => ['bi-pencil-fill', 'bg-sky-600'],
+        'modif' => ['bi-pencil-fill', 'bg-sky-600'],
+        'annulation' => ['bi-x-lg', 'bg-red-600'],
+    ];
+
     /** Comptes qui voient toute l'activité par défaut. */
     public const VOIENT_TOUT = ['pdg', 'dg', 'super_admin'];
 
@@ -56,14 +69,19 @@ class Activite
     // ===== Émettre =====
 
     /** Activité de l'équipe sur une réservation. */
-    public function reservation(string $type, Reservation $r, ?Utilisateur $auteur, string $quoi, ?string $detail = null): void
+    /** @param  array<string, mixed>|null  $avant  instantane() pris avant une modification (fête des partenaires) */
+    public function reservation(string $type, Reservation $r, ?Utilisateur $auteur, string $quoi, ?string $detail = null, ?array $avant = null): void
     {
         // titre court (l'action) ; date, salle, prix et reste sont affichés à part, sans le nom du client pour la salle
         $salle = $r->type_service === 'salle';
         $push = implode(' · ', array_filter([self::resume($r), $salle ? null : $detail]));
         $this->emettre($type, $auteur, $quoi, $salle ? null : $detail, self::lien($r), $r->id, null, $push);
         // le partenaire du service est prévenu dans son espace (nouvelle fête, changement, annulation)
-        if (in_array($type, self::POUR_PARTENAIRES, true) && in_array($r->type_service, Permissions::SERVICES_PARTENAIRES, true)) {
+        if (in_array($type, self::POUR_PARTENAIRES, true) && in_array($r->type_service, self::FETES_DETAILLEES, true)) {
+            $this->fetePartenaire(match ($type) {
+                'service_nouveau' => 'nouvelle', 'annulation' => 'annulation', 'reservation_reportee' => 'date', default => 'modif',
+            }, $r, $avant, $auteur);
+        } elseif (in_array($type, self::POUR_PARTENAIRES, true) && in_array($r->type_service, Permissions::SERVICES_PARTENAIRES, true)) {
             $this->partenaires('fete_service', $r->type_service, $r, $quoi.' · '.self::decrireCouple($r), $detail, $auteur);
         }
     }
@@ -72,7 +90,8 @@ class Activite
      * Prévenir les comptes partenaires d'un service (troupe, limousine…) ; pour la salle, les chefs d'équipe.
      * Le lien ouvre leur espace au jour de la fête.
      */
-    public function partenaires(string $type, string $service, Reservation $r, string $titre, ?string $texte = null, ?Utilisateur $auteur = null): void
+    /** @param  array<string, mixed>|null  $donnees */
+    public function partenaires(string $type, string $service, Reservation $r, string $titre, ?string $texte = null, ?Utilisateur $auteur = null, ?array $donnees = null, ?string $textePush = null): void
     {
         $ids = self::comptesDuService($service);
         if ($ids === []) {
@@ -82,7 +101,117 @@ class Activite
         $lien = $service === 'salle'
             ? ($jour ? route('serveur.accueil', [], false) : null)
             : route('partenaire.espace', array_filter(['service' => $service, 'date' => $jour]), false);
-        $this->emettre($type, $auteur, $titre, $texte, $lien, $r->id, $ids);
+        $this->emettre($type, $auteur, $titre, $texte, $lien, $r->id, $ids, $textePush, $donnees);
+    }
+
+    /**
+     * 🎵 Fête d'un partenaire (troupe, artiste, photographe), sans le nom du client :
+     *  - nouvelle    : date · espace · musiciens · chanteurs
+     *  - date        : ancienne date barrée → nouvelle date · espace · musiciens · chanteurs
+     *  - service     : ancien service barré → nouveau service
+     *  - annulation  : date · espace · musiciens · chanteurs
+     * « modif » choisit tout seul (date, service, ou autre changement d'espace / d'heure) ; rien de visible pour le partenaire → rien.
+     *
+     * @param  array<string, mixed>|null  $avant  instantane() avant le changement
+     */
+    public function fetePartenaire(string $evenement, Reservation $r, ?array $avant, ?Utilisateur $auteur, ?string $titre = null): void
+    {
+        if (! in_array($r->type_service, self::FETES_DETAILLEES, true)) {
+            return;
+        }
+        $apres = self::instantane($r);
+        if (in_array($evenement, ['modif', 'date'], true) && $avant) {
+            $date = $avant['date'] !== $apres['date'];
+            $service = self::equipe($avant) !== self::equipe($apres);
+            if (! $date && ! $service && $avant['espace'] === $apres['espace'] && $avant['heure'] === $apres['heure']) {
+                return;
+            }
+            $evenement = $date ? 'date' : ($service ? 'service' : 'modif');
+            $titre ??= match (true) {
+                $date && $service => 'Date et service modifiés',
+                $date => 'Date modifiée',
+                $service => 'Service modifié',
+                default => 'Fête modifiée',
+            };
+        }
+        $titre ??= match ($evenement) {
+            'nouvelle' => 'Nouvelle fête', 'annulation' => 'Fête annulée', 'date' => 'Date modifiée', default => 'Fête modifiée',
+        };
+        $donnees = ['evenement' => $evenement, 'apres' => $apres, 'avant' => in_array($evenement, ['nouvelle', 'annulation'], true) ? null : $avant];
+        $push = implode(' · ', array_map(fn ($x) => isset($x['avant']) ? $x['avant'].' → '.$x['texte'] : $x['texte'], self::reperesFete($donnees)));
+        $this->partenaires('fete_service', $r->type_service, $r, $titre, null, $auteur, $donnees, $push);
+    }
+
+    /**
+     * Ce que le partenaire sait d'une fête : date, heure, espace, équipe (jamais le client).
+     *
+     * @return array{type: string, date: ?string, heure: ?string, espace: string, musiciens: ?int, chanteurs: list<string>, artiste: string, pack: string}
+     */
+    public static function instantane(Reservation $r): array
+    {
+        $d = DetailsService::depuis($r);
+        $contrat = $r->id_contrat_salle ? Reservation::with('salle')->find($r->id_contrat_salle) : null;
+
+        return [
+            'type' => (string) $r->type_service,
+            'date' => $r->date_reservation?->toDateString(),
+            'heure' => $r->heure_debut ? Format::heure($r->heure_debut) : null,
+            'espace' => $d->lieuAffiche($contrat),
+            'musiciens' => $d->musiciens,
+            'chanteurs' => $d->chanteurs,
+            'artiste' => $d->artiste,
+            'pack' => $d->pack,
+        ];
+    }
+
+    /**
+     * L'équipe d'une fête : musiciens et chanteurs (troupe), l'artiste ou le pack.
+     *
+     * @param  array<string, mixed>  $i  instantane()
+     * @return array<string, array{icone: string, texte: string}>
+     */
+    private static function equipe(array $i): array
+    {
+        return match ($i['type']) {
+            'troupe' => [
+                'musiciens' => ['icone' => 'bi-people-fill', 'texte' => $i['musiciens'] ? $i['musiciens'].' musiciens' : 'Musiciens à préciser'],
+                'chanteurs' => ['icone' => 'bi-mic-fill', 'texte' => $i['chanteurs'] ? implode(' + ', $i['chanteurs']) : 'Sans chanteur'],
+            ],
+            'prestation' => ['artiste' => ['icone' => 'bi-mic-fill', 'texte' => $i['artiste'] ?: 'Artiste à préciser']],
+            'photographe' => ['pack' => ['icone' => 'bi-camera-fill', 'texte' => $i['pack'] ?: 'Pack à préciser']],
+            default => [],
+        };
+    }
+
+    /**
+     * Repères d'une fête de partenaire, l'ancienne valeur dans « avant » quand elle a changé.
+     *
+     * @param  array{evenement: string, apres: array<string, mixed>, avant: ?array<string, mixed>}  $d
+     * @return list<array{icone: string, texte: string, avant?: string, classe?: string}>
+     */
+    public static function reperesFete(array $d): array
+    {
+        $apres = $d['apres'];
+        $avant = $d['avant'] ?? null;
+        $jour = fn (?string $date) => $date ? \Illuminate\Support\Carbon::parse($date)->locale('fr')->translatedFormat('D d/m/Y') : '—';
+        $avec = function (array $x, ?string $ancien) {
+            if ($ancien !== null && $ancien !== $x['texte']) {
+                $x['avant'] = $ancien;
+            }
+
+            return $x;
+        };
+        $reperes = [$avec(['icone' => 'bi-calendar3', 'texte' => $jour($apres['date']), 'classe' => 'font-semibold text-qp-800'], $avant ? $jour($avant['date']) : null)];
+        if ($avant && $avant['heure'] !== $apres['heure']) {
+            $reperes[] = $avec(['icone' => 'bi-clock', 'texte' => $apres['heure'] ?? '—'], $avant['heure'] ?? '—');
+        }
+        $reperes[] = $avec(['icone' => 'bi-geo-alt-fill', 'texte' => $apres['espace']], $avant['espace'] ?? null);
+        $ancienne = $avant ? self::equipe($avant) : [];
+        foreach (self::equipe($apres) as $cle => $x) {
+            $reperes[] = $avec($x, $ancienne[$cle]['texte'] ?? null);
+        }
+
+        return $reperes;
     }
 
     /** @return list<int> comptes qui voient l'espace de ce service */
@@ -121,15 +250,15 @@ class Activite
     }
 
     /** @param  list<int>|null  $cibles */
-    private function emettre(string $type, ?Utilisateur $auteur, string $titre, ?string $texte, ?string $lien, ?int $idReservation, ?array $cibles = null, ?string $textePush = null): void
+    private function emettre(string $type, ?Utilisateur $auteur, string $titre, ?string $texte, ?string $lien, ?int $idReservation, ?array $cibles = null, ?string $textePush = null, ?array $donnees = null): void
     {
         if (! isset(self::TYPES[$type])) {
             return;
         }
         // après l'enregistrement de l'action : une action annulée n'envoie rien
-        DB::afterCommit(function () use ($type, $auteur, $titre, $texte, $lien, $idReservation, $cibles, $textePush) {
+        DB::afterCommit(function () use ($type, $auteur, $titre, $texte, $lien, $idReservation, $cibles, $textePush, $donnees) {
             try {
-                $this->creer($type, $auteur, $titre, $texte, $lien, $idReservation, $cibles, $textePush);
+                $this->creer($type, $auteur, $titre, $texte, $lien, $idReservation, $cibles, $textePush, $donnees);
             } catch (Throwable $e) {
                 report($e); // une notification ratée ne doit jamais bloquer l'action
             }
@@ -137,7 +266,7 @@ class Activite
     }
 
     /** @param  list<int>|null  $cibles */
-    private function creer(string $type, ?Utilisateur $auteur, string $titre, ?string $texte, ?string $lien, ?int $idReservation, ?array $cibles, ?string $textePush = null): void
+    private function creer(string $type, ?Utilisateur $auteur, string $titre, ?string $texte, ?string $lien, ?int $idReservation, ?array $cibles, ?string $textePush = null, ?array $donnees = null): void
     {
         $destinataires = $this->destinataires($type, $auteur, $cibles);
         if ($destinataires->isEmpty()) {
@@ -149,6 +278,7 @@ class Activite
         // l'acteur est enregistré à part (avatar et nom dans la cloche), plus dans le texte
         DB::table('notifications_activite')->insert($destinataires->map(fn ($d) => [
             'id_utilisateur' => $d['id'], 'type' => $type, 'titre' => $titre, 'texte' => $texte, 'lien' => $lien,
+            'donnees' => $donnees ? json_encode($donnees, JSON_UNESCAPED_UNICODE) : null,
             'id_reservation' => $idReservation, 'auteur' => $auteur ? mb_substr($auteur->nom, 0, 100) : null,
             'id_auteur' => $auteur?->id, 'cree_le' => $maintenant,
         ])->values()->all());

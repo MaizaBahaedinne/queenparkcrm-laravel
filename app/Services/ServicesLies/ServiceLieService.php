@@ -120,6 +120,7 @@ class ServiceLieService
 
         DB::transaction(function () use ($service, $d, $par, $debut, $fin) {
             $ancien = $this->resumeHistorique($service);
+            $avant = Activite::instantane($service);
             /** @var DetailsService $details */
             $details = $d['details'];
 
@@ -139,7 +140,7 @@ class ServiceLieService
             if ($diff) {
                 $this->historique->noter($service, $par, Format::service($service->type_service).' modifié(e).',
                     array_values(array_intersect_key($ancien, array_flip($diff))), array_values(array_intersect_key($nouveau, array_flip($diff))));
-                app(Activite::class)->reservation('reservation_modifiee', $service, $par, 'Service modifié', implode(' · ', array_intersect_key($nouveau, array_flip($diff))));
+                app(Activite::class)->reservation('reservation_modifiee', $service, $par, 'Service modifié', implode(' · ', array_intersect_key($nouveau, array_flip($diff))), $avant);
             }
         });
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\EspaceClient\Journal;
 use App\Services\EspaceClient\ContratsClient;
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
@@ -109,9 +110,11 @@ class EspaceClient extends Model implements AuthenticatableContract
             : ['tentatives' => $essais])->save();
     }
 
-    public function enregistrerConnexion(): void
+    /** @param  string  $moyen  code | lien (lien ou QR code du contrat) */
+    public function enregistrerConnexion(string $moyen = 'code'): void
     {
         $this->forceFill(['tentatives' => 0, 'bloque_jusqu' => null, 'derniere_connexion' => now()])->save();
+        Journal::action('connexion', $moyen, null, $this);
     }
 
     /** « 22 123 456 » */

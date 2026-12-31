@@ -43,6 +43,7 @@ class Messagerie extends Component
             return ['ok' => false, 'erreur' => $e->getMessage()];
         }
         unset($this->discussion);
+        \App\Services\EspaceClient\Journal::action('message', $jetons ? 'avec fichier' : null, $this->idContrat());
 
         return ['ok' => true];
     }

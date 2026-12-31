@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'client.mot-de-passe' => ExigerNouveauMotDePasse::class,
             'client.demo' => DemoEspaceClient::class,
+            'client.journal' => \App\Http\Middleware\JournalEspaceClient::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

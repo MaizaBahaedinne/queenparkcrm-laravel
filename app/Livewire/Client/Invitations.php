@@ -5,6 +5,7 @@ namespace App\Livewire\Client;
 use App\Livewire\Client\Concerns\ContratOuvert;
 use App\Models\Invitation;
 use App\Models\Reservation;
+use App\Services\EspaceClient\Journal;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -85,6 +86,7 @@ class Invitations extends Component
             'prenom_2' => ['nullable', 'string', 'max:60', 'regex:/^[^<>{}]*$/u'],
         ], [], ['prenom_1' => 'premier prénom', 'prenom_2' => 'second prénom']);
         $i->update(['prenom_1' => trim($this->prenom_1), 'prenom_2' => trim($this->prenom_2)]);
+        Journal::action('invitation_modifiee', null, $i->id_reservation);
         $this->resetErrorBag();
         session()->now('succes', 'Carte mise à jour.');
     }
@@ -101,6 +103,20 @@ class Invitations extends Component
     {
         ($this->invitation ?? abort(404))->update(['actif' => $actif]);
         session()->now('succes', $actif ? 'Votre carte est de nouveau en ligne.' : 'Votre carte est hors ligne : le lien ne s\'ouvre plus.');
+    }
+
+    /** 📊 Une invitation envoyée (WhatsApp, Facebook…) ou son lien copié. */
+    public function envoyee(string $canal): void
+    {
+        $i = $this->invitation;
+        if (! $i) {
+            return;
+        }
+        $canal = mb_substr(preg_replace('/[^\p{L}\p{N} -]/u', '', $canal), 0, 30);
+        $perso = trim($this->invite) !== '' ? ' · personnalisée' : '';
+        $canal === 'Copier'
+            ? Journal::action('invitation_lien', trim($this->invite) !== '' ? 'personnalisée' : 'générale', $i->id_reservation)
+            : Journal::action('invitation_partagee', $canal.$perso, $i->id_reservation);
     }
 
     public function render()

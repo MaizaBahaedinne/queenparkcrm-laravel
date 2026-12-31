@@ -76,6 +76,7 @@ class Avis extends Component
 
             return;
         }
+        \App\Services\EspaceClient\Journal::action('avis', null, $f['contrat']->id);
         $this->resetErrorBag();
         $this->edite = null;
         unset($this->fetes);

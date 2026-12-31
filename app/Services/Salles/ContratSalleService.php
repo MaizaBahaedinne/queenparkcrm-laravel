@@ -221,6 +221,8 @@ class ContratSalleService
             DB::transaction(function () use ($contrat, $d, $par) {
                 $avant = $contrat->replicate()->setRelations([]);
                 $avant->load('salle');
+                $services = $contrat->services()->actives()->get();
+                $fetesAvant = $services->mapWithKeys(fn (Reservation $s) => [$s->id => Activite::instantane($s)])->all();
 
                 $contrat->forceFill([
                     'service_id' => (int) $d['service_id'],
@@ -248,6 +250,10 @@ class ContratSalleService
                 if ($ancien || $nouveau) {
                     $this->historique->noter($contrat, $par, "Modification de l'événement.", $ancien, $nouveau);
                     app(Activite::class)->reservation('reservation_modifiee', $contrat, $par, 'Événement modifié', mb_substr(implode(' · ', $nouveau), 0, 150));
+                }
+                // 🎵 la troupe (artiste, photographe) est prévenue si sa date ou son espace change
+                foreach ($services as $s) {
+                    app(Activite::class)->fetePartenaire('modif', $s->refresh(), $fetesAvant[$s->id], $par);
                 }
             });
         });

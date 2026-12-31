@@ -351,6 +351,19 @@
                 @endif
                 <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Adresse</dt><dd class="{{ $valeur }}">{{ $c->adresse ?: '—' }}</dd></div>
                 <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Gouvernorat</dt><dd class="{{ $valeur }} text-sky-700">{{ $c->wilaya ?: '—' }}</dd></div>
+                @if ($usageEsp = $this->usageEspace)
+                    @php $pagesVues = collect($usageEsp['pages'])->take(3)->map(fn ($n, $p) => (\App\Services\EspaceClient\Journal::PAGES[$p][0] ?? $p).' ('.$n.')')->join(', '); @endphp
+                    <div class="{{ $ligne }}"><dt class="{{ $etiquette }}">Espace client</dt>
+                        <dd class="{{ $valeur }}">
+                            @if ($usageEsp['derniere'])
+                                <span class="font-semibold text-emerald-700"><i class="bi bi-phone me-1"></i>Vu {{ $usageEsp['derniere']->locale('fr')->diffForHumans() }}</span>
+                                <span class="block text-xs text-gray-500">{{ $usageEsp['visites'] }} jour(s) de visite{{ $pagesVues ? ' · '.$pagesVues : '' }}</span>
+                                @if ($usageEsp['envois'] || $usageEsp['ouvertures'])<span class="block text-xs text-gray-500"><i class="bi bi-envelope-heart"></i> {{ $usageEsp['envois'] }} invitation(s) envoyée(s) · ouverte(s) {{ $usageEsp['ouvertures'] }} fois</span>@endif
+                            @else
+                                <span class="text-gray-500"><i class="bi bi-phone me-1"></i>Jamais ouvert</span>
+                            @endif
+                        </dd></div>
+                @endif
                 @foreach ($this->prospectsLies as $pl)
                     @php $spl = $pl->infosStatut(); @endphp
                     <div class="{{ $ligne }}" wire:key="prospect-lie-{{ $pl->id }}"><dt class="{{ $etiquette }}">Prospect CRM</dt>
