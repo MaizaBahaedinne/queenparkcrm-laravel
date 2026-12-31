@@ -46,7 +46,7 @@ class Page extends Component
         'admin_reste_jour_j' => 'Admin : reste jour J', 'presta_nouveau' => 'Prestataire : nouveau', 'presta_modif' => 'Prestataire : modification',
         'presta_annul' => 'Prestataire : annulé', 'presta_rappel' => 'Prestataire : J-1', 'limo_jour' => 'Chauffeur : jour J',
         'admin_contrat' => 'Admin : contrat', 'admin_paiement' => 'Admin : paiement', 'acces_client' => 'Accès espace client',
-        'client_reponse' => 'Réponse au client', 'admin_message_client' => 'Admin : message client',
+        'client_reponse' => 'Réponse au client', 'admin_message_client' => 'Admin : message client', 'diffusion' => 'Message groupé',
     ];
 
     #[Url(except: 'attente')]

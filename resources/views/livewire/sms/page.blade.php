@@ -53,6 +53,9 @@
             </button>
         @endforeach
     </div>
+    @if ($onglet === 'groupe')
+        <livewire:sms.message-groupe />
+    @else
     <p class="mb-4 text-xs text-gray-500">Les textes sont ceux de WhatsApp (onglet « Textes des messages »), sans émojis ni gras. Les numéros se corrigent dans WhatsApp › Numéros prestataires ou dans le contrat.</p>
 
     @if ($allume && $onglet === 'attente' && $messages->isNotEmpty())
@@ -114,5 +117,6 @@
             @endforeach
         </div>
         <div class="mt-4">{{ $messages->links() }}</div>
+    @endif
     @endif
 </div>

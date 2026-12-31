@@ -28,6 +28,7 @@ class Page extends Component
         'attente' => ['À envoyer', 'bi-send'],
         'invalides' => ['Numéros manquants', 'bi-exclamation-triangle'],
         'historique' => ['Historique', 'bi-clock-history'],
+        'groupe' => ['Message groupé', 'bi-megaphone'],
     ];
 
     #[Url(except: 'attente')]
@@ -128,6 +129,7 @@ class Page extends Component
             'attente' => $q->whereIn('s.statut', ['en_attente', 'erreur']),
             'invalides' => $q->where('s.statut', 'numero_invalide'),
             'historique' => $q->whereIn('s.statut', ['envoye', 'ignore']),
+            'groupe' => $q->whereRaw('1 = 0'), // onglet à part : MessageGroupe
         };
 
         return view('livewire.sms.page', [
